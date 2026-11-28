@@ -1,7 +1,7 @@
 {
   "role": "AF fitting copy",
-  "stage": "Rounded lower rear-turn candidate",
-  "status": "Prepared for review; accepted rear v2 remains selected",
+  "stage": "Accepted AF fitting mesh: breast v2, genital v6, gradual rear turn v3",
+  "status": "Accepted by user",
   "base": {
     "chest": "af_top_01 / Small",
     "legs": "af_dwn_04 / Medium B",
@@ -34,5 +34,5 @@
   },
   "report": "outputs/af-rear-cleft-v3/rear-turn-report.json",
   "acceptedBreastManifest": "af-fitting-mesh-chest-v2.json",
-  "note": "Upper cleft and accepted front exact. Lower longitudinal turn rounded; native topology unchanged."
+  "note": "AF-derived gradual lower rear turn accepted. Upper cleft and front preserved. Native topology unchanged."
 }

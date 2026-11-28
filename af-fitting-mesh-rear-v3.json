@@ -1,0 +1,38 @@
+{
+  "role": "AF fitting copy",
+  "stage": "Accepted AF fitting mesh: breast v2, genital v6, gradual rear turn v3",
+  "status": "Accepted by user",
+  "base": {
+    "chest": "af_top_01 / Small",
+    "legs": "af_dwn_04 / Medium B",
+    "hipDips": false,
+    "softButt": false,
+    "sourceHashes": {
+      "top": "b89306644180c9852f120d242183ef6be7615428ab9b4f83d2e3ed5fae639e71",
+      "legs": "7292f9e81a0d96a71ddcaa90f6939477bc9389cd359d4f4cc3e28e493c880ba5"
+    }
+  },
+  "vertices": 12289,
+  "triangles": 24290,
+  "artifacts": {
+    "af-fitting-reference.npz": {
+      "path": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+      "sha256": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56"
+    },
+    "AF-Fitting-Small-MediumB.obj": {
+      "path": "outputs/af-rear-cleft-v3/AF-Fitting-Small-MediumB.obj",
+      "sha256": "baf0ced8846cb97eeeb084afebe276743981efb6b76fff14b0796c488ec18141"
+    },
+    "AF-Fitting.points.json": {
+      "path": "outputs/af-rear-cleft-v3/AF-Fitting.points.json",
+      "sha256": "2da405651bd802a1cfbef0f5f036f9c7fbfd533060f28236b5089e8a3d5adfad"
+    },
+    "af-fitting-landmarks.npz": {
+      "path": "outputs/af-rear-cleft-v3/af-fitting-landmarks.npz",
+      "sha256": "244e52e39dbf8cdd0e4e2c11649ae1c087c71b174c4189f089ca1bd434931ade"
+    }
+  },
+  "report": "outputs/af-rear-cleft-v3/rear-turn-report.json",
+  "acceptedBreastManifest": "af-fitting-mesh-chest-v2.json",
+  "note": "AF-derived gradual lower rear turn accepted. Upper cleft and front preserved. Native topology unchanged."
+}

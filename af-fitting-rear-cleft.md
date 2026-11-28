@@ -1,8 +1,14 @@
 # Rear-cleft fitting bridge: first candidate
 
+## Current accepted fitting mesh: gradual rear turn v3
+
+The user accepted the AF-derived gradual lower turn. `af-fitting-mesh.json` now selects breast v2, genital v6 and rear v3; `af-fitting-mesh-rear-v3.json` records the accepted checkpoint. The upper cleft, front, original AF topology and matching point addresses remain preserved. The previous v2 checkpoint stays intact. Acceptance changes only the manifest selection, not mesh coordinates.
+
+The complete mesh has been rendered again under `outputs/af-rear-cleft-v3/`: `af-fitting-full-body.png` shows front/rear/side views; `af-fitting-lower-joins.png` shows the joined lower front, rear, underside and centre cutaway; `af-fitting-joined-centre-section.png` shows the actual centre section. All use recalculated geometry normals without normal-map textures. The review history below describes the trials before v3 acceptance.
+
 ## Lower-turn review: v3 candidate and Watermelon 2B reference
 
-Following the user's clarification, the active curve comparison uses AF only. V3's AF-derived longitudinal turn is shown against the accepted v2 in `rear-turn-comparison.png` (centre cutaway and underside) and `rear-turn-profile-comparison.png` (actual centre sections). The original 2B comparison below remains historical reference evidence; it supplies no coordinates or constraints to the candidate. The AF upper cleft and front were rechecked as exact, independently recalculated normals and export replay pass, and the focused suite has 23 passing tests. The accepted v2 checkpoint remains selected until the gradual-turn candidate is reviewed.
+Following the user's clarification, the curve comparison used AF only. V3's AF-derived longitudinal turn is shown against v2 in `rear-turn-comparison.png` (centre cutaway and underside) and `rear-turn-profile-comparison.png` (actual centre sections). The original 2B comparison below remains historical reference evidence; it supplies no coordinates or constraints to the curve. The AF upper cleft and front were rechecked as exact, independently recalculated normals and export replay pass, and the focused suite has 23 passing tests.
 
 The combined review exposed a step-like longitudinal turn at the bottom of rear v2. The preceding width taper left its centre profile unchanged. `smooth_af_rear_turn.py` replaces the lower longitudinal profile with a cubic Hermite guide joining surrounding positions and slopes over local S -40 to 35 mm, with a smooth transverse falloff. The upper bridge at S >= 35 mm, accepted front and outer butt remain exact. The actual mesh is still piecewise linear at its native triangles; the analytic guide does not imply continuously curved polygons.
 
@@ -26,7 +32,7 @@ The reference profiles and matched render sheet are local under `outputs/af-wate
 
 ## Accepted combined mesh and full review
 
-The user accepted rear v2, including its narrower lower junction. `af-fitting-mesh.json` now selects the complete accepted fitting mesh: breast v2, genital v6 and rear v2. `af-fitting-mesh-rear-v2.json` records this checkpoint. The original front-only checkpoint and both rear trials remain intact; accepting v2 changes no mesh coordinates.
+The user previously accepted rear v2, including its narrower lower junction, before requesting the more gradual lower turn. `af-fitting-mesh-rear-v2.json` records that checkpoint. The original front-only checkpoint and prior rear trials remain intact; accepting a revision changes no mesh coordinates.
 
 `review_af_fitting_body.py` follows the selected manifest and renders the full available AF body in matched front/rear/side views. It also renders the joined lower surface from the front, rear and underside, a centre cutaway, and an unsmoothed centre section through the actual triangles. The native head, hands and feet are separate parts and are not included in this fitting body asset. Render outputs are `af-fitting-full-body.png`, `af-fitting-lower-joins.png` and `af-fitting-joined-centre-section.png`, next to the selected mesh. All use recalculated geometry normals without a normal-map texture.
 
