@@ -1,9 +1,18 @@
 import unittest
 import numpy as np
 from prepare_af_rear_cleft import bridge
+from taper_af_rear_junction import taper_weight
 
 
 class RearBridgeTests(unittest.TestCase):
+    def test_lower_taper_protects_centre_and_main_cleft(self):
+        np.testing.assert_array_equal(taper_weight(np.linspace(-9,9,30),-25),0)
+        np.testing.assert_array_equal(taper_weight(30,np.linspace(5,80,30)),0)
+        np.testing.assert_array_equal(taper_weight(30,np.linspace(-90,-48,30)),0)
+        self.assertGreater(taper_weight(25,-25),.3)
+        x=np.linspace(-48,5,500);w=taper_weight(30,x)
+        self.assertTrue(np.all(w>=0));self.assertLessEqual(w.max(),.55)
+
     def test_bridge_retains_side_positions_and_slopes(self):
         f=lambda x:bridge(x,80,82,-.35,.4)
         self.assertAlmostEqual(f(-35),80);self.assertAlmostEqual(f(35),82)

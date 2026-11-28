@@ -7,8 +7,8 @@ from reference_surface import areas
 from transfer_landmarks import read_points
 
 
-def run():
-    out=Path('outputs/af-rear-cleft-v1');d=np.load(out/'af-fitting-reference.npz');parent=np.load('outputs/af-fitting-genital-v6/af-fitting-reference.npz')
+def run(folder='outputs/af-rear-cleft-v1'):
+    out=Path(folder);d=np.load(out/'af-fitting-reference.npz');parent=np.load('outputs/af-fitting-genital-v6/af-fitting-reference.npz')
     v=d['position'];t=d['triangles'];changed=d['rearModifiedVertex']
     for k in parent.files:
         if k not in ('position','normal','modifiedVertex'):np.testing.assert_array_equal(d[k],parent[k])
@@ -26,4 +26,6 @@ def run():
     (out/'rear-cleft-independent-audit.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 
-if __name__=='__main__':run()
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('folder',nargs='?',default='outputs/af-rear-cleft-v1');run(p.parse_args().folder)

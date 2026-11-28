@@ -1,5 +1,21 @@
 # Rear-cleft fitting bridge: first candidate
 
+## Lower-junction taper: v2
+
+The user found the main cleft satisfactory but requested a slightly narrower lower junction. `taper_af_rear_junction.py` applies a localized taper to the lower side shoulders, retaining the centre strip (local |U| <= 9 mm) and main bridge (local S >= 5 mm) exactly. It reduces the bridge's outward displacement toward the original retained body by up to 55 percent within the taper region. The chart coordinates remain unchanged; the analytical taper fades with a quintic smoothstep, and the resulting surface retains native triangle segmentation.
+
+Only 18 vertices change from rear v1, by at most **1.128 mm**. This is a modest adjustment for visual review. It preserves the accepted front, outer butt profile and main bridge positions; normals and landmark coordinates are updated. No new self-intersections appear, and independent attribute, normal and export checks pass. Twenty-two focused tests pass.
+
+`af-fitting-rear-candidate.json` now selects v2; the previous candidate is archived in `af-fitting-rear-candidate-v1.json`. The accepted front selection remains unchanged. V2 outputs are under `outputs/af-rear-cleft-v2/`, including the close rear/underside comparison `rear-junction-detail.png`.
+
+```powershell
+C:/Python310/python.exe taper_af_rear_junction.py
+C:/Python310/python.exe review_af_rear_cleft.py outputs/af-rear-cleft-v2
+C:/Python310/python.exe audit_af_rear_cleft.py outputs/af-rear-cleft-v2
+```
+
+## Original rear trial
+
 The user accepted genital v6 and requested a curved rear fitting surface that does not enter the cleft deeply. `af-fitting-mesh.json` and `af-fitting-mesh-genital-v6.json` retain the accepted front stage. The separate `af-fitting-rear-candidate.json` identifies this rear trial; it is not yet accepted.
 
 Without a garment reference, the surrounding cheek positions and slopes provide the boundary evidence. A quartic transverse guide matches estimated side positions and slopes across a 70 mm span, with its centre 6 mm inward from the average guide endpoints. This depth is a trial parameter, not a measured underwear thickness or anatomical target. The resulting mesh sections include the collar transition, so their actual depth varies along the body.

@@ -7,16 +7,23 @@ from surface_diagnostics import raster
 from review_af_fitting_genital import cut_segments
 
 
-def run():
-    out=Path('outputs/af-rear-cleft-v1');d=np.load(out/'af-fitting-reference.npz');t=d['triangles']
+def run(folder='outputs/af-rear-cleft-v1'):
+    out=Path(folder);d=np.load(out/'af-fitting-reference.npz');t=d['triangles']
+    previous='Previous rear bridge' if 'rearTaperModifiedVertex' in d else 'Accepted fitting mesh'
     im=Image.new('RGB',(1400,1500),'#182129');draw=ImageDraw.Draw(im);font=ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf',21)
-    for col,(label,v) in enumerate([('Accepted fitting mesh',d['previousRearPosition']),('Rear bridge candidate',d['position'])]):
+    for col,(label,v) in enumerate([(previous,d['previousRearPosition']),('Rear bridge candidate',d['position'])]):
         n=normals(v,t)
         for row,(view,bounds,title) in enumerate([('back',(-140,140,820,1030),'Rear'),('under',(-100,100,-120,15),'Under'),('side',(-120,20,830,1010),'Centre cutaway')]):
             selected=np.ones(len(t),bool) if row<2 else (v[t][...,0].max(1)<-.2)
             im.paste(raster(v[t[selected]],view,bounds,(700,450),vertex_normals=n[t[selected]])[0],(col*700,row*500+45));draw.text((col*700+15,row*500+10),label+' / '+title,font=font,fill='white')
     im.save(out/'rear-cleft-comparison.png')
     im.crop((0,0,1400,1000)).save(out/'rear-cleft-overview.png')
+    detail=Image.new('RGB',(1400,1000),'#182129');dd=ImageDraw.Draw(detail)
+    for col,(label,v) in enumerate([(previous,d['previousRearPosition']),('Revised junction',d['position'])]):
+        n=normals(v,t)
+        for row,(view,bounds) in enumerate([('back',(-45,45,840,900)),('under',(-45,45,-95,-5))]):
+            detail.paste(raster(v[t],view,bounds,(700,450),vertex_normals=n[t])[0],(col*700,row*500+45));dd.text((col*700+15,row*500+10),label+(' / rear' if row==0 else ' / under'),font=font,fill='white')
+    detail.save(out/'rear-junction-detail.png')
     im=Image.new('RGB',(1400,840),'#182129');draw=ImageDraw.Draw(im)
     for j,y in enumerate([855,880,905,930,955,980]):
         x0=j%3*460;y0=35+j//3*360;draw.text((x0+20,y0),f'Cross section / Y {y} mm',font=font,fill='white')
@@ -25,8 +32,10 @@ def run():
             for a,b in seg:
                 if max(abs(a[0]),abs(b[0]))<65 and max(a[2],b[2])<0:
                     draw.line([(x0+230+a[0]*3,y0+290+a[2]*2),(x0+230+b[0]*3,y0+290+b[2]*2)],fill=color,width=3)
-    draw.text((40,790),'Orange: accepted parent    Green: rear bridge    Exact mesh sections; equal horizontal/vertical scales across panels.',font=font,fill='white')
+    draw.text((40,790),'Orange: previous    Green: revised    Exact mesh sections; equal horizontal/vertical scales across panels.',font=font,fill='white')
     im.save(out/'rear-cleft-sections.png')
 
 
-if __name__=='__main__':run()
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('folder',nargs='?',default='outputs/af-rear-cleft-v1');run(p.parse_args().folder)

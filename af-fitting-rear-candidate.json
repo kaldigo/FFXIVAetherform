@@ -1,6 +1,6 @@
 {
   "role": "AF fitting copy",
-  "stage": "Accepted front plus shallow rear-cleft bridge trial",
+  "stage": "Accepted front plus rear bridge with tapered lower junction",
   "status": "Rear candidate prepared for review; accepted mesh remains selected",
   "base": {
     "chest": "af_top_01 / Small",
@@ -16,23 +16,23 @@
   "triangles": 24290,
   "artifacts": {
     "af-fitting-reference.npz": {
-      "path": "outputs/af-rear-cleft-v1/af-fitting-reference.npz",
-      "sha256": "1e5d9c78b9bb089e955187cd79ca78f51fe11598e440eb3c32115fe2a6f90196"
+      "path": "outputs/af-rear-cleft-v2/af-fitting-reference.npz",
+      "sha256": "08aa5430be76cc9def918544ca9423b1ee4b70d180c4bbb772269f173f20afd7"
     },
     "AF-Fitting-Small-MediumB.obj": {
-      "path": "outputs/af-rear-cleft-v1/AF-Fitting-Small-MediumB.obj",
-      "sha256": "85f36554e0af0265c49f1e159607aa2057234646a03594760d1245a42f71d417"
+      "path": "outputs/af-rear-cleft-v2/AF-Fitting-Small-MediumB.obj",
+      "sha256": "ac6839e79da1e8d78a3d3768da07bf8bcb2eb26aa41d0daf01dc91e70d979a44"
     },
     "AF-Fitting.points.json": {
-      "path": "outputs/af-rear-cleft-v1/AF-Fitting.points.json",
+      "path": "outputs/af-rear-cleft-v2/AF-Fitting.points.json",
       "sha256": "2da405651bd802a1cfbef0f5f036f9c7fbfd533060f28236b5089e8a3d5adfad"
     },
     "af-fitting-landmarks.npz": {
-      "path": "outputs/af-rear-cleft-v1/af-fitting-landmarks.npz",
-      "sha256": "5535d12bc0a1fd1d4519814b9bf47766dbc9a498406ffbaae40004e23f6f666b"
+      "path": "outputs/af-rear-cleft-v2/af-fitting-landmarks.npz",
+      "sha256": "1990a72421dfa0c5c862361271c1bc3798abc9178815c8911c16007aa7e7784e"
     }
   },
-  "report": "outputs/af-rear-cleft-v1/rear-cleft-report.json",
+  "report": "outputs/af-rear-cleft-v2/rear-taper-report.json",
   "acceptedBreastManifest": "af-fitting-mesh-chest-v2.json",
-  "note": "Native topology retained. Front and outer cheek profile protected. Lower rear transition requires visual review."
+  "note": "Main bridge and centre strip retain v1 positions. Lower shoulders taper inward. Native topology and accepted front protected."
 }
