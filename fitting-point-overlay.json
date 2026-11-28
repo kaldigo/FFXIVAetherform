@@ -1,0 +1,48 @@
+{
+  "role": "Read-only fitting point comparison",
+  "report": "outputs/fitting-point-overlay-v1/point-overlay-report.json",
+  "sources": [
+    {
+      "mesh": "outputs\\bra-postprocess-v5\\vanilla-body-fit.obj",
+      "points": "outputs\\bra-postprocess-v5\\Vanilla-BodyFit.points.json",
+      "cached": "outputs\\bra-postprocess-v5\\paired-landmarks-candidate.npz",
+      "key": "sourcePosition"
+    },
+    {
+      "mesh": "outputs\\af-rear-cleft-v3\\AF-Fitting-Small-MediumB.obj",
+      "points": "outputs\\af-rear-cleft-v3\\AF-Fitting.points.json",
+      "cached": "outputs\\af-rear-cleft-v3\\af-fitting-landmarks.npz",
+      "key": "position"
+    }
+  ],
+  "sourceHashes": [
+    {
+      "mesh": "2b7901fba7b9174799ff450ad74a1082b8823b92e6d0de707b0b723208dc8a6a",
+      "points": "c38d84bbf3e0f0fb1df5811b4886e7fdef86513e16007ab14c715d29dc708a7d",
+      "cached": "16090cd07a37952cc744a6736ef186545eb2969e88bde5a3b8fad30f8119a244"
+    },
+    {
+      "mesh": "baf0ced8846cb97eeeb084afebe276743981efb6b76fff14b0796c488ec18141",
+      "points": "2da405651bd802a1cfbef0f5f036f9c7fbfd533060f28236b5089e8a3d5adfad",
+      "cached": "244e52e39dbf8cdd0e4e2c11649ae1c087c71b174c4189f089ca1bd434931ade"
+    }
+  ],
+  "artifacts": {
+    "Vanilla-Fitting.obj": {
+      "path": "outputs/fitting-point-overlay-v1/Vanilla-Fitting.obj",
+      "sha256": "2b7901fba7b9174799ff450ad74a1082b8823b92e6d0de707b0b723208dc8a6a"
+    },
+    "Vanilla-Fitting.points.json": {
+      "path": "outputs/fitting-point-overlay-v1/Vanilla-Fitting.points.json",
+      "sha256": "c38d84bbf3e0f0fb1df5811b4886e7fdef86513e16007ab14c715d29dc708a7d"
+    },
+    "AF-Fitting.obj": {
+      "path": "outputs/fitting-point-overlay-v1/AF-Fitting.obj",
+      "sha256": "baf0ced8846cb97eeeb084afebe276743981efb6b76fff14b0796c488ec18141"
+    },
+    "AF-Fitting.points.json": {
+      "path": "outputs/fitting-point-overlay-v1/AF-Fitting.points.json",
+      "sha256": "2da405651bd802a1cfbef0f5f036f9c7fbfd533060f28236b5089e8a3d5adfad"
+    }
+  }
+}
