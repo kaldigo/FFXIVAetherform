@@ -2,6 +2,8 @@
 
 ## Lower-turn review: v3 candidate and Watermelon 2B reference
 
+Following the user's clarification, the active curve comparison uses AF only. V3's AF-derived longitudinal turn is shown against the accepted v2 in `rear-turn-comparison.png` (centre cutaway and underside) and `rear-turn-profile-comparison.png` (actual centre sections). The original 2B comparison below remains historical reference evidence; it supplies no coordinates or constraints to the candidate. The AF upper cleft and front were rechecked as exact, independently recalculated normals and export replay pass, and the focused suite has 23 passing tests. The accepted v2 checkpoint remains selected until the gradual-turn candidate is reviewed.
+
 The combined review exposed a step-like longitudinal turn at the bottom of rear v2. The preceding width taper left its centre profile unchanged. `smooth_af_rear_turn.py` replaces the lower longitudinal profile with a cubic Hermite guide joining surrounding positions and slopes over local S -40 to 35 mm, with a smooth transverse falloff. The upper bridge at S >= 35 mm, accepted front and outer butt remain exact. The actual mesh is still piecewise linear at its native triangles; the analytic guide does not imply continuously curved polygons.
 
 V3 moves 292 vertices by at most 6.248 mm, with no new intersections. Independent normals, native attributes, OBJ replay and 948 landmark checks pass. The candidate is separate under `outputs/af-rear-cleft-v3/` and `af-fitting-rear-candidate.json`; accepted rear v2 and its checkpoint remain intact while the revised turn is reviewed.
