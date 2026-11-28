@@ -1,7 +1,7 @@
 {
   "role": "AF fitting copy",
-  "stage": "Accepted front plus rear bridge with tapered lower junction",
-  "status": "Rear candidate prepared for review; accepted mesh remains selected",
+  "stage": "Accepted AF fitting mesh: breast v2, genital v6, rear v2",
+  "status": "Accepted by user",
   "base": {
     "chest": "af_top_01 / Small",
     "legs": "af_dwn_04 / Medium B",
@@ -34,5 +34,5 @@
   },
   "report": "outputs/af-rear-cleft-v2/rear-taper-report.json",
   "acceptedBreastManifest": "af-fitting-mesh-chest-v2.json",
-  "note": "Main bridge and centre strip retain v1 positions. Lower shoulders taper inward. Native topology and accepted front protected."
+  "note": "Accepted front and tapered shallow rear bridge on unchanged AF topology. Full body and junction review prepared."
 }

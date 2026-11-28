@@ -1,5 +1,17 @@
 # Rear-cleft fitting bridge: first candidate
 
+## Accepted combined mesh and full review
+
+The user accepted rear v2, including its narrower lower junction. `af-fitting-mesh.json` now selects the complete accepted fitting mesh: breast v2, genital v6 and rear v2. `af-fitting-mesh-rear-v2.json` records this checkpoint. The original front-only checkpoint and both rear trials remain intact; accepting v2 changes no mesh coordinates.
+
+`review_af_fitting_body.py` follows the selected manifest and renders the full available AF body in matched front/rear/side views. It also renders the joined lower surface from the front, rear and underside, a centre cutaway, and an unsmoothed centre section through the actual triangles. The native head, hands and feet are separate parts and are not included in this fitting body asset. Render outputs are `af-fitting-full-body.png`, `af-fitting-lower-joins.png` and `af-fitting-joined-centre-section.png`, next to the selected mesh. All use recalculated geometry normals without a normal-map texture.
+
+```powershell
+C:/Python310/python.exe review_af_fitting_body.py
+```
+
+The trial history below describes preparation before acceptance.
+
 ## Lower-junction taper: v2
 
 The user found the main cleft satisfactory but requested a slightly narrower lower junction. `taper_af_rear_junction.py` applies a localized taper to the lower side shoulders, retaining the centre strip (local |U| <= 9 mm) and main bridge (local S >= 5 mm) exactly. It reduces the bridge's outward displacement toward the original retained body by up to 55 percent within the taper region. The chart coordinates remain unchanged; the analytical taper fades with a quintic smoothstep, and the resulting surface retains native triangle segmentation.
