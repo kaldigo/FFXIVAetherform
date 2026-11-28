@@ -1,8 +1,10 @@
 # Smooth genital curve with permitted hidden clipping
 
-The user identified the small anterior bump introduced by v4's requirement to clear every original crest. They explicitly permitted that hidden skin detail to clip through the fitting surface. The current **v5** revision removes the local coverage requirement so the envelope can continue smoothly through the protrusion.
+Historical v5 trial. The user identified remaining shelves in this profile; the current [v6 broad-curve revision](af-fitting-broad-curve.md) addresses the overall curvature. The archived v5 manifest is `af-fitting-mesh-genital-v5.json`.
 
-`af-fitting-mesh.json` identifies v5, under `outputs/af-fitting-genital-v5/`. The previous v4 mesh and `af-fitting-mesh-genital-v4.json` remain intact. The accepted breast stage and original AF movement mesh are unchanged.
+The user identified the small anterior bump introduced by v4's requirement to clear every original crest. They explicitly permitted that hidden skin detail to clip through the fitting surface. The **v5** revision removes the local coverage requirement around the protrusion, but did not resolve the broader curve satisfactorily.
+
+The v5 artifacts remain under `outputs/af-fitting-genital-v5/`. The previous v4 mesh and `af-fitting-mesh-genital-v4.json` remain intact. The accepted breast stage and original AF movement mesh are unchanged.
 
 ## Change
 
