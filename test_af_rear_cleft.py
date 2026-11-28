@@ -2,9 +2,17 @@ import unittest
 import numpy as np
 from prepare_af_rear_cleft import bridge
 from taper_af_rear_junction import taper_weight
+from smooth_af_rear_turn import turn_guide
 
 
 class RearBridgeTests(unittest.TestCase):
+    def test_longitudinal_turn_joins_endpoint_heights_and_slopes(self):
+        s=np.linspace(-50,50,1001);h=60+.6*s-.008*s*s
+        curve,slopes=turn_guide(s,h)
+        np.testing.assert_allclose(curve([-40,35]),np.interp([-40,35],s,h),atol=1e-10)
+        np.testing.assert_allclose(curve([-40,35],1),slopes,atol=1e-10)
+        self.assertLess(curve(0,2),0)
+
     def test_lower_taper_protects_centre_and_main_cleft(self):
         np.testing.assert_array_equal(taper_weight(np.linspace(-9,9,30),-25),0)
         np.testing.assert_array_equal(taper_weight(30,np.linspace(5,80,30)),0)

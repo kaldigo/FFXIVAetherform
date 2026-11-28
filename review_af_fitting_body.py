@@ -8,13 +8,13 @@ from surface_diagnostics import raster
 from review_af_fitting_genital import cut_segments
 
 
-def run():
-    manifest=json.loads(Path('af-fitting-mesh.json').read_text());source=Path(manifest['artifacts']['af-fitting-reference.npz']['path']);out=source.parent
+def run(manifest_path='af-fitting-mesh.json'):
+    manifest=json.loads(Path(manifest_path).read_text());source=Path(manifest['artifacts']['af-fitting-reference.npz']['path']);out=source.parent
     d=np.load(source);v=d['position'];t=d['triangles'];n=normals(v,t);font=ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf',23)
     im=Image.new('RGB',(1950,1100),'#182129');draw=ImageDraw.Draw(im)
     for i,(view,title,bounds) in enumerate([('front','Front',(-500,500,100,1490)),('back','Rear',(-500,500,100,1490)),('side','Side',(-500,500,100,1490))]):
         im.paste(raster(v[t],view,bounds,(650,1000),vertex_normals=n[t])[0],(i*650,55));draw.text((i*650+20,15),title,font=font,fill='white')
-    draw.text((25,1060),'Accepted AF fitting mesh / Small chest + Medium B legs / geometry normals, no normal-map texture',font=font,fill='white')
+    draw.text((25,1060),'AF fitting mesh / Small chest + Medium B legs / geometry normals, no normal-map texture',font=font,fill='white')
     im.save(out/'af-fitting-full-body.png')
     im=Image.new('RGB',(1400,1100),'#182129');draw=ImageDraw.Draw(im)
     views=[('front','Front / joined lower body',(-110,110,810,1010)),('back','Rear / joined lower body',(-110,110,810,1010)),('under','Under / front-to-rear surface',(-90,90,-120,100)),('side','Side / centre cutaway',(-120,100,825,1015))]
@@ -36,4 +36,6 @@ def run():
     print('Saved complete body, lower joins and continuous centre-section review')
 
 
-if __name__=='__main__':run()
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('manifest',nargs='?',default='af-fitting-mesh.json');run(p.parse_args().manifest)

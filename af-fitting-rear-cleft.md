@@ -1,5 +1,27 @@
 # Rear-cleft fitting bridge: first candidate
 
+## Lower-turn review: v3 candidate and Watermelon 2B reference
+
+The combined review exposed a step-like longitudinal turn at the bottom of rear v2. The preceding width taper left its centre profile unchanged. `smooth_af_rear_turn.py` replaces the lower longitudinal profile with a cubic Hermite guide joining surrounding positions and slopes over local S -40 to 35 mm, with a smooth transverse falloff. The upper bridge at S >= 35 mm, accepted front and outer butt remain exact. The actual mesh is still piecewise linear at its native triangles; the analytic guide does not imply continuously curved polygons.
+
+V3 moves 292 vertices by at most 6.248 mm, with no new intersections. Independent normals, native attributes, OBJ replay and 948 landmark checks pass. The candidate is separate under `outputs/af-rear-cleft-v3/` and `af-fitting-rear-candidate.json`; accepted rear v2 and its checkpoint remain intact while the revised turn is reviewed.
+
+The user proposed the original Watermelon Crushers 2B panties as a shape guide. `compare_watermelon_rear_guide.py` reads the original Small variant (atr_dv_c), not the old AF refit experiments. It selects 2,608 original cloth triangles plus matching garment-owned skin. The original MDL hash is `158aad2c31edbc76dcf7bdb0d73d4553c9cdb646c49f9bc90d13b47102df3e00`. The matching Small Watermelon body has corresponding AF UV triangle corners within 2.981e-8.
+
+For the comparison only, corresponding exposed rear flank body corners establish independent positive axis scales (1.00525, 0.95184, 0.88759) and translations. The cleft and garment do not determine this alignment. The coordinate RMS residual is 1.220 mm. Anisotropic alignment changes angles and curvature, so this is evidence for broad turning and taper trends, not an exact AF clearance surface. The narrower original garment also ends at different lateral locations; its cut edge is not a target groove in the AF body.
+
+The aligned original cloth turns inward more gradually through the rear-to-under region than AF v2. This supports using a longer curved longitudinal transition, rather than merely narrowing the bottom shoulders. V3 was generated from AF endpoint slopes before inspecting the 2B comparison; it is not a copy or fitted reproduction of the 2B curve. Accepted geometry and source assets are unchanged by the reference comparison.
+
+```powershell
+C:/Python310/python.exe smooth_af_rear_turn.py
+C:/Python310/python.exe review_af_rear_cleft.py outputs/af-rear-cleft-v3
+C:/Python310/python.exe audit_af_rear_cleft.py outputs/af-rear-cleft-v3
+C:/Python310/python.exe review_af_fitting_body.py af-fitting-rear-candidate.json
+C:/Python310/python.exe compare_watermelon_rear_guide.py
+```
+
+The reference profiles and matched render sheet are local under `outputs/af-watermelon-rear-guide/`. Geometry uses updated normals without normal-map textures.
+
 ## Accepted combined mesh and full review
 
 The user accepted rear v2, including its narrower lower junction. `af-fitting-mesh.json` now selects the complete accepted fitting mesh: breast v2, genital v6 and rear v2. `af-fitting-mesh-rear-v2.json` records this checkpoint. The original front-only checkpoint and both rear trials remain intact; accepting v2 changes no mesh coordinates.
