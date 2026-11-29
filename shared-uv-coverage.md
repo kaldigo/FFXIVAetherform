@@ -1,5 +1,7 @@
 # Shared vanilla / Bibo skin UV coverage
 
+**Scope correction:** this figure measures native equipment skin-triangle coverage, not the presence or alignment of shared skin artwork. It did not answer the user's requested shared-texture coverage test. In particular, its orange breast strip must not be described as missing breast atlas correspondence: breast artwork exists in both supplied skin texture layouts. The later direct comparison under `outputs/shared-breast-atlas/` overlays those images with the AF breast UVs and confirms that region is present. The 90–94% figures below remain geometry-footprint measurements only; they are not percentages of shared texture coverage or of correspondence available from the textures.
+
 Read-only test on 29 November 2026, following the user's proposal to use the shared skin atlas for most correspondence and let the wrap interpolate limited missing detail. No changes to fitting meshes, saved points or wrap-ready inputs.
 
 `review_shared_uv_coverage.py` applies the known side-dependent half-width/mirror conversion to actual native vanilla **skin** UVs. Repeated tiles are reduced to the comparison tile. It then measures their union against the AF fitting mesh's UV footprint. Clothing-material UVs and inferred or newly generated surfaces are not counted as skin evidence.
