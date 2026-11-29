@@ -183,22 +183,26 @@ alongside the previous and constrained geometry, and checks both shoulders
 against the source. The local test candidate and evidence are indexed
 in `layer-reconstruction-trial.json`; earlier working meshes remain unchanged.
 
-The pipeline now accepts `constructionAnalysis`, an outfit analysis JSON such as
-`construction-etoile-all-drapes.json`, `construction-credendum-all-drapes.json`,
-`construction-ao-dai-all-drapes.json`
-or `construction-2b.json`. After surface cleanup, `garment_deformation.py` transfers
-the previous source operations by native triangle/barycentric lineage and routes
-reviewed hanging domains through the shared support guide. Body-following, shape
-adaptation and skin operations take priority at mixed interfaces. UV attachments,
-body-driven interfaces and all vertices outside a selected domain remain fixed.
+The general pipeline accepts `constructionSource` with a compiled source-analysis
+folder and optional part classifications. `garment_automatic_construction.py`
+derives the routing policy for every piece. It resolves the exact density source
+bound into that analysis, validates the model hash and transfers native lineage.
+`constructionAnalysis` remains available for replaying saved experiment policies.
+After surface cleanup, `garment_deformation.py` routes analyzed hanging domains
+through the shared support guide. Explicitly classified hanging parts override
+incidental interior body-proximity labels. Skin, true support interfaces and
+UV-backed attachments remain fixed.
 The guide extends support movement over the source panel without an interior
 body-attraction term. Review/export uses the resulting `deformation/mesh.npz`.
 
-Domain region IDs, component selection and hanging orientation are reviewed
-garment-analysis data; the engine contains no outfit-name cases. These initial
-policies cover the identified front and rear drapes. They do not yet execute every
-historical seam, rigid assembly or contact constraint. Unreviewed support regions
-remain at their incoming positions and are counted in `deformation/report.json`.
+Hanging parts are included without front/rear masks or component-area cutoffs.
+Mixed or unlabelled parts use source-supported connectivity and support-root
+geometry. Detached components infer their upper support footprint from source
+body support or their upper boundary. The final combined domain is checked for
+support anchors. Rigid part classifications also protect native reconstruction
+controls. These are garment-analysis decisions with no outfit-name branches.
+The pipeline does not yet execute every historical rigid assembly or contact
+constraint. Unresolved evidence is recorded in the classification report.
 Runs without construction analysis explicitly warn that support routing was
 skipped. Geometry acceptance remains a separate check; this stage produces a
 shape candidate and does not bypass the earlier strict correction guards.
@@ -332,9 +336,13 @@ Ao Dai and Credendum remained body-driven. The current
 `construction-*-all-drapes.json` policies have no front/rear halfspace filter;
 Ao Dai includes the front components of the analyzed mixed-support shell, and
 Credendum includes its separately classified front hanging panel. Body/skin
-operations still take priority, and all domain interfaces and UV attachments
-stay fixed. Mixed armor/body regions are not automatically declared draping.
-The original rear-policy files remain immutable trial references.
+operations were given priority in those trials. In the current analysis-driven
+path, an explicitly classified hanging part overrides incidental body-proximity
+labels in its interior; skin, real interfaces and UV attachments stay fixed.
+Mixed armor/body regions are not automatically declared draping.
+Those policy files are immutable trial references. The current general path
+builds domains from analysis inputs on every piece rather than selecting outfits
+through this historical policy list.
 
 `review_front_drapes.py` reproduces the retained rear domains and compares the
 newly routed fronts against both source and previous refit. Local results are in
@@ -356,20 +364,32 @@ production constraints remain unchanged; a subsequent fix must distinguish hard
 attachments/construction controls from interior sampling vertices while keeping
 the authored broad shape.
 
-Fresh analysis now uses `analysis-cloth-interiors-v1`: cloth-only native samples
-can move during normal integration. Open/nonmanifold edges, material and UV
-seams, sharp feature anchors, non-cloth roles, explicit attachment addresses and
-construction-analysis support interfaces remain hard controls. Normal-map
-strength and source density are unchanged. Historical schema-1 analyses retain
-their old control sets until explicitly reanalyzed.
+Fresh analysis now uses `analysis-cloth-interiors-v2`: cloth-only native samples
+can move during normal integration. UV chart boundaries and cloth polygon angles
+alone do not create hard controls. Physical boundaries/material joins, rigid
+construction, skin, explicit attachment addresses and analyzed support interfaces
+remain protected. Rigid source-part classifications are consumed even when cloth
+and armor use the same shader. Normal-map strength and density are unchanged.
+Historical analyses retain their recorded control sets until reanalyzed.
 
 `garment_construction_controls.py` transfers the existing construction analysis
 by native lineage before reconstruction and protects hanging-panel interfaces.
 Both normal integration and layer separation consume the hard-control set.
-At a fully fixed, positively separated curved join, layer clearance uses the
-compatible scaffold gap if linear split geometry requested a wider one. It keeps
-the original gap alongside that target for auditing. Movable witnesses and
-overlapping joins keep the original clearance rule.
+Layer spacing uses the positively separated reconstructed rest surface when the
+linear split requests a contradictory wider gap. Original and scaffold gaps are
+both recorded. Scaffold overlaps retain the original positive clearance target;
+penetration and orientation guards remain enabled. Applying compatibility only
+at fully fixed witnesses was insufficient: neighboring movable witnesses could
+still make the same fixed curved joins mathematically infeasible.
+
+If a normal-height clearance correction folds faces, the reconstruction expands
+the detected failure neighborhood by mesh connectivity and allows vector
+displacements there. `reconstruction_layer_vector.py` solves layer separation
+and positive projected triangle area together. Fixed controls have no solver
+degrees of freedom. This is a shared fallback driven by failed geometry checks,
+with no garment names or anatomical masks. The normal-height solve remains the
+first path. Both the rejected scalar attempt and accepted repair are recorded;
+clearance and orientation checks still reject an unsuccessful repair.
 
 Reconstruction NPZs expose all source native addresses as `sourceNativeVertex`;
 `fixedNativeVertex` now contains only the fixed native subset for fresh analyses.
@@ -380,6 +400,19 @@ analysis, normal reconstruction, bindings, refit, surface cleanup and front/rear
 support routing from preserved density preparation. It renders the full garment
 against the previous support-driven AF result; the shape-preview correction
 policy matches that previous comparison and leaves production guards unchanged.
+
+`review_latest_ten.py --output <new-folder> --initialize` configures the same
+automatic analysis path for all ten saved pieces. It has no outfit-policy map.
+The source analysis is located by model hash, and its density lineage comes from
+the compiler's bound input manifest. Run the initialized cases with the same
+command without `--initialize` (optional `--only` partitions independent workers).
+Only density preparation is reused: analysis, reconstruction, bindings, refit,
+cleanup, support routing and all images are fresh. Code snapshots and per-stage
+provenance are saved. `review_latest_ten_outputs.py <folder>` builds the review
+gallery and marks rejected attempts without substituting historical refits.
+`review_current_outfits.py` is archived and refuses new CLI runs: it reused
+partial reconstruction stages and supported only a selected policy list.
+The latest full run is indexed in `general-analysis-ten-review.json`.
 
 `ao-dai-shoulder-diagnosis.json` indexes the subsequent shoulder-peak investigation.
 `diagnose_ao_dai_shoulders.py` traces original normal-mapped shading, linear split,

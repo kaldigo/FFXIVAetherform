@@ -85,6 +85,19 @@ def fixed_join_clearance(w,baseline,triangles,fixed,tolerance=1e-4):
     return result,dict(compatibleFixedJoinWitnesses=int(adjust.sum()),maximumFixedJoinGapAdjustmentMm=float((w['sourceGapMm']-result['sourceGapMm']).max()) if len(gap) else 0.,rule='Only fully hard, positively separated reconstructed joins use their scaffold gap. Movable witnesses and overlapping joins retain the original source clearance.')
 
 
+def scaffold_clearance(w,baseline,triangles,tolerance=1e-4):
+    """Use the reconstructed rest surfaces for compatible positive spacing.
+
+    Linear source gaps can contradict fixed curved joins through neighboring
+    movable samples too. A positively separated scaffold is a feasible rest
+    state; its smaller spacing is authoritative. Existing scaffold overlaps
+    still require the original positive source clearance to be restored.
+    """
+    gap=gaps(baseline,triangles,w);adjust=(gap>tolerance)&(gap<w['sourceGapMm'])
+    result=dict(w);result['authoredSourceGapMm']=w['sourceGapMm'].copy();result['scaffoldSourceGapMm']=gap;result['sourceGapMm']=w['sourceGapMm'].copy();result['sourceGapMm'][adjust]=gap[adjust]
+    return result,dict(compatibleScaffoldWitnesses=int(adjust.sum()),maximumScaffoldGapAdjustmentMm=float((w['sourceGapMm']-result['sourceGapMm']).max()) if len(gap) else 0.,rule='Positive reconstructed rest spacing bounds the linear-source clearance target. Scaffold overlaps retain the original positive source target; no penetration or orientation guard is disabled.')
+
+
 def constrain(flat, triangles, candidate, skin_face, fixed, directions,
               gap_limit=8., smoothing_mm=3., cloth_fidelity=8., tolerance=1e-4,
               maximum_iterations=6000, witness_data=None):
@@ -172,10 +185,28 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     join_report={}
     if analysis.get('reconstructionControlPolicy'):
         if witness_data is None:witness_data=witnesses(flat,t,skin,settings.get('gap_limit',8.))
-        witness_data,join_report=fixed_join_clearance(witness_data,s['authoredCurveBaseline'],t,fixed,settings.get('tolerance',1e-4))
-    new,w,report=constrain(flat,t,before,skin,fixed,direction,witness_data=witness_data,**settings)
-    report['fixedJoinClearance']=join_report
+        if analysis['reconstructionControlPolicy']=='analysis-cloth-interiors-v2':witness_data,join_report=scaffold_clearance(witness_data,s['authoredCurveBaseline'],t,settings.get('tolerance',1e-4))
+        else:witness_data,join_report=fixed_join_clearance(witness_data,s['authoredCurveBaseline'],t,fixed,settings.get('tolerance',1e-4))
     cross=lambda p:np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])
+    scalar_failure=None;repair_vertices=np.array([],int)
+    try:
+        new,w,report=constrain(flat,t,before,skin,fixed,direction,witness_data=witness_data,**settings)
+        invalid=np.sum(cross(new)*cross(before),axis=1)<=0
+        if invalid.any():scalar_failure=dict(reason='Normal-height correction folds faces',reversedTriangles=int(invalid.sum()),solve=report);repair_vertices=np.unique(t[invalid])
+    except ValueError as error:
+        if witness_data is None:raise
+        scalar_failure=dict(reason=str(error));w=witness_data
+        violated=w['sourceGapMm']-gaps(before,t,w)>settings.get('tolerance',1e-4)
+        repair_vertices=np.unique(t[np.r_[w['skinFace'][violated],w['clothFace'][violated]]])
+    if scalar_failure is not None:
+        from reconstruction_layer_vector import constrain as vector_constrain
+        # Expand from detected failure faces, with no garment or anatomy mask.
+        # Fixed controls are still eliminated from every displacement basis.
+        for _ in range(3):repair_vertices=np.unique(t[np.isin(t,repair_vertices).any(1)])
+        print('source layer vector repair',len(repair_vertices),'vertices',scalar_failure['reason'],flush=True)
+        new,w,report=vector_constrain(flat,t,before,skin,fixed,w,directions=direction,repair_vertices=repair_vertices,**settings)
+        report['scalarAttempt']=scalar_failure;report['vectorRepairVertices']=int(len(repair_vertices))
+    report['fixedJoinClearance']=join_report
     move=np.linalg.norm(new-before,axis=1)
     report.update(minimumAreaMm2=float(areas(new[t]).min()),
                   reversedAgainstCandidate=int((np.sum(cross(new)*cross(before),axis=1)<=0).sum()),
@@ -194,7 +225,7 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
                       sourceClearanceAfter=dict(violationsOver01Mm=int(((w['sourceGapMm']-gaps(new,t,w))>.1).sum()),minimumGapMm=float(gaps(new,t,w).min())))
     out=Path(output);out.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(out/'source-witnesses.npz',**w)
-    np.savez_compressed(out/'coupling.npz',before=before,displacement=new-before,movementMm=move,fixedVertex=fixed,direction=direction)
+    np.savez_compressed(out/'coupling.npz',before=before,displacement=new-before,movementMm=move,fixedVertex=fixed,direction=direction,vectorRepairVertex=repair_vertices)
     (out/'layer-report.json').write_text(json.dumps(report,indent=2)+'\n')
     if report['reversedAgainstCandidate'] or report['minimumAreaMm2']<1e-9:
         raise ValueError('Layer reconstruction introduced invalid triangles')

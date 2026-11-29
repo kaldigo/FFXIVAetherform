@@ -126,6 +126,7 @@ def gallery(root):
 
 
 if __name__=='__main__':
+    raise SystemExit('Archived partial-pipeline runner. Use review_latest_ten.py for fresh analysis-driven reconstruction and refit of every outfit.')
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True);p.add_argument('--initialize',action='store_true');p.add_argument('--only',nargs='*');p.add_argument('--gallery',action='store_true');a=p.parse_args()
     if a.initialize:initialize(a.output)
     elif a.gallery:gallery(a.output)

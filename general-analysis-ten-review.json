@@ -1,0 +1,1047 @@
+{
+  "schema": 1,
+  "status": "10 of 10 fresh common-pipeline shape previews complete",
+  "folder": "outputs\\ten-current-general-analysis-v4",
+  "geometryAccepted": false,
+  "densityFactor": 4,
+  "scope": "Analysis-driven basic refit. No outfit whitelist, directional panel mask or minimum panel-area cutoff. Only native density preparation is reused; all later stages and every render are fresh.",
+  "changes": [
+    "UV chart boundaries and cloth polygon angles no longer pin cloth interiors. Real joins, skin, rigid source parts and attachments remain protected.",
+    "Every outfit consumes its source-hash-matched construction analysis and exact compiler-bound density lineage. All typed hanging parts override incidental interior body-proximity labels. Mixed regions use connected support evidence.",
+    "Source clearance uses compatible positively separated curved-rest gaps. A geometry-triggered local vector repair enforces clearance and projected face orientation when a scalar correction folds faces.",
+    "Archived partial-pipeline runner refuses new CLI runs."
+  ],
+  "validation": {
+    "engineTestsPassed": 105,
+    "batchTestsPassed": 6,
+    "totalTestsPassed": 111,
+    "allTenFreshAutomaticAnalysis": true,
+    "allClassifiedHangingFacesRouted": true,
+    "uvAttachmentMaximumDriftMm": 0.0,
+    "hardControlMaximumMovementMm": 0.0,
+    "payloadsUnchanged": true,
+    "clothingUvUnchanged": true,
+    "noNewNativeClothContactRegionsDuringReconstruction": true
+  },
+  "remainingCommonWork": [
+    "Refit-stage skin/clothing clearance; localized orientation warnings remain in shape-preview corrections.",
+    "Rigid plate, band and assembly coherence during body reshaping.",
+    "Normal-derived ornament/texture relief is retained as agreed; automatic semantic detail suppression is outside this change."
+  ],
+  "timingNote": "Seconds include fresh analysis, reconstruction, bindings, refit, cleanup, support routing, audits and rendering. Native preparation is excluded. Concurrent offline comparisons are not runtime-solver benchmarks.",
+  "artifacts": {
+    "index.html": {
+      "path": "outputs\\ten-current-general-analysis-v4\\index.html",
+      "sha256": "36583c5a2036a86a9a07b599c158ec6a68807e4697e28fc59e001ceb22bfd68d"
+    },
+    "contact-sheet-1.png": {
+      "path": "outputs\\ten-current-general-analysis-v4\\contact-sheet-1.png",
+      "sha256": "e129ff351acddb5281e72b186e198dad511d7f1c7679687eeaff7ba548dc8b3e"
+    },
+    "contact-sheet-2.png": {
+      "path": "outputs\\ten-current-general-analysis-v4\\contact-sheet-2.png",
+      "sha256": "41dd49e6af05dfb5a0ac4bd74127441aab60b46e40eb9d56806d2e68eb99093c"
+    },
+    "lunar-before-after.png": {
+      "path": "outputs\\ten-current-general-analysis-v4\\lunar-before-after.png",
+      "sha256": "6660c0177e985f8991b9d0d81bd2dfc1877a4c6585549b52ba6915f26aa65ecf"
+    },
+    "cases.json": {
+      "path": "outputs\\ten-current-general-analysis-v4\\cases.json",
+      "sha256": "9cb56d30d949127d1ec5ba202c79704be5a16595878324ffdd3c23374687fe7f"
+    },
+    "batch-report.json": {
+      "path": "outputs\\ten-current-general-analysis-v4\\batch-report.json",
+      "sha256": "4603c74699323d6c117570b30657edfe056ee8183eb27db5de13800f134ad3d1"
+    },
+    "contact-lineage-review.json": {
+      "path": "outputs\\ten-current-general-analysis-v4\\contact-lineage-review.json",
+      "sha256": "af89cf00e1e0acf82fc6fbbac9b8f4c5328620d4570064a5a34b29d4a659ace0"
+    },
+    "observations.json": {
+      "path": "outputs\\ten-current-general-analysis-v4\\observations.json",
+      "sha256": "b01dfa4f466551dabd251211481d148c74220c3f92a3da77feb7cefd9b6d2b88"
+    }
+  },
+  "codeHashes": {
+    "review_latest_ten.py": "40ef985b213979c4f68bec588d51c475bc977161d65a7a402278198c5ad1e205",
+    "garment_analysis.py": "305391eea5297628e6585be441f3ab19ef7000b82e6c3b76270a233098b46c3a",
+    "garment_construction_controls.py": "1a42ff5de5657af1c56d92b1da31ed32692102cf602fb4e3781d4f2c2fda2f36",
+    "garment_automatic_construction.py": "3cd98183625075e7abc3eba827e0c57a4ef16646e6d57a0a7d8594447b7a4524",
+    "garment_free_rims.py": "16ac83384cb50d9eb91c118cd3384a68ba2fa145190694d570ac4028c78628dc",
+    "garment_pipeline.py": "61d29e05f8b36ddc189ec42c16c30a6390023f72842f69b8cfdbe8e80f94575f",
+    "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+    "garment_topology.py": "7ebccfebff18f92180bb8be59295f756a584c22568353b0a2178c8135b9f022e",
+    "garment_binding.py": "1d46995a976179be193ac2f76c9d844ae6d775aef49fbcdae3f9894e22fd0ee4",
+    "garment_deformation.py": "ea043404ef5eede4d0d61763150bdbe967f5dc089b034539f468bd8206380828",
+    "supported_panel_guide.py": "65dff164af6b8a483701cc01861c11298c88cf08d1daa55ef339513c293a7380",
+    "transfer_support_analysis.py": "c868b361d0bf368bb48df2478ca4a3726d56f20131116e3fd9386dbb63f463cd",
+    "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+    "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+    "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+    "reconstruction_layers.py": "f05567fea89a8e4ff45ce8779f0703430bf45a5f2ea6fc393f850510b1b11a74",
+    "reconstruction_layer_vector.py": "e79ece92f59f0e5d5a71fc409bcb1714ec2856443045af245cf9f1b59ab77dc2",
+    "reconstruction_boundary_curves.py": "72cf15c11c46755622f3031238069283d4b4cb06122a8179522d18f271528a41",
+    "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+    "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+    "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+    "review_current_outfits.py": "e08afca28c0f9d688419e1f87e810ed9cf2f715c4b9c461645900c1a7ac966eb"
+  },
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0649_dwn\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0649_dwn\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0649_dwn\\run\\deformation\\mesh.npz",
+      "seconds": 35.998202100003255,
+      "stageSeconds": {
+        "automatic-construction-analysis": 0.22608029999537393,
+        "fresh-analysis": 1.4587756999972044,
+        "fresh-reconstruction": 6.71363489999203,
+        "fresh-bindings": 8.037368299992522,
+        "fresh-refit": 1.459104000008665,
+        "fresh-postprocess": 1.6452227999980096,
+        "current-support-routing": 1.33238110000093,
+        "geometry-review": 0.32001239999954123,
+        "fresh-render": 14.717100399997435
+      },
+      "construction": {
+        "explicitHangingRegions": [],
+        "domains": 0,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 0,
+        "unresolvedSupportFaces": 0,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 249
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 564,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 2.690743566180487e-06,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0649_dwn\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "Stocking compression and the panty cut are retained. No skin/clothing contact pairs were found in the sampled source, reconstruction or AF stages."
+      ]
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e6043_top\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e6043_top\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e6043_top\\run\\deformation\\mesh.npz",
+      "seconds": 365.99607009999454,
+      "stageSeconds": {
+        "automatic-construction-analysis": 5.078588199990918,
+        "fresh-analysis": 12.248870099996566,
+        "fresh-reconstruction": 160.16518440000073,
+        "fresh-bindings": 43.17167530000734,
+        "fresh-refit": 17.18090029999439,
+        "fresh-postprocess": 22.77503489999799,
+        "current-support-routing": 21.46007020000252,
+        "geometry-review": 4.685150000004796,
+        "fresh-render": 77.53332210000372
+      },
+      "construction": {
+        "explicitHangingRegions": [],
+        "domains": 1,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 286925,
+        "unresolvedSupportFaces": 2330,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 601
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 18323,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 8.637710857484215e-05,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 0.6913643674504685,
+            "reversedOrCollapsed": 6,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.1094196763102437,
+            "reversedOrCollapsed": 11,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 103,
+          "newNativeContactPairs": 5,
+          "newNativeClothFaces": 5,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 97,
+          "newNativeContactPairs": 35,
+          "newNativeClothFaces": 25,
+          "nativeClothFacesOutsideOriginalContacts": 19
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 6272,
+          "interiorFootSamples": 3971,
+          "interiorSamplesBehindSkinOver01Mm": 178,
+          "maximumInteriorSampleDepthMm": 4.571670578907721,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e6043_top\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "Front and rear hanging cloth receive analysis-derived support routing. The previous interior pinching and body-driven bands are removed.",
+        "Normal-derived shoulder/ornament relief is retained as agreed. The remaining new refit contacts are concentrated on covered chest/ornament areas.",
+        "Contact audit: 19 newly contacting native cloth faces outside original contact regions after refitting; maximum sampled interior depth 4.57 mm. These samples are localized review flags, not a global collision certificate."
+      ]
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0773_top\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0773_top\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0773_top\\run\\deformation\\mesh.npz",
+      "seconds": 242.558091400002,
+      "stageSeconds": {
+        "automatic-construction-analysis": 3.5548214000009466,
+        "fresh-analysis": 13.7980394000042,
+        "fresh-reconstruction": 101.19922889998998,
+        "fresh-bindings": 30.21316040000238,
+        "fresh-refit": 9.869539099992835,
+        "fresh-postprocess": 10.491000699999859,
+        "current-support-routing": 10.836901200003922,
+        "geometry-review": 1.4103715999954147,
+        "fresh-render": 60.27509209999698
+      },
+      "construction": {
+        "explicitHangingRegions": [
+          15,
+          38
+        ],
+        "domains": 4,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 107025,
+        "unresolvedSupportFaces": 6919,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 825
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 11414,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 5.013897355299335e-06,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 0.3405093030504277,
+            "reversedOrCollapsed": 6,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.0736129475833561,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 114,
+          "newNativeContactPairs": 2,
+          "newNativeClothFaces": 1,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 68,
+          "newNativeContactPairs": 26,
+          "newNativeClothFaces": 16,
+          "nativeClothFacesOutsideOriginalContacts": 11
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 2912,
+          "interiorFootSamples": 1613,
+          "interiorSamplesBehindSkinOver01Mm": 119,
+          "maximumInteriorSampleDepthMm": 2.7560967479966,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0773_top\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "The long asymmetric panel hangs from its analyzed supports without the previous horizontal body-driven bend.",
+        "Small tassels and thin details are softer already in reconstruction. Armhole/shoulder contacts appear during AF reshaping.",
+        "Contact audit: 11 newly contacting native cloth faces outside original contact regions after refitting; maximum sampled interior depth 2.76 mm. These samples are localized review flags, not a global collision certificate."
+      ]
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0769_dwn\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0769_dwn\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0769_dwn\\run\\deformation\\mesh.npz",
+      "seconds": 151.5436769999942,
+      "stageSeconds": {
+        "automatic-construction-analysis": 1.518374599996605,
+        "fresh-analysis": 5.068769899997278,
+        "fresh-reconstruction": 53.215731400006916,
+        "fresh-bindings": 14.216746699996293,
+        "fresh-refit": 6.612897799990606,
+        "fresh-postprocess": 8.044539499998791,
+        "current-support-routing": 7.952113800012739,
+        "geometry-review": 0.8840090000012424,
+        "fresh-render": 53.488584099992295
+      },
+      "construction": {
+        "explicitHangingRegions": [
+          2,
+          3,
+          4
+        ],
+        "domains": 1,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 124600,
+        "unresolvedSupportFaces": 2959,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 443
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 8824,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 7.304886598724636e-06,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 0.48542685339384467,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.19886452305605679,
+            "reversedOrCollapsed": 1,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 34,
+          "newNativeContactPairs": 1,
+          "newNativeClothFaces": 1,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 43,
+          "newNativeContactPairs": 10,
+          "newNativeClothFaces": 6,
+          "nativeClothFacesOutsideOriginalContacts": 6
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 3360,
+          "interiorFootSamples": 2343,
+          "interiorSamplesBehindSkinOver01Mm": 147,
+          "maximumInteriorSampleDepthMm": 2.485856721170929,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0769_dwn\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "All three classified hanging regions (2, 3 and 4) receive support routing. The marked native points 616 and 622 are released; the marked dimples and rear band are removed.",
+        "Small upper-hip contact regions remain after reshaping.",
+        "Contact audit: 6 newly contacting native cloth faces outside original contact regions after refitting; maximum sampled interior depth 2.49 mm. These samples are localized review flags, not a global collision certificate."
+      ]
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0694_top\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0694_top\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0694_top\\run\\deformation\\mesh.npz",
+      "seconds": 269.0729658999917,
+      "stageSeconds": {
+        "automatic-construction-analysis": 3.34831070000655,
+        "fresh-analysis": 10.838586099998793,
+        "fresh-reconstruction": 119.11863689999154,
+        "fresh-bindings": 39.610572300007334,
+        "fresh-refit": 10.393419899992296,
+        "fresh-postprocess": 10.857517000011285,
+        "current-support-routing": 8.156956299993908,
+        "geometry-review": 1.4970295000093756,
+        "fresh-render": 64.55896609999763
+      },
+      "construction": {
+        "explicitHangingRegions": [],
+        "domains": 2,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 137504,
+        "unresolvedSupportFaces": 8272,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 518
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 82398,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 8.459485413214729e-05,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 0.3208030540507917,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.09337602800805306,
+            "reversedOrCollapsed": 4,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 164,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 181,
+          "newNativeContactPairs": 144,
+          "newNativeClothFaces": 61,
+          "nativeClothFacesOutsideOriginalContacts": 61
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 23296,
+          "interiorFootSamples": 19436,
+          "interiorSamplesBehindSkinOver01Mm": 3088,
+          "maximumInteriorSampleDepthMm": 2.2225834539615152,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0694_top\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "Front/rear hanging areas and classified tails receive the same general support treatment.",
+        "The remaining upper-back/shoulder sleeve clipping is introduced during AF reshaping, rather than by the reconstructed vanilla separation.",
+        "Contact audit: 61 newly contacting native cloth faces outside original contact regions after refitting; maximum sampled interior depth 2.22 mm. These samples are localized review flags, not a global collision certificate."
+      ]
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e6063_top\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e6063_top\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e6063_top\\run\\deformation\\mesh.npz",
+      "seconds": 102.42987980000908,
+      "stageSeconds": {
+        "automatic-construction-analysis": 0.7220670999959111,
+        "fresh-analysis": 4.493443699990166,
+        "fresh-reconstruction": 30.267400699987775,
+        "fresh-bindings": 15.035442999986117,
+        "fresh-refit": 4.349357200000668,
+        "fresh-postprocess": 5.2413481999974465,
+        "current-support-routing": 3.5609748999995645,
+        "geometry-review": 0.7311754999973346,
+        "fresh-render": 37.613814500000444
+      },
+      "construction": {
+        "explicitHangingRegions": [],
+        "domains": 0,
+        "rigidNativeFaces": 336,
+        "routedSupportFaces": 0,
+        "unresolvedSupportFaces": 30181,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 470
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 13296,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 2.0513447650749583e-05,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.24353795052169525,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 110,
+          "newNativeContactPairs": 2,
+          "newNativeClothFaces": 2,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 46,
+          "newNativeContactPairs": 2,
+          "newNativeClothFaces": 2,
+          "nativeClothFacesOutsideOriginalContacts": 2
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 378,
+          "interiorFootSamples": 338,
+          "interiorSamplesBehindSkinOver01Mm": 6,
+          "maximumInteriorSampleDepthMm": 0.25488563848933626,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e6063_top\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "Free rims and rigid source-part classifications are consumed during reconstruction.",
+        "Some armor trim softens already in reconstruction; the waist bands gain additional bow during AF reshaping. Rigid-part coherence is a remaining common constraint.",
+        "Contact audit: 2 newly contacting native cloth faces outside original contact regions after refitting; maximum sampled interior depth 0.25 mm. These samples are localized review flags, not a global collision certificate."
+      ]
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0818_top\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0818_top\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0818_top\\run\\deformation\\mesh.npz",
+      "seconds": 361.115938700008,
+      "stageSeconds": {
+        "automatic-construction-analysis": 6.909748400008539,
+        "fresh-analysis": 15.851898600012646,
+        "fresh-reconstruction": 136.66939130000537,
+        "fresh-bindings": 43.6863466000068,
+        "fresh-refit": 19.168416999993497,
+        "fresh-postprocess": 22.917414800002007,
+        "current-support-routing": 22.53751330000523,
+        "geometry-review": 3.0925527999934275,
+        "fresh-render": 88.51766690000659
+      },
+      "construction": {
+        "explicitHangingRegions": [
+          2,
+          3,
+          4
+        ],
+        "domains": 2,
+        "rigidNativeFaces": 92,
+        "routedSupportFaces": 274610,
+        "unresolvedSupportFaces": 40318,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 911
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 5099,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 3.584357477537381e-05,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 0.20009183708428546,
+            "reversedOrCollapsed": 1,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.06448687638030877,
+            "reversedOrCollapsed": 5,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 88,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 24,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0818_top\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "All classified hanging panels, including the front and rear, are routed from supports.",
+        "Armor/ornament definition changes already in reconstruction. Rigid collar/shoulder assembly behavior still needs a common constraint during reshaping."
+      ]
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0289_dwn\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0289_dwn\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0289_dwn\\run\\deformation\\mesh.npz",
+      "seconds": 44.53152849999606,
+      "stageSeconds": {
+        "automatic-construction-analysis": 0.4787960999965435,
+        "fresh-analysis": 1.3870592000021134,
+        "fresh-reconstruction": 12.636839400001918,
+        "fresh-bindings": 15.019463400007226,
+        "fresh-refit": 1.217909500002861,
+        "fresh-postprocess": 1.1561791999993147,
+        "current-support-routing": 1.0066358000040054,
+        "geometry-review": 0.2974584000039613,
+        "fresh-render": 11.262963500004844
+      },
+      "construction": {
+        "explicitHangingRegions": [],
+        "domains": 1,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 246,
+        "unresolvedSupportFaces": 188,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 56
+      },
+      "reconstruction": {
+        "method": "normal-height clearance",
+        "constraints": 11520,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 6.136143529378302e-05,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.7165338467167075,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 57,
+          "newNativeContactPairs": 1,
+          "newNativeClothFaces": 1,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 32,
+          "newNativeContactPairs": 8,
+          "newNativeClothFaces": 4,
+          "nativeClothFacesOutsideOriginalContacts": 4
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 714,
+          "interiorFootSamples": 249,
+          "interiorSamplesBehindSkinOver01Mm": 133,
+          "maximumInteriorSampleDepthMm": 4.178080579047611,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0289_dwn\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "Broad shorts shape is retained externally. The audit flags hidden side-hip and inner-leg/crotch contacts after reshaping.",
+        "Contact audit: 4 newly contacting native cloth faces outside original contact regions after refitting; maximum sampled interior depth 4.18 mm. These samples are localized review flags, not a global collision certificate."
+      ]
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0956_dwn\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0956_dwn\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0956_dwn\\run\\deformation\\mesh.npz",
+      "seconds": 36.7133443000057,
+      "stageSeconds": {
+        "automatic-construction-analysis": 0.7913121000019601,
+        "fresh-analysis": 3.5920837999874493,
+        "fresh-reconstruction": 6.580319300002884,
+        "fresh-bindings": 3.4007115999993403,
+        "fresh-refit": 1.9655955000052927,
+        "fresh-postprocess": 1.9898355999903288,
+        "current-support-routing": 1.5331607999978587,
+        "geometry-review": 0.07904760001110844,
+        "fresh-render": 16.691039199999068
+      },
+      "construction": {
+        "explicitHangingRegions": [],
+        "domains": 3,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 238,
+        "unresolvedSupportFaces": 7709,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 878
+      },
+      "reconstruction": {
+        "method": "No separate skin/clothing layers",
+        "constraints": 0,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 0,
+        "repairVertices": 0
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.8759747792542445,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0956_dwn\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": true,
+      "findings": [
+        "Broad trouser shape and cut carry through without a new large silhouette failure in these views.",
+        "Fine ornament is represented differently by geometry than by the original normal-mapped shading. No skin material is present, so this piece does not test separate skin/clothing clearance."
+      ]
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "run": "outputs\\ten-current-general-analysis-v4\\c0201e0038_top\\run\\run.json",
+      "comparison": "outputs\\ten-current-general-analysis-v4\\c0201e0038_top\\shape-comparison.png",
+      "finalMesh": "outputs\\ten-current-general-analysis-v4\\c0201e0038_top\\run\\deformation\\mesh.npz",
+      "seconds": 400.33308310000575,
+      "stageSeconds": {
+        "automatic-construction-analysis": 2.27864160000172,
+        "fresh-analysis": 6.404501700002584,
+        "fresh-reconstruction": 301.2897549999907,
+        "fresh-bindings": 20.53441560000647,
+        "fresh-refit": 5.555498500005342,
+        "fresh-postprocess": 6.338330500002485,
+        "current-support-routing": 5.6761462000140455,
+        "geometry-review": 3.7615668999933405,
+        "fresh-render": 48.08599969999341
+      },
+      "construction": {
+        "explicitHangingRegions": [],
+        "domains": 2,
+        "rigidNativeFaces": 0,
+        "routedSupportFaces": 12681,
+        "unresolvedSupportFaces": 17759,
+        "note": "Unrouted supported-operation faces remain visible for classification review; every explicitly classified hanging part is routed."
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 565
+      },
+      "reconstruction": {
+        "method": "vector-clearance-with-orientation",
+        "constraints": 90487,
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 2.9816932470616564e-05,
+        "repairVertices": 883
+      },
+      "refitCorrectionWarnings": {
+        "refit": [
+          {
+            "fraction": 0.8149852899232413,
+            "reversedOrCollapsed": 6,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.5938168001522723,
+            "reversedOrCollapsed": 56,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 207,
+          "newNativeContactPairs": 9,
+          "newNativeClothFaces": 4,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 170,
+          "newNativeContactPairs": 36,
+          "newNativeClothFaces": 26,
+          "nativeClothFacesOutsideOriginalContacts": 15
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 4550,
+          "interiorFootSamples": 901,
+          "interiorSamplesBehindSkinOver01Mm": 69,
+          "maximumInteriorSampleDepthMm": 1.3456249060647818,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        },
+        "fullReport": "outputs\\ten-current-general-analysis-v4\\c0201e0038_top\\run\\contact-lineage-review.json",
+        "interpretation": "New refined pair IDs alone may only redistribute existing contacts. Native-face lineage removes that subdivision effect. Locations remain review flags; touching, coplanar contact and penetration are not distinguished by pair counts."
+      },
+      "unchangedFromEarlierVerifiedGeneralResult": null,
+      "findings": [
+        "The normal-height clearance correction would fold faces. The shared geometry-triggered vector repair preserves the fixed controls and solves positive source clearance and triangle orientation together.",
+        "Contact audit: 15 newly contacting native cloth faces outside original contact regions after refitting; maximum sampled interior depth 1.35 mm. These samples are localized review flags, not a global collision certificate.",
+        "The source-layer repair has zero new orientation reversals. Small-region orientation warnings still occur during AF refit/postprocess, as recorded in those stage reports."
+      ]
+    }
+  ]
+}

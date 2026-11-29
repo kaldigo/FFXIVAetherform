@@ -20,11 +20,15 @@ def run(config_path):
     (root/'run.json').write_text(json.dumps(manifest,indent=2)+'\n')
     prepare(c['snapshot'],c['assets'],c['densityReference'],root/'prepared',c.get('densityFactor',4.),c.get('densityGroups'),c.get('densityControl'));stage('prepare')
     source=root/'prepared/source-reference.npz';control=root/'prepared/control.npz';analysis_path=root/'analysis.json'
+    if c.get('constructionSource'):
+        from garment_automatic_construction import build_policy
+        policy,_=build_policy(source,control,c['constructionSource'],root/'automatic-construction');c['constructionAnalysis']=str(policy)
     support_fixed=[];native_attachments=list(c.get('nativeAttachmentVertices',()));support_report=None
     if c.get('constructionAnalysis'):
         from garment_construction_controls import construction_controls
         support_fixed,support_native,support_report=construction_controls(source,control,c['constructionAnalysis'],root/'construction-analysis');native_attachments+=list(support_native)
-    a=analyze(np.load(source),np.load(control),json.loads((Path(c['assets'])/'materials.json').read_text()),c.get('materialRoles'),c.get('profileRadiusMm'),c.get('sharpAngleDegrees',40.),extra_protected_vertices=support_fixed,native_attachment_vertices=native_attachments)
+    rigid_faces=json.loads(Path(c['constructionAnalysis']).read_text()).get('rigidNativeFaces',[]) if c.get('constructionSource') else []
+    a=analyze(np.load(source),np.load(control),json.loads((Path(c['assets'])/'materials.json').read_text()),c.get('materialRoles'),c.get('profileRadiusMm'),c.get('sharpAngleDegrees',40.),extra_protected_vertices=support_fixed,native_attachment_vertices=native_attachments,native_rigid_faces=rigid_faces)
     if support_report:a['constructionControls']=support_report
     if 'reconstructionBoundaryCurves' in c:
         a['reconstructionBoundaryCurves']=c['reconstructionBoundaryCurves']

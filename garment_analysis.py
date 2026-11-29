@@ -54,10 +54,11 @@ def material_roles(source,materials=None,overrides=None):
     return roles,warnings
 
 
-def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=None,sharp_angle_degrees=40.,extra_protected_vertices=(),native_attachment_vertices=()):
+def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=None,sharp_angle_degrees=40.,extra_protected_vertices=(),native_attachment_vertices=(),native_rigid_faces=()):
     """No anatomical coordinates, expected loop counts or outfit group names."""
     v,t=weld_garment(source);p=refined['position'];rt=refined['triangles'];parent=refined['sourceFace'];bc=refined['sourceBarycentric']
     roles,warnings=material_roles(source,materials,role_overrides);mid=source['sourceMaterial'];native_skin=np.array([roles[str(int(x))]['role']=='skin' for x in mid])
+    native_rigid=np.array([roles[str(int(x))]['role']=='rigid' for x in mid]);native_rigid[np.asarray(native_rigid_faces,int)]=True;native_rigid&=~native_skin
     inc=incidence(t);groups={};profile_edges=set();skin_edges=[];skin_seeds=set();sharp=[]
     tri=v[t];n=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1),1e-12)[:,None]
     for edge,hits in inc.items():
@@ -65,12 +66,13 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
         if len(hits)==1:kind='open_boundary'
         elif len(hits)>2:kind='nonmanifold';warnings.append('Nonmanifold native edge '+str(edge))
         elif len(mids)>1:kind='material_boundary'
+        elif len(hits)==2 and native_rigid[hits[0]]!=native_rigid[hits[1]]:kind='construction_boundary'
         elif np.degrees(np.arccos(np.clip(n[hits[0]]@n[hits[1]],-1,1)))>sharp_angle_degrees:
             sharp.append(edge)
             # Cloth folds still need the authored normal relief. A geometric
             # crease alone is not evidence that every subdivided point is a
             # hard positional control. Skin compression/rigid edges are.
-            if native_skin[hits].any() or any(roles[str(x)]['role']=='rigid' for x in mids):profile_edges.add(edge)
+            if native_skin[hits].any() or native_rigid[hits].any():profile_edges.add(edge)
         if kind:groups.setdefault((kind,tuple(mids)),[]).append(edge);profile_edges.add(edge)
         if native_skin[hits].any():
             skin_edges.append(edge)
@@ -87,18 +89,19 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
             if np.max(distance[list(edge)])<=radius:profile_edges.add(edge)
     # A native sampling vertex is not itself a fastening. Only cloth-only,
     # feature-free interiors may move; construction joins and other roles stay
-    # positional controls. UV discontinuities are conservative seam evidence.
+    # positional controls. UV charts and a cloth's polygon angles alone do not
+    # establish physical fastenings.
     uv_seams=[]
     if 'sourceUv' in source:
         for edge,hits in inc.items():
             if len(hits)!=2:continue
             values=[source['sourceUv'][f,[int(np.flatnonzero(t[f]==vertex)[0]) for vertex in edge]] for f in hits]
-            if not np.allclose(values[0],values[1],atol=1e-7,rtol=0):uv_seams.append(edge);profile_edges.add(edge)
-    hard_edges={e for edges in groups.values() for e in edges}|set(uv_seams)
+            if not np.allclose(values[0],values[1],atol=1e-7,rtol=0):uv_seams.append(edge)
+    hard_edges={e for edges in groups.values() for e in edges}
     blocked=set(map(int,native_attachment_vertices))
-    for edge in profile_edges|set(sharp):blocked.update(edge)
+    for edge in profile_edges:blocked.update(edge)
     for face,tri_ids in enumerate(t):
-        if roles[str(int(mid[face]))]['role']!='cloth':blocked.update(map(int,tri_ids))
+        if roles[str(int(mid[face]))]['role']!='cloth' or native_rigid[face]:blocked.update(map(int,tri_ids))
     if blocked and (min(blocked)<0 or max(blocked)>=len(v)):raise ValueError('Native attachment vertex outside source topology')
     # Explicit fastening addresses apply to their coincident sheet aliases too.
     if len(native_attachment_vertices):
@@ -126,11 +129,11 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
             refined_edges.extend(zip(ids[:-1],ids[1:]));feature_vertices.update(map(int,ids))
         if kind=='material_boundary':boundary_edges.extend(refined_edges)
         for ids,closed in chains(refined_edges):
-            curves.append(dict(id='feature-'+str(len(curves)),kind=kind,materials=list(mids),roles=[roles[str(x)]['role'] for x in mids],closed=closed,vertices=ids,shapeConstraint=kind in ('material_boundary','open_boundary')))
+            curves.append(dict(id='feature-'+str(len(curves)),kind=kind,materials=list(mids),roles=[roles[str(x)]['role'] for x in mids],closed=closed,vertices=ids,shapeConstraint=kind in ('material_boundary','open_boundary','construction_boundary')))
     free_rims,rim_report=detect_free_rims(v,t,mid,roles,inc,chains,sharp_angle_degrees,native_attachment_vertices)
     released=np.setdiff1d(native_ids,np.array(sorted(fixed),int))
-    return dict(schema=2,reconstructionControlPolicy='analysis-cloth-interiors-v1',reconstructionReleasedNativeVertices=released.tolist(),reconstructionFixedNativeVertices=sorted(set(map(int,native_ids))&fixed),reconstructionHardVertices=sorted(hard_fixed),uvSeamNativeEdges=[list(e) for e in uv_seams],reconstructionBoundaryCurves=free_rims,freeRimAnalysis=rim_report,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
-                nativeVertices=native_ids.tolist(),reconstructionProtectedVertices=sorted(fixed),featureVertices=sorted(feature_vertices),
+    return dict(schema=2,reconstructionControlPolicy='analysis-cloth-interiors-v2',reconstructionReleasedNativeVertices=released.tolist(),reconstructionFixedNativeVertices=sorted(set(map(int,native_ids))&fixed),reconstructionHardVertices=sorted(hard_fixed),uvSeamNativeEdges=[list(e) for e in uv_seams],reconstructionBoundaryCurves=free_rims,freeRimAnalysis=rim_report,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
+                nativeVertices=native_ids.tolist(),rigidNativeFaces=np.flatnonzero(native_rigid).tolist(),reconstructionProtectedVertices=sorted(fixed),featureVertices=sorted(feature_vertices),
                 skinFace=np.flatnonzero(native_skin[parent]).tolist(),materialBoundaryEdges=[list(map(int,e)) for e in boundary_edges],
                 summary=dict(nativeVertices=len(native_ids),releasedClothInteriorVertices=len(released),protectedProfileVertices=len(fixed),featureCurves=len(curves),sharpNativeEdges=len(sharp)))
 

@@ -19,9 +19,17 @@ def classify(operations):
     return body, ((operations & 4) != 0) & ~body
 
 
+def classify_with_policy(operations,regions,policy):
+    body,supported=classify(operations)
+    hanging=np.isin(regions,policy.get('hangingSourceRegions',[]))&((np.asarray(operations)&32)==0)
+    body=body&~hanging
+    return body,(supported|hanging)&~body
+
+
 def select_domain(source, triangles, supported, regions, spec):
     eligible = supported & np.isin(regions, spec['sourceRegions'])
     labels, parts = components(source, triangles, eligible)
+    if 'componentLabels' in spec:parts=[p for p in parts if p['label'] in spec['componentLabels']]
     if 'centroidHalfspace' in spec:
         h = spec['centroidHalfspace']
         normal = np.asarray(h['normal'], float)
@@ -39,13 +47,14 @@ def select_domain(source, triangles, supported, regions, spec):
 
 
 def route(source, triangles, current, uv_fixed, operations, regions, policy):
-    body, supported = classify(operations)
+    body, supported = classify_with_policy(operations,regions,policy)
     if body.shape != (len(triangles),) or regions.shape != body.shape:
         raise ValueError('Construction analysis face count differs')
     body_vertex = np.zeros(len(source), bool)
     body_vertex[np.unique(triangles[body])] = True
     occupied = np.zeros(len(triangles), bool)
     new = current.copy()
+    anchors=np.zeros(len(source),bool);anchors[np.asarray(policy.get('supportAnchorVertices',[]),int)]=True
     reports = []
     for spec in policy.get('supportDomains', []):
         domain, parts = select_domain(source, triangles, supported, regions, spec)
@@ -54,7 +63,7 @@ def route(source, triangles, current, uv_fixed, operations, regions, policy):
         occupied |= domain
         outside = np.zeros(len(source), bool)
         outside[np.unique(triangles[~domain])] = True
-        fixed = outside | uv_fixed | body_vertex
+        fixed = outside | uv_fixed | body_vertex | anchors
         orientation = spec.get('orientation', 'support-footprint')
         if orientation == 'same-bind-pose':
             rotation = np.eye(3)
@@ -69,7 +78,7 @@ def route(source, triangles, current, uv_fixed, operations, regions, policy):
     # interior. These checks also catch coupling between adjacent domain solves.
     outside = np.zeros(len(source), bool)
     outside[np.unique(triangles[~occupied])] = True
-    fixed = outside | uv_fixed | body_vertex
+    fixed = outside | uv_fixed | body_vertex | anchors
     if not np.array_equal(new[fixed], current[fixed]):
         raise ValueError('Construction routing changed protected attachments')
     move = np.linalg.norm(new-current, axis=1)
