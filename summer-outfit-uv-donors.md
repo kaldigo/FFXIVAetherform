@@ -69,3 +69,26 @@ C:/Python310/python.exe review_outfit_skin_uv_donors.py
 ```
 
 Use the established Python/SciPy dependency path. No UV assignment to the current cleaned body, point replacement, body morph, wrap solve or installed-mod changes were performed. The previous wrap-ready files remain intact.
+
+## Separate hybrid mapping candidate
+
+`build_hybrid_uv_map.py` now builds a review candidate under `outputs/hybrid-uv-map-v1/`. It retains all 12,289 AF vertices and 24,290 ordered triangles. Every vertex has an explicit triangle/barycentric address on the cleaned 4x vanilla surface; polygon interiors approximate that surface at AF density. Accepted meshes, existing point sets and the wrap-ready handoff are unchanged.
+
+Native skin UVs supply covered correspondence. For stock skin the native UVs are unfolded **before** interpolation through the saved reconstruction/remesh lineage. Applying the repeat-tile conversion after interpolation was an error in the first diagnostic pass: it generated false UV coverage and chest spikes. Mixed skin/cloth witnesses and long chart-spanning interpolants are excluded. Outfit-only samples bind through the native vanilla control surface and its saved lineage to the cleaned surface; their garment/race-dependent shape therefore remains a source of uncertainty. 2B and the Coatee remain excluded.
+
+For uncovered areas the original saved common-polygon atlas is evaluated directly. Its local grid correspondence receives a harmonic displacement correction fixed to the UV-covered boundary; inferred samples are then bound onto the cleaned vanilla surface. This adapts the previous crotch grid instead of treating its hidden UV islands as shared skin evidence. Two buried genital vertices absent from the historic atlas are explicitly neighbour-filled and recorded. Small gaps use boundary continuation. The crotch estimate is not independently validated anatomy.
+
+Initial joins had 18 collapsed and 28 orientation-screened triangles. A local collar relaxation constrained to the vanilla surface removes the collapsed triangles and leaves one orientation-screen flag at the lower inner-thigh junction. It moves 538 candidate vertices, median 0.97 mm, maximum 10.28 mm; this deliberately relaxes exact UV correspondence locally and is recorded in `joinRelaxedVertex`. No accepted fitting surface is smoothed. The remaining flag, donor joins and large correspondence outliers require review before this becomes a production map. A complete self-intersection certification has not been performed.
+
+On **14,951 identical AF triangle-centre samples** with retained native skin UV witnesses, the distance to the same-UV vanilla location is:
+
+| Candidate | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: |
+| Historic polygon map, evaluated at AF vertices | 2.978 mm | 10.697 mm | 21.923 mm |
+| Shared UV + local grid candidate | 0.321 mm | 0.976 mm | 9.355 mm |
+
+This measures agreement with the shared-UV reference, including finite AF triangle interpolation and local relaxation. It is **not independent anatomical accuracy**, and it does not validate the uncovered crotch. A separate saved-point check has 756 native-skin pairs with AF UV coverage: their previous placement differs from equal-UV placement by median 2.832 mm, p95 11.618 mm, max 23.225 mm. These are different sample cohorts.
+
+The corrected chest shape was also compared to the accepted vanilla geometry with identical cameras and recalculated normals. For candidate chest triangle-centre samples, 95% are within 0.159 mm of the vanilla surface, maximum 0.727 mm. This tests geometric fit, separately from material correspondence. The previous candidate gives p95 0.165 mm, max 0.887 mm on its chest samples; these chest cohorts are selected by position and are not identical.
+
+Outputs include `mapping.npz` (per-vertex vanilla addresses, method/donor labels, pre-repair and final candidates), `AF-on-Vanilla-hybrid.obj`, `test-grid-comparison.png`, `mapping-methods.png`, `chest-surface-check.png`, `accuracy-comparison.npz`, and JSON reports. The 20 mm test grid is defined on AF and carried through each map, so the join behaviour can be compared. Run `test_hybrid_uv_map.py` for lookup and saved surface-address invariants. Existing acceptance manifests and wrap files are not replaced.
