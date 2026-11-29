@@ -356,6 +356,31 @@ production constraints remain unchanged; a subsequent fix must distinguish hard
 attachments/construction controls from interior sampling vertices while keeping
 the authored broad shape.
 
+Fresh analysis now uses `analysis-cloth-interiors-v1`: cloth-only native samples
+can move during normal integration. Open/nonmanifold edges, material and UV
+seams, sharp feature anchors, non-cloth roles, explicit attachment addresses and
+construction-analysis support interfaces remain hard controls. Normal-map
+strength and source density are unchanged. Historical schema-1 analyses retain
+their old control sets until explicitly reanalyzed.
+
+`garment_construction_controls.py` transfers the existing construction analysis
+by native lineage before reconstruction and protects hanging-panel interfaces.
+Both normal integration and layer separation consume the hard-control set.
+At a fully fixed, positively separated curved join, layer clearance uses the
+compatible scaffold gap if linear split geometry requested a wider one. It keeps
+the original gap alongside that target for auditing. Movable witnesses and
+overlapping joins keep the original clearance rule.
+
+Reconstruction NPZs expose all source native addresses as `sourceNativeVertex`;
+`fixedNativeVertex` now contains only the fixed native subset for fresh analyses.
+`reconstructionReleasedNativeVertices` and `reconstructionHardVertices` in the
+analysis make that distinction explicit. Skin/rigid/unknown interiors are not
+released. `rerun_ao_dai_cloth_interiors.py --output <new-folder>` performs fresh
+analysis, normal reconstruction, bindings, refit, surface cleanup and front/rear
+support routing from preserved density preparation. It renders the full garment
+against the previous support-driven AF result; the shape-preview correction
+policy matches that previous comparison and leaves production guards unchanged.
+
 `try_scorpion_reconstructed_rim.py --output <new-folder>` applies the reviewed
 right-shoulder arc through the shared reconstruction entrypoint.
 `review_scorpion_reconstructed_rim.py --output <trial-folder>` compares it with

@@ -70,6 +70,21 @@ def gaps(position,triangles,w):
     return np.sum((c-s)*w['normal'],axis=1)
 
 
+def fixed_join_clearance(w,baseline,triangles,fixed,tolerance=1e-4):
+    """An immutable, separated curved join defines its own compatible gap.
+
+    Linear split geometry cannot demand that an already fixed curved seam be
+    widened. Only witnesses entirely on hard controls may use that baseline;
+    nonpositive baseline gaps and every movable witness retain the source rule.
+    """
+    vertices=np.c_[triangles[w['skinFace']],triangles[w['clothFace']]]
+    bary=np.c_[w['skinBary'],w['clothBary']]
+    hard=np.all(fixed[vertices]|(abs(bary)<1e-12),axis=1)
+    gap=gaps(baseline,triangles,w);adjust=hard&(gap>tolerance)&(gap<w['sourceGapMm'])
+    result=dict(w);result['authoredSourceGapMm']=w['sourceGapMm'].copy();result['sourceGapMm']=w['sourceGapMm'].copy();result['sourceGapMm'][adjust]=gap[adjust]
+    return result,dict(compatibleFixedJoinWitnesses=int(adjust.sum()),maximumFixedJoinGapAdjustmentMm=float((w['sourceGapMm']-result['sourceGapMm']).max()) if len(gap) else 0.,rule='Only fully hard, positively separated reconstructed joins use their scaffold gap. Movable witnesses and overlapping joins retain the original source clearance.')
+
+
 def constrain(flat, triangles, candidate, skin_face, fixed, directions,
               gap_limit=8., smoothing_mm=3., cloth_fidelity=8., tolerance=1e-4,
               maximum_iterations=6000, witness_data=None):
@@ -150,10 +165,16 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     for k in range(3):np.add.at(direction,t[:,k],authored[:,k]*area[:,None])
     direction=unit(direction)
     fixed=np.zeros(count,bool);fixed[s['fixedNativeVertex']]=True
+    if 'reconstructionHardVertices' in analysis:fixed[np.asarray(analysis['reconstructionHardVertices'],int)]=True
     from reference_surface import boundary_edges
     edges=np.asarray(boundary_edges(t),int)
     if len(edges):fixed[np.unique(edges[:,:2])]=True
+    join_report={}
+    if analysis.get('reconstructionControlPolicy'):
+        if witness_data is None:witness_data=witnesses(flat,t,skin,settings.get('gap_limit',8.))
+        witness_data,join_report=fixed_join_clearance(witness_data,s['authoredCurveBaseline'],t,fixed,settings.get('tolerance',1e-4))
     new,w,report=constrain(flat,t,before,skin,fixed,direction,witness_data=witness_data,**settings)
+    report['fixedJoinClearance']=join_report
     cross=lambda p:np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])
     move=np.linalg.norm(new-before,axis=1)
     report.update(minimumAreaMm2=float(areas(new[t]).min()),
@@ -164,7 +185,7 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
                   derivedProfileMaximumMovementMm=float(move[np.asarray(analysis['reconstructionProtectedVertices'],int)].max()),
                   normalErrorBefore=error(before,t,s['normalMapTarget'],s['normalMapTargetValid']),
                   normalErrorAfter=error(new,t,s['normalMapTarget'],s['normalMapTargetValid']),
-                  note='Original vertices and open joins remain exact. Derived PN profile points may yield to original layer clearance. This constrained reconstruction phase is not a global garment lift. Finite witnesses do not certify global collision freedom.')
+                  note='Analysis-classified hard controls and open joins remain exact. Released cloth-interior source samples remain free; derived non-hard profiles may yield to source layer clearance. Legacy analyses retain all original native pins. Finite witnesses do not certify global collision freedom.')
     for label,faces in [('skin',skin),('cloth',~skin)]:
         delta=move[np.unique(t[faces])]
         report[label+'MovementMm']=dict(maximum=float(delta.max()),p95=float(np.percentile(delta,95)))

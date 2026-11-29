@@ -62,6 +62,7 @@ class ConstructionRoutingTests(unittest.TestCase):
             names=['prepare','save_analysis','reconstruct','refit','postprocess','review']
             from contextlib import ExitStack
             with ExitStack() as stack:
+                stack.enter_context(patch('garment_construction_controls.construction_controls',return_value=([],[],{})))
                 mocks={name:stack.enter_context(patch.object(pipeline,name)) for name in names}
                 stack.enter_context(patch.object(pipeline.np,'load',return_value={}))
                 stack.enter_context(patch.object(pipeline,'analyze',return_value={'warnings':[]}))

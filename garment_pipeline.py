@@ -76,7 +76,7 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     args=SimpleNamespace(reference=out/'source-reference.npz',assets=assets,output=out,control=out/'control.npz',position_weight=.0001,fixed_vertices=np.asarray(analysis['reconstructionProtectedVertices'],int),height_regularizer=regularizer)
     integrate(args,field)
     (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')
-    g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
+    g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=np.asarray(analysis.get('reconstructionFixedNativeVertices',native_ids),int);g['sourceNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
     separation={} if layer_separation is None else dict(layer_separation)
     if separation.pop('enabled',True):
         from reconstruction_layers import reconstruct_layers

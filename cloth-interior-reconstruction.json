@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "policy": "analysis-cloth-interiors-v1",
+  "behavior": "Fresh garment analysis releases cloth-only interior native samples during normal reconstruction. It retains hard controls at seams, boundaries, sharp features, non-cloth roles, explicit attachments and construction-analysis support interfaces.",
+  "aoDai": {
+    "run": "outputs/ao-dai-cloth-interiors-v2/run/run.json",
+    "analysis": "outputs/ao-dai-cloth-interiors-v2/run/analysis.json",
+    "audit": "outputs/ao-dai-cloth-interiors-v2/preservation-and-shape-audit.json",
+    "comparison": "outputs/ao-dai-cloth-interiors-v2/full-refit-comparison.png",
+    "reconstructedVanillaObj": "outputs/ao-dai-cloth-interiors-v2/run/reconstruction/vanilla-normal-map.obj",
+    "fullRefitObj": "outputs/ao-dai-cloth-interiors-v2/run/deformation/garment.obj",
+    "previousFullRefit": "outputs/all-analyzed-drapes-v1/ao-dai/mesh.npz",
+    "releasedNativeVertices": 389,
+    "nativeVertices": 1060,
+    "hardControlVertices": 6443,
+    "supportInterfaceVertices": 779,
+    "hardControlMaximumMovementMm": 0.0,
+    "previousMarkedPinchingMm": [2.34, 2.63, 2.31, 2.77, 2.47],
+    "newMarkedPinchingMm": [0.005, 0.033, 0.009, 0.598, 0.241],
+    "preservation": "Original density preparation and working resources unchanged. Topology, weights, bones, lineage and clothing UVs preserved. Full refit, cleanup and support routing preserve UV-backed attachments.",
+    "status": "Full shape preview using the same correction-preview policy as the previous comparison; not collision/physics acceptance"
+  },
+  "fixedJoinClearance": "Fully fixed, positively separated curved joins use their compatible scaffold gap when the linear split requested a wider gap. Original source gaps remain recorded; movable witnesses and overlapping joins retain the original source-clearance rule.",
+  "reproducibility": {
+    "runner": "rerun_ao_dai_cloth_interiors.py --output <new-folder>",
+    "auditor": "audit_ao_dai_cloth_interiors.py --output <run-folder>",
+    "previousFailedAttempt": "outputs/ao-dai-cloth-interiors-v1/run/run.json",
+    "note": "The first attempt exposed incompatible linear-gap demands at fixed curved joins. The completed run preserves those joins and validates their positive scaffold clearance. Old comparisons are never substituted for new output."
+  }
+}
