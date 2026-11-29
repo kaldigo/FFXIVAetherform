@@ -1,0 +1,20 @@
+{
+  "role": "Preserved reusable AF / vanilla body correspondence resources",
+  "resourceVersion": "body-correspondence-v1",
+  "localFolder": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1",
+  "manifestSha256": "3227f2be5cc8b2813c668f7201743b1ffd16d53ac3c00d576418c3b9ef36f292",
+  "archive": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1.zip",
+  "archiveSha256": "cf591e4b3f6f3c07a8b5412492d8767930cbba05fcc429f45f13c8818252261e",
+  "archiveBytes": 40401910,
+  "codeCommit": "e92f63ce99ddbaa35390007df1ff7dd354cfe38d",
+  "files": 37,
+  "sourceFilesUnchanged": true,
+  "selfContainedBundleVerified": true,
+  "confidenceCounts": [
+    7457,
+    1600,
+    1934,
+    1298
+  ],
+  "note": "Game-derived resources stay in the local versioned bundle; index, preservation script and notes are tracked in refit-tool."
+}

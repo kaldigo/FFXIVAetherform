@@ -384,3 +384,19 @@ C:/Python310/python.exe wrap_remaining_surface.py
 C:/Python310/python.exe review_fixed_corner_wrap.py
 C:/Python310/python.exe -m unittest test_fixed_corner_wrap -v
 ```
+
+## Preserved reusable resources — body-correspondence-v1
+
+At the user's request, the current geometry and correspondence are frozen independently of future experiments in **`E:/Projects/FFXIV Dalamud Setup/AF Refit Resources/body-correspondence-v1`**. A second local copy is **`E:/Projects/FFXIV Dalamud Setup/AF Refit Resources/body-correspondence-v1.zip`** (40,401,910 bytes). These assets live outside the ignored working `outputs/` tree and outside the refit-tool Git checkout. `body-resources-v1.json` is the tracked resource index with the bundle-manifest and archive SHA-256 hashes. Preserve this version; subsequent work should create a new version instead of editing the snapshot.
+
+The bundle contains 37 hashed files: cleaned vanilla 4x OBJ/reference; accepted original-shape AF fitting OBJ/reference including its UVs, weights and bone names; the wrapped AF-topology OBJ at vanilla shape; the exact original mapping NPZ and per-corner CSV; a **standalone `correspondence/Body-Correspondence.npz`**; aligned UV and donor evidence; confidence/mapping-route data; previews, reports and seam-contact diagnosis; historical landmarks explicitly labelled as superseded; usage documentation and a frozen tracked source-code ZIP. The source snapshot is commit `e92f63ce99ddbaa35390007df1ff7dd354cfe38d` and includes the preservation/verification script itself.
+
+The standalone NPZ removes dependencies on historical extraction folders when consuming the result. It includes both AF shapes, their shared ordered topology, original and corrected AF UVs, vanilla 4x geometry, actual retained native skin UVs plus their validity mask, the flat carrier, AF-to-vanilla surface addresses, provenance/confidence arrays and opposite AF-vertex-order morph deltas. The confidence classes are native UV 7,457; donor continuation 1,600; wrapped small-gap estimates 1,934; wrapped crotch grid 1,298. It is a reusable **surface correspondence** resource; no baked texture-conversion image or exact native skin UV evidence for the hidden estimated areas is claimed.
+
+`preserve_body_resources.py` refuses to overwrite an existing version. Preservation verified every copied file against its source, checked both morph directions and surface replay, recorded Python/package versions, and verified all archive members and CRCs. A further isolated-Python verification from the parent project folder succeeded using only bundled files, with no access to the historical reconstruction inputs. The original meshes, mapping, old handoff and current working outputs were not modified.
+
+```powershell
+C:/Python310/python.exe -I preserve_body_resources.py --verify --destination 'E:/Projects/FFXIV Dalamud Setup/AF Refit Resources/body-correspondence-v1'
+```
+
+Game-derived geometry and arrays remain in the local versioned resource directory/archive. The preservation tooling, resource index and these notes are published to `refit-tool` so future work can find and verify the saved baseline.
