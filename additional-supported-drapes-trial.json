@@ -1,0 +1,942 @@
+{
+  "role": "Independent Etoile and Credendum rear-drape support trials",
+  "status": "Two completed shape review candidates; previous meshes remain unchanged",
+  "method": "Same supported-panel guide and explicit unchanged bind-pose hanging orientation as the Ao Dai control; no independent body attraction inside selected rear cloth",
+  "target": "Current AF Small chest / Medium B legs bind-space fitting target",
+  "mechanics": {
+    "bendingLengthMm": 25,
+    "sourceOrientationRotation": "identity in the unchanged source/target bind pose",
+    "supportData": "Current positions at shared interfaces with the unchanged garment",
+    "panelSelection": "Historical source-region semantics plus supported-panel operations, then the two dominant connected posterior sheets"
+  },
+  "selectionScope": {
+    "etoile": "Source region 3 main rear coat cloth; region 2 bow assembly and all other areas stay fixed",
+    "credendum": "Source regions 2 and 4 rear hanging panels; source armour regions stay fixed; small disconnected patches outside the two main sheets remain at their existing positions"
+  },
+  "validation": {
+    "newTestsPassed": 6,
+    "existingAoDaiArtifactsVerified": true,
+    "existingTenPieceArtifactsVerified": true,
+    "fixedPositionsExact": true,
+    "uvBoneWeightsTopologyAndLineageUnchanged": true,
+    "noCollapsedTriangles": true,
+    "sourceRelativeRearOrientationDisagreements": 0,
+    "collisionCertified": false,
+    "intersectionAudit": "Deferred for these shape-focused trials"
+  },
+  "notes": [
+    "Rear banding is visibly reduced in both comparisons; the source cut and folds are used as the reference.",
+    "Source analysis is mapped by native face and barycentric lineage, not historical dense vertex IDs.",
+    "No armour or bow source geometry is reconstructed again in this trial; those current AF positions remain exact.",
+    "Small disconnected details and full historic assembly/contact/seam equations remain outside this guide pass.",
+    "The six new tests verify exact pins, unchanged source resources and Ao Dai results, body/armour/bow protection, payload preservation, source replay and improved source-edge metrics."
+  ],
+  "cases": [
+    {
+      "model": "c0201e0694_top",
+      "name": "Etoile Longcoat",
+      "config": {
+        "path": "supported-drape-etoile.json",
+        "bytes": 253,
+        "sha256": "a6d75293384e59c6cd672889afd216726ca4b70e8dbadc1d72a4d65e5a24c02f"
+      },
+      "report": {
+        "status": "Separate rear-drape shape trial; not collision-certified",
+        "title": "Etoile Longcoat",
+        "inputHashes": {
+          "supported-drape-etoile.json": "a6d75293384e59c6cd672889afd216726ca4b70e8dbadc1d72a4d65e5a24c02f",
+          "outputs\\ten-piece-generic-v2\\c0201e0694_top\\run\\reconstruction\\normal-map-reference.npz": "e242b57f3341744d7ebf1d6be371573684b452fc6dbeaf993734ff012db74d5b",
+          "outputs\\ten-piece-generic-v2\\c0201e0694_top\\run\\postprocess\\mesh.npz": "9afb4e20acfeaa51033267d2ee1f6e3e952f8624b8a79f078a00fb6383a0580e",
+          "outputs\\ten-piece-generic-v2\\c0201e0694_top\\run\\refit\\attachments.npz": "26269b57c06d214df2c91c96fd18fc2dab4fefb4663c1cbd1d535de19a5f45e9",
+          "outputs\\ten-piece-generic-v2\\c0201e0694_top\\run\\analysis.json": "75812c97be6c03995fcf87620f6fd3f9c27e3ecc9b00afd98b68b38f8e5d2a13",
+          "outputs\\etoile-support-analysis-v1\\analysis.npz": "3d7a89f7e69a0070ec04c55e3652f10ee205ec2c3e5f21334657ae3f4dd5afc0",
+          "outputs\\etoile-support-analysis-v1\\transfer-report.json": "7e4d28b34a006141587c0d961655d4b7efd4607972785bdc4f107a9a6c26d7ac"
+        },
+        "sourceRegions": [
+          3
+        ],
+        "selectedDomains": [
+          {
+            "label": 81636,
+            "faces": 62253,
+            "areaMm2": 452725.41454364813,
+            "centroid": [
+              -0.04913302991572833,
+              673.9710146041551,
+              -138.15413102140815
+            ],
+            "bounds": [
+              [
+                -284.44361686706543,
+                422.44935035705566,
+                -297.44482040405273
+              ],
+              [
+                284.44361686706543,
+                1084.7253561019897,
+                18.754462525248528
+              ]
+            ]
+          },
+          {
+            "label": 62824,
+            "faces": 60640,
+            "areaMm2": 443883.88563943066,
+            "centroid": [
+              0.009300285006765928,
+              662.6512875635075,
+              -142.27423615981115
+            ],
+            "bounds": [
+              [
+                -284.44424271583557,
+                422.4529266357422,
+                -297.44482040405273
+              ],
+              [
+                284.44424271583557,
+                997.7259065571542,
+                13.42796254903078
+              ]
+            ]
+          }
+        ],
+        "unselectedSupportedParts": [
+          {
+            "label": 33528,
+            "faces": 5604,
+            "areaMm2": 40882.41332857439,
+            "centroid": [
+              -0.04867808247444717,
+              1039.3572306720112,
+              32.345873888624205
+            ],
+            "bounds": [
+              [
+                -114.85853046178818,
+                989.7543787956238,
+                -67.06992536783218
+              ],
+              [
+                114.85853046178818,
+                1084.7253561019897,
+                121.23910337686539
+              ]
+            ]
+          },
+          {
+            "label": 45329,
+            "faces": 124,
+            "areaMm2": 1149.4449712138826,
+            "centroid": [
+              0.44233077156575434,
+              1002.5866557773935,
+              119.56346710957479
+            ],
+            "bounds": [
+              [
+                -47.04955220222473,
+                989.7543787956238,
+                113.51417377591133
+              ],
+              [
+                47.04955220222473,
+                1016.0608959711908,
+                122.21731698090933
+              ]
+            ]
+          },
+          {
+            "label": 38686,
+            "faces": 92,
+            "areaMm2": 555.9797628679677,
+            "centroid": [
+              -8.615410294196744,
+              1436.341774927585,
+              -56.61831706368017
+            ],
+            "bounds": [
+              [
+                -38.88372704386711,
+                1427.3947477340698,
+                -60.62884068511645
+              ],
+              [
+                38.88372704386711,
+                1443.7610379549258,
+                -47.33903706073761
+              ]
+            ]
+          },
+          {
+            "label": 33748,
+            "faces": 90,
+            "areaMm2": 398.0693418468312,
+            "centroid": [
+              76.1852780248039,
+              1257.538892022103,
+              -65.21368123879243
+            ],
+            "bounds": [
+              [
+                61.40701100230217,
+                1213.3411169052124,
+                -78.50398868322372
+              ],
+              [
+                93.31687539815903,
+                1283.6674451828003,
+                -37.26236894726753
+              ]
+            ]
+          },
+          {
+            "label": 48815,
+            "faces": 90,
+            "areaMm2": 398.05330673446645,
+            "centroid": [
+              -76.18519376050311,
+              1257.5386132116394,
+              -65.21354388437555
+            ],
+            "bounds": [
+              [
+                -93.31687539815903,
+                1213.3411169052124,
+                -78.50398868322372
+              ],
+              [
+                -61.40701100230217,
+                1283.6674451828003,
+                -37.2623721403735
+              ]
+            ]
+          },
+          {
+            "label": 109902,
+            "faces": 13,
+            "areaMm2": 98.1236075935079,
+            "centroid": [
+              85.56605868559329,
+              987.2954445983175,
+              -91.5100710240026
+            ],
+            "bounds": [
+              [
+                79.08257926509621,
+                981.5359173948249,
+                -98.93000506966006
+              ],
+              [
+                91.68812865186479,
+                994.0108531769081,
+                -84.02932427050119
+              ]
+            ]
+          },
+          {
+            "label": 57583,
+            "faces": 24,
+            "areaMm2": 94.59034584831159,
+            "centroid": [
+              -46.25309022614562,
+              1433.6162574467908,
+              -36.49700204142532
+            ],
+            "bounds": [
+              [
+                -50.61566923282241,
+                1427.0447492599487,
+                -49.061764031648636
+              ],
+              [
+                -38.88372704386711,
+                1437.254548072815,
+                -21.145841106772423
+              ]
+            ]
+          },
+          {
+            "label": 38803,
+            "faces": 20,
+            "areaMm2": 88.1409755378975,
+            "centroid": [
+              46.69466516541761,
+              1433.4536066190415,
+              -35.647986726979575
+            ],
+            "bounds": [
+              [
+                38.88372704386711,
+                1427.0447492599487,
+                -49.061764031648636
+              ],
+              [
+                50.615575829577935,
+                1437.254548072815,
+                -21.145841106772423
+              ]
+            ]
+          },
+          {
+            "label": 84586,
+            "faces": 4,
+            "areaMm2": 47.19982133426639,
+            "centroid": [
+              -22.016618322304897,
+              992.7362271777168,
+              -101.15782451895635
+            ],
+            "bounds": [
+              [
+                -28.18673362247771,
+                986.9090136896725,
+                -104.7553938906321
+              ],
+              [
+                -18.83673759798201,
+                995.7030298027573,
+                -99.03184066419213
+              ]
+            ]
+          },
+          {
+            "label": 82961,
+            "faces": 4,
+            "areaMm2": 47.199593770397,
+            "centroid": [
+              22.01659634597375,
+              992.7360255716067,
+              -101.15750739927381
+            ],
+            "bounds": [
+              [
+                18.836722297241167,
+                986.9088707640859,
+                -104.75515051127151
+              ],
+              [
+                28.186684285773776,
+                995.7027275409898,
+                -99.03138654283465
+              ]
+            ]
+          },
+          {
+            "label": 42028,
+            "faces": 9,
+            "areaMm2": 46.29506272709244,
+            "centroid": [
+              50.9937138054512,
+              1425.2784246137485,
+              -10.09032594528494
+            ],
+            "bounds": [
+              [
+                49.58876894647567,
+                1421.9736784187014,
+                -21.145841106772423
+              ],
+              [
+                52.0377447371498,
+                1427.0447492599487,
+                -4.253685886629379
+              ]
+            ]
+          },
+          {
+            "label": 57633,
+            "faces": 7,
+            "areaMm2": 39.786064651793424,
+            "centroid": [
+              -52.49592718267602,
+              1433.1192124737108,
+              -22.45210674105683
+            ],
+            "bounds": [
+              [
+                -54.78040128946304,
+                1427.0447492599487,
+                -27.978039846099303
+              ],
+              [
+                -50.245143473148346,
+                1436.6112631154351,
+                -19.39244009554386
+              ]
+            ]
+          },
+          {
+            "label": 57683,
+            "faces": 8,
+            "areaMm2": 37.751157039541674,
+            "centroid": [
+              -40.42614540495395,
+              1441.6632522532288,
+              -47.04379590824616
+            ],
+            "bounds": [
+              [
+                -44.11316872107609,
+                1437.254548072815,
+                -49.104779958724976
+              ],
+              [
+                -38.77742569365328,
+                1446.1473226547241,
+                -42.28971607457931
+              ]
+            ]
+          },
+          {
+            "label": 49361,
+            "faces": 6,
+            "areaMm2": 18.946154299908827,
+            "centroid": [
+              -87.2270450241635,
+              1304.6015165463764,
+              63.44541199957254
+            ],
+            "bounds": [
+              [
+                -92.2168716788292,
+                1296.563982963562,
+                59.84023958444595
+              ],
+              [
+                -81.41161501407623,
+                1311.66672706604,
+                66.88349694013596
+              ]
+            ]
+          },
+          {
+            "label": 34294,
+            "faces": 6,
+            "areaMm2": 18.945992429742226,
+            "centroid": [
+              87.22706231190669,
+              1304.6014866427827,
+              63.44543916388044
+            ],
+            "bounds": [
+              [
+                81.41161501407623,
+                1296.563982963562,
+                59.84023958444595
+              ],
+              [
+                92.2168716788292,
+                1311.66672706604,
+                66.88349694013596
+              ]
+            ]
+          },
+          {
+            "label": 84233,
+            "faces": 1,
+            "areaMm2": 6.366055219528879,
+            "centroid": [
+              -127.11528184712073,
+              998.0429948735992,
+              -52.51167452975409
+            ],
+            "bounds": [
+              [
+                -130.3083449602127,
+                996.3488535569007,
+                -53.567792445408905
+              ],
+              [
+                -125.18901710915868,
+                999.3607401847839,
+                -51.376260817050934
+              ]
+            ]
+          },
+          {
+            "label": 38825,
+            "faces": 1,
+            "areaMm2": 2.8022999586635344,
+            "centroid": [
+              45.36296960386398,
+              1431.7686140473359,
+              -38.78037662122666
+            ],
+            "bounds": [
+              [
+                44.6543231089842,
+                1430.9720937149486,
+                -40.084394883148995
+              ],
+              [
+                46.444162333937875,
+                1432.4353661839948,
+                -36.52698421364118
+              ]
+            ]
+          }
+        ],
+        "guide": {
+          "singularValues": [
+            9853.26430545654,
+            1409.3731369401848,
+            719.4439599672266
+          ],
+          "sourceRmsExtentMm": [
+            98.90512434651222,
+            38.49902924832188,
+            30.30746738021575
+          ],
+          "rotationDegrees": 5.864223298948308,
+          "orientationPolicy": "explicit source-to-target bind-pose orientation",
+          "guideRotationDegrees": 0.0,
+          "supportVertices": 580,
+          "freeVertices": 62386,
+          "activeVertices": 62966,
+          "components": 2,
+          "bendingLengthMm": 25.0,
+          "freeEquationResidualMaximum": 7.566995918750763e-09
+        },
+        "fixedVertices": 64685,
+        "fixedMovementMm": {
+          "count": 64685,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "uvAttachmentMovementMm": {
+          "count": 14206,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "bodyFollowingAndSkinMovementMm": {
+          "count": 47398,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "movementAllMm": {
+          "count": 127071,
+          "median": 0.0,
+          "p95": 31.981340034376387,
+          "maximum": 37.60850233484901
+        },
+        "movementPanelMm": {
+          "count": 62966,
+          "median": 25.14612643188157,
+          "p95": 33.30379910759434,
+          "maximum": 37.60850233484901
+        },
+        "edgeRelativeLengthError": {
+          "current": {
+            "count": 185886,
+            "median": 0.04295187041031484,
+            "p95": 0.31186392828707693,
+            "maximum": 8.002910111151186
+          },
+          "supportDriven": {
+            "count": 185886,
+            "median": 0.0008745169362563976,
+            "p95": 0.042360887501109196,
+            "maximum": 0.28681394458747045
+          }
+        },
+        "sourceRelativeRearOrientationDisagreements": {
+          "current": 172,
+          "supportDriven": 0
+        },
+        "collapsedTriangles": 0,
+        "intersectionAudit": "Deferred for shape-focused trial",
+        "note": "Historical source-region semantics and supported-panel operations select the rear sheets. Shared interfaces are fixed at current positions; all other regions, including small disconnected details, remain unchanged. Full historical seam/contact/assembly stencil execution remains outside this pass."
+      },
+      "analysisTransfer": {
+        "sourceReplayMaximumMm": 2.776613369364853e-12,
+        "unmappedFaces": 0,
+        "boundaryOperationAmbiguities": 262,
+        "inputHashes": {
+          "outputs/ten-piece-generic-v2/c0201e0694_top/run/reconstruction/normal-map-reference.npz": "e242b57f3341744d7ebf1d6be371573684b452fc6dbeaf993734ff012db74d5b",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0694_top\\working.npz": "3f0ed13a4e36b8d42d588b2ca9b6bab960a78aeb86deddced27d8291fdc7a6b2",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0694_top\\facts.npz": "2b3b749f8115739e8bb70963ca250d1507f5895bba1c883d24f4732831ee0132",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0694_top\\summary.json": "a515f57b23ab7e61b12fbdd6677ee198666c4e864201c3fc42c60a132e9d690a",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0694_top\\source-relationships.json": "a383e9ee4d936ac1b76cfcd0746dcc44de0638d0b61334179f590863acdf5bb6",
+          "../.work/garment-source/af-density/c0201e0694_top-dense-input.npz": "5d4d3e3ec2439afc71cd05866ad54b66801d7cc6d004fe54f63edc384c6c3594"
+        }
+      },
+      "analysisArtifacts": {
+        "analysis.npz": {
+          "path": "outputs/etoile-support-analysis-v1/analysis.npz",
+          "bytes": 359927,
+          "sha256": "3d7a89f7e69a0070ec04c55e3652f10ee205ec2c3e5f21334657ae3f4dd5afc0"
+        },
+        "transfer-report.json": {
+          "path": "outputs/etoile-support-analysis-v1/transfer-report.json",
+          "bytes": 20286,
+          "sha256": "7e4d28b34a006141587c0d961655d4b7efd4607972785bdc4f107a9a6c26d7ac"
+        },
+        "rear-domain-candidates.npz": {
+          "path": "outputs/etoile-support-analysis-v1/rear-domain-candidates.npz",
+          "bytes": 167034,
+          "sha256": "09d32db5ac0406e500b39aafca47ff24e61b6d81cbc294f41f2dab244516c6c8"
+        },
+        "rear-domain-candidates.json": {
+          "path": "outputs/etoile-support-analysis-v1/rear-domain-candidates.json",
+          "bytes": 8943,
+          "sha256": "76c553f4b68ec35a41781492b337944a8eb64305de240b1da6ae8e86cc8eade6"
+        }
+      },
+      "artifacts": {
+        "mesh.npz": {
+          "path": "outputs/etoile-supported-rear-v1/mesh.npz",
+          "bytes": 10744027,
+          "sha256": "024319c47355b7d0be139dfd0afebf1dc201a0a831b7831135f80c32711bc1c7"
+        },
+        "guide.npz": {
+          "path": "outputs/etoile-supported-rear-v1/guide.npz",
+          "bytes": 4893315,
+          "sha256": "38d0d5dc624fdc6b5936df6ff365c3b093b366af3b6e51f14c6b299a436c09a0"
+        },
+        "report.json": {
+          "path": "outputs/etoile-supported-rear-v1/report.json",
+          "bytes": 12218,
+          "sha256": "7e8da3ccd0a4abac4186404241425b9f456d8c21438a1d446666157bd3e1ec1c"
+        },
+        "support-driven-rear.obj": {
+          "path": "outputs/etoile-supported-rear-v1/support-driven-rear.obj",
+          "bytes": 72422278,
+          "sha256": "ea8baeb7931c5f0df35ff02ce7c89c2e629d7d0173e59ad1fe46fab88c2d6553"
+        },
+        "rear-support-comparison.png": {
+          "path": "outputs/etoile-supported-rear-v1/rear-support-comparison.png",
+          "bytes": 311108,
+          "sha256": "9a57d73b56bb715d3444ca038023afd741b207dd9ebf349b3fe5dd2c9f40fce4"
+        },
+        "movement-map.png": {
+          "path": "outputs/etoile-supported-rear-v1/movement-map.png",
+          "bytes": 112115,
+          "sha256": "c37fb0fe644b85e963daf6e9b9ff4efb3bd2a928a8278483f5158f3935773ec2"
+        },
+        "selected-domains.png": {
+          "path": "outputs/etoile-supported-rear-v1/selected-domains.png",
+          "bytes": 150008,
+          "sha256": "8bd8c5a442bca7212483c62948d3f7319eda842755991979e206350c3e7b352a"
+        }
+      }
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Credendum Cuirass of Maiming",
+      "config": {
+        "path": "supported-drape-credendum.json",
+        "bytes": 275,
+        "sha256": "c2b6e305aec15ba141db41db2416503f29c78659eac4108230a84eccd9c53485"
+      },
+      "report": {
+        "status": "Separate rear-drape shape trial; not collision-certified",
+        "title": "Credendum Cuirass of Maiming",
+        "inputHashes": {
+          "supported-drape-credendum.json": "c2b6e305aec15ba141db41db2416503f29c78659eac4108230a84eccd9c53485",
+          "outputs\\ten-piece-generic-v2\\c0201e0818_top\\run\\reconstruction\\normal-map-reference.npz": "0a5339edb81b73264abc0a8e2bc1f3aa09124b61bf13540c9cc862dd5cd83e42",
+          "outputs\\ten-piece-generic-v2\\c0201e0818_top\\run\\postprocess\\mesh.npz": "b9309a0b4efc771b229d05b0317311c151d9000fc2585bfbd7ddf035cc14ce43",
+          "outputs\\ten-piece-generic-v2\\c0201e0818_top\\run\\refit\\attachments.npz": "2004ac808fb7bfb8a54ce4e4b657b56124a874fc0d222c3d5495330cd99a20c7",
+          "outputs\\ten-piece-generic-v2\\c0201e0818_top\\run\\analysis.json": "32f7cfb0d419fb2b1bfb7fa12f8b5e6fd2211b4b0df9a6e0b17b5d24a7fb9d03",
+          "outputs\\credendum-support-analysis-v1\\analysis.npz": "d7e6ea57e0b0a257eacf439042ebca41cf11e91acfea93d17d3943bc25f585a1",
+          "outputs\\credendum-support-analysis-v1\\transfer-report.json": "085e722c47e11869086b9a8e477393c007d784f6c3440d814a39c1e893edaec4"
+        },
+        "sourceRegions": [
+          2,
+          4
+        ],
+        "selectedDomains": [
+          {
+            "label": 18321,
+            "faces": 100053,
+            "areaMm2": 836859.700348873,
+            "centroid": [
+              28.278820934609644,
+              656.8232977635896,
+              -209.6657593648502
+            ],
+            "bounds": [
+              [
+                -324.45180289249583,
+                126.2749582529068,
+                -364.88409356495623
+              ],
+              [
+                324.45980826143943,
+                1370.6927299499512,
+                -78.67716252803802
+              ]
+            ]
+          },
+          {
+            "label": 18320,
+            "faces": 100055,
+            "areaMm2": 825807.0100425493,
+            "centroid": [
+              25.65720762459499,
+              655.9383335563381,
+              -206.45952857353222
+            ],
+            "bounds": [
+              [
+                -323.8648474216461,
+                126.2749582529068,
+                -361.5664839744568
+              ],
+              [
+                323.86526465415955,
+                1370.6927299499512,
+                -78.67716252803802
+              ]
+            ]
+          }
+        ],
+        "unselectedSupportedParts": [
+          {
+            "label": 224238,
+            "faces": 368,
+            "areaMm2": 1478.0791242846124,
+            "centroid": [
+              101.20239897325855,
+              400.13994889348425,
+              -319.9427016746676
+            ],
+            "bounds": [
+              [
+                95.94231843948364,
+                346.446692943573,
+                -335.43911576271057
+              ],
+              [
+                107.45906829833984,
+                490.048348903656,
+                -304.527223110199
+              ]
+            ]
+          },
+          {
+            "label": 224240,
+            "faces": 368,
+            "areaMm2": 1477.3217131419892,
+            "centroid": [
+              101.18970186024411,
+              400.14839224250915,
+              -319.93124604387225
+            ],
+            "bounds": [
+              [
+                95.94231843948364,
+                346.446692943573,
+                -335.43911576271057
+              ],
+              [
+                107.45906829833984,
+                490.048348903656,
+                -304.527223110199
+              ]
+            ]
+          },
+          {
+            "label": 224239,
+            "faces": 320,
+            "areaMm2": 1459.887609929665,
+            "centroid": [
+              177.4328309994792,
+              407.397353204327,
+              -286.0498590822885
+            ],
+            "bounds": [
+              [
+                166.94170236587524,
+                350.1643240451813,
+                -299.3307113647461
+              ],
+              [
+                190.0695562362671,
+                489.54975605010986,
+                -274.6192514896393
+              ]
+            ]
+          },
+          {
+            "label": 224241,
+            "faces": 320,
+            "areaMm2": 1455.9935069238122,
+            "centroid": [
+              177.26222514354873,
+              407.4227507477453,
+              -285.98266308283434
+            ],
+            "bounds": [
+              [
+                166.94170236587524,
+                350.1643240451813,
+                -299.3307113647461
+              ],
+              [
+                190.0695562362671,
+                489.54975605010986,
+                -274.6192514896393
+              ]
+            ]
+          }
+        ],
+        "guide": {
+          "singularValues": [
+            7760.193081958972,
+            4261.9467825549045,
+            85.37256976716645
+          ],
+          "sourceRmsExtentMm": [
+            87.51212729111056,
+            64.5743517086204,
+            8.722943375332665
+          ],
+          "rotationDegrees": 0.39549538626125214,
+          "orientationPolicy": "explicit source-to-target bind-pose orientation",
+          "guideRotationDegrees": 0.0,
+          "supportVertices": 221,
+          "freeVertices": 101302,
+          "activeVertices": 101523,
+          "components": 2,
+          "bendingLengthMm": 25.0,
+          "freeEquationResidualMaximum": 2.280103217344731e-08
+        },
+        "fixedVertices": 124703,
+        "fixedMovementMm": {
+          "count": 124703,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "uvAttachmentMovementMm": {
+          "count": 725,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "bodyFollowingAndSkinMovementMm": {
+          "count": 52702,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "movementAllMm": {
+          "count": 226005,
+          "median": 0.0,
+          "p95": 33.133612738106685,
+          "maximum": 65.12623405738404
+        },
+        "movementPanelMm": {
+          "count": 101523,
+          "median": 14.972403282930404,
+          "p95": 42.70321632827032,
+          "maximum": 65.12623405738404
+        },
+        "edgeRelativeLengthError": {
+          "current": {
+            "count": 301639,
+            "median": 0.049511744973531946,
+            "p95": 0.3698973682971941,
+            "maximum": 25.08631123476339
+          },
+          "supportDriven": {
+            "count": 301639,
+            "median": 2.0732698748138212e-05,
+            "p95": 0.015216737299369204,
+            "maximum": 0.16896765254350066
+          }
+        },
+        "sourceRelativeRearOrientationDisagreements": {
+          "current": 1569,
+          "supportDriven": 0
+        },
+        "collapsedTriangles": 0,
+        "intersectionAudit": "Deferred for shape-focused trial",
+        "note": "Historical source-region semantics and supported-panel operations select the rear sheets. Shared interfaces are fixed at current positions; all other regions, including small disconnected details, remain unchanged. Full historical seam/contact/assembly stencil execution remains outside this pass."
+      },
+      "analysisTransfer": {
+        "sourceReplayMaximumMm": 2.3464698916257355e-12,
+        "unmappedFaces": 0,
+        "boundaryOperationAmbiguities": 925,
+        "inputHashes": {
+          "outputs/ten-piece-generic-v2/c0201e0818_top/run/reconstruction/normal-map-reference.npz": "0a5339edb81b73264abc0a8e2bc1f3aa09124b61bf13540c9cc862dd5cd83e42",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0818_top\\working.npz": "df4e75ed7c6404670c6160fbc468fb21494b3af5a2c18de439ffb915b3fa396b",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0818_top\\facts.npz": "7e3a58341f53cf447aee36520effd98375333a402d0d8584e6b39b85f19d0231",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0818_top\\summary.json": "aac376ecab6619579f15b09fce032c01ccbff90eec9c3a6613ce1861ad57196e",
+          "..\\.work\\resolver-operations-20261118\\compiled\\c0201e0818_top\\source-relationships.json": "21e62b979366f139cbc3331c3e89ee734d256ada18ac461368e82c0927a57200",
+          "../.work/garment-source/af-density/c0201e0818_top-dense-input.npz": "94fe386f0db5116cd7c891db4f9d6d803fc03e457d1073edfac8a78fc02fff69"
+        }
+      },
+      "analysisArtifacts": {
+        "analysis.npz": {
+          "path": "outputs/credendum-support-analysis-v1/analysis.npz",
+          "bytes": 571733,
+          "sha256": "d7e6ea57e0b0a257eacf439042ebca41cf11e91acfea93d17d3943bc25f585a1"
+        },
+        "transfer-report.json": {
+          "path": "outputs/credendum-support-analysis-v1/transfer-report.json",
+          "bytes": 61396,
+          "sha256": "085e722c47e11869086b9a8e477393c007d784f6c3440d814a39c1e893edaec4"
+        },
+        "rear-domain-candidates.npz": {
+          "path": "outputs/credendum-support-analysis-v1/rear-domain-candidates.npz",
+          "bytes": 336517,
+          "sha256": "cc192c01b65015bbf4502f2ac2b3c7c020afbb12e5b5994455a495148d501643"
+        },
+        "rear-domain-candidates.json": {
+          "path": "outputs/credendum-support-analysis-v1/rear-domain-candidates.json",
+          "bytes": 2880,
+          "sha256": "27962f1552dc6bd3159fb7ff94f3bef683ad3f25728829a539dc8b586ff2e0ea"
+        }
+      },
+      "artifacts": {
+        "mesh.npz": {
+          "path": "outputs/credendum-supported-rear-v1/mesh.npz",
+          "bytes": 20797204,
+          "sha256": "ab2faa7c91f3616b8bf217bdd552ebab47810ff25f0787863b9cc432c3202b8c"
+        },
+        "guide.npz": {
+          "path": "outputs/credendum-supported-rear-v1/guide.npz",
+          "bytes": 8401236,
+          "sha256": "7d2001fc204df225ba966ed31c50a228b1b1a7678285d22b5005fc6093db589d"
+        },
+        "report.json": {
+          "path": "outputs/credendum-supported-rear-v1/report.json",
+          "bytes": 6185,
+          "sha256": "7750b3ea022eb386f1aadc8110d0b5a82600a376df0a60f59d35c1d9fa13857d"
+        },
+        "support-driven-rear.obj": {
+          "path": "outputs/credendum-supported-rear-v1/support-driven-rear.obj",
+          "bytes": 131254316,
+          "sha256": "7abc2c75ecf9bccb7263138d7ddfd3b5ca69487baedd7d79005e9fa7462f1187"
+        },
+        "rear-support-comparison.png": {
+          "path": "outputs/credendum-supported-rear-v1/rear-support-comparison.png",
+          "bytes": 335829,
+          "sha256": "cf2728b88bef3c9a4de67b1a6d0f69f19615762f40e0f8c46e075bbe238e60c0"
+        },
+        "movement-map.png": {
+          "path": "outputs/credendum-supported-rear-v1/movement-map.png",
+          "bytes": 139425,
+          "sha256": "c8e4ea61706bc1dc086c72a7eefbd2c7b9d0923be69a723fd12a41f0efd1f497"
+        },
+        "selected-domains.png": {
+          "path": "outputs/credendum-supported-rear-v1/selected-domains.png",
+          "bytes": 162432,
+          "sha256": "c76c6b66d589494080f9e8fd167b8228069108492af6131efa7b90bb2d657e39"
+        }
+      }
+    }
+  ],
+  "reproduction": [
+    "Run in Aetherform Refit Tool with the established NumPy/SciPy/Pillow dependencies.",
+    "Transfer each model with transfer_support_analysis.py using its compiled source folder and dense-input reference into a new analysis folder.",
+    "Run python try_supported_drapes.py --config supported-drape-etoile.json or supported-drape-credendum.json.",
+    "Use new analysis/output paths when rerunning; existing output directories are refused.",
+    "python -m unittest test_additional_supported_drapes -v"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Etoile Longcoat",
+  "base": "outputs/ten-piece-generic-v2/c0201e0694_top/run",
+  "analysis": "outputs/etoile-support-analysis-v1",
+  "sourceRegions": [3],
+  "sameBindPoseOrientation": true,
+  "output": "outputs/etoile-supported-rear-v1"
+}

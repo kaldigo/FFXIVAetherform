@@ -1,0 +1,8 @@
+{
+  "title": "Credendum Cuirass of Maiming",
+  "base": "outputs/ten-piece-generic-v2/c0201e0818_top/run",
+  "analysis": "outputs/credendum-support-analysis-v1",
+  "sourceRegions": [2, 4],
+  "sameBindPoseOrientation": true,
+  "output": "outputs/credendum-supported-rear-v1"
+}
