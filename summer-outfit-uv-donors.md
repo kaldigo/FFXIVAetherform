@@ -95,6 +95,8 @@ Outputs include `mapping.npz` (per-vertex vanilla addresses, method/donor labels
 
 ## Outlier investigation and symmetry-constrained v2 candidate
 
+**Later correction:** the user's corner-first clarification below supersedes the use of triangle-centre disagreement as a fitting objective. V2 is retained for investigation history; its centre-based scores are not AF corner placement errors.
+
 The user's next request was to trace the remaining errors, inspect the flagged inner-thigh triangle, keep the crotch centreline centred, and use symmetry in estimated areas. `refine_hybrid_uv_map.py` creates an isolated `outputs/hybrid-uv-map-v2/` candidate; `hybrid-uv-mapping-candidate.json` locates its artifacts. V1, both accepted fitting meshes, all original points and the wrap-ready handoff remain unchanged, verified by hashes.
 
 The investigation identified several distinct causes:
@@ -136,4 +138,26 @@ Five tests in `test_hybrid_uv_map.py` and `test_hybrid_refinement.py` pass, cove
 C:/Python310/python.exe refine_hybrid_uv_map.py
 C:/Python310/python.exe review_hybrid_outliers.py
 C:/Python310/python.exe -m unittest test_hybrid_uv_map test_hybrid_refinement -v
+```
+
+## Correct primary criterion: every AF corner's surface correspondence
+
+The user correctly clarified that flat faces do not need to coincide with the curved 4x surface: **the corners must land at their corresponding UV locations**. Earlier 4.09 mm / 9.36 mm figures measured triangle centres. They must not be presented as corner errors, and reducing them is not a valid reason to loosen an exact corner binding. V2 had moved 90 vertices with consistent available native bindings while optimizing that criterion. This was an implementation mistake, corrected in the separate V3 corner-first candidate.
+
+`audit_hybrid_corners.py` evaluates all **72,870 face corners** on the cleaned vanilla 4x reference, using the actual UV of each corner. It no longer chooses one representative incident face to decide whether a shared vertex has a valid correspondence. Rebuilt-patch UVs remain estimates, not original native evidence.
+
+43,386 corners have retained native vanilla UV references. Of these, 42,018 belong to 7,161 vertices whose available target addresses agree within 0.0001 mm. `restore_native_corner_bindings.py` locks those vertices at explicit vanilla triangle/barycentric addresses in `outputs/hybrid-corner-map-v3/`, restoring all 90 loosened vertices. Their referenced corners now have median/p95 error zero, maximum **0.0000906 mm**. The tiny nonzero maximum comes from near-identical available addresses at a shared vertex. These hard bindings are preserved during any subsequent geometric repair.
+
+The audit distinguishes real multi-address conflicts from merely having several UV coordinates. 231 shared vertices have available UV addresses that return different 3D targets under the current lookup. Their target spread is median 0.173 mm, p95 1.777 mm, maximum 4.548 mm; 184 exceed 0.01 mm and 22 exceed 1 mm. For example, AF vertex 726 has three chart addresses whose vanilla targets span 4.548 mm. One welded vertex cannot simultaneously occupy those different XYZs. These are unresolved correspondence/UV-chart consistency cases, not flat-face errors. Conversely, multiple UV coordinates alone are no reason to free an otherwise consistent native binding.
+
+29,484 face corners do not have a retained native vanilla skin UV reference. This count includes donor-guided and locally estimated areas; it is not the earlier UV-footprint area coverage percentage and does not mean missing skin artwork. Their current positions remain on the 4x surface, but that alone does not establish the correct semantic location. The available native corner test must not be conflated with a complete skin-UV atlas on the cleaned smallclothes-derived surface.
+
+All 12,289 V3 vertex surface addresses replay to within 4.7e-13 mm of the original 4x geometry. The protected crotch centre trace remains at X=0 within 1.8e-15 mm. Restoring the exact bindings initially exposed one local reversal; a paired tangent repair moved only unbound vertices 7969/7107 by about 0.098 mm, leaving every locked native binding unchanged. Orientation screening then returned zero reversed/collapsed triangles. Topology, accepted meshes, original point files and the wrap-ready handoff remain unchanged.
+
+New artifacts are `outputs/hybrid-corner-audit-v1/CornerAudit.csv`, `corner-bindings.npz` and `report.json`; V3 adds `mapping.npz`, `AF-on-Vanilla-corner-first.obj` and `report.json` under `outputs/hybrid-corner-map-v3/`. `hybrid-corner-mapping-candidate.json` locates the current corner-first candidate. V1/V2 remain intact for comparison. Two regression tests in `test_corner_bindings.py` verify all available consistent corner constraints, including the 90 restored vertices, the unchanged topology, surface-address replay and centred trace.
+
+```powershell
+C:/Python310/python.exe audit_hybrid_corners.py
+C:/Python310/python.exe restore_native_corner_bindings.py
+C:/Python310/python.exe -m unittest test_corner_bindings -v
 ```

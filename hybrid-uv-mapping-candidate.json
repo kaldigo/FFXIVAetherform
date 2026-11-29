@@ -1,6 +1,6 @@
 {
   "role": "Shared UV plus symmetric local grid mapping candidate",
-  "status": "Review candidate; accepted meshes and wrap handoff unchanged",
+  "status": "V2 retained for history; triangle-centre fitting objective superseded by corner-first candidate",
   "folder": "outputs/hybrid-uv-map-v2",
   "artifacts": {
     "mapping.npz": {
@@ -82,5 +82,6 @@
     "p95": 0.05653080339265379,
     "maximum": 0.39792687136947147
   },
-  "remainingOrientationFlags": 0
+  "remainingOrientationFlags": 0,
+  "supersededBy": "hybrid-corner-mapping-candidate.json"
 }

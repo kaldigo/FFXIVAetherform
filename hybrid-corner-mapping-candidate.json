@@ -1,0 +1,37 @@
+{
+  "role": "AF corner-first UV correspondence candidate",
+  "status": "Review candidate; exact consistent native corner bindings are hard constraints",
+  "folder": "outputs/hybrid-corner-map-v3",
+  "artifacts": {
+    "mapping.npz": {
+      "path": "outputs/hybrid-corner-map-v3/mapping.npz",
+      "sha256": "84081afc7b58826c0d0d44db3d23f0a6eb89c6e5a4e40a61619fb1ba4342c91b"
+    },
+    "AF-on-Vanilla-corner-first.obj": {
+      "path": "outputs/hybrid-corner-map-v3/AF-on-Vanilla-corner-first.obj",
+      "sha256": "f6907b14a986ec39bfd09599f09d4d46a58b511fef484a25d80413c864075d3d"
+    },
+    "report.json": {
+      "path": "outputs/hybrid-corner-map-v3/report.json",
+      "sha256": "72132bd70c680621774f36c590baa7a1ab931170207c5a4aef0021a0b7ac8d08"
+    }
+  },
+  "audit": "outputs/hybrid-corner-audit-v1/report.json",
+  "lockedNativeVertices": 7161,
+  "lockedNativeCorners": 42018,
+  "nativeCornerErrorMm": {
+    "count": 42018,
+    "median": 0.0,
+    "p95": 0.0,
+    "maximum": 9.059106995149932e-05
+  },
+  "conflictingNativeVertices": 231,
+  "cornersWithoutNativeReference": 29484,
+  "centre": {
+    "count": 492,
+    "median": 8.326672684688674e-17,
+    "p95": 4.888450755302642e-16,
+    "maximum": 1.7763568394002505e-15
+  },
+  "orientationScreenFlags": 0
+}
