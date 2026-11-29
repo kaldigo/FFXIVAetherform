@@ -1,5 +1,7 @@
 # Cleavage point correspondence review
 
+**Interpretation corrected:** the subsequent [original-construction investigation](point-origin-investigation.md) establishes that Point004 is a distinct upper-boundary landmark, not a member of the neighbouring 75% construction row. The differences measured below are valid, but treating them as a same-row inconsistency, or using them to justify lowering the AF centre, was not supported. No point correction was made. Read the origin investigation before using this earlier diagnostic.
+
 The user noticed that breast-flank AF dots sit consistently below the vanilla dots, while the cleavage does not, and related this to straight garment lines bending between the breasts. A read-only audit confirms a localized inconsistency in the inherited control layout, without establishing the cause of a specific finished refit.
 
 On the upper breast control row, the AF flank points have a median vertical displacement (AF minus vanilla) of **-6.793 mm**. Centre Point004 instead has **+4.448 mm**: a **11.241 mm difference** from the flank median. The AF controls are approximately level around Y 1252 mm; the corresponding vanilla controls run around Y 1258–1259 mm on the flanks but descend to Y 1247.333 mm at Point004. Imposing this correspondence can introduce a localized vertical bend in a feature crossing the centre. The lower three breast rows have much more consistent vertical displacement across the chest.
