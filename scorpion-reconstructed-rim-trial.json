@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "status": "Separate reconstruction trial; free boundary geometry built from actual normals, not a post process",
+  "folder": "outputs/scorpion-reconstructed-rim-v1",
+  "scope": "Only the reviewed right shoulder upper arc; full source-normal integration and layer separation rerun",
+  "entrypoints": [
+    "garment_pipeline.reconstruct",
+    "run_garment_pipeline.run"
+  ],
+  "analysisKey": "reconstructionBoundaryCurves",
+  "normalGuide": "Actual source normal map in its stored frame; neighboring source anchors disambiguate direction along the tangent plane",
+  "validation": {
+    "testsPassed": 57,
+    "nativeVerticesExact": true,
+    "unselectedGeometryExact": true,
+    "otherBoundariesExact": true,
+    "payloadUnchanged": {
+      "triangles": true,
+      "uv": true,
+      "weights": true,
+      "boneNames": true,
+      "sourceFace": true,
+      "sourceBarycentric": true
+    },
+    "newProperCrossingPairs": [],
+    "collisionScope": "Changed shoulder faces against complete garment; shared-vertex neighbors excluded. Strict transverse crossings distinguished from touching/coplanar source sheets. This is not full-game collision/physics acceptance."
+  },
+  "measurements": {
+    "rim": {
+      "previous": {
+        "sideViewSegmentTurnDegrees": {
+          "maximum": 28.01434164265444,
+          "p95": 22.31294004718715,
+          "median": 0.0,
+          "rms": 7.238071343253625
+        },
+        "maximumCoincidentSheetGapMm": 0.0
+      },
+      "normalGuidedReconstruction": {
+        "sideViewSegmentTurnDegrees": {
+          "maximum": 4.91148310262941,
+          "p95": 4.598272426101383,
+          "median": 2.8282893866314347,
+          "rms": 2.881198242271535
+        },
+        "maximumCoincidentSheetGapMm": 2.278173318171838e-13
+      }
+    },
+    "maximumRimMovementMm": 4.091112256319607,
+    "curveConditionReplayErrorMm": {
+      "maximum": 4.548028586499771e-13,
+      "p95": 2.2792811097851657e-13,
+      "median": 1.7380612153507897e-14,
+      "rms": 1.3149521132791292e-13
+    },
+    "nativeVertexMovementMm": {
+      "maximum": 0.0,
+      "p95": 0.0,
+      "median": 0.0,
+      "rms": 0.0
+    },
+    "outsideSelectedShoulderMovementMm": {
+      "maximum": 0.0,
+      "p95": 0.0,
+      "median": 0.0,
+      "rms": 0.0
+    },
+    "otherBoundaryMovementMm": {
+      "maximum": 0.0,
+      "p95": 0.0,
+      "median": 0.0,
+      "rms": 0.0
+    }
+  },
+  "notes": [
+    "This trial reconstructs the reviewed free upper rim of the right Scorpion shoulder directly from the source normal field and native anchor chain. There is no post-reconstruction smoothing.",
+    "The curve is inserted into the position patches and adjacent interiors before actual-normal integration. Front and back copies share the same edge geometry.",
+    "Maximum side-view chord turn drops from 28.01 degrees to 4.91 degrees. Maximum movement is 4.09 mm; original vertices and all geometry outside the selected shoulder stay exact.",
+    "No new proper transverse intersections were found in the modified shoulder against the complete garment. Touching/coplanar source-sheet pairs are reported separately.",
+    "This remains a separate review candidate. The previous working meshes are unchanged. The original normal texture and strength are used in the material-normal comparison."
+  ],
+  "implementationHashesAtReview": {
+    "reconstruction_boundary_curves.py": "8eb9133f80c939adb51e2db89e9815f373002919973bac0a969e541a1b5b6845",
+    "garment_pipeline.py": "3aa0039c974daf0601d85fd06dd3ca675594de096762e531430596838ab129ef",
+    "run_garment_pipeline.py": "de9f462f7cf3985a7ad172cb0cca3bc7c6d2360b1390eab1e55d41f06cca9c45",
+    "try_scorpion_reconstructed_rim.py": "bb2b5f4ba0022e77b77f6161ed6d09bf33aad9bb13a2873a80110d76ac4b4368",
+    "review_scorpion_reconstructed_rim.py": "3f55f2c86bfc91722d44b6e360077fa4289bae0c21f0791586fb4d7bea72d773"
+  },
+  "artifacts": {
+    "index.html": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/index.html",
+      "sha256": "9cb24e3c36ee436a9d8703c86112872149b5b51b0ecd65597906f602d5f28030"
+    },
+    "analysis.json": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/analysis.json",
+      "sha256": "39599930a19d6b2dc890a01fa9b4ed31a91b626a45fea0bf4536d29ce9a88c24"
+    },
+    "trial-inputs.json": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/trial-inputs.json",
+      "sha256": "5d6043d02b79edce7c16c84fcf300a9f18696a49a16a773a305308a3e4438008"
+    },
+    "review-report.json": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/review-report.json",
+      "sha256": "87ee77662fcd171666b164adc616c6f844d65ee7dd6c008e97b24f9dced2eac4"
+    },
+    "rim-review.npz": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/rim-review.npz",
+      "sha256": "e24386ef09d5dda6b0b3ac2892a74cda411ab82ff0d961cd3363e6be7b709d4f"
+    },
+    "rim-normal-map-comparison.png": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/rim-normal-map-comparison.png",
+      "sha256": "e96b71330173011ea0da5c9bdd314e390dc2beed6cc9de0d93a9e684ea4d7454"
+    },
+    "rim-geometry-comparison.png": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/rim-geometry-comparison.png",
+      "sha256": "89a2c19b7b9191ec86a37dff3e1b1d651850c41b8df458b4c2ee510021e6c7b3"
+    },
+    "reconstruction/normal-map-reference.npz": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/reconstruction/normal-map-reference.npz",
+      "sha256": "9f36c8f243473201c58a9511d8b16870c6ddf8ee46d70334a68007c35a2fbe9f"
+    },
+    "reconstruction/vanilla-normal-map.obj": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/reconstruction/vanilla-normal-map.obj",
+      "sha256": "c7cbbe101332d59b98e285e5dcc7ad12d15b07e694c82c0a3b32d5987575aa42"
+    },
+    "reconstruction/boundary-reconstruction-report.json": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/reconstruction/boundary-reconstruction-report.json",
+      "sha256": "1e908affbd4aea2cfb38fe4054d57ce99c77f2dce5b75f34e2da1e4cef2cddb3"
+    },
+    "reconstruction/input-manifest.json": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/reconstruction/input-manifest.json",
+      "sha256": "44d0fd62b020f4ace76d7bc6bcedfeee31ecf44237f6765a67b0f2d55014ca1a"
+    },
+    "reconstruction/normal-map-report.json": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/reconstruction/normal-map-report.json",
+      "sha256": "8efaaf70c1ebe6531dc0f587a893e02b3236027ae93e414b7cd5ef51df9a7427"
+    },
+    "reconstruction/layer-report.json": {
+      "path": "outputs/scorpion-reconstructed-rim-v1/reconstruction/layer-report.json",
+      "sha256": "c7d0a89b30bc7ecfb44708aacfeede462b4d08aa08f5dd1a3e33736381e84d30"
+    }
+  }
+}

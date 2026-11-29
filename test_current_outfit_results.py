@@ -1,5 +1,5 @@
-"""Current results must use fresh downstream stages, not old preview renders."""
-import json,unittest
+"""The versioned nine-outfit review must prove its recorded fresh stages."""
+import json,unittest,subprocess,hashlib
 from pathlib import Path
 import numpy as np
 from garment_analysis import digest
@@ -22,12 +22,16 @@ class CurrentOutfitResultTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):cls.rows=json.loads((ROOT/'batch-report.json').read_text())
 
-    def test_all_nine_attempted_with_current_geometry_modules(self):
+    def test_all_nine_attempted_with_recorded_geometry_modules(self):
         self.assertEqual(len(self.rows),9)
         self.assertEqual(sum(r['status']=='current-preview-complete' for r in self.rows),8)
+        # This is an immutable review snapshot, not a demand that future engine
+        # changes silently relabel old renders as current. Verify the recorded
+        # implementation at its published review revision.
+        version='9096d82';code={name:hashlib.sha256(subprocess.run(['git','show',version+':'+name],check=True,capture_output=True).stdout).hexdigest() for name in CORE}
         for row in self.rows:
             manifest=json.loads((Path(row['folder'])/'run/run.json').read_text())
-            for name in CORE:self.assertEqual(digest(name),manifest['codeHashes'][name],(row['model'],name))
+            for name in CORE:self.assertEqual(code[name],manifest['codeHashes'][name],(row['model'],name))
             for path,sha in manifest['inputHashes'].items():self.assertEqual(digest(path),sha,path)
 
     def test_fresh_binding_refit_and_final_render_provenance(self):

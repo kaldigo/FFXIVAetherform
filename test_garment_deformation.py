@@ -57,7 +57,8 @@ class ConstructionRoutingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);assets=root/'assets';assets.mkdir();(assets/'materials.json').write_text('[]')
             output=root/'run';config=root/'outfit.json'
-            config.write_text(json.dumps(dict(output=str(output),assets=str(assets),snapshot='source',densityReference='density',bodyAtlas='atlas',constructionAnalysis='construction',comparisonReference='old')))
+            boundary=[dict(id='reviewed-free-rim',kind='free_silhouette',nativeVertices=[0,1,2])]
+            config.write_text(json.dumps(dict(output=str(output),assets=str(assets),snapshot='source',densityReference='density',bodyAtlas='atlas',constructionAnalysis='construction',comparisonReference='old',reconstructionBoundaryCurves=boundary)))
             names=['prepare','save_analysis','reconstruct','refit','postprocess','review']
             from contextlib import ExitStack
             with ExitStack() as stack:
@@ -69,6 +70,7 @@ class ConstructionRoutingTests(unittest.TestCase):
                 stack.enter_context(patch.object(pipeline,'digest',return_value='fixture'))
                 routing=stack.enter_context(patch.object(pipeline,'deform',return_value=({},dict(unresolvedSupportFaces=0))))
                 result=pipeline.run(config)
+                self.assertEqual(mocks['save_analysis'].call_args.args[1]['reconstructionBoundaryCurves'],boundary)
                 self.assertEqual(Path(result['finalMesh']),output/'deformation/mesh.npz')
                 self.assertEqual(mocks['review'].call_args.args[0],output/'deformation/mesh.npz')
                 self.assertEqual(result['completedStages'][-2:],['deformation','review'])

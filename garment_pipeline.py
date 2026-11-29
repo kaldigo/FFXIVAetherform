@@ -60,6 +60,11 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     validate_analysis_mesh(control,analysis)
     if digest(source_path) not in analysis['inputHashes'].values():raise ValueError('Source differs from garment analysis')
     v,t=weld_garment(source);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t)
+    field=GearNormalField(source,snapshot,assets)
+    if analysis.get('reconstructionBoundaryCurves'):
+        from reconstruction_boundary_curves import apply_boundary_curves
+        pn,boundary_report=apply_boundary_curves(source,v,t,pn,field,analysis['reconstructionBoundaryCurves'])
+        (out/'boundary-reconstruction-report.json').write_text(json.dumps(boundary_report,indent=2)+'\n')
     samples=evaluate(pn,np.repeat(control['sourceFace'],3),control['sourceBarycentric'].reshape(-1,3));_,first=np.unique(control['triangles'].ravel(),return_index=True);baseline=samples[first]
     native_ids=native_vertex_ids(t,control,len(v))
     if np.linalg.norm(control['position'][native_ids]-v,axis=1).max()>1e-3:raise ValueError('Control is missing native vertices')
@@ -67,7 +72,6 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     L,mass=operator(baseline,ct[skin]);regularizer=skin_bending*(L.T@diags(1/mass)@L)
     np.savez_compressed(out/'source-reference.npz',**source)
     np.savez_compressed(out/'control.npz',position=baseline,triangles=ct,sourceFace=control['sourceFace'],sourceBarycentric=control['sourceBarycentric'])
-    field=GearNormalField(source,snapshot,assets)
     args=SimpleNamespace(reference=out/'source-reference.npz',assets=assets,output=out,control=out/'control.npz',position_weight=.0001,fixed_vertices=np.asarray(analysis['reconstructionProtectedVertices'],int),height_regularizer=regularizer)
     integrate(args,field)
     (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')

@@ -292,6 +292,35 @@ from fixed seams/supports. Local comparison gallery:
 `outputs/scorpion-rim-diagnosis-v1/index.html`. Working meshes and material
 assets remain unchanged.
 
+The subsequent `scorpion-reconstructed-rim-trial.json` indexes the free-rim trial
+inside reconstruction. `reconstruction_boundary_curves.py` builds a continuous
+source-anchor curve with tangents constrained by the actual source normal-map
+field; neighboring anchors resolve direction along the tangent plane. It writes
+shared edge controls into the selected position patches and updates their
+interiors **before** normal integration. Opposite front/back normal signs are
+handled without cancellation, and coincident sheets receive identical boundary
+geometry. This is not a smoothing pass on the finished reconstruction.
+
+Reviewed open arcs can be supplied as `reconstructionBoundaryCurves` in outfit
+config or analysis JSON. Each entry has `id`, `kind: "free_silhouette"`,
+`nativeVertices` (an ordered open chain in the orientation-aware welded native
+topology), and optional `tangentPriorWeight` (default 0.01). Exact source/control
+hash validation and boundary-span checks apply. Native anchors and unselected
+boundary controls remain unchanged; the normal solve uses the new curve as a
+boundary condition. Existing configurations without the field retain their
+previous boundary treatment. Automatic classification of which boundaries are
+free versus support/seam joins remains garment-analysis work.
+
+`try_scorpion_reconstructed_rim.py --output <new-folder>` applies the reviewed
+right-shoulder arc through the shared reconstruction entrypoint.
+`review_scorpion_reconstructed_rim.py --output <trial-folder>` compares it with
+the preserved result using matched material-normal shading and audits curve
+continuity, paired sheets, native controls, payload and local crossings. Local
+gallery: `outputs/scorpion-reconstructed-rim-v1/index.html`. The earlier nine-
+outfit review remains a versioned baseline; its provenance tests verify the
+published implementation used for that run instead of relabelling old images
+after engine changes.
+
 `review_garment_batch.py --manifest <cases.json>` performs this offline review. It bounds proposed correction movement, records orientation changes and marks intersection checking as deferred for shape-focused previews. The strict production geometry guard is unchanged and restored after each case. Passing preservation audits does not clear the geometric warnings. Per-case source configurations, material extraction specifications, stage outputs, reports and preview OBJs remain under ignored `outputs/`. `audit_garment_batch.py --manifest <cases.json>` checks finite geometry, protected positions, lineage, clothing UVs and streamed hashes of the named weight payloads.
 
 This wider set required `garment_topology.py`: coincident opposing normal domains on double-sided cloth must not cancel into a zero normal or a zero displacement direction. It keeps those orientation sheets separate and uses barycentric lineage to find native control IDs, including coincident coordinates. Ordinary compatible shared surfaces retain their previous aliases. This resolves the observed cancellation; it is not a complete proof of physical seam/layer relationships, which remain an analysis/constraint topic. The existing 2B reference assets are unchanged.
