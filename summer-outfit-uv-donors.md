@@ -268,3 +268,61 @@ The zero **donor binding error** reported earlier means adherence to that estima
 - `diagnostics.npz`: exact corner coordinates, reference addresses and UV arrays for reproduction.
 
 Three tests in `test_armpit_diagnostics.py` pass: independent surface-UV order reversal, the donor fallback crossing into native coverage, and unchanged source hashes. Run `inspect_armpit_triangles.py`, then `python -m unittest test_armpit_diagnostics -v`. This turn diagnoses the issue only; no candidate bindings were changed.
+
+## Boundary-conforming donor lookup and regional priorities (V5)
+
+The donor fallback is now rebuilt in `donor_surface_lookup.py` and `remap_donor_corners.py`. `outputs/constrained-donor-map-v5/` is the current mapping review candidate. The accepted AF/vanilla meshes, original model UVs/topology, previous candidates and existing wrap handoff remain unchanged.
+
+### Constraining the lookup rather than moving native corners
+
+The missing part of each registered donor UV domain is clipped against the actual retained vanilla 4x skin UV domain. This inserts the native coverage cut into the donor lookup mesh; interpolating an uncut, coarse donor triangle across that cut caused the V4 error. The clipped domain is triangulated, and a continuous displacement field carries the measured native boundary positions into its donor-only interior. Boundary observations use the vanilla flat carrier through its retained lineage. The existing registered donor supplies the shape prior away from observed boundaries. Entirely unsupported components retain that prior and are explicitly counted in the lookup report; they do not become independent native evidence.
+
+Native-bound AF vertices are excluded from donor selection. Donor samples can project **only onto vanilla faces without retained native skin UV evidence**. There is no unconstrained nearest-surface fallback that could select native skin. A failed UV lookup tries another donor, then the established local-grid route. The lookup omits subpixel polygon fragments below 1e-7 UV area and regularizes polygon-rounding noise at 1e-8 UV distance; no original AF UV data is edited.
+
+Donor UV seam aliases are resolved using the shared registered donor vertex/edge identity and one canonical UV branch. This gives one physical lookup for the same material point. It does not average different XYZ targets. Every supported corner is checked before a donor source can own the shared AF vertex.
+
+### Coverage-based priorities
+
+Top donors compete only with top donors, and leg donors compete only with leg donors. All available donor candidates are evaluated first. Within each anatomical region, priority follows the area of missing AF surface the donor can cover consistently, using the original AF per-vertex area weights. Whole-slot coverage breaks ties. This avoids letting coverage elsewhere on the body dictate a local choice; an unavailable or inconsistent source cannot claim a vertex simply because it occurs first in a fixed list.
+
+Lunar Summer leads the top regions, with Summer Sunset Beach Cover-up, Viera and Socialite filling remaining coverage. Viera leads the leg regions. The selected vertex counts are Lunar top 704, Sunset 273, Viera top 32, Socialite top 10; Viera legs 570 and Lunar legs 11. Detailed regional scores, ranked fallback lists and source counts are saved in `report.json`.
+
+### Validation against vanilla 4x
+
+| Check | V5 result |
+| --- | --- |
+| Native-bound vertices | 7,457, positions and surface addresses bitwise unchanged |
+| Native corner references | 44,014 retained; original maximum 0.00004545 mm precision adjustment unchanged |
+| Donor vertices | 1,600; none bound to retained native skin faces |
+| Donor corner references | 9,604; maximum shared-target/binding disagreement 6.95e-13 mm |
+| Local/grid estimates | 3,232 |
+| Original armpit flags | All 12 clear; minimum facet-to-corner 4x smooth-normal dot 0.9875 |
+| Whole-mesh orientation/collapse screen | Zero flags |
+| Protected crotch centre cut | 492 endpoints; maximum lateral error 4.44e-14 mm |
+| Nonadjacent triangle intersections | 12 old pairs removed, no new pairs |
+
+The broader intersection check still reports **341 pairs inherited from V4**, outside the repaired armpit region; this donor correction is not a claim that the whole pre-wrap mesh is intersection-free. Donor continuation remains estimated correspondence in areas with no independent native UV reference. A zero error against the chosen donor target is not an anatomical accuracy measurement.
+
+Only local estimates are continued from the updated donor/native boundary, with the existing symmetry and centre constraints. No native or newly chosen donor target is relaxed to improve flat-face-centre metrics. The new boundary lookup already produces zero orientation flags after this continuation, so no free-join smoothing or tangent untangling is applied to the final candidate.
+
+Eight tests in `test_donor_lookup.py` pass: unchanged native corner/face addresses and references; an adversarial projection into the old wrong native faces rejected by the allowed-face restriction; area-ranked regional priorities within the same body part; independent 4x surface-normal and orientation checks; shared donor alias targets and surface replay; the protected centre cut; no new crossing pairs; and unchanged protected input hashes. The earlier native-boundary/corner and V4 diagnostic regressions also remain passing.
+
+### Artifacts and reproduction
+
+- `outputs/donor-lookup-v1/`: clipped/registered `boundary-donors.npz`, source hashes and per-donor continuation/support report.
+- `outputs/constrained-donor-map-v5/`: mapping NPZ, `AF-on-Vanilla-constrained-donors.obj`, full `CornerBindings.csv`, coverage/priorities and validation report.
+- `armpit-before-after.png`: identical views of vanilla 4x, V4 and V5; blue native corners fixed, orange donor corners moved to the missing-surface side.
+- `test-grid-comparison.png` and `mapping-methods.png`: refreshed chest, pelvis and crotch comparisons.
+- `geometry-review.json` and crossing-pair arrays: original armpit face normals and complete before/after nonadjacent crossing evidence.
+- `constrained-donor-mapping-candidate.json`: current candidate artifact paths and hashes.
+
+```powershell
+$env:PYTHONPATH = ((Resolve-Path '../.work/garment-source/density-python').Path + ';' + (Resolve-Path '../.work/body-map-deps').Path)
+$env:OPENBLAS_NUM_THREADS = '1'
+C:/Python310/python.exe donor_surface_lookup.py
+C:/Python310/python.exe remap_donor_corners.py
+C:/Python310/python.exe review_donor_lookup.py
+C:/Python310/python.exe -m unittest test_donor_lookup test_uv_boundary_alignment test_armpit_diagnostics test_corner_bindings -v
+```
+
+Scripts and notes are published to `refit-tool`; game-derived meshes, arrays and figures remain ignored local outputs.

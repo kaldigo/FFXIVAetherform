@@ -1,0 +1,93 @@
+{
+  "role": "Native-fixed AF corner map with boundary-conforming donor lookup",
+  "status": "Current mapping review candidate; 12 armpit flags corrected",
+  "folder": "outputs/constrained-donor-map-v5",
+  "artifacts": {
+    "outputs/constrained-donor-map-v5/mapping.npz": {
+      "path": "outputs/constrained-donor-map-v5/mapping.npz",
+      "sha256": "064dc7fcdb4259d7e503317b36b9ec731bc166c89ea6ad1bb2c12fd5ce4760dd"
+    },
+    "outputs/constrained-donor-map-v5/AF-on-Vanilla-constrained-donors.obj": {
+      "path": "outputs/constrained-donor-map-v5/AF-on-Vanilla-constrained-donors.obj",
+      "sha256": "b333c1ef71282aed41f9891e69d0e6f7da399afdce62ded173044e1665352c31"
+    },
+    "outputs/constrained-donor-map-v5/CornerBindings.csv": {
+      "path": "outputs/constrained-donor-map-v5/CornerBindings.csv",
+      "sha256": "3c61e7975dcea971af6a0fb530cc12dd0317e9451bc2b8859e7ffde05cd0a306"
+    },
+    "outputs/constrained-donor-map-v5/report.json": {
+      "path": "outputs/constrained-donor-map-v5/report.json",
+      "sha256": "d425decabb4ca7b8a8fdf8766df1ffadc95cc63a8733a5e74b95bcd75c92f33f"
+    },
+    "outputs/constrained-donor-map-v5/geometry-review.json": {
+      "path": "outputs/constrained-donor-map-v5/geometry-review.json",
+      "sha256": "c03f64c471259eb5fbeeb03ff9d012d7a022d41bc3af59dbb350e077849d27a4"
+    },
+    "outputs/constrained-donor-map-v5/armpit-before-after.png": {
+      "path": "outputs/constrained-donor-map-v5/armpit-before-after.png",
+      "sha256": "c89c5e53286d154f4fed2ea476ae154d34c6ed793db8076b285ac778812cceae"
+    },
+    "outputs/constrained-donor-map-v5/test-grid-comparison.png": {
+      "path": "outputs/constrained-donor-map-v5/test-grid-comparison.png",
+      "sha256": "f678e0d67517b34ffdadf07d72f301ab717dd42144e67f2a2fdeb7e2de5f56da"
+    },
+    "outputs/constrained-donor-map-v5/mapping-methods.png": {
+      "path": "outputs/constrained-donor-map-v5/mapping-methods.png",
+      "sha256": "003d07ed3c2dcce56bfc568e86e26181a36e36ced92a4386d1f5c19ea38b6c65"
+    },
+    "outputs/constrained-donor-map-v5/previous-triangle-crossings.npy": {
+      "path": "outputs/constrained-donor-map-v5/previous-triangle-crossings.npy",
+      "sha256": "3f40b2f261c249283ea6a062615e7d0a197a8b09f078973114c7ac021432c735"
+    },
+    "outputs/constrained-donor-map-v5/current-triangle-crossings.npy": {
+      "path": "outputs/constrained-donor-map-v5/current-triangle-crossings.npy",
+      "sha256": "e9de22330f590a1efb203d2752deb8a0bc0649cf6219c295be2bf45f120ea727"
+    },
+    "outputs/donor-lookup-v1/boundary-donors.npz": {
+      "path": "outputs/donor-lookup-v1/boundary-donors.npz",
+      "sha256": "b04e70f382cb135012618dee74394365f363a0599fe6d06c212cbec5e9058b13"
+    },
+    "outputs/donor-lookup-v1/report.json": {
+      "path": "outputs/donor-lookup-v1/report.json",
+      "sha256": "6bc2beef5746a369a7f6c42f0af8ecb87e586a1cebf5d73c68aec29ab92018d2"
+    }
+  },
+  "nativeBoundVertices": 7457,
+  "nativePositionsAndAddressesBitwiseUnchanged": true,
+  "nativeCornerErrorMm": {
+    "count": 44014,
+    "median": 1.464821375527116e-14,
+    "p95": 2.2914314707516465e-13,
+    "maximum": 4.5449803507721606e-05
+  },
+  "donorGuideVertices": 1600,
+  "donorCornerErrorMm": {
+    "count": 9604,
+    "median": 0.0,
+    "p95": 0.0,
+    "maximum": 6.94044235902637e-13
+  },
+  "donorVerticesInsideNativeCoverage": 0,
+  "localEstimateVertices": 3232,
+  "orientationScreenFlags": [],
+  "selectedDonors": {
+    "lunar_top": 704,
+    "lunar_legs": 11,
+    "sunset": 273,
+    "socialite_top": 10,
+    "socialite_legs": 0,
+    "viera_top": 32,
+    "viera_legs": 570
+  },
+  "donorPriority": "Matching top/legs only; descending covered missing AF area within anatomical region, then whole-slot coverage",
+  "protectedCrotchCentre": {
+    "count": 492,
+    "median": 1.0174153186603974e-15,
+    "p95": 1.612695437261391e-14,
+    "maximum": 4.431135634200972e-14
+  },
+  "newTriangleCrossings": 0,
+  "removedTriangleCrossings": 12,
+  "inheritedTriangleCrossings": 341,
+  "acceptedInputsAndWrapHandoffUnchanged": true
+}

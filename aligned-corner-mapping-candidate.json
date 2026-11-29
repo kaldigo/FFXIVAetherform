@@ -1,6 +1,6 @@
 {
   "role": "Boundary-aligned AF corner mapping",
-  "status": "Review only: donor/native coverage joins have local folds; diagnosis saved separately",
+  "status": "Superseded by constrained-donor-mapping-candidate.json; retained unchanged as the V4 diagnosis baseline",
   "folder": "outputs/aligned-corner-map-v4",
   "artifacts": {
     "outputs\\aligned-corner-map-v4\\mapping.npz": {
@@ -98,5 +98,6 @@
   ],
   "originalModelUvAndTopologyUnchanged": true,
   "geometryDiagnosis": "armpit-triangle-audit.json",
-  "geometryIssue": "Donor fallback can project an unobserved UV location back into native UV-covered skin and reverse corner order."
+  "geometryIssue": "Donor fallback can project an unobserved UV location back into native UV-covered skin and reverse corner order.",
+  "supersededBy": "constrained-donor-mapping-candidate.json"
 }
