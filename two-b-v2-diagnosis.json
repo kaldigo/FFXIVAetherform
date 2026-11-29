@@ -89,6 +89,15 @@
     "body_rotation_control-crossings.npy": {
       "path": "outputs/two-b-v2-diagnosis/body_rotation_control-crossings.npy",
       "sha256": "55737cf1229ed3c3f82eb23b50874fb56749277d1c3a190bccfa1f3a991a57de"
+    },
+    "panty-edge-slope-trace.json": {
+      "path": "outputs/two-b-v2-diagnosis/panty-edge-slope-trace.json",
+      "sha256": "20ef794342f672eab7bfe8b222f35598dd35c23645c8a3c58778f5bf3d2ff15e"
+    },
+    "panty-edge-slope-comparison.png": {
+      "path": "outputs/two-b-v2-diagnosis/panty-edge-slope-comparison.png",
+      "sha256": "32daf5844658ff84a794199c75451557974092f7b0befa4fab3946a6746f626c"
     }
-  }
+  },
+  "pantySlopeDiagnosis": "Same-material-point trace separates incorrect-rotation steepness from the nonuniform vanilla-to-AF body deformation; no geometry changed."
 }

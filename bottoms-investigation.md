@@ -215,3 +215,13 @@ Three tests in `test_two_b_v2_diagnosis.py` pass: proper orthonormal rotations, 
 C:/Python310/python.exe diagnose_two_b_v2.py
 C:/Python310/python.exe -m unittest test_two_b_v2_diagnosis -v
 ```
+
+### Why the earlier panty opening looked steeper
+
+`trace_two_b_panty_slope.py` compares exactly the same front opening material vertices (307 and 11114, both UV-backed), plus a whole-front chord ending at vertex 4586. It writes `panty-edge-slope-trace.json` and `panty-edge-slope-comparison.png` beside the V2 diagnosis. Angles are measured from horizontal in the same orthographic X/Y view; these chords are not claims that the entire curved opening has one constant slope.
+
+For the lower-front chord: reconstructed vanilla is **66.82 degrees**, the earlier projected-skin AF trial **65.48**, V2's incorrect normal-based rotation **70.03**, and the body-rotation control **64.41**. The incorrect rotation pushed vertex 307 outward and down. Correcting it raises that lower point by **4.85 mm** and brings it inward by **8.89 mm**, while the upper comparison point barely changes. This removes artificial steepness and the lower flare. It does not mean the UV attachment slid.
+
+There is also a smaller real change relative to vanilla: the same chord becomes about **2.41 degrees shallower**. The shared-UV body mapping lowers the upper attachment by **11.27 mm** versus **5.73 mm** at the lower one, and moves the upper attachment outward relative to the lower. The resulting chord has 95.14 mm vertical rise over 45.56 mm horizontal run, versus vanilla's 100.64 / 43.09 mm. This is nonuniform body-shape deformation, separate from the wrong-rotation fault. The whole-front chord changes from vanilla 58.57 degrees to 60.63 in the control, so describing the entire panty as uniformly flatter would be inaccurate.
+
+Fixed UV body attachments and retained offset lengths do not mathematically preserve garment edge angles. Exact preservation of a particular edge curve would require an additional garment-shape constraint and a check for compatibility with its attachment constraints. No geometry or attachment was changed during this slope investigation; source hashes are saved and checked. Reproduce with `C:/Python310/python.exe trace_two_b_panty_slope.py` in the established environment.
