@@ -1,0 +1,1993 @@
+{
+  "role": "Original ten-piece set through the general pipeline, shape-first diagnostic review",
+  "status": "10 of 10 complete shape previews; not accepted custom fits",
+  "folder": "outputs/ten-piece-generic-v2",
+  "sourceManifest": {
+    "path": "../.work/morph-ten-review-20261120/manifest.json",
+    "bytes": 3948,
+    "sha256": "2df364304550064dc090ace946822417315efb66f5edde49ece9a8163ce13d78"
+  },
+  "target": "Current AF Small chest / Medium B legs fitting mesh, Hip Dips and Soft Butt off",
+  "densityFactor": 4,
+  "geometryAccepted": false,
+  "interpretation": "Normal-mapped vanilla, reconstructed vanilla, then AF preview under matched diagnostic lighting. Broad shape is the review focus. Fine material shading and alpha are not final game rendering. Intersection audits are deferred except where recorded; orientation changes remain explicit.",
+  "testsPassed": 49,
+  "preservedTwoBIndexes": [
+    "two-b-edge-refit-trial.json",
+    "two-b-surface-postprocess-trial.json",
+    "garment-independent-trial.json"
+  ],
+  "artifacts": {
+    "index.html": {
+      "path": "outputs/ten-piece-generic-v2/index.html",
+      "bytes": 6603,
+      "sha256": "93387c66b20d74c6b64982f4e7bf48e69faaa8215a24f420fba980de303143e0"
+    },
+    "contact-sheet-1.png": {
+      "path": "outputs/ten-piece-generic-v2/contact-sheet-1.png",
+      "bytes": 695702,
+      "sha256": "2fec2199ce9d2ead21138eda5c87dbbd91e4c34782a2e4f69a7df6e39574db25"
+    },
+    "contact-sheet-2.png": {
+      "path": "outputs/ten-piece-generic-v2/contact-sheet-2.png",
+      "bytes": 694448,
+      "sha256": "463d8d27f7a141c562bc356bfd7f4c0db864e8f31be06ffec413d206696796f8"
+    },
+    "cases.json": {
+      "path": "outputs/ten-piece-generic-v2/cases.json",
+      "bytes": 5962,
+      "sha256": "3caab8aae22e8dd5c24b01be86ae54fa4cbe6fdfa92b57493fdf8c968d0ca4d4"
+    },
+    "batch-report.json": {
+      "path": "outputs/ten-piece-generic-v2/batch-report.json",
+      "bytes": 13951,
+      "sha256": "a0e9090a242aa3167f6d277bd0c93c5aaa3fe6dfd15ef9bc77700f5fd16c36a4"
+    },
+    "preservation-audit.json": {
+      "path": "outputs/ten-piece-generic-v2/preservation-audit.json",
+      "bytes": 15164,
+      "sha256": "8b06e311088827a24a8ce7f406d214ec97c974c27aacd9888ba26b349ffcae93"
+    },
+    "shape-observations.json": {
+      "path": "outputs/ten-piece-generic-v2/shape-observations.json",
+      "bytes": 2598,
+      "sha256": "5bf5d04f0709fc325f2ef644f10b80787890d76232f38a1141124d684640347c"
+    }
+  },
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e0649_dwn.json",
+        "bytes": 113067,
+        "sha256": "84eaca1df06485ca5032232255d455507f7b198a761324aef0a98247232d349f"
+      },
+      "sourceModelSha256": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0649_dwn/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0649_dwn/asset-spec.json",
+        "bytes": 328,
+        "sha256": "71aa5d182a7d6886632ef5040b4353a438f5dd0f338cb1f6c9b8d34924bcc6bc"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0649_dwn.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0649_dwn/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "legs"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run",
+        "densityControl": "outputs/ten-piece-generic-v1/c0201e0649_dwn/run/prepared/control.npz"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0649_dwn.json": "84eaca1df06485ca5032232255d455507f7b198a761324aef0a98247232d349f",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0649_dwn\\assets\\materials.json": "9cde5b78085ab232adad4178f81557f34c1188cdfd8f0708d644d1f12a11d90a",
+          "outputs/ten-piece-generic-v1/c0201e0649_dwn/run/prepared/control.npz": "8270052c63efd98f8799651c082dd3cef06ed34f8fefb0d0acc4ddecd3eeafe3"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "legs"
+        ],
+        "vertices": 20097,
+        "triangles": 40044,
+        "relativeDensityError": 0.0032680175029073943,
+        "maxEdgeMm": 10.58280024855749,
+        "afMeanTriangleAreaMm2": 65.92550492684735
+      },
+      "analysisSummary": {
+        "nativeVertices": 553,
+        "protectedProfileVertices": 2609,
+        "featureCurves": 9,
+        "sharpNativeEdges": 119
+      },
+      "analysisWarnings": [],
+      "shapeObservations": [
+        "The established 2B shape is retained, including stocking compression and the panty cut. This is the comparison control."
+      ],
+      "preservation": {
+        "model": "c0201e0649_dwn",
+        "name": "No.2 Type B Leggings",
+        "vertices": 20097,
+        "triangles": 40044,
+        "fixedUvVertices": 3111,
+        "profileVertices": 2609,
+        "postprocessProtectedVertices": 4191,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 3.174206815979007,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 3.3870148462924012,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 3.3852518635337097,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "afd0de5a679016e09f56d6a8f8a369f985d0d98bc9cdc2297e96449c9609b092"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": 0,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": 0,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 35.19552510000358,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/shape-comparison.png",
+          "bytes": 197499,
+          "sha256": "76e76b9f916b8865059f0837493ba4bae8661ccd4c9a6dcf8023face9ed5e392"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/contact-row.png",
+          "bytes": 68598,
+          "sha256": "1f22c1e01be785769fcee3bccb161346bd3223aee7d5783effbe8f2927cf7312"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/result.json",
+          "bytes": 1205,
+          "sha256": "f4cfc0bc7f162972fd973abdc14ecebe0dc90603347b493896c9bb8575a1fc44"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/config.json",
+          "bytes": 595,
+          "sha256": "8c7a3efaed7b7c2b450a76d6c6139d042d80002835086def46ab84d75d45f289"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/run.json",
+          "bytes": 3233,
+          "sha256": "0e137a5c16ac88fd1ed035709e5826f6c1b41362c2be7fe04dafb29951d00b56"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/reconstruction/normal-map-reference.npz",
+          "bytes": 4208682,
+          "sha256": "a20720af9bb477dd83275554b6685d1c61b7d3c9c5c4a69bf3dbdc4e0aaff51f"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/refit/report.json",
+          "bytes": 2830,
+          "sha256": "83036864c371c29fe1ab0f0b46691a9fd16e135a1402795c3c70c3f7e7e15252"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/postprocess/report.json",
+          "bytes": 1567,
+          "sha256": "ff3ea7c7ed094b31e978f2b952ff20957275868ff73f0192a9f2dc13426201d0"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/postprocess/mesh.npz",
+          "bytes": 1328020,
+          "sha256": "afd0de5a679016e09f56d6a8f8a369f985d0d98bc9cdc2297e96449c9609b092"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/postprocess/garment.obj",
+          "bytes": 11484960,
+          "sha256": "347c7f05a59a8f3bf22d01d53cb94fd23cda655166df501f16cee2d16a1bf4e2"
+        }
+      }
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e6043_top.json",
+        "bytes": 89570,
+        "sha256": "398b24689d3a5b40dc9c71ed38993260d964fdd3c62b1f6c4c4b082a4c9cfde2"
+      },
+      "sourceModelSha256": "448fd991f3e7f2bbf7dce6e47b8d3fdc27d8e99e6b89d1ab67e6c5d22a38890c",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e6043_top/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e6043_top/asset-spec.json",
+        "bytes": 258,
+        "sha256": "cdf9d921cd32406bdee45c830b678922a105305c0a2ee28eeebfa3af78487843"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e6043_top.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e6043_top/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "top"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e6043_top/run",
+        "densityControl": "outputs/ten-piece-generic-v1/c0201e6043_top/run/prepared/control.npz"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e6043_top.json": "398b24689d3a5b40dc9c71ed38993260d964fdd3c62b1f6c4c4b082a4c9cfde2",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e6043_top\\assets\\materials.json": "6ec7ac7ec3b1fdc7ed2f319c2f17d120dd2b851871ce98c2c41ff19a47983240",
+          "outputs/ten-piece-generic-v1/c0201e6043_top/run/prepared/control.npz": "0a83c7af9eb1b97d3beb487da49e1164c53f67a509cc4774e90d6e2cf5442400"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "top"
+        ],
+        "vertices": 201737,
+        "triangles": 399060,
+        "relativeDensityError": 0.00905706724742128,
+        "maxEdgeMm": 6.9135209403508275,
+        "afMeanTriangleAreaMm2": 31.039714879020536
+      },
+      "analysisSummary": {
+        "nativeVertices": 1060,
+        "protectedProfileVertices": 6272,
+        "featureCurves": 37,
+        "sharpNativeEdges": 233
+      },
+      "analysisWarnings": [
+        "Nonmanifold native edge (526, 529)",
+        "Nonmanifold native edge (116, 171)",
+        "Nonmanifold native edge (171, 311)",
+        "Nonmanifold native edge (311, 473)",
+        "Nonmanifold native edge (798, 850)",
+        "Nonmanifold native edge (672, 798)",
+        "Nonmanifold native edge (473, 672)"
+      ],
+      "shapeObservations": [
+        "The overall coat silhouette and pleated hem remain recognizable.",
+        "Broad horizontal bands appear in the AF skirt preview; these are transfer-field shape changes rather than fine fabric detail. Loose cloth needs a more coherent deformation constraint."
+      ],
+      "preservation": {
+        "model": "c0201e6043_top",
+        "name": "Ao Dai",
+        "vertices": 201737,
+        "triangles": 399060,
+        "fixedUvVertices": 3360,
+        "profileVertices": 6272,
+        "postprocessProtectedVertices": 8540,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.28814944573129264,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.038040609139451315,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.025401571066847668,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "e2615a7e7ceedce0c11ef07f2aa5012c0a799e57ec61f3e9384ff319db2dbdc1"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 0.6914365598583155,
+            "reversedOrCollapsed": 6,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.08175032687331707,
+            "reversedOrCollapsed": 8,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 120.11648559999594,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/shape-comparison.png",
+          "bytes": 394861,
+          "sha256": "89c6d39a359ab8a4b71a6b9f23d17d6ffff964423892ff5108e4006974922406"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/contact-row.png",
+          "bytes": 142383,
+          "sha256": "d87d97c55c5af3b7187ad3114ba7177c4039ecb62e751a2d0c843c26cadf8e61"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/result.json",
+          "bytes": 1319,
+          "sha256": "83d445abe15d278d68f3306a34ce1319a60d6fa5d62ac512aa306ea6eb5b4c7e"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/config.json",
+          "bytes": 594,
+          "sha256": "3b322f8be830a6c7cdbf27ecac81a65de79bf4308c1305222c5b8de4e5fc5ebd"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/run/run.json",
+          "bytes": 3213,
+          "sha256": "db55af81c2f935d431c582753aaf1fe17a50507ce8c0115707c55a32527b5533"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/run/reconstruction/normal-map-reference.npz",
+          "bytes": 48018631,
+          "sha256": "2bc651e347f361017f13807577cc0b10c4bee09a8c8d13da127877da75759ce4"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/run/refit/report.json",
+          "bytes": 7777,
+          "sha256": "4b333a3b6f516e246318222f10c251ff93c65aa17e1ec71d9eda18c43e6178eb"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/run/postprocess/report.json",
+          "bytes": 1636,
+          "sha256": "4ef89e8bfd9db9d3b8be5aeee695c03a7d98a8496d5b3727f7555a7b0861fc53"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/run/postprocess/mesh.npz",
+          "bytes": 18689752,
+          "sha256": "e2615a7e7ceedce0c11ef07f2aa5012c0a799e57ec61f3e9384ff319db2dbdc1"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6043_top/run/postprocess/garment.obj",
+          "bytes": 118185591,
+          "sha256": "496f407a5499ffa8222f2aed99ca2fbba497d4a1c3468019bdcf0a181f49d446"
+        }
+      }
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e0773_top.json",
+        "bytes": 19151,
+        "sha256": "c4985a3e6138f434be3c95ed1f343e462555d69d035da23ab2243ffd562beb9e"
+      },
+      "sourceModelSha256": "fda3e8d512226edc5422fb9e22fed28a2e9412de7ec6d6d010eb3890ae2f261d",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0773_top/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0773_top/asset-spec.json",
+        "bytes": 258,
+        "sha256": "f6dbd849eb58908bc5bfd7176849c6acb04319fd47d32c20e0e76c4ec791d9f7"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0773_top.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0773_top/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "top"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0773_top/run",
+        "densityControl": "outputs/ten-piece-generic-v1/c0201e0773_top/run/prepared/control.npz"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0773_top.json": "c4985a3e6138f434be3c95ed1f343e462555d69d035da23ab2243ffd562beb9e",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0773_top\\assets\\materials.json": "e6d0b2958e69971e3f450bfd595e058b260f86caf2175db77248382d25101e7f",
+          "outputs/ten-piece-generic-v1/c0201e0773_top/run/prepared/control.npz": "d3369a3264a4584d3c11d816a183347d78ea1a984078a8b1d33ef3a7481a732d"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "top"
+        ],
+        "vertices": 115589,
+        "triangles": 220776,
+        "relativeDensityError": 0.013680240519472031,
+        "maxEdgeMm": 7.191331529343489,
+        "afMeanTriangleAreaMm2": 31.039714879020536
+      },
+      "analysisSummary": {
+        "nativeVertices": 3024,
+        "protectedProfileVertices": 13568,
+        "featureCurves": 258,
+        "sharpNativeEdges": 655
+      },
+      "analysisWarnings": [
+        "Nonmanifold native edge (1441, 1518)",
+        "Nonmanifold native edge (1295, 1441)",
+        "Nonmanifold native edge (1295, 1518)",
+        "Nonmanifold native edge (1268, 1381)",
+        "Nonmanifold native edge (1284, 2710)",
+        "Nonmanifold native edge (1284, 2668)",
+        "Nonmanifold native edge (2724, 2726)",
+        "Nonmanifold native edge (2711, 2722)",
+        "Nonmanifold native edge (1236, 1285)",
+        "Nonmanifold native edge (1525, 1662)",
+        "Nonmanifold native edge (1740, 1770)",
+        "Nonmanifold native edge (2913, 2942)"
+      ],
+      "shapeObservations": [
+        "The asymmetric hanging panels and broad torso cut remain recognizable through the fit.",
+        "Fine decorative relief is softer in the reconstructed-geometry view already; separate that from changes introduced by fitting."
+      ],
+      "preservation": {
+        "model": "c0201e0773_top",
+        "name": "Hesychast\u2019s Cyclas",
+        "vertices": 115589,
+        "triangles": 220776,
+        "fixedUvVertices": 11292,
+        "profileVertices": 13568,
+        "postprocessProtectedVertices": 22523,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.25967398169479217,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.0874785142673844,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.12256195126265634,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "85e3aef3f89992e01096081ddad71c44080fce8ffd349fc12aa7662c86e6377e"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 0.34083226785537823,
+            "reversedOrCollapsed": 7,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.09972784683226006,
+            "reversedOrCollapsed": 4,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 80.9498220999958,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/shape-comparison.png",
+          "bytes": 437331,
+          "sha256": "a09e3486bd3a990a27d81884a90d0fc2788868ee9aa5222811b1c758a25b2407"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/contact-row.png",
+          "bytes": 155191,
+          "sha256": "d2d42435e26582db4f14c5aca76af66d36bce8252d1cd86059ffca02c43f14f4"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/result.json",
+          "bytes": 1337,
+          "sha256": "f8b3365d60cd18682a178064828e935976e1f3c247e698ef8c16e50c8ece604c"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/config.json",
+          "bytes": 594,
+          "sha256": "07cc94e492b18027666ffe7c0f2899454fadff3749ae5e9ed3c41b99c5e50488"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/run/run.json",
+          "bytes": 3213,
+          "sha256": "e38de1abeaa5cc4a5d17f8fd4ff47f5eb9a5bf7940bdc7afc3955cd7d03f9598"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/run/reconstruction/normal-map-reference.npz",
+          "bytes": 26487748,
+          "sha256": "573ef0901b8e261c0d77840f8ebff2633d016af319d898b981282ca13d057396"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/run/refit/report.json",
+          "bytes": 43251,
+          "sha256": "4a220439d217d794ae2335a3074dcbb978d3af78e2d7d4f179fe6368c33eccf8"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/run/postprocess/report.json",
+          "bytes": 1633,
+          "sha256": "63b4aacc47c8f9f198895d2ef8dcd2bbebf2ede1a6c9a7858ad69f5d7cf62b6f"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/run/postprocess/mesh.npz",
+          "bytes": 10084209,
+          "sha256": "85e3aef3f89992e01096081ddad71c44080fce8ffd349fc12aa7662c86e6377e"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0773_top/run/postprocess/garment.obj",
+          "bytes": 64964089,
+          "sha256": "908bf9326e99955b5c7a6687ef69589d3ca600e6ba7e2fb44e53654974bcfb2c"
+        }
+      }
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e0769_dwn.json",
+        "bytes": 15817,
+        "sha256": "235599988e38eb8c5966fb0e5a571206f023200af636d19cc92d6b5872ddd6ca"
+      },
+      "sourceModelSha256": "3b3d936aefdd7bd265671d106d46434b99b161e1d078698bf9d90e7545ecd438",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0769_dwn/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0769_dwn/asset-spec.json",
+        "bytes": 258,
+        "sha256": "bf7191f15922ca02401553abf22a6b92f79513f83c6021d39f4e572782a8236c"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0769_dwn.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0769_dwn/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "legs"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0769_dwn/run",
+        "densityControl": "outputs/ten-piece-generic-v1/c0201e0769_dwn/run/prepared/control.npz"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0769_dwn.json": "235599988e38eb8c5966fb0e5a571206f023200af636d19cc92d6b5872ddd6ca",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0769_dwn\\assets\\materials.json": "4e4d54c5e2ffa3cbd41b5f95676dd4d13253b7dcdadd48975a6e2d8041b4b4ea",
+          "outputs/ten-piece-generic-v1/c0201e0769_dwn/run/prepared/control.npz": "5e52ca8a724c31b5c47614d0bce650bd8438ae9d382c710f9ff775e7383ecf2f"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "legs"
+        ],
+        "vertices": 84363,
+        "triangles": 165708,
+        "relativeDensityError": 0.014205322918654506,
+        "maxEdgeMm": 11.12541596325343,
+        "afMeanTriangleAreaMm2": 65.92550492684735
+      },
+      "analysisSummary": {
+        "nativeVertices": 856,
+        "protectedProfileVertices": 3604,
+        "featureCurves": 38,
+        "sharpNativeEdges": 238
+      },
+      "analysisWarnings": [],
+      "shapeObservations": [
+        "The broad trouser silhouette carries through, but panel outlines and edge crispness become rounder in reconstruction.",
+        "Flat or rigid-region preservation needs attention before interpreting the final fit as an armour-quality result."
+      ],
+      "preservation": {
+        "model": "c0201e0769_dwn",
+        "name": "Lunar Envoy\u2019s Trousers of Fending",
+        "vertices": 84363,
+        "triangles": 165708,
+        "fixedUvVertices": 752,
+        "profileVertices": 3604,
+        "postprocessProtectedVertices": 4068,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.04673763682566083,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.041068914156017086,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.04077367038459739,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "f0331dba7c3a9aa5fe47ef75f719c973c579279752f0f30407534eec0d309623"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 0.48774872358806626,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.15591025681207762,
+            "reversedOrCollapsed": 2,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 98.57838959999208,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/shape-comparison.png",
+          "bytes": 435462,
+          "sha256": "193a4ed34fd72e8e211c74c9710ebf4354f1cd79cd8527dfa9b1b2cd1f129c3d"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/contact-row.png",
+          "bytes": 150359,
+          "sha256": "85713832da5a046b2cde0ab175e48b4804bc9db87c805d7ec79db2811f978f55"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/result.json",
+          "bytes": 1350,
+          "sha256": "a9f16a7c2af053e4b17a460782a01c3924c3876036e2a09c2d5872e62faa3eca"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/config.json",
+          "bytes": 595,
+          "sha256": "54aa9831850ba31fdfc0d0f8f41d9df0dbb3187639b9d1c99404858cb2234431"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/run/run.json",
+          "bytes": 3233,
+          "sha256": "91c828287cb379d496979cae8c1ef2b2f7ee0b38f9411c23effa75f8ca8ed1e6"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/run/reconstruction/normal-map-reference.npz",
+          "bytes": 18725430,
+          "sha256": "2d3ca2792fd471b7c07248b3794bc869259d2930ceeb5d41b618b43ad55f88af"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/run/refit/report.json",
+          "bytes": 8335,
+          "sha256": "44528d15755b9bce9211dd5aaa6fbbd17ea71a8b649f7aebc05d95b689f9eec5"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/run/postprocess/report.json",
+          "bytes": 1627,
+          "sha256": "ba33adb4882b3a83b318aacab036a7303939691ff2ce1835d3fe1d77ff9f4348"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/run/postprocess/mesh.npz",
+          "bytes": 7201015,
+          "sha256": "f0331dba7c3a9aa5fe47ef75f719c973c579279752f0f30407534eec0d309623"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0769_dwn/run/postprocess/garment.obj",
+          "bytes": 48517264,
+          "sha256": "4ad99f37aa4697729015318185b659b0e5a0c077c25dfb43bf06b8f0f1e1194e"
+        }
+      }
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e0694_top.json",
+        "bytes": 47088,
+        "sha256": "8fd17cb9717c39b417b8ae278b571d5da5e2139110e304163ac0d8291cd4ad7d"
+      },
+      "sourceModelSha256": "16f31da3417473601bb68a039ff59c2e087a02f3c51b8801c838972b041888fe",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0694_top/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0694_top/asset-spec.json",
+        "bytes": 258,
+        "sha256": "2d15bec47f7fece6fa9721f9df6328de9a8f4c5b61f525330b64f2efbdc06251"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0694_top.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0694_top/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "top"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0694_top/run"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0694_top.json": "8fd17cb9717c39b417b8ae278b571d5da5e2139110e304163ac0d8291cd4ad7d",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0694_top\\assets\\materials.json": "1dc1f62e2a60951a0cebbb6b7a9cd951eeff15a7882016709618886a919a838a"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "top"
+        ],
+        "vertices": 127071,
+        "triangles": 246004,
+        "relativeDensityError": 0.004644962972897737,
+        "maxEdgeMm": 7.341328141330413,
+        "afMeanTriangleAreaMm2": 31.039714879020536
+      },
+      "analysisSummary": {
+        "nativeVertices": 1991,
+        "protectedProfileVertices": 11991,
+        "featureCurves": 122,
+        "sharpNativeEdges": 388
+      },
+      "analysisWarnings": [
+        "Nonmanifold native edge (756, 843)",
+        "Nonmanifold native edge (843, 952)",
+        "Nonmanifold native edge (952, 1051)",
+        "Nonmanifold native edge (541, 628)",
+        "Nonmanifold native edge (431, 541)",
+        "Nonmanifold native edge (332, 431)",
+        "Nonmanifold native edge (1720, 1766)",
+        "Nonmanifold native edge (1766, 1829)",
+        "Nonmanifold native edge (1829, 1868)",
+        "Nonmanifold native edge (1607, 1653)",
+        "Nonmanifold native edge (1545, 1607)",
+        "Nonmanifold native edge (1506, 1545)",
+        "Nonmanifold native edge (1229, 1262)",
+        "Nonmanifold native edge (1185, 1229)",
+        "Nonmanifold native edge (1155, 1185)",
+        "Nonmanifold native edge (1155, 1181)",
+        "Nonmanifold native edge (1181, 1199)",
+        "Nonmanifold native edge (1188, 1199)",
+        "Nonmanifold native edge (1101, 1188)",
+        "Nonmanifold native edge (950, 1101)",
+        "Nonmanifold native edge (808, 950)",
+        "Nonmanifold native edge (121, 155)",
+        "Nonmanifold native edge (155, 199)",
+        "Nonmanifold native edge (199, 228)",
+        "Nonmanifold native edge (202, 228)",
+        "Nonmanifold native edge (185, 202)",
+        "Nonmanifold native edge (185, 197)",
+        "Nonmanifold native edge (197, 283)",
+        "Nonmanifold native edge (283, 434)",
+        "Nonmanifold native edge (434, 576)",
+        "Nonmanifold native edge (1187, 1198)",
+        "Nonmanifold native edge (1180, 1198)",
+        "Nonmanifold native edge (1154, 1180)",
+        "Nonmanifold native edge (1154, 1184)",
+        "Nonmanifold native edge (1184, 1228)",
+        "Nonmanifold native edge (1228, 1261)",
+        "Nonmanifold native edge (123, 154)",
+        "Nonmanifold native edge (154, 198)",
+        "Nonmanifold native edge (198, 230)",
+        "Nonmanifold native edge (204, 230)",
+        "Nonmanifold native edge (184, 204)",
+        "Nonmanifold native edge (184, 196)",
+        "Nonmanifold native edge (747, 807)",
+        "Nonmanifold native edge (807, 949)",
+        "Nonmanifold native edge (433, 578)",
+        "Nonmanifold native edge (578, 637)"
+      ],
+      "shapeObservations": [
+        "The bodice, bow and long panels remain recognizable.",
+        "Horizontal bands and local bends develop on the long skirt during transfer; the back panels make this particularly visible."
+      ],
+      "preservation": {
+        "model": "c0201e0694_top",
+        "name": "\u00c9toile Longcoat",
+        "vertices": 127071,
+        "triangles": 246004,
+        "fixedUvVertices": 14206,
+        "profileVertices": 11991,
+        "postprocessProtectedVertices": 23467,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.36347463058546403,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.014738796462390253,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.041184358231975284,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "9afb4e20acfeaa51033267d2ee1f6e3e952f8624b8a79f078a00fb6383a0580e"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 0.32058996477374463,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.09337199816004504,
+            "reversedOrCollapsed": 4,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 182.53093039999658,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/shape-comparison.png",
+          "bytes": 423988,
+          "sha256": "444a939898df841cb3e9129594af6dd563b8774df55de11dd8503906f2964981"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/contact-row.png",
+          "bytes": 155097,
+          "sha256": "c62ca99ac58728d9ce15aa9ab630c3f73eead95b916779c8412a89e086544842"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/result.json",
+          "bytes": 1336,
+          "sha256": "22d13d494064242401b21418b0d91251b7429570b3cdcc600331cea3e18f1875"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/config.json",
+          "bytes": 501,
+          "sha256": "da54b6e4843e36b1a3d28887fb60af3b43ea5dfa75f74c358f88770d56c42d7c"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/run/run.json",
+          "bytes": 5158,
+          "sha256": "b5d39f153a26f1ce03e35efbad66cad92836c1b1390e7d8a35a54f34d546bbdf"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/run/reconstruction/normal-map-reference.npz",
+          "bytes": 27987037,
+          "sha256": "e242b57f3341744d7ebf1d6be371573684b452fc6dbeaf993734ff012db74d5b"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/run/refit/report.json",
+          "bytes": 22255,
+          "sha256": "bfeab5398ea334b4fe57b28bdf44080d2b3542fc0e09183eaa437037d678218f"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/run/postprocess/report.json",
+          "bytes": 1632,
+          "sha256": "9e35ee2ef2f6bc4a54e4dbb3af3166d3ff3ac3719283d262675c022e92974d43"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/run/postprocess/mesh.npz",
+          "bytes": 10743683,
+          "sha256": "9afb4e20acfeaa51033267d2ee1f6e3e952f8624b8a79f078a00fb6383a0580e"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0694_top/run/postprocess/garment.obj",
+          "bytes": 72419184,
+          "sha256": "f848d2f7e5399a17bc5cf25dd7c5620beca1fee9b1e582f51f512a324e05e1dd"
+        }
+      }
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e6063_top.json",
+        "bytes": 100598,
+        "sha256": "37ceac5182b5de2bc2e744cb79df5726d566d23b3d5066ad7c66ac6407902044"
+      },
+      "sourceModelSha256": "f5441d7cd2fd5341bed6c92a87015e487495c84329004716e066ace0f2b6420e",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e6063_top/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e6063_top/asset-spec.json",
+        "bytes": 258,
+        "sha256": "5fd57a40ab34027a7123d445b3e54aab7fc1be6cf4a3e31fc682af8027bee863"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e6063_top.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e6063_top/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "top"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e6063_top/run",
+        "densityControl": "outputs/ten-piece-generic-v1/c0201e6063_top/run/prepared/control.npz"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e6063_top.json": "37ceac5182b5de2bc2e744cb79df5726d566d23b3d5066ad7c66ac6407902044",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e6063_top\\assets\\materials.json": "5c152cd9bb77abf1dc4afcb722041a5e83fdbc71dae42906f4c2b4fbf781be7b",
+          "outputs/ten-piece-generic-v1/c0201e6063_top/run/prepared/control.npz": "6de22726b8e10a0a4790459239ca777b03a5adff9baa3eaf954d204deb56f4e7"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "top"
+        ],
+        "vertices": 62729,
+        "triangles": 122212,
+        "relativeDensityError": 0.001901574389336469,
+        "maxEdgeMm": 7.191324635877568,
+        "afMeanTriangleAreaMm2": 31.039714879020536
+      },
+      "analysisSummary": {
+        "nativeVertices": 1114,
+        "protectedProfileVertices": 6136,
+        "featureCurves": 59,
+        "sharpNativeEdges": 365
+      },
+      "analysisWarnings": [],
+      "shapeObservations": [
+        "The overall harness, shoulder plates and hanging side plates carry through the fit.",
+        "Some sharp panel and trim relief is softened during reconstruction, before the body-shape transfer."
+      ],
+      "preservation": {
+        "model": "c0201e6063_top",
+        "name": "Scorpion Harness",
+        "vertices": 62729,
+        "triangles": 122212,
+        "fixedUvVertices": 5742,
+        "profileVertices": 6136,
+        "postprocessProtectedVertices": 9596,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.2037222082744886,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.17995288115767083,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.18224944675368465,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "b9ac796d3de1f820d635e34a1a13fb96a940a81588e1edf511a132fec5558f97"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.2710857472811873,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 69.18438279999828,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/shape-comparison.png",
+          "bytes": 504747,
+          "sha256": "7b89a008aaa318e1d3c453b4d77723460e412838b614b1e17efb9b130d1fa6f0"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/contact-row.png",
+          "bytes": 164581,
+          "sha256": "5d1dfa96f077be587d61616b1c984b030c555412f9605924c73c1ae274974b92"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/result.json",
+          "bytes": 1312,
+          "sha256": "6fe6f7a412348cedb8508e8a527eadd0fdb2663f6b4093797e5a4971a2291a32"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/config.json",
+          "bytes": 594,
+          "sha256": "0559b5aa1a48a22d8560578b64407637d91cca7c8826856b45369cab2a51b5ab"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/run/run.json",
+          "bytes": 3232,
+          "sha256": "0200846432f2f75ac81cc2359ac02b593b5a158dc78471005212242aedf7e996"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/run/reconstruction/normal-map-reference.npz",
+          "bytes": 13302484,
+          "sha256": "0004fbebf958b69f6841a93b185ea1211e8c9c12667253f6f47bc36d503b9c39"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/run/refit/report.json",
+          "bytes": 12294,
+          "sha256": "d02c4d8a09efea8e421da28a4aef89f44b4ffd61008c5bea9e2a262486392d71"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/run/postprocess/report.json",
+          "bytes": 1631,
+          "sha256": "0897ff640b80088d0b4b9281bdd46405a77cfb4e267b08de980ee27e2d33ddd2"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/run/postprocess/mesh.npz",
+          "bytes": 4590556,
+          "sha256": "b9ac796d3de1f820d635e34a1a13fb96a940a81588e1edf511a132fec5558f97"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e6063_top/run/postprocess/garment.obj",
+          "bytes": 35734162,
+          "sha256": "8740dabca7a4a92d5a479d580c21b5747c273f6f90224c620cde13adbac26236"
+        }
+      }
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e0818_top.json",
+        "bytes": 126846,
+        "sha256": "c958b964cd3dd4294151bbc3cf4adcc03bb54881c9cec8d193429815d101c1c1"
+      },
+      "sourceModelSha256": "6bd94d6acd154982b7567c2dc9226acf98c54d13d6029988158f80929c8b25c0",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0818_top/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0818_top/asset-spec.json",
+        "bytes": 258,
+        "sha256": "723b84142f79d60a42170b99dd832c56aec6bfa471a3b20e599f863422918187"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0818_top.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0818_top/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "top"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0818_top/run"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0818_top.json": "c958b964cd3dd4294151bbc3cf4adcc03bb54881c9cec8d193429815d101c1c1",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0818_top\\assets\\materials.json": "976ab312f1e7f7b825540128dc31a9c74666cb6b33c3505c66edebbe343bb96a"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "top"
+        ],
+        "vertices": 226005,
+        "triangles": 441632,
+        "relativeDensityError": 0.008500097506776494,
+        "maxEdgeMm": 7.123698074037515,
+        "afMeanTriangleAreaMm2": 31.039714879020536
+      },
+      "analysisSummary": {
+        "nativeVertices": 2062,
+        "protectedProfileVertices": 11898,
+        "featureCurves": 121,
+        "sharpNativeEdges": 530
+      },
+      "analysisWarnings": [
+        "Nonmanifold native edge (545, 573)",
+        "Nonmanifold native edge (764, 796)",
+        "Nonmanifold native edge (613, 680)",
+        "Nonmanifold native edge (406, 449)",
+        "Nonmanifold native edge (963, 1002)",
+        "Nonmanifold native edge (909, 963)",
+        "Nonmanifold native edge (792, 909)",
+        "Nonmanifold native edge (720, 792)",
+        "Nonmanifold native edge (680, 720)",
+        "Nonmanifold native edge (1839, 1858)",
+        "Nonmanifold native edge (1766, 1767)",
+        "Nonmanifold native edge (1628, 1629)",
+        "Nonmanifold native edge (21, 41)",
+        "Nonmanifold native edge (23, 41)",
+        "Nonmanifold native edge (1370, 1388)",
+        "Nonmanifold native edge (1370, 1390)",
+        "Nonmanifold native edge (9, 23)",
+        "Nonmanifold native edge (9, 21)",
+        "Nonmanifold native edge (1390, 1402)",
+        "Nonmanifold native edge (1388, 1402)"
+      ],
+      "shapeObservations": [
+        "The broad armour silhouette and long rear cloth are carried through, but some crisp armour definition is softened during reconstruction.",
+        "The AF transfer introduces horizontal bands and local changes in the long rear cloth. Rigid plates, attached details and loose cloth need distinct constraints."
+      ],
+      "preservation": {
+        "model": "c0201e0818_top",
+        "name": "Augmented Credendum Cuirass of Maiming",
+        "vertices": 226005,
+        "triangles": 441632,
+        "fixedUvVertices": 725,
+        "profileVertices": 11898,
+        "postprocessProtectedVertices": 12302,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.15355370723448514,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.01351838375995339,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.0353276952349758,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "b9309a0b4efc771b229d05b0317311c151d9000fc2585bfbd7ddf035cc14ce43"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 0.2001684306366045,
+            "reversedOrCollapsed": 2,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.06917767130733977,
+            "reversedOrCollapsed": 2,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 319.89526930000284,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/shape-comparison.png",
+          "bytes": 472748,
+          "sha256": "8946a0c730a0963d8e50b5243a9f0618f272de02af1fb9b0881766f2863015fd"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/contact-row.png",
+          "bytes": 163390,
+          "sha256": "916d4bf33722aa617618d93a3755ff83f1047cad6afd20f4dbba22098de37768"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/result.json",
+          "bytes": 1353,
+          "sha256": "6188524587fcc1cf6754f3327f04bdc0f792f3f3600aee18b5d1b94351c52c9e"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/config.json",
+          "bytes": 501,
+          "sha256": "0b094b6cb8bd8b8c064369869df1e050b29324078d1eb7458eee0a371316c6b2"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/run/run.json",
+          "bytes": 4005,
+          "sha256": "9119a6fbad52e8561eecffa1e05a827f9784989f4c6410e7a11e4ea0e0085c6e"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/run/reconstruction/normal-map-reference.npz",
+          "bytes": 53176074,
+          "sha256": "0a5339edb81b73264abc0a8e2bc1f3aa09124b61bf13540c9cc862dd5cd83e42"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/run/refit/report.json",
+          "bytes": 22257,
+          "sha256": "52867696c0e4b79506c7ce79badb1261558cdda536987d2451276fcf58f3d62c"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/run/postprocess/report.json",
+          "bytes": 1633,
+          "sha256": "3e1101e22e2698841d3bc49f0631fd0fa43b6fc8ab6034448020af82f54cc543"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/run/postprocess/mesh.npz",
+          "bytes": 20800944,
+          "sha256": "b9309a0b4efc771b229d05b0317311c151d9000fc2585bfbd7ddf035cc14ce43"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0818_top/run/postprocess/garment.obj",
+          "bytes": 131254713,
+          "sha256": "392470b31b0cee8ec35c2164e4b5fbf7185a2248565f0d41981e425f0b13de2d"
+        }
+      }
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e0289_dwn.json",
+        "bytes": 13430,
+        "sha256": "4b2bf990bb19c462dfcfb1e5cb8af891b02fb7c229d91d24d2be09e847efb7be"
+      },
+      "sourceModelSha256": "ef17d82a93dfcc1a7fd508435f7742bf43bcf4205d0279b54687bd04cd8f542c",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0289_dwn/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0289_dwn/asset-spec.json",
+        "bytes": 258,
+        "sha256": "eceaf19d3fb6d7e89ac7fc851610a8702639ec105dc0b1ab2da27db53af454de"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0289_dwn.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0289_dwn/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "legs"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0289_dwn/run"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0289_dwn.json": "4b2bf990bb19c462dfcfb1e5cb8af891b02fb7c229d91d24d2be09e847efb7be",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0289_dwn\\assets\\materials.json": "8cc4650217b98eb004c67a887d4f6ce1dd60e90bf99b166eb2939c99ad268dd4"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "legs"
+        ],
+        "vertices": 22788,
+        "triangles": 44240,
+        "relativeDensityError": 0.0026183349078611196,
+        "maxEdgeMm": 10.48216778842743,
+        "afMeanTriangleAreaMm2": 65.92550492684735
+      },
+      "analysisSummary": {
+        "nativeVertices": 518,
+        "protectedProfileVertices": 3752,
+        "featureCurves": 44,
+        "sharpNativeEdges": 176
+      },
+      "analysisWarnings": [],
+      "shapeObservations": [
+        "The shorts cut and leg openings remain recognizable, with the exposed leg shape following the AF target.",
+        "The broad result is close; fine fabric detail in the source normal map is not represented by final material shading in these geometry-only output views."
+      ],
+      "preservation": {
+        "model": "c0201e0289_dwn",
+        "name": "Cotton Smalls / shared Valerian model",
+        "vertices": 22788,
+        "triangles": 44240,
+        "fixedUvVertices": 15724,
+        "profileVertices": 3752,
+        "postprocessProtectedVertices": 17108,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.6190279635517285,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.3471891563449471,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.3471891563449471,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "bdbf1e679b8dfbb327ee34d4571dcec9e9a0058645caa643c4eb4e31784ad110"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.716445700330487,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 34.86555469999439,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/shape-comparison.png",
+          "bytes": 224904,
+          "sha256": "11a8dedef4eb6dc3a177bc0eae8c4fea3b371745dc9a3267d872b1951db6b23a"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/contact-row.png",
+          "bytes": 77587,
+          "sha256": "56660276473a640e5255edc77adfa8e7c91c0f5637e620b0479a8554ebac5eb2"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/result.json",
+          "bytes": 1331,
+          "sha256": "a717633932129e4a7d38fbb53e2180aa32abc4fc6663f82ac7632a429c62945e"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/config.json",
+          "bytes": 502,
+          "sha256": "74f74cd3a209e3f1c0147789d3d88e1edaafe9ff59c338b8657ecc0fd35f5ed9"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/run/run.json",
+          "bytes": 3138,
+          "sha256": "b92cdb1dfd0293402340bc734ba51828e7ca01298fbb01479f42ef055684eaa6"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/run/reconstruction/normal-map-reference.npz",
+          "bytes": 4439093,
+          "sha256": "2c97bb3c090c1f933e6e1ad2590ad9a824619de5047b4e4f2afd4d8852048e50"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/run/refit/report.json",
+          "bytes": 9407,
+          "sha256": "8178ebe8167f93d3a3758cb70bf8426b3d6165ac3a9d056bb22ad8ccd4f3c678"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/run/postprocess/report.json",
+          "bytes": 1611,
+          "sha256": "a779b86f77a8541dba5ed1282842e291c0f0fbd761c5adb08f4bd843224612fa"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/run/postprocess/mesh.npz",
+          "bytes": 1597852,
+          "sha256": "bdbf1e679b8dfbb327ee34d4571dcec9e9a0058645caa643c4eb4e31784ad110"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0289_dwn/run/postprocess/garment.obj",
+          "bytes": 12741300,
+          "sha256": "703b34e370cf16fb704c48d35e7c22c208cf7c951afd5784f074882a6c882fac"
+        }
+      }
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/resolver-representation-20261118/assets/c0201e0956_dwn.json",
+        "bytes": 257226,
+        "sha256": "e8897188baeeebbd24361c0262f23255643fa6be1cc3cad4f8f76cf7f129d771"
+      },
+      "sourceModelSha256": "e0ac0ac47e4d7e2e738bc86292df0297e1ed7dc44ec0ed24b7aeee2d8493ebbd",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0956_dwn/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0956_dwn/asset-spec.json",
+        "bytes": 181,
+        "sha256": "92adc55acd31b23d280db961e92e701d54784a7d93557583757b0f6a3801066b"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0956_dwn.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0956_dwn/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "legs"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0956_dwn/run"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-representation-20261118\\assets\\c0201e0956_dwn.json": "e8897188baeeebbd24361c0262f23255643fa6be1cc3cad4f8f76cf7f129d771",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0956_dwn\\assets\\materials.json": "f112eecbf27cf7d7bccf30c11ff04c12028162203767af0cd007eb00cae32d0b"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "legs"
+        ],
+        "vertices": 31821,
+        "triangles": 61638,
+        "relativeDensityError": 0.006260320217741366,
+        "maxEdgeMm": 10.698983241202608,
+        "afMeanTriangleAreaMm2": 65.92550492684735
+      },
+      "analysisSummary": {
+        "nativeVertices": 1623,
+        "protectedProfileVertices": 2923,
+        "featureCurves": 107,
+        "sharpNativeEdges": 521
+      },
+      "analysisWarnings": [
+        "Nonmanifold native edge (1553, 1569)",
+        "Nonmanifold native edge (1569, 1577)",
+        "Nonmanifold native edge (1603, 1608)",
+        "Nonmanifold native edge (1594, 1603)",
+        "Nonmanifold native edge (1577, 1594)",
+        "Nonmanifold native edge (1337, 1353)",
+        "Nonmanifold native edge (1329, 1337)",
+        "Nonmanifold native edge (1299, 1304)",
+        "Nonmanifold native edge (1304, 1313)",
+        "Nonmanifold native edge (1313, 1329)",
+        "Nonmanifold native edge (179, 226)",
+        "Nonmanifold native edge (983, 1061)",
+        "Nonmanifold native edge (1061, 1107)"
+      ],
+      "shapeObservations": [
+        "The broad trouser cut and hanging waist detail remain recognizable through the fit.",
+        "This is a fully clothed source: it is useful for cloth-shape review, not a validation of exposed-skin UV attachments."
+      ],
+      "preservation": {
+        "model": "c0201e0956_dwn",
+        "name": "Mistwake Kecks of Aiming",
+        "vertices": 31821,
+        "triangles": 61638,
+        "fixedUvVertices": 0,
+        "profileVertices": 2923,
+        "postprocessProtectedVertices": 2923,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.15648716906874444,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.15771579450102183,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.1540299711778099,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "8c92172a8f093058962ba13d026f08b13c417204caee67c8a678fac6e1bf15ae"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 1.0,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.8760641032498521,
+            "reversedOrCollapsed": 0,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 41.35174800000095,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/shape-comparison.png",
+          "bytes": 311240,
+          "sha256": "e2ea02d50a891532db5b9797630c3c3222c97399b94a6544e256cf9220f15979"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/contact-row.png",
+          "bytes": 109081,
+          "sha256": "84db9aa6a2415c202a45d0d1be906206d78d939b700d3c9275dd51567fbda7f4"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/result.json",
+          "bytes": 1321,
+          "sha256": "2de2b05f22c59e9f43086091adbd8ba7e5c53d32550912126297eadefb7a8ef5"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/config.json",
+          "bytes": 502,
+          "sha256": "e629786ad80748899857c45d02ec55abfa10ee1510b9fe0654103e62a8516c4f"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/run/run.json",
+          "bytes": 3723,
+          "sha256": "2363a9b5459ecbbda91718c296c745b68785bfac2d04784883f7f94c192b504a"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/run/reconstruction/normal-map-reference.npz",
+          "bytes": 6418485,
+          "sha256": "301e3436a17383e52fa8eb2d5394250f7c8007611caf0d354b80937191fa30fd"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/run/refit/report.json",
+          "bytes": 20492,
+          "sha256": "8a26c843554780d204b1be4d561fd3a6394c2a0cad2b17491e65523dc75c46fd"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/run/postprocess/report.json",
+          "bytes": 1627,
+          "sha256": "f57b1893d3f95942b0835fc6add983216620c62576281662069c5562c34cc7ab"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/run/postprocess/mesh.npz",
+          "bytes": 1957265,
+          "sha256": "8c92172a8f093058962ba13d026f08b13c417204caee67c8a678fac6e1bf15ae"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0956_dwn/run/postprocess/garment.obj",
+          "bytes": 17848613,
+          "sha256": "c77a9ff8c74830bf3557c8f3ca11d787101b2d536c9b371d689c1a8894b08bc6"
+        }
+      }
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "sourceSnapshot": {
+        "path": "E:/Projects/FFXIV Dalamud Setup/.work/morph-ten-review-20261120/assets/c0201e0038_top.json",
+        "bytes": 135370,
+        "sha256": "fc529b07ae2df2d60c57638a9cb530238cb5f162decfaeb88c34ac14f411550b"
+      },
+      "sourceModelSha256": "6e68b70361433ca31df4c64d551532c9ec520bc9bddbbd156c840221a27f69b4",
+      "normalAssets": "outputs/ten-piece-generic-v1/c0201e0038_top/assets",
+      "materialSpec": {
+        "path": "outputs/ten-piece-generic-v1/c0201e0038_top/asset-spec.json",
+        "bytes": 258,
+        "sha256": "6e76801c7c991ee824c344e1f6ece3076dd63c5e0725da2973a0c3fffa157b7b"
+      },
+      "configuration": {
+        "snapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\morph-ten-review-20261120\\assets\\c0201e0038_top.json",
+        "assets": "outputs/ten-piece-generic-v1/c0201e0038_top/assets",
+        "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+        "densityGroups": [
+          "top"
+        ],
+        "densityFactor": 4,
+        "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+        "skinUvConvention": "ffxiv-mirrored-skin",
+        "output": "outputs/ten-piece-generic-v2/c0201e0038_top/run"
+      },
+      "density": {
+        "inputHashes": {
+          "E:\\Projects\\FFXIV Dalamud Setup\\.work\\morph-ten-review-20261120\\assets\\c0201e0038_top.json": "fc529b07ae2df2d60c57638a9cb530238cb5f162decfaeb88c34ac14f411550b",
+          "outputs/af-rear-cleft-v3/af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+          "outputs\\ten-piece-generic-v1\\c0201e0038_top\\assets\\materials.json": "a6c8fd8a66f64d33c3e276077c3331768b8e135562ed8302adbae6a8e115dd84"
+        },
+        "factor": 4,
+        "densityReferenceGroups": [
+          "top"
+        ],
+        "vertices": 67875,
+        "triangles": 132228,
+        "relativeDensityError": 0.012473847808111005,
+        "maxEdgeMm": 6.917125063909495,
+        "afMeanTriangleAreaMm2": 31.039714879020536
+      },
+      "analysisSummary": {
+        "nativeVertices": 1402,
+        "protectedProfileVertices": 8326,
+        "featureCurves": 122,
+        "sharpNativeEdges": 484
+      },
+      "analysisWarnings": [
+        "Nonmanifold native edge (1173, 1203)",
+        "Nonmanifold native edge (1167, 1173)",
+        "Nonmanifold native edge (1163, 1167)",
+        "Nonmanifold native edge (1163, 1170)",
+        "Nonmanifold native edge (1170, 1191)",
+        "Nonmanifold native edge (1191, 1227)",
+        "Nonmanifold native edge (1289, 1297)",
+        "Nonmanifold native edge (1241, 1281)",
+        "Nonmanifold native edge (1281, 1289)",
+        "Nonmanifold native edge (1286, 1297)",
+        "Nonmanifold native edge (1254, 1286)",
+        "Nonmanifold native edge (1227, 1254)",
+        "Nonmanifold native edge (1133, 1137)",
+        "Nonmanifold native edge (1137, 1163)",
+        "Nonmanifold native edge (1133, 1163)",
+        "Nonmanifold native edge (1137, 1173)",
+        "Nonmanifold native edge (1137, 1167)",
+        "Nonmanifold native edge (1139, 1170)",
+        "Nonmanifold native edge (1139, 1163)",
+        "Nonmanifold native edge (1133, 1139)",
+        "Nonmanifold native edge (1297, 1337)",
+        "Nonmanifold native edge (1337, 1342)",
+        "Nonmanifold native edge (1297, 1342)",
+        "Nonmanifold native edge (1281, 1337)",
+        "Nonmanifold native edge (1289, 1337)",
+        "Nonmanifold native edge (1297, 1334)",
+        "Nonmanifold native edge (1286, 1334)",
+        "Nonmanifold native edge (1334, 1342)",
+        "Nonmanifold native edge (1137, 1142)",
+        "Nonmanifold native edge (1142, 1173)",
+        "Nonmanifold native edge (1328, 1337)",
+        "Nonmanifold native edge (1281, 1328)"
+      ],
+      "shapeObservations": [
+        "The fitted bodice, neckline opening, puff sleeves and rose attachment remain recognizable.",
+        "Fine woven relief is softer in reconstruction; small neckline/shoulder and attachment relationships remain targets for later constraints."
+      ],
+      "preservation": {
+        "model": "c0201e0038_top",
+        "name": "Holy Rainbow Coatee",
+        "vertices": 67875,
+        "triangles": 132228,
+        "fixedUvVertices": 9213,
+        "profileVertices": 8326,
+        "postprocessProtectedVertices": 14486,
+        "invariants": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true,
+          "postprocessUvUnchanged": true,
+          "clothUvUnchanged": true,
+          "reconstructionPinsExact": true,
+          "uvRefitPositionsExact": true,
+          "postprocessProtectionsExact": true,
+          "reconstructionFinite": true,
+          "refitFinite": true,
+          "postprocessFinite": true
+        },
+        "geometry": {
+          "reconstruction": {
+            "finite": true,
+            "minimumAreaMm2": 0.03424492229738119,
+            "collapsedTriangles": 0
+          },
+          "refit": {
+            "finite": true,
+            "minimumAreaMm2": 0.010222460803136034,
+            "collapsedTriangles": 0
+          },
+          "postprocess": {
+            "finite": true,
+            "minimumAreaMm2": 0.027400151974539613,
+            "collapsedTriangles": 0
+          }
+        },
+        "reconstructionPinErrorMm": 0.0,
+        "uvRefitErrorMm": 0.0,
+        "postprocessPinErrorMm": 0.0,
+        "geometryAccepted": false,
+        "intersectionAudit": "deferred for shape review",
+        "meshSha256": "588d357667fe271f60125982f484b555a7d49beb630444a4526c23882c3b346d"
+      },
+      "geometryAccepted": false,
+      "geometryWarnings": {
+        "refit": [
+          {
+            "fraction": 0.8201114665979906,
+            "reversedOrCollapsed": 6,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ],
+        "postprocess": [
+          {
+            "fraction": 0.7147801740818437,
+            "reversedOrCollapsed": 60,
+            "intersections": null,
+            "intersectionAuditDeferred": true,
+            "shapePreviewOnly": true,
+            "geometryAccepted": false
+          }
+        ]
+      },
+      "workerAttemptSeconds": 118.8513760999922,
+      "workerAttemptIsFullBenchmark": false,
+      "artifacts": {
+        "shape-comparison.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/shape-comparison.png",
+          "bytes": 504707,
+          "sha256": "96280f5ea263eb3622edcae756bbd4725d8ef22d50760cf7f1540eeaa69b3501"
+        },
+        "contact-row.png": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/contact-row.png",
+          "bytes": 150347,
+          "sha256": "7dc243e53985f8e4e320808065a1eec10cb7aa5b19d2d9dd95e21c8589cabd64"
+        },
+        "result.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/result.json",
+          "bytes": 1296,
+          "sha256": "ec36db0ff4fe0468daf1856b89201e832a019a5f6695dd770bc3cd74ca2b6bdc"
+        },
+        "config.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/config.json",
+          "bytes": 494,
+          "sha256": "7bcd00d500a8315997c5a3e5a8b6b9c3b26ee5983f5d3ea7af8bd1ea91578155"
+        },
+        "run/run.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/run/run.json",
+          "bytes": 4573,
+          "sha256": "247bf68d6012c9bed69c387c571574080a2f1d9e587080bcec0c02ec07238b9a"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/run/reconstruction/normal-map-reference.npz",
+          "bytes": 14157734,
+          "sha256": "9925d6705a49d411a1c5025f0ad684eb6f270321b895d99eada498f1aa8bb2d8"
+        },
+        "run/refit/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/run/refit/report.json",
+          "bytes": 19087,
+          "sha256": "2e7be7188416a953218c0382afcb5d88a1aeeac70eb016edefa4a07f647a19a6"
+        },
+        "run/postprocess/report.json": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/run/postprocess/report.json",
+          "bytes": 1632,
+          "sha256": "f145f14da03f63c49a19030340ae40a7d708b0d387bf037269d070c1809ca009"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/run/postprocess/mesh.npz",
+          "bytes": 5081379,
+          "sha256": "588d357667fe271f60125982f484b555a7d49beb630444a4526c23882c3b346d"
+        },
+        "run/postprocess/garment.obj": {
+          "path": "outputs/ten-piece-generic-v2/c0201e0038_top/run/postprocess/garment.obj",
+          "bytes": 38690804,
+          "sha256": "f5e27f1c28dc21055f631ab3417147efc0ca3a42d9a3c09cb405ed6fa8b6b5a5"
+        }
+      }
+    }
+  ],
+  "developmentDiagnostics": "outputs/ten-piece-generic-v1"
+}

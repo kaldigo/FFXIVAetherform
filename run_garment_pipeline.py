@@ -17,7 +17,7 @@ def run(config_path):
     def stage(name):
         manifest['completedStages'].append(name);(root/'run.json').write_text(json.dumps(manifest,indent=2)+'\n');print('Completed',name,flush=True)
     (root/'run.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    prepare(c['snapshot'],c['assets'],c['densityReference'],root/'prepared',c.get('densityFactor',4.),c.get('densityGroups'));stage('prepare')
+    prepare(c['snapshot'],c['assets'],c['densityReference'],root/'prepared',c.get('densityFactor',4.),c.get('densityGroups'),c.get('densityControl'));stage('prepare')
     source=root/'prepared/source-reference.npz';control=root/'prepared/control.npz';analysis_path=root/'analysis.json'
     a=analyze(np.load(source),np.load(control),json.loads((Path(c['assets'])/'materials.json').read_text()),c.get('materialRoles'),c.get('profileRadiusMm'),c.get('sharpAngleDegrees',40.))
     save_analysis(analysis_path,a,source,control);stage('analyze')

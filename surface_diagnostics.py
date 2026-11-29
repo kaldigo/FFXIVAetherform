@@ -5,7 +5,7 @@ from render_af_comparison import BG,camera
 from reference_surface import unit
 
 
-def raster(p,view,bounds,size=(580,405),vertex_normals=None,normal_sampler=None,face_colors=None):
+def raster(p,view,bounds,size=(580,405),vertex_normals=None,normal_sampler=None,face_colors=None,tight_bounds=False):
     width,height=size;h,v,depth,sign,vertical_sign=camera(view)
     xmin,xmax,ymin,ymax=bounds
     cross=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]);n=unit(cross)
@@ -16,6 +16,9 @@ def raster(p,view,bounds,size=(580,405),vertex_normals=None,normal_sampler=None,
     bc_image=np.zeros((height,width,3));rgb=np.zeros((height,width,3),np.uint8);rgb[:]=tuple(bytes.fromhex(BG[1:]))
     lower=np.maximum(np.floor(xy.min(axis=1)).astype(int),0)
     upper=np.minimum(np.ceil(xy.max(axis=1)).astype(int),[width-1,height-1])
+    if tight_bounds:
+        lower=np.maximum(np.ceil(xy.min(axis=1)-.5-1e-7).astype(int),0)
+        upper=np.minimum(np.floor(xy.max(axis=1)-.5+1e-7).astype(int),[width-1,height-1])
     visible=(cross[:,depth]*sign>1e-10)&np.all(lower<=upper,axis=1)
     for i in np.flatnonzero(visible):
         q=xy[i];lo,hi=lower[i],upper[i]

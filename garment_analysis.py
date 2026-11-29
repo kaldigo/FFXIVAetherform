@@ -4,8 +4,7 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
-from scipy.spatial import cKDTree
-from reference_surface import weld
+from garment_topology import weld_garment,native_vertex_ids
 
 
 def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -56,7 +55,7 @@ def material_roles(source,materials=None,overrides=None):
 
 def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=None,sharp_angle_degrees=40.,extra_protected_vertices=()):
     """No anatomical coordinates, expected loop counts or outfit group names."""
-    v,t=weld(source['sourcePosition']);p=refined['position'];rt=refined['triangles'];parent=refined['sourceFace'];bc=refined['sourceBarycentric']
+    v,t=weld_garment(source);p=refined['position'];rt=refined['triangles'];parent=refined['sourceFace'];bc=refined['sourceBarycentric']
     roles,warnings=material_roles(source,materials,role_overrides);mid=source['sourceMaterial'];native_skin=np.array([roles[str(int(x))]['role']=='skin' for x in mid])
     inc=incidence(t);groups={};profile_edges=set();skin_edges=[];skin_seeds=set();sharp=[]
     tri=v[t];n=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1),1e-12)[:,None]
@@ -85,9 +84,8 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
         distance=dijkstra(graph,directed=False,indices=np.array(sorted(skin_seeds)),min_only=True,limit=radius)
         for edge in skin_edges:
             if np.max(distance[list(edge)])<=radius:profile_edges.add(edge)
-    native_ids=[];distance,nearest=cKDTree(p).query(v)
-    if np.max(distance)>1e-3:raise ValueError('Refined control surface must contain native vertices; analyze before reconstruction')
-    native_ids=np.unique(nearest)
+    native_ids=native_vertex_ids(t,refined,len(v))
+    if np.max(np.linalg.norm(p[native_ids]-v,axis=1))>1e-3:raise ValueError('Refined control surface must contain native vertices; analyze before reconstruction')
     fixed=set(map(int,native_ids));fixed.update(map(int,extra_protected_vertices));edge_lift={e:set() for edges in groups.values() for e in edges}
     # Native barycentric lineage lifts features to arbitrary refinement density.
     for face in range(len(rt)):

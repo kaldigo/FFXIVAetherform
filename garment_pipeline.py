@@ -10,13 +10,13 @@ from types import SimpleNamespace
 import numpy as np
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
-from scipy.spatial import cKDTree
 from garment_analysis import analyze,save_analysis,digest
 from garment_geometry import operator,curve_fit,safe_correction,curvature_system
-from reference_surface import weld,patches,evaluate,write_obj,areas
+from reference_surface import patches,evaluate,write_obj,areas
 from clean_reference import normals
 from reconstruct_gear_normals import GearNormalField
 from reconstruct_normal_map import run as integrate
+from garment_topology import weld_garment,native_vertex_ids
 
 
 def stats(values):
@@ -59,10 +59,10 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     out.mkdir(parents=True);source=dict(np.load(source_path));control=np.load(control_path);analysis=read_analysis(analysis_path)
     validate_analysis_mesh(control,analysis)
     if digest(source_path) not in analysis['inputHashes'].values():raise ValueError('Source differs from garment analysis')
-    v,t=weld(source['sourcePosition']);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t)
+    v,t=weld_garment(source);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t)
     samples=evaluate(pn,np.repeat(control['sourceFace'],3),control['sourceBarycentric'].reshape(-1,3));_,first=np.unique(control['triangles'].ravel(),return_index=True);baseline=samples[first]
-    distance,native_ids=cKDTree(control['position']).query(v)
-    if distance.max()>1e-3:raise ValueError('Control is missing native vertices')
+    native_ids=native_vertex_ids(t,control,len(v))
+    if np.linalg.norm(control['position'][native_ids]-v,axis=1).max()>1e-3:raise ValueError('Control is missing native vertices')
     baseline[native_ids]=v;ct=control['triangles'];skin=np.asarray(analysis['skinFace'],int)
     L,mass=operator(baseline,ct[skin]);regularizer=skin_bending*(L.T@diags(1/mass)@L)
     np.savez_compressed(out/'source-reference.npz',**source)
