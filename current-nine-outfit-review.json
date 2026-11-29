@@ -1,0 +1,472 @@
+{
+  "schema": 1,
+  "status": "Nine current attempts; eight regenerated complete shape previews and one stopped orientation review",
+  "folder": "outputs/nine-outfit-current-v1",
+  "geometryEngineCommit": "911e65c",
+  "reusedUnchangedPhases": [
+    "native preparation",
+    "feature analysis",
+    "PN scaffold",
+    "initial normal solve"
+  ],
+  "regeneratedPhases": [
+    "coupled layer reconstruction",
+    "body and UV bindings",
+    "edge fit",
+    "surface postprocess",
+    "reviewed support domains where supplied",
+    "geometry/contact audit",
+    "every comparison image"
+  ],
+  "validation": {
+    "testsPassed": 19,
+    "originalInputsUnchanged": true,
+    "currentGeometryCodeHashesVerified": true,
+    "uvAttachmentDriftMm": 0.0,
+    "geometryAccepted": false
+  },
+  "findings": {
+    "c0201e0649_dwn": [
+      "Fresh reconstruction and refit preserve the recognizable cut and stocking compression. No skin/clothing contact pairs in the tested stages."
+    ],
+    "c0201e6043_top": [
+      "Rear drape retains the accepted support-driven improvement. Front/side hanging cloth still picks up body-derived bands; those areas do not yet have reviewed support domains.",
+      "New refit contacts include covered chest regions: sampled interior depths reach about 0.60 mm. Reconstruction contact changes stay on native cloth faces that already contacted skin in the original."
+    ],
+    "c0201e0773_top": [
+      "The long asymmetric hanging panel acquires a broad horizontal bend during refitting. It still needs support-driven treatment.",
+      "New refit contact regions around the armhole/shoulder area reach about 2.74 mm sampled interior depth. The reconstruction itself adds no contact region on a previously non-contacting native cloth face."
+    ],
+    "c0201e0769_dwn": [
+      "Hip armor and trim definition become rounded/lumpy already in reconstruction. Refitting carries that loss forward; this is separate from fine normal-texture detail being absent from geometry shading.",
+      "New refit contacts at upper hip/waist regions reach about 2.45 mm sampled interior depth."
+    ],
+    "c0201e6063_top": [
+      "Plate rims, belts and trim become softened/rounded before refitting, especially at the shoulders. Review feature/crease treatment at reconstruction.",
+      "Small refit contact patches appear near the rear armhole/side straps; sampled interior depth is about 0.26 mm. Raw pair-count changes in reconstruction do not introduce new native contact pairs."
+    ],
+    "c0201e0818_top": [
+      "Rear hanging cloth retains the accepted support-driven improvement. Some front/side cloth remains driven by the body field.",
+      "Armor and relief lose definition during reconstruction. No new native skin/clothing contact pairs appear in reconstruction or the fresh refit; changed refined pairs redistribute existing source contacts."
+    ],
+    "c0201e0289_dwn": [
+      "Broad shorts shape looks sound externally, but the geometry audit finds hidden refit contacts near waist/inner-leg/crotch joins. Sampled interior depth reaches about 4.18 mm; this is not established by the full-body render alone.",
+      "The current reconstruction contact changes stay on cloth faces that already contacted skin in the source."
+    ],
+    "c0201e0956_dwn": [
+      "Broad trouser shape and cut carry through. Fine decorations soften during reconstruction, without an obvious new large silhouette failure in these views.",
+      "No skin material is present, so this outfit does not exercise skin/clothing separation."
+    ],
+    "c0201e0038_top": [
+      "The current coupled solve stops on 52 relative-orientation flags, all in cloth near the undersleeve folds. There is no fresh AF refit for this attempt.",
+      "These are not confirmed 52 new folds: 24 correct incoming normals that opposed the native source; the other 28 remain native-aligned. Exact intersection checks on the flagged faces found no non-neighbor crossings before or after. Three other faces newly oppose their native projected normals, so the orientation reference/guard still needs review."
+    ]
+  },
+  "summaryCrops": [
+    [
+      "c0201e6063_top",
+      "Scorpion: softened plate rims are present before refitting",
+      [
+        65,
+        70,
+        435,
+        235
+      ]
+    ],
+    [
+      "c0201e0769_dwn",
+      "Lunar: hip armor loses definition during reconstruction",
+      [
+        130,
+        75,
+        370,
+        235
+      ]
+    ],
+    [
+      "c0201e0773_top",
+      "Cyclas: hanging panel gains a horizontal bend during refitting",
+      [
+        230,
+        190,
+        385,
+        370
+      ]
+    ]
+  ],
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/result.json",
+          "sha256": "f0c9255f38fdb7a3b0e9a0bb5681884c04f099ea143cacec18cab6e8c37c2102"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/run/run.json",
+          "sha256": "e7b714bba24b5460a02829cec7e49825b5a403a5f6a4d5ee06d21b8feb6d62b2"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/shape-comparison.png",
+          "sha256": "9a8647b6f1731f1c18e34facf4e71b1e93b207c58c4165465cfa6248e5dd2e51"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/run/geometry-review.json",
+          "sha256": "214244cf76045ca7c8473c733afed0c74a46d0fb22188ee1d563b28b0cdc71b0"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/run/contact-lineage-review.json",
+          "sha256": "418fa1cf9f9ea52e1dfcdb1f1e07f7d0f3d1735ecc1729f9c74d99f622771c59"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/run/reconstruction/normal-map-reference.npz",
+          "sha256": "6a27945b3c25128654b4b0ab95a32544a4d08c81a2c1bc57df4ddb435e97171e"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/run/reconstruction/layer-report.json",
+          "sha256": "25f5998dd92cb7e1e33bc87ad263a142c800a7ceca358420dde6cb65c66dac69"
+        },
+        "run/deformation/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0649_dwn/run/deformation/mesh.npz",
+          "sha256": "f02d7d63052383797e4aa0c2fd6afba93865b5453773b0b89dda555da891fc45"
+        }
+      }
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/result.json",
+          "sha256": "d6af1b6f0e870cb61815f837ce186200ab86bf42fe5f7821c2317f787ac8e474"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/run/run.json",
+          "sha256": "0a185c63b7c6d644e1c68a173e1c287a543f77b89f1e7e623701c9d15cee2234"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/shape-comparison.png",
+          "sha256": "9c0f9d820d2af448474daa1d4f2a721ac13ac9600d4469d5c106b7dbf72db2b2"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/run/geometry-review.json",
+          "sha256": "0b326f08c7589d48fbc9a5db4becdfe25463e6399b83e27d9fdc286974d8fa57"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/run/contact-lineage-review.json",
+          "sha256": "b18edd379816cbb8106f6bad7abb90a1398304dcf3c5e23dad0fe2c104299d08"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/run/reconstruction/normal-map-reference.npz",
+          "sha256": "0d2b0bcdd9f4e1530dcc58989b5a434924bcc7b310d9451d3deef42e446e945d"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/run/reconstruction/layer-report.json",
+          "sha256": "045954c8458d2c9783a654f2583a08b41e270b6e984fc672149036b15d70c106"
+        },
+        "run/deformation/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6043_top/run/deformation/mesh.npz",
+          "sha256": "7d5df0dfca689e2228cf32ebc74853f4a5c6309907e30a7a1ece202e1b564633"
+        }
+      }
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/result.json",
+          "sha256": "98f4cf6390410555079d2bbaae007eceb3fdab22537113391b29e15c3b705084"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/run/run.json",
+          "sha256": "38b61dd690a39dc4c9adaf60587dbf17e7c2bdf2501caf4f1bb0170cd0f72832"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/shape-comparison.png",
+          "sha256": "fe5d9a48f13ea97c06aac7a31459150005d067777fee2ca77ad637d2d608c5d1"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/run/geometry-review.json",
+          "sha256": "9b3509c7dcbbd2cf51e79725bc753b29da003ac9cbe4f5ee7275641a9db6cb31"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/run/contact-lineage-review.json",
+          "sha256": "f2814620639bc29974fc75f2f467e068e4542950bba0fdabf5e0e8032bdc50ab"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/run/reconstruction/normal-map-reference.npz",
+          "sha256": "e78ec4cebc09db42d515d0ddefd22c5c52404e271cd43e161d38a0e7860570b3"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/run/reconstruction/layer-report.json",
+          "sha256": "c51430e05684d6350918f26ec4fb4fec8e1bc9df40a00edc90936df1e8d87e40"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0773_top/run/postprocess/mesh.npz",
+          "sha256": "900fe0724b05216bfb90d48077c9678dd5cfaaf1439ba5616d6d48ea4a16ad41"
+        }
+      }
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/result.json",
+          "sha256": "6f7597b53166d8ad89dcc41a6d2b9aa1e80fcd98e90792ac9e41069e6c5b3e6f"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/run/run.json",
+          "sha256": "08071ca3c6bcd11990777e331eb555d5d8e17b445922690f92e2dc7625bed75c"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/shape-comparison.png",
+          "sha256": "378d34e71b837b3d811806a3fecc781f407583b8dafd18fa9907e70d29476e7b"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/run/geometry-review.json",
+          "sha256": "babc237bebe3f136a3db75325383ad5118f700da77bc15bbf475141cf50351df"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/run/contact-lineage-review.json",
+          "sha256": "90c6115a06e3f8f52089dd7eb68a9e015abce5f7e53cc22f7cdd4a1097bc1c7c"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/run/reconstruction/normal-map-reference.npz",
+          "sha256": "4f805d357702ea2bec067fc4eb0d736b31cf8d78cd2ff7838b0867b78516c0fe"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/run/reconstruction/layer-report.json",
+          "sha256": "ff9b2a735b44bf1f9a4eba2484288f759c6b0f98fb2b11e234a365120a09b393"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0769_dwn/run/postprocess/mesh.npz",
+          "sha256": "e5c1b8de0d5aaf32ac4b3f7cc9a6ae86387520e97059a9643be7c8e288b6053b"
+        }
+      }
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/result.json",
+          "sha256": "f34c731ee86acda2489046b6c61d2a066a8307a00322a7707ead19c0e2823f26"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/run/run.json",
+          "sha256": "030c89bcc10870a06654c87236373973c74ef4b369e8e3c9035fa389501f9638"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/shape-comparison.png",
+          "sha256": "1164e67dd2401e2b980df14310ceed19321d6ba8a35c43a1498d00f2fb482cd8"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/run/geometry-review.json",
+          "sha256": "5f72ba3e2e93fb23766106c6e99bf48c8d6c9632e986fe75dd90c8dcc76e02a1"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/run/contact-lineage-review.json",
+          "sha256": "9e2e42a6512fddf8027ebb3820d52204ae18cfe44a7007c3539e4710cae9a1ed"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/run/reconstruction/normal-map-reference.npz",
+          "sha256": "bd4432894826c00610cafa0b3b711f7cd2cdbdc3cdce8692c0a93569c369cf9c"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/run/reconstruction/layer-report.json",
+          "sha256": "7560d577112b6660f4ec59503fcc09e3c97d7e2c6bf69dd926ecf16965000293"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e6063_top/run/postprocess/mesh.npz",
+          "sha256": "107f204563972817240dbf5539d75bfdf9b0c2c22c79415a960bc89c3928348f"
+        }
+      }
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/result.json",
+          "sha256": "ac16f57caaf997824ebe4d12de13a77b6181aafb6479af6f9336ce65aa83c05e"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/run/run.json",
+          "sha256": "308deaeb1c80a79c8c7d10b1a04a51e05754fcf41e901b1b9536243c8ef10ed6"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/shape-comparison.png",
+          "sha256": "c4fc066d0a3186d8063590259c3bc6ebe45f7f2fd435a85ef10267b12d40cdde"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/run/geometry-review.json",
+          "sha256": "c3e5434bed26536e2f97b59c9e500861fc7aba58535426ba8c696cbd600fa898"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/run/contact-lineage-review.json",
+          "sha256": "a9fc443ba46fc7e50acff9fd34d65dcfd8ce209c19179f59eabf2a76c0809ba6"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/run/reconstruction/normal-map-reference.npz",
+          "sha256": "cdbe4ff0ef95507679aecac6b5bcfa3250aeb7df7ea2f43cb3877dc6b712779a"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/run/reconstruction/layer-report.json",
+          "sha256": "50e3d1e01f13d8f0ea0b494856b347afb69ccfd2fefb48a4b4a2865ad675263f"
+        },
+        "run/deformation/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0818_top/run/deformation/mesh.npz",
+          "sha256": "f8a0f12447cda43c9c112f04192b3735cc233aeda42663154b8068ee57326888"
+        }
+      }
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/result.json",
+          "sha256": "293baca4d415fff8a8e68e73b1f94e7f1321c395e3901d37083696fb4d397a58"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/run/run.json",
+          "sha256": "ad2fdd378c14b159025c93746c7577f0229646599f1a6769ea4c7b6ecaa6f461"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/shape-comparison.png",
+          "sha256": "b52935c58e12efa66bcb7c56e50c924803ef9e5b37321ddc8e3ee38045e2cbdb"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/run/geometry-review.json",
+          "sha256": "1d7fd9ce71e45a55aee998735935717662cb35aa43ec93cf4df2ec11ae8b0b93"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/run/contact-lineage-review.json",
+          "sha256": "2e5a4decdd3edec1817b25ebd13e566013943c6a39fdf2394b34c9a3c798331f"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/run/reconstruction/normal-map-reference.npz",
+          "sha256": "f7f9b25c7a051e567f7e698ec5ea86145fcc312fef8071550c7a1290ee098159"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/run/reconstruction/layer-report.json",
+          "sha256": "5ed1971aa5acccbbc9d3902b91d9714bf281b8d2d8b7ea2f0949f5ad993447a2"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0289_dwn/run/postprocess/mesh.npz",
+          "sha256": "9fb510492d27a14364419c4ccada1385e9069745f24867b4b159592f754cc30c"
+        }
+      }
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "status": "current-preview-complete",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/result.json",
+          "sha256": "e5643447f74faf884ef9d5aadfcd84da2a8c82b3652fa13e02285d71bee380e0"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/run/run.json",
+          "sha256": "c43938b7ad656ab0d53950d9627a501ae8be477ea6e25d7080c3fe98e90e7e3f"
+        },
+        "shape-comparison.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/shape-comparison.png",
+          "sha256": "7f932d1b97dcf85f02add6f5fdf61db3be05a65f978202c84df08e165e7f825b"
+        },
+        "run/geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/run/geometry-review.json",
+          "sha256": "cf33641818ce71a59fccb4920186c2a8efaa818f6a0d8685f323425bcf837745"
+        },
+        "run/contact-lineage-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/run/contact-lineage-review.json",
+          "sha256": "418fa1cf9f9ea52e1dfcdb1f1e07f7d0f3d1735ecc1729f9c74d99f622771c59"
+        },
+        "run/reconstruction/normal-map-reference.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/run/reconstruction/normal-map-reference.npz",
+          "sha256": "301e3436a17383e52fa8eb2d5394250f7c8007611caf0d354b80937191fa30fd"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/run/reconstruction/layer-report.json",
+          "sha256": "8615050a408a16526a4d399711ef70bdc3ef3729224a71f42221869d1ac21224"
+        },
+        "run/postprocess/mesh.npz": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0956_dwn/run/postprocess/mesh.npz",
+          "sha256": "8c92172a8f093058962ba13d026f08b13c417204caee67c8a678fac6e1bf15ae"
+        }
+      }
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "status": "failed-current-stage",
+      "artifacts": {
+        "result.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0038_top/result.json",
+          "sha256": "22097a0f1202fb0c5ef2a44dce1d398507215ef92347637c929bf66ee22c5735"
+        },
+        "run/run.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0038_top/run/run.json",
+          "sha256": "8cd137f980eb544646bbd3182aa322a9926a71eac17ce39e479cf8387d9d02bc"
+        },
+        "rejected-current-reconstruction.png": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0038_top/rejected-current-reconstruction.png",
+          "sha256": "78cf04e99fa77bda7b6015373edc2fd01ffc3fd75ebecc15b25284aca21d7336"
+        },
+        "run/reconstruction/layer-report.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0038_top/run/reconstruction/layer-report.json",
+          "sha256": "59692ad297133a570e7d9bf64750f71ed56255b6d62aea57ea3d630ea8a96004"
+        },
+        "run/rejected-geometry-review.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0038_top/run/rejected-geometry-review.json",
+          "sha256": "f3c8e2daabbd97ae93b35f9a2a7596a09b4f99709f4f06a1ee3c34e72a769166"
+        },
+        "run/orientation-reference-audit.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0038_top/run/orientation-reference-audit.json",
+          "sha256": "35246650d5687d79273938be7dc667e0f1c5d1d0f6b075cfdc01f38cc995cf0f"
+        },
+        "run/flagged-triangle-intersection-audit.json": {
+          "path": "outputs/nine-outfit-current-v1/c0201e0038_top/run/flagged-triangle-intersection-audit.json",
+          "sha256": "6155a873e9f9b25eab4061e1f804ddd4c2f94e264d47df6c02d47d4df9e36dfc"
+        }
+      }
+    }
+  ],
+  "artifacts": {
+    "index.html": {
+      "path": "outputs/nine-outfit-current-v1/index.html",
+      "sha256": "ab0d186e15704db5958189068ce6c43d8d1bdc4c8b3c9d98f82d04e4c5404dba"
+    },
+    "cases.json": {
+      "path": "outputs/nine-outfit-current-v1/cases.json",
+      "sha256": "09ed3f54493403f25d1d028821974479307ac5f8684c0b30824c851d8ac9f1e0"
+    },
+    "batch-report.json": {
+      "path": "outputs/nine-outfit-current-v1/batch-report.json",
+      "sha256": "17951b0274d28836a6df9c05d375447679f1603e3cbbfeb34d33ec17de7bf48a"
+    },
+    "observations.json": {
+      "path": "outputs/nine-outfit-current-v1/observations.json",
+      "sha256": "93c074b612342bc1e78cd2c88e1fdb43c45aa5fe9e0ccf4d2186bf0614162d74"
+    },
+    "contact-lineage-review.json": {
+      "path": "outputs/nine-outfit-current-v1/contact-lineage-review.json",
+      "sha256": "e6c4387aba8d328f500d8677e76da9ed5116f1d0baba6ea29039f08fd278c44c"
+    },
+    "selected-current-findings.png": {
+      "path": "outputs/nine-outfit-current-v1/selected-current-findings.png",
+      "sha256": "75539af260bc1adbda24fe63a0aff981d3603039d1f11f416b5291696f4a91b6"
+    }
+  }
+}

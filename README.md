@@ -242,6 +242,27 @@ The independently rebuilt 2B regression uses all shared stages, including densit
 
 `ten-piece-shape-review.json` indexes the historical ten-piece set run through the shared pipeline. Local gallery: `outputs/ten-piece-generic-v2/index.html`; contact sheets and individual native/reconstruction/AF front-rear-side images are in that folder. These are explicitly **shape previews**, not accepted custom fits. The target is the current AF Small chest / Medium B legs fitting mesh, rather than the historical solver test's Medium chest target. Diagnostic colors distinguish materials/skin; output columns use freshly computed geometric normals, not final textured game shading. Alpha textures are not applied.
 
+The newer `current-nine-outfit-review.json` indexes the other nine outfits after
+the source-layer correction. Its local gallery is
+`outputs/nine-outfit-current-v1/index.html`. Eight outfits have newly generated
+coupled reconstructions, bindings, refits, cleanup and comparison renders;
+reviewed support domains are reapplied to Ao Dai and Credendum. The unchanged
+native preparation, feature analysis and initial normal integration are hashed
+cached inputs. `review_current_outfits.py` records code/input hashes and stage
+completion, and never substitutes an old image for a failed current attempt.
+
+The Coatee attempt stops at its orientation guard and has a separate current
+proposal diagnostic, not an AF refit. `review_rejected_reconstruction.py` checks
+the flagged faces against native orientation and actual triangle crossings;
+its 52 relative-orientation changes are not confirmed new folds. The native
+reference and all old meshes remain unchanged. `review_contact_lineage.py`
+distinguishes new native contact regions from redistribution of existing
+contacts, then measures interior nearest-skin depths at new refit regions.
+`observations.json` in the new gallery records visible shape findings separately
+from contact flags and the unresolved Coatee guard. Nineteen targeted checks
+cover current-run provenance, retained controls, attachments, stopped-run
+handling and preservation of previous trials.
+
 `review_garment_batch.py --manifest <cases.json>` performs this offline review. It bounds proposed correction movement, records orientation changes and marks intersection checking as deferred for shape-focused previews. The strict production geometry guard is unchanged and restored after each case. Passing preservation audits does not clear the geometric warnings. Per-case source configurations, material extraction specifications, stage outputs, reports and preview OBJs remain under ignored `outputs/`. `audit_garment_batch.py --manifest <cases.json>` checks finite geometry, protected positions, lineage, clothing UVs and streamed hashes of the named weight payloads.
 
 This wider set required `garment_topology.py`: coincident opposing normal domains on double-sided cloth must not cancel into a zero normal or a zero displacement direction. It keeps those orientation sheets separate and uses barycentric lineage to find native control IDs, including coincident coordinates. Ordinary compatible shared surfaces retain their previous aliases. This resolves the observed cancellation; it is not a complete proof of physical seam/layer relationships, which remain an analysis/constraint topic. The existing 2B reference assets are unchanged.

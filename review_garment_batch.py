@@ -34,7 +34,7 @@ def bounds_for(points,view):
 
 def render_case(case):
     folder=Path(case['folder']);run=folder/'run';config=json.loads(Path(case['config']).read_text());source=np.load(run/'prepared/source-reference.npz');ref=np.load(run/'reconstruction/normal-map-reference.npz');analysis=json.loads((run/'analysis.json').read_text());t=ref['triangles']
-    finished=run/'postprocess/mesh.npz';fitted=np.load(finished if finished.exists() else run/'refit/mesh.npz');p=fitted['position'];base=ref['position'];material=source['sourceMaterial'];palette=np.array([[111,173,195],[220,180,115],[133,151,187],[165,137,165],[160,178,132]])
+    finished=Path(case['finalMesh']) if case.get('finalMesh') else run/'postprocess/mesh.npz';fitted=np.load(finished if finished.exists() else run/'refit/mesh.npz');p=fitted['position'];base=ref['position'];material=source['sourceMaterial'];palette=np.array([[111,173,195],[220,180,115],[133,151,187],[165,137,165],[160,178,132]])
     mids=sorted(set(map(int,material)));colors={mid:palette[1+(i%4)].copy() for i,mid in enumerate(mids)}
     for mid in mids:
         if analysis['materialRoles'][str(mid)]['role']=='skin':colors[mid]=palette[0]
@@ -46,7 +46,8 @@ def render_case(case):
         columns=[('Vanilla + normal map',source['sourcePosition'],None,field.sample,native_colors),('Reconstructed vanilla',base[t],normals(base,t)[t],None,ref_colors),('AF shape preview',p[t],normals(p,t)[t],None,ref_colors)]
         for col,(title,tri,n,sampler,color) in enumerate(columns):
             layer,_,_=raster(tri,view,bounds,(500,340),vertex_normals=n,normal_sampler=sampler,face_colors=color,tight_bounds=True);im.paste(layer,(500*col,50+row*375));draw.text((500*col+10,20+row*375),view.title()+' / '+title,font=font,fill='white')
-    draw.text((10,1155),case['name']+' — shape preview; constraints not cleared.',font=font,fill='white');im.save(folder/'shape-comparison.png')
+    draw.text((10,1155),case.get('reviewCaption',case['name']+' — shape preview; constraints not cleared.'),font=font,fill='white');im.save(folder/'shape-comparison.png')
+    if case.get('skipContactRow'):return
     # Compact native/AF front/rear row for a ten-piece contact sheet.
     sheet=Image.new('RGB',(1440,330),'#18202a');draw=ImageDraw.Draw(sheet)
     for col,(title,view,tri,n,sampler,c) in enumerate([
