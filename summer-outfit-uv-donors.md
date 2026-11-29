@@ -142,6 +142,8 @@ C:/Python310/python.exe -m unittest test_hybrid_uv_map test_hybrid_refinement -v
 
 ## Correct primary criterion: every AF corner's surface correspondence
 
+**Further qualification:** the native trace in the following section shows that AF/vanilla UV compatibility is not exact seam registration. The numerical corner errors below measure adherence to the current UV lookup, not independent anatomical correctness of that lookup. The recorded "conflicts" are cross-layout lookup disagreements, not physical splits in either body.
+
 The user correctly clarified that flat faces do not need to coincide with the curved 4x surface: **the corners must land at their corresponding UV locations**. Earlier 4.09 mm / 9.36 mm figures measured triangle centres. They must not be presented as corner errors, and reducing them is not a valid reason to loosen an exact corner binding. V2 had moved 90 vertices with consistent available native bindings while optimizing that criterion. This was an implementation mistake, corrected in the separate V3 corner-first candidate.
 
 `audit_hybrid_corners.py` evaluates all **72,870 face corners** on the cleaned vanilla 4x reference, using the actual UV of each corner. It no longer chooses one representative incident face to decide whether a shared vertex has a valid correspondence. Rebuilt-patch UVs remain estimates, not original native evidence.
@@ -161,3 +163,23 @@ C:/Python310/python.exe audit_hybrid_corners.py
 C:/Python310/python.exe restore_native_corner_bindings.py
 C:/Python310/python.exe -m unittest test_corner_bindings -v
 ```
+
+## Why different UV targets appeared on continuous bodies
+
+The user challenged the seam explanation: a continuous body should not require one vertex to occupy different positions. `trace_uv_target_conflicts.py` traces five representative cases through the original native skin, current flat lineage, raw reconstruction and cleaned 4x surface, and inspects all native UV coordinates at an exact physical seam vertex. It also verifies that the current AF UV arrays are identical to the native AF source snapshots.
+
+The native vanilla seam **does close exactly**. In the shoulder example for AF vertex 726, the three vanilla UV addresses of the same physical point are:
+
+| UV chart occurrence | AF coordinate | Converted native vanilla coordinate at the same native junction |
+| --- | --- | --- |
+| Main chart | (0.686168015, 0.154738128) | (0.683593750, 0.154907227) |
+| Additional chart | (0.756590843, 0.920572102) | (0.756347656, 0.920410156) |
+| Third chart | (0.996093750, 0.933593750) | (0.996093750, 0.933593750) |
+
+Using vanilla's own three coordinates returns exactly one XYZ, both on the original native model and the cleaned 4x body: closure spread **0.0 mm**. AF's main chart coordinate differs by about 5.272 horizontal pixels and -0.346 vertical pixels on a 2048² atlas, while its third chart occurrence matches exactly. Applying AF coordinates literally to the vanilla layout therefore samples different places: native target spread **4.559 mm**, cleaned-4x spread **4.548 mm**. Current flat-lineage targets reproduce the original native targets exactly, ruling out the later filtering/remeshing as the origin of this example. Other traced cases already disagree on the original native mesh too: inner thigh about 2.133 mm, arm about 2.263 mm, before reconstruction.
+
+This is evidence of **different UV seam registration between the two layouts**, not a crack in either body and not an intrinsic reason to accept inconsistent geometric targets. The previous explanation was incomplete: merely having UV islands is not the cause. The mapper assumed that texture-compatible UV coordinates were an exact geometric identity across AF and vanilla. The local counterexample disproves that stronger assumption. No claim about the artists' reasons (padding, authoring, etc.) is established by this trace.
+
+The correspondence mapping needs to align corresponding chart boundaries/junctions and propagate that correction within their UV regions before requiring exact AF corner matches. Choosing a chart or averaging inconsistent XYZ targets does not repair that correspondence. Likewise, a numerically exact evaluation of the existing lookup does not prove that its anatomical location is correct. The present candidates remain review artifacts; no new seam correction or accepted-mesh changes were made in this trace.
+
+Results with full native/current face addresses, barycentrics, UVs, XYZs and per-stage differences are under `outputs/uv-target-conflict-trace/trace.json`. Run `trace_uv_target_conflicts.py` with the established NumPy/SciPy environment. Its assertions verify unchanged native AF UVs and availability of the traced native/current target addresses.
