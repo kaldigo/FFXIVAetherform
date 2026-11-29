@@ -1,0 +1,71 @@
+{
+  "role": "Separate source-relative smoothness post-process on the V3 2B refit",
+  "status": "Review trial; V3 remains unchanged",
+  "folder": "outputs/two-b-surface-postprocess-v1",
+  "currentMesh": "outputs/two-b-surface-postprocess-v1/2B-AF-surface-postprocessed.obj",
+  "report": {
+    "status": "Separate source-relative curvature review trial",
+    "inputHashes": {
+      "outputs\\two-b-edge-refit-v3\\refit.npz": "fe0ba18a8ed02af7c46baf2b14e0315c901417d7bf84101ba505c8c219ceb35c",
+      "outputs\\two-b-edge-refit-v3\\attachments.npz": "05efcb4eace04929ae2c722926124a8783776cb04c77ef8654236753d62720d5",
+      "outputs\\two-b-edge-refit-v3\\reconstruction\\normal-map-reference.npz": "3d8eef07c311c2af084d3765345be09ee7c539c9fa4a1ba0a6afd9961a498edd",
+      "outputs\\af-rear-cleft-v3\\af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+      "outputs\\bra-postprocess-v5\\body-fit-reference.npz": "360a5918dd87d562f9723274760621319e8508b5676edc4e13c9f3dc77285dfc",
+      "outputs\\fixed-corner-wrap-v1\\mapping.npz": "9e138602a97a1de2fc2f81688879bff42415a1eec995c7d8c320a4279e017e11"
+    },
+    "referenceRadiusMm": 12.0,
+    "fidelityRadiusMm": 5.0,
+    "protectedVertices": 3883,
+    "freeVertices": 16214,
+    "fixedUvVertices": 3111,
+    "protectedMaximumMovementMm": 0.0,
+    "movementAllMm": {
+      "count": 20097,
+      "median": 0.010564807145157161,
+      "p95": 0.12116685701221587,
+      "maximum": 1.272356733053017
+    },
+    "movementFreeMm": {
+      "count": 16214,
+      "median": 0.013459411910137485,
+      "p95": 0.15202202026491232,
+      "maximum": 1.272356733053017
+    },
+    "movedVerticesOver001Mm": 10554,
+    "excessCurvatureEnergyBefore": 276.5225033722096,
+    "excessCurvatureEnergyAfter": 193.85508727408845,
+    "acceptedFraction": 1.0,
+    "lineSearch": [
+      {
+        "fraction": 1.0,
+        "reversedOrCollapsed": 0,
+        "intersections": 0
+      }
+    ],
+    "minimumTriangleAreaMm2": 3.385253073742391,
+    "note": "Post-process changes free surface positions; previous transported offset lengths are not an exact invariant there. Fixed UV attachments, opening curves, native controls and bulge profile vertices remain exact. Source-relative differential reference is approximate under nonuniform stretch, not a unique correct surface."
+  },
+  "testsPassed": 6,
+  "artifacts": {
+    "2B-AF-surface-postprocessed.obj": {
+      "path": "outputs/two-b-surface-postprocess-v1/2B-AF-surface-postprocessed.obj",
+      "sha256": "ced61e8939a8472b82c32f27208b73a42316c5d29aabf9ac7200829aabd924de"
+    },
+    "refit.npz": {
+      "path": "outputs/two-b-surface-postprocess-v1/refit.npz",
+      "sha256": "31255fa90b4555d9bcb6eb0b7f11fe510d4fdc4aedaa8cc655df14a85bc287db"
+    },
+    "postprocess.npz": {
+      "path": "outputs/two-b-surface-postprocess-v1/postprocess.npz",
+      "sha256": "b0b03b7ef049354ecbeef163a7a1e5b111d2897d9172da0c0d0a97e2cc46d2dd"
+    },
+    "report.json": {
+      "path": "outputs/two-b-surface-postprocess-v1/report.json",
+      "sha256": "1d1d719c12e05573c9ae385d4ac3b8a9dfa8c5249ba9ff1a716815dd3ecc59e6"
+    },
+    "before-after-movement.png": {
+      "path": "outputs/two-b-surface-postprocess-v1/before-after-movement.png",
+      "sha256": "e8670eb239e33e22422ba9ef12b8195cdab9c4de0de036fce68b6bd5193f264c"
+    }
+  }
+}

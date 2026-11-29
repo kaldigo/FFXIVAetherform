@@ -251,3 +251,22 @@ C:/Python310/python.exe refit_two_b_edge_v3.py
 C:/Python310/python.exe review_two_b_edge_v3.py
 C:/Python310/python.exe -m unittest test_two_b_edge_v3 test_two_b_offsets test_normal_reconstruction -v
 ```
+
+## Separate V3 surface post-process trial
+
+`postprocess_two_b_surface.py` reads the completed V3 trial without modifying it and writes `outputs/two-b-surface-postprocess-v1/`. The reconstructed vanilla gear is the differential-shape reference. With its source cotangent operator `L`, vertex area mass `M`, V3 positions `q`, reconstructed positions `p` and body rotations `R`, the deformation residual is `M^-1 (Lq - R Lp)`. A 12 mm screened low-pass estimates the broad, intended variation in that residual. The candidate suppresses the remaining local variation with a source-relative differential fitting objective and a 5 mm positional-fidelity scale. This is an approximate smoothness guide under nonuniform stretch, not an exact reconstruction of an independently known ideal AF surface.
+
+All **3,111 UV-backed vertices**, both entire panty-opening curves, all **1,709 native/profile control vertices**, open boundaries and shared material boundaries (including the stocking rims) are hard positional constraints: **3,883 protected vertices total, 0 mm movement**. Thus the stocking bulge's native/profile controls remain exact. Free vertices can move between those controls; the entire interpolated bulge surface is not claimed to be frozen. The pass preserves ordered topology, UVs, named weights and source inputs. It recalculates geometric normals.
+
+The full correction passed the geometry check without reduction: **zero reversed/collapsed triangles and zero inclusive self-intersections**. The source-relative local curvature residual energy drops from **276.5225 to 193.8551**, approximately **29.9%**. This is the trial's own objective, rather than an independent perceptual quality score. Movement over all 20,097 vertices is median **0.0106 mm**, p95 **0.1212 mm**, maximum **1.2724 mm**. Among 16,214 free vertices, median is **0.0135 mm** and p95 **0.1520 mm**. The visual change is subtle; remaining source faceting and unevenness forced by hard constraints are not declared solved.
+
+Unlike V3's original offset transport, the post-process permits free surface positions to change, so their original offset lengths are no longer an exact invariant. Original V3 attachment data stays immutable, and protected UV garment positions and their attachment targets stay unchanged. The correction is saved explicitly in `postprocess.npz` together with the protected mask, per-vertex movement and curvature residual fields; `refit.npz` stores the complete new trial and `2B-AF-surface-postprocessed.obj` is its mesh export. `two-b-surface-postprocess-trial.json` indexes local artifacts and hashes.
+
+`before-after-movement.png` shows matched front/rear/side views with freshly computed geometric normals. Its third column is an unlit barycentrically interpolated displacement map on a fixed **0–2 mm** scale. The previous V3 candidate remains the working comparison, and this post-process is a separate review trial.
+
+Six new tests pass: exact protection masks and feature controls; topology/UV/weight and displacement replay; bounded movement and improved residual; identity/rigid-motion zero correction; independent collapse/reversal/intersection checks; and unchanged V3/body resource hashes. Reproduce in the established dependency environment:
+
+```powershell
+C:/Python310/python.exe postprocess_two_b_surface.py
+C:/Python310/python.exe -m unittest test_two_b_surface_postprocess -v
+```
