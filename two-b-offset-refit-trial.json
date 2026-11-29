@@ -1,6 +1,6 @@
 {
   "role": "2B retry with protected source shape and explicit body-offset transport",
-  "status": "Static review trial; bulge/offset and UV constraints preserved; 36 genuine inner-crotch crossings remain",
+  "status": "Historical V2 trial; incorrect normal-derived rotation caused 36 inner-crotch crossings",
   "folder": "outputs/two-b-offset-refit-v2",
   "currentMesh": "outputs/two-b-offset-refit-v2/2B-AF-offset-refit.obj",
   "fixedNativeReconstructionControls": 553,
@@ -109,5 +109,6 @@
       "path": "outputs/two-b-offset-refit-v2/offsetRefit-inclusive-crossings.npy",
       "sha256": "890a198ef04bb6ff9d97885e47ad86633520da9bb31da9b16a7e26705f63d4cd"
     }
-  }
+  },
+  "supersededBy": "two-b-edge-refit-trial.json"
 }

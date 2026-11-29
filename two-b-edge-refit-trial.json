@@ -1,0 +1,192 @@
+{
+  "role": "2B body-derived rotation, smooth skin relief and constrained original panty edge trial",
+  "status": "Static review candidate; source bulge and UV constraints preserved; zero self-intersections",
+  "folder": "outputs/two-b-edge-refit-v3",
+  "currentMesh": "outputs/two-b-edge-refit-v3/2B-AF-edge-preserved.obj",
+  "report": {
+    "status": "Body-rotation, smooth-relief and UV-fixed edge-shape review trial",
+    "inputHashes": {
+      "outputs\\two-b-offset-refit-v2\\reconstruction\\normal-map-reference.npz": "965f4f8b04812245d12d4d5377fbdac58fcaf2ce4641970a246c71e0e495db5a",
+      "outputs\\two-b-offset-refit-v2\\attachments.npz": "042d7fa57f51161101fc39ff781090cf5fe906f9d3a1c34943989617f2dfb0b5",
+      "outputs\\two-b-v2-diagnosis\\ablations.npz": "2d73300e8f2df7d82385aeecddcee99a965bb8855ca9cc413c2d0c7cb724010a",
+      "outputs\\af-rear-cleft-v3\\af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+      "outputs\\bra-postprocess-v5\\body-fit-reference.npz": "360a5918dd87d562f9723274760621319e8508b5676edc4e13c9f3dc77285dfc",
+      "outputs\\fixed-corner-wrap-v1\\mapping.npz": "9e138602a97a1de2fc2f81688879bff42415a1eec995c7d8c320a4279e017e11"
+    },
+    "protectedReconstructionVertices": 1709,
+    "fixedUvVertices": 3111,
+    "edgeLoops": [
+      {
+        "vertices": 86,
+        "fixedUvVertices": 39,
+        "freeVertices": 47,
+        "loopScale": 1.0271849746550756,
+        "curvatureErrorBefore": 0.021642446637709842,
+        "curvatureErrorProposed": 0.016341413629290168,
+        "maximumProposedMovementMm": 3.3688187468585307,
+        "curvatureErrorAccepted": 0.016341413629290168
+      },
+      {
+        "vertices": 86,
+        "fixedUvVertices": 39,
+        "freeVertices": 47,
+        "loopScale": 1.0269293467819112,
+        "curvatureErrorBefore": 0.021695899907543826,
+        "curvatureErrorProposed": 0.016407114183095494,
+        "maximumProposedMovementMm": 3.3701370377351787,
+        "curvatureErrorAccepted": 0.016407114183095494
+      }
+    ],
+    "edgeCorrectionAcceptedFraction": 1.0,
+    "geometryLineSearch": [
+      {
+        "alpha": 1.0,
+        "reversedOrCollapsed": 0,
+        "inclusiveIntersections": 0
+      }
+    ],
+    "uvGearPositionErrorMm": {
+      "count": 3111,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    "uvAttachmentMovementMm": {
+      "count": 3111,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    "offsetLengthErrorMm": {
+      "count": 20097,
+      "median": 4.440892098500626e-15,
+      "p95": 2.842170943040401e-14,
+      "maximum": 1.056932319443149e-13
+    },
+    "edgeCorrectionMovementMm": {
+      "count": 20097,
+      "median": 0.0,
+      "p95": 0.06332600597218331,
+      "maximum": 3.3701370377351787
+    },
+    "inclusiveIntersections": 0,
+    "skinHeightBendingWeightMm2": 64.0,
+    "clothReliefRegularized": false,
+    "note": "Exact UV-backed vertex targets take priority. Original curvature is a soft constraint between them, not an exact restoration of incompatible fixed-endpoint angles."
+  },
+  "comparisonAudit": {
+    "cuffAdjacentFacetAnglesDegrees": {
+      "authored_baseline": {
+        "count": 3094,
+        "median": 3.04030809586028,
+        "p95": 12.662656877915351,
+        "maximum": 26.60481562193718
+      },
+      "V2": {
+        "count": 3094,
+        "median": 2.980975169800373,
+        "p95": 17.639473264422733,
+        "maximum": 42.29968245044927
+      },
+      "V3": {
+        "count": 3094,
+        "median": 3.000628122621751,
+        "p95": 16.39024809018009,
+        "maximum": 39.50815083833374
+      }
+    },
+    "skinRelief": {
+      "V2": {
+        "cuffReliefMm": {
+          "count": 402,
+          "median": 0.06731371715361689,
+          "p95": 0.24208641958590735,
+          "maximum": 0.8922221194355818
+        },
+        "heightBendingEnergy": 104.55643276297626
+      },
+      "V3": {
+        "cuffReliefMm": {
+          "count": 402,
+          "median": 0.006103723569528762,
+          "p95": 0.037120577896251714,
+          "maximum": 0.10079261109051663
+        },
+        "heightBendingEnergy": 3.052594868130832
+      }
+    },
+    "protectedProfileMaximumMovementMm": 0.0,
+    "reconstructedAfDensityFactor": 3.954125525216085,
+    "resizedAfDensityFactor": 3.7439523006177517,
+    "sourceAngleDegrees": 66.82411388368459,
+    "initialFixedEndpointAngleDegrees": 64.41157960599624,
+    "finalFixedEndpointAngleDegrees": 64.41157960599624
+  },
+  "validation": {
+    "testsPassed": 19,
+    "command": "C:/Python310/python.exe -m unittest test_two_b_edge_v3 test_two_b_offsets test_normal_reconstruction -v"
+  },
+  "limitations": [
+    "Original edge curvature is a soft objective between hard UV pins; incompatible fixed-endpoint slopes cannot be restored.",
+    "Some source-scaffold faceting remains; smoother residual does not imply pixel-identical source normal-map shading.",
+    "AF skin UV samples remain provisional; production texture/seam and game export validation are separate."
+  ],
+  "artifacts": {
+    "2B-AF-edge-preserved.obj": {
+      "path": "outputs/two-b-edge-refit-v3/2B-AF-edge-preserved.obj",
+      "sha256": "7322ead39d3b15d10e5c0a4b66f1f7c7b35087ca312409b27b59f3554ada0b04"
+    },
+    "refit.npz": {
+      "path": "outputs/two-b-edge-refit-v3/refit.npz",
+      "sha256": "fe0ba18a8ed02af7c46baf2b14e0315c901417d7bf84101ba505c8c219ceb35c"
+    },
+    "attachments.npz": {
+      "path": "outputs/two-b-edge-refit-v3/attachments.npz",
+      "sha256": "05efcb4eace04929ae2c722926124a8783776cb04c77ef8654236753d62720d5"
+    },
+    "report.json": {
+      "path": "outputs/two-b-edge-refit-v3/report.json",
+      "sha256": "a1ebda0e6311fafad8e04b330673b97f7e6d6e54e1eee3bb37f6d0bd0aa2f6e9"
+    },
+    "comparison-audit.json": {
+      "path": "outputs/two-b-edge-refit-v3/comparison-audit.json",
+      "sha256": "8d7b9b94b61f48bb7f3974fe1a2651f050f2ea7f97d837c3d232326a2c912fa5"
+    },
+    "reconstruction/normal-map-reference.npz": {
+      "path": "outputs/two-b-edge-refit-v3/reconstruction/normal-map-reference.npz",
+      "sha256": "3d8eef07c311c2af084d3765345be09ee7c539c9fa4a1ba0a6afd9961a498edd"
+    },
+    "reconstruction/vanilla-normal-map.obj": {
+      "path": "outputs/two-b-edge-refit-v3/reconstruction/vanilla-normal-map.obj",
+      "sha256": "2fdffe40fe9ff51df4c4e7586b166e5a1514ecd39c4476588bea292a22f42a19"
+    },
+    "reconstruction/normal-map-report.json": {
+      "path": "outputs/two-b-edge-refit-v3/reconstruction/normal-map-report.json",
+      "sha256": "4731f5bccac3b3efc3907c0e4a71ffa37126bdf99e7ca3f56e0e58eed99bf0fd"
+    },
+    "reconstruction-smoothness-comparison.png": {
+      "path": "outputs/two-b-edge-refit-v3/reconstruction-smoothness-comparison.png",
+      "sha256": "1e07e5b1ea454c0190b80200b437d5ae7261f84cbcc59090bfc82e2b36bd8849"
+    },
+    "edge-refit-comparison.png": {
+      "path": "outputs/two-b-edge-refit-v3/edge-refit-comparison.png",
+      "sha256": "0cfbb87930cceab6a3b95d637642fa25afa12d85cfcb14577ad6dcc967e705f7"
+    },
+    "edge-constraint-isolation.png": {
+      "path": "outputs/two-b-edge-refit-v3/edge-constraint-isolation.png",
+      "sha256": "0977071500c90227ed114ba72bdb91067b334652c9278ae1f833994bc71c5d43"
+    },
+    "full-refit-comparison.png": {
+      "path": "outputs/two-b-edge-refit-v3/full-refit-comparison.png",
+      "sha256": "7b30c198ef0843c250d369e560941e5babf13526a629dd599fe0f2bb78df317c"
+    },
+    "panty-edge-closeup.png": {
+      "path": "outputs/two-b-edge-refit-v3/panty-edge-closeup.png",
+      "sha256": "ba566a5cbc03ce189e8afaa2ff11f772dbd36f1d1bffca9f337656a55f95386d"
+    },
+    "inclusive-crossings.npy": {
+      "path": "outputs/two-b-edge-refit-v3/inclusive-crossings.npy",
+      "sha256": "55737cf1229ed3c3f82eb23b50874fb56749277d1c3a190bccfa1f3a991a57de"
+    }
+  }
+}

@@ -225,3 +225,29 @@ For the lower-front chord: reconstructed vanilla is **66.82 degrees**, the earli
 There is also a smaller real change relative to vanilla: the same chord becomes about **2.41 degrees shallower**. The shared-UV body mapping lowers the upper attachment by **11.27 mm** versus **5.73 mm** at the lower one, and moves the upper attachment outward relative to the lower. The resulting chord has 95.14 mm vertical rise over 45.56 mm horizontal run, versus vanilla's 100.64 / 43.09 mm. This is nonuniform body-shape deformation, separate from the wrong-rotation fault. The whole-front chord changes from vanilla 58.57 degrees to 60.63 in the control, so describing the entire panty as uniformly flatter would be inaccurate.
 
 Fixed UV body attachments and retained offset lengths do not mathematically preserve garment edge angles. Exact preservation of a particular edge curve would require an additional garment-shape constraint and a check for compatibility with its attachment constraints. No geometry or attachment was changed during this slope investigation; source hashes are saved and checked. Reproduce with `C:/Python310/python.exe trace_two_b_panty_slope.py` in the established environment.
+
+## V3: body rotation, smoother relief and constrained original edge curvature
+
+`refit_two_b_edge_v3.py` writes a separate review candidate under `outputs/two-b-edge-refit-v3/`. Accepted body resources, V1, V2 and the diagnostic controls remain unchanged. `two-b-edge-refit-trial.json` indexes the new local assets and hashes; game-derived assets remain outside Git.
+
+The reconstruction retains the same authored curved scaffold and all **1,709 source profile vertices**, including all **553 native controls**, exactly. A skin-only scalar-height bending penalty, `64 * L.T * diag(1/mass) * L` in mm units, regularizes the additional normal-map relief during integration. The original material normal field is still sampled; clothing relief is unchanged. This avoids smoothing the mesh envelope or flattening the stocking bulge. The shared integration function accepts this optional regularizer; its default behaviour is unchanged.
+
+The same 402 unpinned cuff vertices now have median added relief **0.0061 mm**, p95 **0.0371 mm**, maximum **0.1008 mm**, versus V2's 0.0673 / 0.2421 / 0.8922 mm. Scalar-height bending energy falls from **104.5564 to 3.0526**. This is a reduction in the reconstructed residual's roughness, not proof of identical shading: the same cuff-edge facet-angle p95 is now **16.39 degrees**, versus V2's 17.64 and the authored scaffold's 12.66. Some scaffold faceting remains visible. Fresh geometric normals are calculated for all reconstructed/refitted comparisons.
+
+Offset transport uses the frozen proper rotations derived from matching body geometry in the V2 diagnostic, rather than independent normal differences. Every vertex retains its source offset length (maximum numerical error **1.1e-13 mm**). The garment skin is not projected onto bare AF. All **3,111 UV-backed body attachments and transported garment targets** remain exact; all **78 UV-backed panty-opening vertices** are bitwise identical to the body-rotation control.
+
+Each closed leg-opening curve has 86 vertices: 39 fixed UV-backed vertices and 47 estimated vertices. A constrained curve solve matches original curvature and tangents rotated by the local body rotation, with one median size ratio per opening (about 1.027), plus a weak proximity term. Original-curvature mismatch falls by approximately **24% on each opening**. Estimated vertices move by at most **3.3701 mm**. A screened 15 mm extension distributes the correction through neighbouring estimated attachment positions, leaving every UV-backed position fixed and transported source offsets intact. The full correction passes the geometry check: **zero reversed/collapsed triangles and zero inclusive self-intersections**.
+
+The lower-front chord between the same two fixed UV vertices remains **64.41 degrees**, compared with vanilla's **66.82 degrees**. Preserving the original curve is a soft objective between hard targets; it cannot restore an incompatible endpoint angle. Neither UV targets nor source offsets were loosened to conceal that limitation.
+
+The reconstructed mesh has **20,097 vertices / 40,044 triangles**, about **3.9541x AF density** before resizing and **3.7440x** afterward as its area grows. Ordered topology, clothing UVs and named/interpolated weights remain unchanged. This is a static review candidate; AF skin UV seam/texture validation and game export remain separate work.
+
+`review_two_b_edge_v3.py` produces matched front/rear/side views in `reconstruction-smoothness-comparison.png` (original with actual normals / V2 / V3), `edge-refit-comparison.png` (new vanilla reconstruction / prior body-rotation control / completed V3), and `edge-constraint-isolation.png` (same V3 before and after edge correction). `panty-edge-closeup.png` marks unchanged UV-backed vertices in cyan. `full-refit-comparison.png` shows full front/rear views. Export: `2B-AF-edge-preserved.obj`; replay and attachment data: `refit.npz` and `attachments.npz`.
+
+All **19 tests pass**, including eight new checks for exact source/profile and UV preservation, smoother skin residual with unchanged cloth relief, identity curve fitting, improved edge curvature, offset replay/topology/weights, no collapses/intersections, and unchanged input hashes. Reproduce in the established dependency environment:
+
+```powershell
+C:/Python310/python.exe refit_two_b_edge_v3.py
+C:/Python310/python.exe review_two_b_edge_v3.py
+C:/Python310/python.exe -m unittest test_two_b_edge_v3 test_two_b_offsets test_normal_reconstruction -v
+```
