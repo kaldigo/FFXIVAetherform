@@ -296,7 +296,9 @@ def render(af,vf,mapped,old,grid,mode):
                     g=np.einsum('ni,nij->nj',bc,grid[t[fi]])[:,[0,2] if view=='under' else [0,1]]
                     # World-axis checker intersections, 20 mm, 0.8 mm lines.
                     line=(abs(g-np.rint(g))<.025).sum(1)>=1
-                    colors=np.where((mode[t[fi]]==2).any(1)[:,None],np.array([224,150,240]),np.array([105,242,220]))
+                    colors=np.tile([105,242,220],(len(fi),1))
+                    colors[(mode[t[fi]]==1).any(1)]=[235,180,100]
+                    colors[(mode[t[fi]]==2).any(1)]=[224,150,240]
                     pix=rgb[good];pix[line]=colors[line];rgb[good]=pix
                 im.paste(Image.fromarray(rgb),(col*600,row*480+45));d.text((col*600+12,row*480+10),label+' / '+title,font=font,fill='white')
         d.text((15,1930),'Cyan: shared UV   Gold: small-gap continuation   Purple: local crotch grid. Inputs unchanged.',font=font,fill='white')
