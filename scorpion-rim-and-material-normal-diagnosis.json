@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "status": "Separate diagnoses of the circled rim and restored normal-map shading; no working geometry/material changes",
+  "scripts": [
+    "trace_scorpion_rim.py",
+    "compare_rebuilt_material_normals.py"
+  ],
+  "findings": {
+    "rim": "The circled outer arch is inherited source faceting deliberately preserved by boundary rules. Its eight native straight spans are subdivided without curving them. Every traced point is pinned in PN, normal integration and separation; measured movement is exactly zero.",
+    "pairedSheets": "Opposing front/back sheets are separate in topology but coincide at the rim. A future free-silhouette curve must keep both sheets synchronized.",
+    "normalMap": "Applying the original normal texture in a rebuilt, source-calibrated UV tangent frame restores most rim/rivet definition. Geometry-only comparisons overstated the visible loss. Some reconstruction waviness remains with the map on.",
+    "nextStep": "Give reviewed free silhouette rims a continuous boundary-curve reconstruction. Distinguish those rims from fixed support/seam/body-part joins. This diagnosis does not modify the working geometry.",
+    "limits": "Same source texture and strength, current reconstructed geometry. Rebuilt UV tangent frame with source-calibrated axis convention; diagnostic approximation, not exact game tangent generation or PBR lighting."
+  },
+  "rimMeasurements": {
+    "scope": "The circled outer upper arch in the current Scorpion right shoulder, traced through native boundary-edge lineage.",
+    "nativeArcVertices": [
+      600,
+      626,
+      645,
+      666,
+      672,
+      665,
+      644,
+      625,
+      599
+    ],
+    "nativeArcSegments": 8,
+    "refinedArcEdgesIncludingCoincidentSheets": 128,
+    "refinedArcVerticesIncludingCoincidentSheets": 130,
+    "allArcVerticesProtectedForNormalIntegration": true,
+    "allArcVerticesFixedForSeparation": true,
+    "sourceSegmentTurnAnglesDegrees": [
+      11.860597926448898,
+      22.459598800260085,
+      28.01434164265444,
+      20.9937335876941,
+      28.014179767386324,
+      22.459518542686382,
+      11.86076920942191
+    ],
+    "sourceSegmentsRefinedEdgeCounts": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16
+    ],
+    "stages": {
+      "linear": {
+        "maximumArcVertexMovementMm": 0.0,
+        "maximumDepartureFromNativeStraightSpansMm": 7.105427357601002e-15
+      },
+      "curved": {
+        "maximumArcVertexMovementMm": 0.0,
+        "maximumDepartureFromNativeStraightSpansMm": 7.105427357601002e-15
+      },
+      "normalIntegrated": {
+        "maximumArcVertexMovementMm": 0.0,
+        "maximumDepartureFromNativeStraightSpansMm": 7.105427357601002e-15
+      },
+      "separated": {
+        "maximumArcVertexMovementMm": 0.0,
+        "maximumDepartureFromNativeStraightSpansMm": 7.105427357601002e-15
+      }
+    },
+    "cause": "The PN builder explicitly keeps open/nonmanifold boundary edges straight. Feature analysis protects their lifted subdivision points; normal integration and the separation solve pin those open boundaries again. Opposing face sheets are topologically separate but coincident at this rim. The interior curves while the inherited polygonal rim remains frozen.",
+    "nextStep": "Treat a reviewed free silhouette rim as a continuous source curve, synchronizing coincident front/back sheets. Keep seam/support/body-part joins under their own fixed-boundary policy. A normal map alone cannot change this silhouette.",
+    "inputHashes": {
+      "outputs\\nine-outfit-current-v1\\c0201e6063_top\\run\\prepared\\control.npz": "3acabf3b6d2de7ba81a5c8d436afe62c3b7ccf67824437fc6b5186fae07de144",
+      "outputs\\nine-outfit-current-v1\\c0201e6063_top\\run\\analysis.json": "29be78a9ea3d0c236815e2ea7eb4aa68ad7332bb5e2d03a258cacbcb757eaf0c",
+      "outputs\\nine-outfit-current-v1\\c0201e6063_top\\run\\reconstruction\\normal-map-reference.npz": "bd4432894826c00610cafa0b3b711f7cd2cdbdc3cdce8692c0a93569c369cf9c",
+      "outputs\\nine-outfit-current-v1\\c0201e6063_top\\run\\reconstruction\\coupling.npz": "977ea506671f81205634d36b29deb60534efea11f50d82ec4b2af2bf4f08f999"
+    }
+  },
+  "normalFrameControl": {
+    "maximum": 11.461058559233306,
+    "p95": 1.1876010207110854,
+    "median": 0.10082156895197111,
+    "rms": 0.5804047290452511
+  },
+  "validation": {
+    "testsPassed": 11,
+    "rimLineageVerified": true,
+    "sourceInputsUnchanged": true,
+    "neutralMapAndMirroredUvChecked": true
+  },
+  "artifacts": {
+    "outputs/scorpion-rim-diagnosis-v1/findings.json": {
+      "path": "outputs/scorpion-rim-diagnosis-v1/findings.json",
+      "sha256": "41a5a777f13bee8df65f7c7f266ab71336ee4acdd450be97f2bd35ec66f1d42d"
+    },
+    "outputs/scorpion-rim-diagnosis-v1/index.html": {
+      "path": "outputs/scorpion-rim-diagnosis-v1/index.html",
+      "sha256": "ab808de3f554d8ea1b9d6c154599de9a848379f07a1a19b81901e7b78582d8fd"
+    },
+    "outputs/scorpion-rim-diagnosis-v1/report.json": {
+      "path": "outputs/scorpion-rim-diagnosis-v1/report.json",
+      "sha256": "3112ae1d6f341e7a2ee7ef2145777044c21975621806df72612cf879619c419a"
+    },
+    "outputs/scorpion-rim-diagnosis-v1/rim-boundary-diagnosis.png": {
+      "path": "outputs/scorpion-rim-diagnosis-v1/rim-boundary-diagnosis.png",
+      "sha256": "804652d45d63d066bba0749da93a34fc6b0762bf22281d2ba591fa954c9b742a"
+    },
+    "outputs/scorpion-rim-diagnosis-v1/rim-lineage.npz": {
+      "path": "outputs/scorpion-rim-diagnosis-v1/rim-lineage.npz",
+      "sha256": "9338ba5b6a9c92c98f2127847bb5c9fb4f07a5ac1030633e4d7b55d4a80b7855"
+    },
+    "outputs/scorpion-material-normal-check-v1/hip-guard-with-normals.png": {
+      "path": "outputs/scorpion-material-normal-check-v1/hip-guard-with-normals.png",
+      "sha256": "e5ea1cae2eed0ca6d46d62919a54f10d02bbe344498ccfcea18016a6ae7ec999"
+    },
+    "outputs/scorpion-material-normal-check-v1/report.json": {
+      "path": "outputs/scorpion-material-normal-check-v1/report.json",
+      "sha256": "91ba8b5293dd09bccc6bad7f9ad39c7ee4a034da039bdc5657014170dd54cea7"
+    },
+    "outputs/scorpion-material-normal-check-v1/shoulder-with-normals.png": {
+      "path": "outputs/scorpion-material-normal-check-v1/shoulder-with-normals.png",
+      "sha256": "32a211c320079236746b65c6729e26d762c9350a48c2653f2983947c4803387f"
+    }
+  }
+}

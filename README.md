@@ -278,6 +278,20 @@ profiles, so that probe is diagnostic only. Local gallery:
 `outputs/scorpion-reconstruction-stages-v1/index.html`. Existing working meshes
 and solver settings are unchanged.
 
+`scorpion-rim-and-material-normal-diagnosis.json` separates two subsequent
+checks. `compare_rebuilt_material_normals.py` applies the original texture and
+strength in a UV-derived tangent frame recalibrated to the stored source axes;
+most crisp surface definition returns, while some underlying waviness remains.
+This diagnostic is not an exact reproduction of game tangent generation/PBR.
+`trace_scorpion_rim.py` finds the circled outer arch still consists of eight
+original straight spans. Every added boundary point is protected through all
+reconstruction phases, so the rim moves exactly zero while the interior curves.
+Opposing sheets coincide there but have separate topology. A future smooth rim
+needs a free-silhouette boundary policy and synchronized sheet curves, distinct
+from fixed seams/supports. Local comparison gallery:
+`outputs/scorpion-rim-diagnosis-v1/index.html`. Working meshes and material
+assets remain unchanged.
+
 `review_garment_batch.py --manifest <cases.json>` performs this offline review. It bounds proposed correction movement, records orientation changes and marks intersection checking as deferred for shape-focused previews. The strict production geometry guard is unchanged and restored after each case. Passing preservation audits does not clear the geometric warnings. Per-case source configurations, material extraction specifications, stage outputs, reports and preview OBJs remain under ignored `outputs/`. `audit_garment_batch.py --manifest <cases.json>` checks finite geometry, protected positions, lineage, clothing UVs and streamed hashes of the named weight payloads.
 
 This wider set required `garment_topology.py`: coincident opposing normal domains on double-sided cloth must not cancel into a zero normal or a zero displacement direction. It keeps those orientation sheets separate and uses barycentric lineage to find native control IDs, including coincident coordinates. Ordinary compatible shared surfaces retain their previous aliases. This resolves the observed cancellation; it is not a complete proof of physical seam/layer relationships, which remain an analysis/constraint topic. The existing 2B reference assets are unchanged.
