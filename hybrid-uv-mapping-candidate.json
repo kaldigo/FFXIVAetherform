@@ -1,0 +1,86 @@
+{
+  "role": "Shared UV plus symmetric local grid mapping candidate",
+  "status": "Review candidate; accepted meshes and wrap handoff unchanged",
+  "folder": "outputs/hybrid-uv-map-v2",
+  "artifacts": {
+    "mapping.npz": {
+      "path": "outputs/hybrid-uv-map-v2/mapping.npz",
+      "sha256": "cac1a2ca971e3de3830bc68002115a33ec4bbfba2ad3605f6b707c165c8728f5"
+    },
+    "AF-on-Vanilla-hybrid.obj": {
+      "path": "outputs/hybrid-uv-map-v2/AF-on-Vanilla-hybrid.obj",
+      "sha256": "a5e956f8530c97b142c8d699c0a7d3cd25dc29efdd1202989577dc8cdef794ff"
+    },
+    "diagnostics.npz": {
+      "path": "outputs/hybrid-uv-map-v2/diagnostics.npz",
+      "sha256": "b96e81ea526ff9a50dd423c1d72c4a04e02bbfdace0626f745ce82b13154e915"
+    },
+    "report.json": {
+      "path": "outputs/hybrid-uv-map-v2/report.json",
+      "sha256": "ecfc12b282ca2fdba540ee50b610ccf15c9d0b75d15c705594af992da160e6c4"
+    },
+    "centreline-check.png": {
+      "path": "outputs/hybrid-uv-map-v2/centreline-check.png",
+      "sha256": "4425a4284d40c80145d442e6abae1525bd6aa4e0a60a3e19f17b326f4ade3454"
+    },
+    "inner-thigh-triangle-check.png": {
+      "path": "outputs/hybrid-uv-map-v2/inner-thigh-triangle-check.png",
+      "sha256": "43f2aea09c153cb419574ba95e38dba5208b6f5c68218f96ef090a7a6a3aa87e"
+    },
+    "outlier-error-map.png": {
+      "path": "outputs/hybrid-uv-map-v2/outlier-error-map.png",
+      "sha256": "374e976201af9a2125f3d7699f7bd974976a4bd8306efa6d6b011bd1516e4160"
+    },
+    "test-grid-comparison.png": {
+      "path": "outputs/hybrid-uv-map-v2/test-grid-comparison.png",
+      "sha256": "defb07109f29fc30c4e220a556c8a3f2370e354e3da8e52b1406f5aa5a21eae0"
+    },
+    "OutlierSamples.csv": {
+      "path": "outputs/hybrid-uv-map-v2/OutlierSamples.csv",
+      "sha256": "7fdd45bc98539ae89744cc8664c39de4a8e24ce028026054ab119e1a5186a7ba"
+    }
+  },
+  "comparison": {
+    "previous": {
+      "count": 14738,
+      "median": 0.32102637236533765,
+      "p95": 0.9431777669925624,
+      "maximum": 9.355218529143032
+    },
+    "revised": {
+      "count": 14738,
+      "median": 0.30730710362556024,
+      "p95": 0.8008099407837933,
+      "maximum": 4.089422715285549
+    },
+    "excludedRebuiltUvSamples": 213,
+    "scope": "Identical retained native skin UV witnesses, excluding rebuilt patch UVs. Correspondence consistency, not independent anatomy truth."
+  },
+  "centre": {
+    "scale": 0.886932829096523,
+    "incidentVertices": 248,
+    "stockVerticesRequiringCentreConstraint": [
+      8721
+    ],
+    "v1TraceDriftMm": {
+      "count": 492,
+      "median": 0.19075945924357957,
+      "p95": 0.8455076285752525,
+      "maximum": 1.4043361046373302
+    },
+    "revisedTraceDriftMm": {
+      "count": 492,
+      "median": 8.326672684688674e-17,
+      "p95": 4.888450755302642e-16,
+      "maximum": 1.7763568394002505e-15
+    },
+    "sampleCount": 492
+  },
+  "symmetry": {
+    "count": 3727,
+    "median": 0.00862071030504318,
+    "p95": 0.05653080339265379,
+    "maximum": 0.39792687136947147
+  },
+  "remainingOrientationFlags": 0
+}

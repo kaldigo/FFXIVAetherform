@@ -92,3 +92,48 @@ This measures agreement with the shared-UV reference, including finite AF triang
 The corrected chest shape was also compared to the accepted vanilla geometry with identical cameras and recalculated normals. For candidate chest triangle-centre samples, 95% are within 0.159 mm of the vanilla surface, maximum 0.727 mm. This tests geometric fit, separately from material correspondence. The previous candidate gives p95 0.165 mm, max 0.887 mm on its chest samples; these chest cohorts are selected by position and are not identical.
 
 Outputs include `mapping.npz` (per-vertex vanilla addresses, method/donor labels, pre-repair and final candidates), `AF-on-Vanilla-hybrid.obj`, `test-grid-comparison.png`, `mapping-methods.png`, `chest-surface-check.png`, `accuracy-comparison.npz`, and JSON reports. The 20 mm test grid is defined on AF and carried through each map, so the join behaviour can be compared. Run `test_hybrid_uv_map.py` for lookup and saved surface-address invariants. Existing acceptance manifests and wrap files are not replaced.
+
+## Outlier investigation and symmetry-constrained v2 candidate
+
+The user's next request was to trace the remaining errors, inspect the flagged inner-thigh triangle, keep the crotch centreline centred, and use symmetry in estimated areas. `refine_hybrid_uv_map.py` creates an isolated `outputs/hybrid-uv-map-v2/` candidate; `hybrid-uv-mapping-candidate.json` locates its artifacts. V1, both accepted fitting meshes, all original points and the wrap-ready handoff remain unchanged, verified by hashes.
+
+The investigation identified several distinct causes:
+
+- **Outfit-dependent shape bias at donor joins.** V1 mixed stock vertices with outfit vertices at the same atlas addresses but different 3D shapes. V2 measures each donor's offset against overlapping stock skin and harmonically extends that correction across its UV sheet before binding onto the cleaned body.
+- **Reliable anchors moved by V1 join relaxation.** For example, AF face 11650's disagreement grew from 0.403 mm before relaxation to 7.081 mm afterward. V2 keeps verified native UV anchors fixed and repairs only untrusted points. The revised disagreement there is about 0.40 mm.
+- **Estimated UVs mistaken for native evidence.** 130 stock-labelled vertices bound onto rebuilt patches were reclassified. Another 11 stock fallbacks had no verified retained-skin UV binding. These become estimates instead of hard anchors. The comparison also excludes 213 triangle-centre references based on rebuilt UVs: the earlier 14,951-sample comparison therefore overstated the number of native reference samples.
+- **One welded AF vertex can have multiple UV addresses.** V1 selected its largest incident face's address. At the inner thigh, vertex 7711 has approximately (0.505274, 0.552897) and (0.804751, 0.552202), belonging to different adjacent charts. Pinning one representative address does not validate the other. V2 treats 260 such native-labelled multi-chart vertices as local estimates and fits observations from adjoining triangle interiors. It retains the AF vertex and ordered topology.
+- **Coverage boundaries cross AF triangle interiors.** Vertex-only lookup missed native observations between corners. V2 adds 1,828 retained-native-UV triangle-centre constraints involving adjustable vertices, while retaining verified vertex anchors.
+
+Face **18201**, vertices 7768/7779/7769, was a real reversal. One native UV anchor and two inferred points became nearly collinear: area 0.645 mm² and minimum altitude 0.095 mm. V2 separates the inferred points along the surface while retaining the anchor. The revised area is 16.826 mm² and minimum altitude 1.953 mm. Orientation screening now finds **zero reversed or collapsed triangles**. This does not constitute a complete self-intersection certificate.
+
+### Centreline and symmetry
+
+Symmetry is applied through a canonical half-space field and mirrored-surface correspondence, rather than assuming every AF vertex has a mirror-index partner. This covers all 3,727 estimated vertices; the subsequent repair also pairs local tangent moves where real mirror vertices exist.
+
+The crotch centreline has a stronger, explicit constraint. Every vertex incident on its AF X=0 cut uses a common lateral scale, selected from the retained native anchor at the rim. All 492 cut endpoints therefore map to X=0, and so do the complete linear segments between them. Binding uses exact intersections of the original vanilla triangles with the requested X plane, so nearest-surface projection cannot reintroduce lateral drift. All 248 incident vertices retain that constraint throughout repair.
+
+V1's centre-trace drift was median 0.191 mm, p95 0.846 mm, maximum **1.404 mm**. V2's maximum is 1.8e-15 mm, numerical zero. The rim anchor also remains unchanged; every verified native UV vertex has zero movement from its original binding.
+
+After rebinding onto the original slightly asymmetric 4x surface, mirrored estimated-surface sample differences are median 0.009 mm, p95 0.057 mm, maximum 0.398 mm. The crotch subset gives median 0.013 mm and p95 0.069 mm. These include target asymmetry and finite AF tessellation/interpolation, and are not a claim of exact global symmetry. The centre trace itself is exactly constrained.
+
+### Corrected comparison and remaining limits
+
+On the **same 14,738 retained native UV reference samples**:
+
+| Candidate | Median | 95th percentile | Maximum | Samples above 3 mm |
+| --- | ---: | ---: | ---: | ---: |
+| V1 | 0.321 mm | 0.943 mm | 9.355 mm | 97 |
+| V2 | 0.307 mm | 0.801 mm | 4.089 mm | 8 |
+
+Representative changes: hip donor seam 7.80 to 0.13 mm; front crotch coverage boundary 7.28 to 0.16 mm; under-seat donor boundary 9.36 to 2.71 mm; armpit donor seam 8.63 to 2.75 mm. The eight remaining >3 mm samples are concentrated at the inner-thigh UV chart junction. They combine conflicting seam guides, inferred neighbouring vertices and finite triangle interpolation. The maximum face, 18187, is 4.089 mm; the interpolation error with all three of its own corner UV addresses evaluated directly would already be about 1.035 mm. The revised map is a continuous compromise rather than proof of exact anatomical alignment at that seam. It remains a review candidate, not a replacement of the accepted wrap inputs.
+
+`review_hybrid_outliers.py` generates the matched-location `outlier-error-map.png` and `inner-thigh-triangle-check.png`; `centreline-check.png` shows actual cut-point lateral displacement. `test-grid-comparison.png` and `mapping-methods.png` retain the full mapping views. Grey areas in the error map have no retained native UV ground truth, not missing skin artwork. `OutlierSamples.csv`, `diagnostics.npz` and `report.json` retain individual samples, classifications, ranked old/new outliers and centre traces. The error maps use unchanged AF geometry to make locations directly comparable.
+
+Five tests in `test_hybrid_uv_map.py` and `test_hybrid_refinement.py` pass, covering chart lookup, measured donor translation removal, exact plane binding (including edges), unchanged AF topology and native anchors, full centre trace, finite/noncollapsed geometry, and replay of every saved vanilla triangle/barycentric address. Reproduce with the established NumPy/SciPy environment:
+
+```powershell
+C:/Python310/python.exe refine_hybrid_uv_map.py
+C:/Python310/python.exe review_hybrid_outliers.py
+C:/Python310/python.exe -m unittest test_hybrid_uv_map test_hybrid_refinement -v
+```

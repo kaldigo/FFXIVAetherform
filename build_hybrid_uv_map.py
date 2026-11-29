@@ -88,6 +88,25 @@ def bind(points,v,t,groups,slots,flat=None):
         face[ids]=fs[f];bary[ids]=b;dist[ids]=d;p[ids]=np.einsum('ni,nij->nj',b,v[t[fs[f]]])
     return p,face,bary,dist
 
+def native_material_surface(vf):
+    """Carry native skin UVs and flat geometry through saved surface lineage."""
+    working=np.load('outputs/working-body-4x/body-fit-reference.npz')
+    native=np.load('outputs/vanilla-reference-v1/vanilla-reference.npz')
+    wf=np.einsum('fci,fcij->fcj',working['cornerNativeBary'],native['sourcePosition'][working['cornerNativeFace']])
+    flat=np.einsum('fci,fcij->fcj',vf['sourceWorkingBary'],wf[vf['sourceWorkingFace']])
+    identities=native['sourceIdentity'];nu=np.zeros((len(identities),3,2))
+    for slot,file in [('top','stock-top.json'),('legs','stock-dwn.json')]:
+        s,data,meshes=load_snapshot(Path('../.work/uv-stock-lines-20261119/decoded')/file)
+        for mid in [0,1]:
+            m=next(m for m in meshes if m['id']==mid);nt=np.frombuffer(data,'<u2',m['indexCount'],m['indexOffset']).reshape(-1,3)
+            select=(identities[:,0]==slot)&(identities[:,1]==str(mid));nu[select]=field(data,m,4)[nt,:2][identities[select,2].astype(int)//3]
+    nu=unfold(nu,native['sourcePosition'])
+    wu=np.einsum('fci,fcij->fcj',working['cornerNativeBary'],nu[working['cornerNativeFace']])
+    current_uv=np.einsum('fci,fcij->fcj',vf['sourceWorkingBary'],wu[vf['sourceWorkingFace']])
+    valid_work=(identities[working['cornerNativeFace'],1]=='0').all(1)
+    valid_current=valid_work[vf['sourceWorkingFace']].all(1)&(np.ptp(current_uv,axis=1).max(1)<.2)
+    return flat,current_uv,valid_current
+
 def relax_joins(p,t,v,vt,groups,slots):
     """Small surface-constrained collar repair; never edits input surfaces."""
     p=p.copy();avg,_=graph(p+np.arange(len(p))[:,None]*1e-12,t)
@@ -120,10 +139,7 @@ def run():
     protected+=list(Path('../AF-to-Vanilla-Wrap-Ready').glob('*.obj'))+list(Path('../AF-to-Vanilla-Wrap-Ready').glob('*.json'))
     before={str(p):sha(p) for p in protected}
     af=np.load(AF);vf=np.load(VF);v=af['position'];t=af['triangles'];vp=vf['position'];vt=vf['triangles']
-    working=np.load('outputs/working-body-4x/body-fit-reference.npz')
-    native=np.load('outputs/vanilla-reference-v1/vanilla-reference.npz')
-    wf=np.einsum('fci,fcij->fcj',working['cornerNativeBary'],native['sourcePosition'][working['cornerNativeFace']])
-    flat=np.einsum('fci,fcij->fcj',vf['sourceWorkingBary'],wf[vf['sourceWorkingFace']])
+    flat,current_uv,valid_current=native_material_surface(vf)
     # One largest-area incident face supplies each native vertex's material
     # address. Keep all original per-corner UVs on the diagnostic OBJ.
     area=np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]),axis=1)
@@ -156,17 +172,6 @@ def run():
     # Never unfold UVs AFTER remesh interpolation: interpolation may cross
     # a repeated-U tile or a skin/cloth chart. Unfold native corners first,
     # then carry only native skin witnesses through the saved lineage.
-    identities=native['sourceIdentity'];nu=np.zeros((len(identities),3,2))
-    for slot,file in [('top','stock-top.json'),('legs','stock-dwn.json')]:
-        s,data,meshes=load_snapshot(Path('../.work/uv-stock-lines-20261119/decoded')/file)
-        for mid in [0,1]:
-            m=next(m for m in meshes if m['id']==mid);nt=np.frombuffer(data,'<u2',m['indexCount'],m['indexOffset']).reshape(-1,3)
-            select=(identities[:,0]==slot)&(identities[:,1]==str(mid));nu[select]=field(data,m,4)[nt,:2][identities[select,2].astype(int)//3]
-    nu=unfold(nu,native['sourcePosition'])
-    wu=np.einsum('fci,fcij->fcj',working['cornerNativeBary'],nu[working['cornerNativeFace']])
-    current_uv=np.einsum('fci,fcij->fcj',vf['sourceWorkingBary'],wu[vf['sourceWorkingFace']])
-    valid_work=(identities[working['cornerNativeFace'],1]=='0').all(1)
-    valid_current=valid_work[vf['sourceWorkingFace']].all(1)&(np.ptp(current_uv,axis=1).max(1)<.2)
     for slot in ['top','legs']:
         fs=np.flatnonzero((vf['group']==slot+'_skin')&valid_current);ids=np.flatnonzero(slots==slot)
         owners,bs=addresses(current_uv[fs],uv[ids]);good=owners>=0
