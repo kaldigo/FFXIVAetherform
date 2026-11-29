@@ -1,0 +1,41 @@
+{
+  "role": "Read-only diagnosis of V4 armpit mapping folds",
+  "status": "Cause identified; candidate bindings unchanged",
+  "sourceMapping": "outputs/aligned-corner-map-v4/mapping.npz",
+  "sourceMappingSha256": "b9c325938fbfb3a7f7ea03031185f2d33734bfd4542e77b0b41ca2a37ab909ce",
+  "artifacts": {
+    "report.json": {
+      "path": "outputs/armpit-triangle-audit-v1/report.json",
+      "sha256": "12457da62e28f84f29dff185fe478a9ac5fe91bb6cabfa2c1171670095e53fe4"
+    },
+    "diagnostics.npz": {
+      "path": "outputs/armpit-triangle-audit-v1/diagnostics.npz",
+      "sha256": "48c54826ca590d08e0ab177ffadcf8ffdf0bc38dde3b4bd6b3d0373aa459a8e2"
+    },
+    "corner-order-on-vanilla.png": {
+      "path": "outputs/armpit-triangle-audit-v1/corner-order-on-vanilla.png",
+      "sha256": "e2e0e9fc7cfad5de70de932c1132580488b96535d215d97ad83c3cf71fc384c2"
+    },
+    "armpit-vanilla-comparison.png": {
+      "path": "outputs/armpit-triangle-audit-v1/armpit-vanilla-comparison.png",
+      "sha256": "16605e786eadcf70be545e9ac3ac4a81ae94239dbc6b78af0b7d0e5f8cf723f7"
+    }
+  },
+  "faces": [
+    673,
+    675,
+    3942,
+    5737,
+    5884,
+    5908,
+    6877,
+    8625,
+    8768,
+    8792,
+    9425,
+    9427
+  ],
+  "nativeUvOrderVerifiedFaces": 10,
+  "finding": "Native UV corner bindings are correct. The donor-only lookup uses a registered coarse garment-body sample and nearest projection onto the flat vanilla carrier, then evaluates its 4x lineage. That route has no constraint keeping the donor corner on the unobserved side of the native coverage boundary. Eight donor vertices land back inside already UV-mapped native skin, reversing the shared corner order; ten faces prove this in the native surface UV chart, including two compressed slivers. The two remaining faces include cloth-derived corners without a native UV inverse, but their facet normals oppose all three local surface normals. These are real join folds, not lighting or an ordinary flat-face/smooth-surface gap.",
+  "correctionLocation": "Correct donor-to-vanilla registration/UV continuation at the native coverage interface, then redo the donor lookup. Preserve native bindings and the centreline. Do not clear this by averaging corner XYZs or loosening exact native corner constraints."
+}

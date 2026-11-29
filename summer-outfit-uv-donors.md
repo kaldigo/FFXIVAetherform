@@ -239,3 +239,32 @@ C:/Python310/python.exe -m unittest test_uv_boundary_alignment -v
 ```
 
 Use the established NumPy/SciPy environment. Scripts and manifests are published; game-derived meshes, UV arrays and renders remain ignored local outputs.
+
+## Diagnosis of the 12 armpit flags against vanilla 4x
+
+The user's next request was to compare these triangles directly with the vanilla 4x surface and identify their cause. `inspect_armpit_triangles.py` performs a **read-only** audit and writes `outputs/armpit-triangle-audit-v1/`. It does not modify the mapping, the UV registration, the accepted meshes or the wrap handoff; all input hashes are checked.
+
+All 12 flags mix direct native corners and **Lunar Summer Halter donor-proxy** corners. Ten donor vertices participate; eight of them have been placed back inside the already-known native skin domain, and two are on cloth-derived geometry without an independent native skin UV inverse. Every point remains on the 4x surface, so point-to-surface distance alone cannot detect this correspondence error.
+
+For the ten faces whose three final locations are on retained native skin, the audit recovers the **actual vanilla UV** at each saved surface address and compares the signed triangle order with its intended aligned UV. All ten reverse sign. The native corners recover their intended coordinates exactly; the donor corners do not. Their recovered UV positions shift by about **6.95-11.93 pixels** on a 2048² atlas, crossing back over the edge formed by the native corners. This proves a local mapping reversal independently of lighting or a flat triangle's separation from a curved surface.
+
+The two other faces, 3942/6877, each have a cloth-derived corner, so no native skin UV is asserted there. Their facet normals oppose all three actual local 4x surface normals with dot products about -0.99. They also contain one of the donor corners shown to have crossed into native skin. No flagged triangle is collapsed. Faces 5737/8625 are very compressed slivers (minimum altitude about 0.053 mm and about 0.94% of the original AF triangle area); their UV order still proves the reversal despite the more grazing normal-screen result.
+
+Example **face 8768** has native vertices 873 and 482 and donor vertex 1177. The native edge stays fixed. The donor's intended aligned UV is approximately (0.6510867, 0.1753520); its actual 4x location recovers approximately (0.6533290, 0.1699779), on the other side of that edge. The intended signed UV area is -2.1456e-5; the actual recovered area is +6.9360e-6. The native 4x triangles in that region have the original negative UV orientation, so this is not an axis-convention mismatch.
+
+### Cause and correction location
+
+The original cross-layout material-boundary mismatch is resolved. This is a **different interface**: direct native UV lookup versus the donor-only fallback. Native points use the actual 4x skin UV field. Donor points use a coarse registered garment-body sample, nearest projection onto the flat vanilla carrier, then evaluation through that carrier's 4x lineage. That fallback is not constrained to remain on the unobserved side of the native coverage boundary. Its registration/interpolation/projection can therefore bring a donor point back into an already mapped native patch and reverse the order at the join.
+
+The proxy donor triangles involved have only one or two corners supported by stock UV observations; their other geometry is continued through registration. Source tracing shows that several original donor samples already project into native skin. For two mirrored samples, the physical registration changes the projected region from cloth-derived to native skin. Thus the cause is the combined donor-to-vanilla registration/nearest-projection route, not the native surface, not reopened donor UV aliases, and not the flat-face-centre criterion.
+
+The zero **donor binding error** reported earlier means adherence to that estimated proxy target. It does not establish that the proxy chose the correct anatomical position on vanilla. This audit exposes precisely that limitation. The correction belongs in donor-to-vanilla registration / surface UV continuation at the native coverage interface, followed by a new donor corner lookup. It should preserve native corner bindings and the centreline, constrain the continuation to the appropriate side of the native boundary, and maintain local corner order. Averaging seam XYZs or moving correct native corners would hide the bad correspondence rather than repair it.
+
+### Review artifacts
+
+- `corner-order-on-vanilla.png`: face 8768's intended versus actual positions in the vanilla surface UV chart. Shading is retained native UV coverage; the white native edge stays fixed, and the orange donor corner crosses it.
+- `armpit-vanilla-comparison.png`: identical right-side corner positions over the actual 4x reference and the mapped AF patch, from front and side. Red overlays include backfaces. Six corresponding flags occur on each side.
+- `report.json`: all 12 faces, point addresses, actual surface-normal comparisons, recovered UV order, and the ten donor routes traced back through their source triangles and carrier projection.
+- `diagnostics.npz`: exact corner coordinates, reference addresses and UV arrays for reproduction.
+
+Three tests in `test_armpit_diagnostics.py` pass: independent surface-UV order reversal, the donor fallback crossing into native coverage, and unchanged source hashes. Run `inspect_armpit_triangles.py`, then `python -m unittest test_armpit_diagnostics -v`. This turn diagnoses the issue only; no candidate bindings were changed.

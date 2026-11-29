@@ -1,6 +1,6 @@
 {
   "role": "Boundary-aligned AF corner mapping",
-  "status": "Review candidate; corner bindings fixed; 12 separate facet-orientation flags remain",
+  "status": "Review only: donor/native coverage joins have local folds; diagnosis saved separately",
   "folder": "outputs/aligned-corner-map-v4",
   "artifacts": {
     "outputs\\aligned-corner-map-v4\\mapping.npz": {
@@ -96,5 +96,7 @@
     9425,
     9427
   ],
-  "originalModelUvAndTopologyUnchanged": true
+  "originalModelUvAndTopologyUnchanged": true,
+  "geometryDiagnosis": "armpit-triangle-audit.json",
+  "geometryIssue": "Donor fallback can project an unobserved UV location back into native UV-covered skin and reverse corner order."
 }
