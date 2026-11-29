@@ -1,0 +1,8 @@
+{
+  "models": {"gear": "chara/equipment/e0649/model/c0201e0649_dwn.mdl"},
+  "materials": [
+    "chara/human/c0201/obj/body/b0001/material/v0001/mt_c0201b0001_a.mtrl",
+    "chara/equipment/e0649/material/v0001/mt_c0201e0649_dwn_a.mtrl",
+    "chara/equipment/e0649/material/v0001/mt_c0201e0649_dwn_b.mtrl"
+  ]
+}

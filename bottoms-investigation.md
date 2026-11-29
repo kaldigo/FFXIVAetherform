@@ -84,3 +84,63 @@ C:/Python310/python.exe investigate_tanga.py `
 ```
 
 Both output folders contain a numerical report, depth profiles, front/back/side coverage renders, and numbered local-topology comparisons. Body-weight behaviour, animation, physics and a continuous global map remain to be validated.
+
+## 2B normal-reconstructed / filtered-deformation trial
+
+The user's first gear trial uses the **original vanilla No.2 Type B Leggings**, female Midlander model `c0201e0649_dwn.mdl`, item 28712 / set 649 / variant 1. It is not the Watermelon Crushers mod or an earlier refitted mesh. The original MDL SHA-256 is `270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13`. All three native material meshes are retained: exposed skin, briefs plus thigh bands, and stockings. Outputs are isolated in `outputs/two-b-refit-v1/`; the preserved body resource bundle and previous handoff remain unchanged.
+
+### Reconstruction first
+
+`normal-assets/Program.cs` now accepts an optional asset-spec JSON while retaining its original two-argument body-extraction behaviour. `two-b-normal-assets.json` selects this MDL and its actual skin / a / b materials. Normal textures are identified by sampler ID, decoded and hash-checked through the same native shader-frame conventions as the body. Both gear materials use `v01_c0201e0649_dwn_n.tex`; skin uses the original body normal texture.
+
+`reconstruct_gear_normals.py` generalizes the existing conforming edge-length refinement, per-area AF density calibration, stored MDL normal/binormal frame, and orientation-constrained normal-field integration. The resulting gear has **20,097 vertices and 40,044 triangles**. Measured density is **4.0331x AF Medium B leg density** after reconstruction and **3.9163x** after resizing. This is triangles per physical area, not four times the native gear face count. The source gear topology is refined and deformed, not replaced by AF topology.
+
+The normal solve converges with zero reversed native faces, minimum signed-area ratio 0.3882, and no smoothing/fabric-detail removal. Centroid normal RMS improves from 12.68 to 3.87 degrees; independent held-out sample RMS is 5.26 degrees (area-weighted 5.43). Source cloth UVs and all named bone weights are carried through exact native barycentric lineage. Original material and skin/cloth masks are retained. Reconstructed renders have fresh geometric normals with no second normal-map application.
+
+### Deformation and stocking-top result
+
+The body pair supplies a displacement field at the vanilla-shaped AF topology. `refit_two_b_trial.py` compares the raw field with a cotangent-operator screened field at 18 mm radius. Surface attachments rotate normal offsets and retain original garment-relative detail. Skin constraints continue smoothly onto adjacent cloth through a 20 mm screened correction. The initial direct-UV skin trial exposed eight incompatible crotch aliases and missing/estimated UV regions; these are recorded rather than averaged into a false exact target.
+
+`refine_two_b_rims.py` retains that initial trial as diagnostic history and generates the current **`geometry-raw` / `geometry-filtered`** comparison. Skin geometry now follows the preserved body surface correspondence onto the curved native AF body, using authored-normal interpolation. It is independent of the incompatible 2B crotch UV aliases. The final skin UVs are only a provisional corner-sampled AF candidate; production atlas seam splitting and textured validation remain necessary.
+
+Filtering the cloth field alone cannot remove a wave imposed by the skin attachment at its rim. The current trial therefore filters **the displacement of each stocking-top curve relative to its original curve**, not the original garment shape. Its target is constrained to exact horizontal sections of the curved AF thigh surface, followed by a smooth skin/cloth transition. No plane is imposed on the thigh skin, and no broad smoothing of the reconstructed clothing is performed.
+
+Each original reconstructed stocking-top loop contains 72 vertices. The diagnostic resamples each at 256 equally spaced arc positions and measures its high-frequency height residual using a wrapped Gaussian with sigma 8 samples:
+
+| Stocking top | Reconstructed vanilla | Raw deformation with curved skin | Filtered field plus rim guide |
+| --- | ---: | ---: | ---: |
+| Left, height ripple RMS | 0.1819 mm | 0.3299 mm | 0.2403 mm |
+| Right, height ripple RMS | 0.1825 mm | 0.3294 mm | 0.2395 mm |
+
+The final guide reduces this ripple by about **27% relative to the raw control**, although it does not restore the exact original ripple level. This comparison includes the explicit rim guide as well as field filtering; it is not evidence that field filtering alone fixed the boundary. The original broad rim rise is preserved in the source-plus-displacement construction, while AF's broad thigh shape changes its resulting range. Cross-sections 8 mm above the highest rim point follow the AF guide to about **0.091 mm RMS**, with maximum deviations around **0.409 mm**, from finite fitted facets between surface-bound corners. Skin vertices themselves bind to the curved guide within numerical precision. These measurements support retaining the round thigh section instead of flattening it to a rim plane.
+
+### Limits found by the test
+
+This is an **experimental static geometry trial**, not an accepted or production-ready refit. `audit_two_b_trial.py` finds **32 skin facets opposing the AF surface near the inner crotch**, and **35 inclusive self-intersection pairs**. The opposed triangles originate at source Y 849.7–897.6 mm near the crotch, outside the stocking-top rings at source Y 815.3–829.4 mm. There are zero collapsed triangles. These failures remain recorded and need correction; they are not cleared by the positive reconstruction and cuff tests.
+
+The test confirms that the stocking boundary requires its own coherent attachment constraint. It does not certify the entire garment or prove that all garment types can use the same filter settings. Original weights are retained, but animation/physics and an in-game MDL export have not been validated. Clothing UVs are preserved; the candidate skin UVs still need production seam handling. No source asset, AF fitting mesh, vanilla reference or saved body resource was replaced.
+
+### Review and reproduction
+
+- `reconstruction/`: source attributes, density controls, normal-reconstructed gear NPZ/OBJ, solver and density reports.
+- `geometry-filtered.obj` / `.npz`: current rim-guided static trial. `geometry-raw.obj` / `.npz`: its raw-field control.
+- `raw-refit` / `filtered-refit`: earlier direct-UV skin experiment, retained solely for diagnosis.
+- `stocking-tops-closeup.png`: reconstructed vanilla versus raw and filtered/rim-guided AF fits, from front and rear.
+- `reconstruction-and-refit.png`: full gear and cuff comparisons against original vanilla with actual normals.
+- `stocking-skin-sections.png`: fitted skin sections over the curved AF target; gold target, mint fitted skin.
+- `refit-report.json`, `rim-guide-report.json`, `stocking-rim-review.json`, `reconstruction-and-cuff-audit.json`, `geometry-audit.json` and `trial-intersection-pairs.npy`: source/projection, rim, shape and unresolved-defect evidence.
+- `two-b-refit-trial.json`: current trial paths/hashes and explicit status.
+
+Six tests in `test_two_b_trial.py` pass, covering calibrated normal reconstruction, source UV/weight lineage, improved rim ripple on both legs, retained curved sections, explicit recording of remaining crotch defects, and unchanged body inputs/resources. Passing these checks is not a global geometry pass; unresolved faults are stated above.
+
+```powershell
+$env:PYTHONPATH = ((Resolve-Path '../.work/garment-source/density-python').Path + ';' + (Resolve-Path '../.work/body-map-deps').Path)
+$env:OPENBLAS_NUM_THREADS = '1'
+dotnet run --project normal-assets -- 'D:/Games/SquareEnix/FINAL FANTASY XIV - A Realm Reborn/game/sqpack' outputs/two-b-refit-v1/assets two-b-normal-assets.json
+C:/Python310/python.exe reconstruct_gear_normals.py --snapshot '../.work/resolver-representation-20261118/assets/c0201e0649_dwn.json' --assets outputs/two-b-refit-v1/assets --output outputs/two-b-refit-v1/reconstruction --factor 4
+C:/Python310/python.exe refit_two_b_trial.py
+C:/Python310/python.exe refine_two_b_rims.py
+C:/Python310/python.exe review_two_b_trial.py
+C:/Python310/python.exe audit_two_b_trial.py
+C:/Python310/python.exe -m unittest test_two_b_trial -v
+```

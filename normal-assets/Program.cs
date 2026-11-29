@@ -3,19 +3,24 @@ using System.Security.Cryptography;
 using Penumbra.GameData.Files;
 using Lumina.Data.Files;
 var options=new JsonSerializerOptions{IncludeFields=true,WriteIndented=true};
-if(args.Length!=2)throw new ArgumentException("Supply sqpack directory and local output directory.");
+if(args.Length is not (2 or 3))throw new ArgumentException("Supply sqpack directory, local output directory, and optionally an asset specification JSON.");
 using var game=new Lumina.GameData(args[0]);string root=Path.GetFullPath(args[1]);Directory.CreateDirectory(root);
-var modelHashes=new Dictionary<string,string>();
-foreach(string slot in new[]{"top","dwn"}){
- string path=$"chara/equipment/e0000/model/c0201e0000_{slot}.mdl";
- byte[] data=game.GetFile(path)?.Data??throw new Exception("Missing source model "+path);
- modelHashes[slot]=Convert.ToHexStringLower(SHA256.HashData(data));
-}
-File.WriteAllText(Path.Combine(root,"model-hashes.json"),JsonSerializer.Serialize(modelHashes,options));
+var modelPaths=new Dictionary<string,string>{{"top","chara/equipment/e0000/model/c0201e0000_top.mdl"},{"dwn","chara/equipment/e0000/model/c0201e0000_dwn.mdl"}};
 var paths=new[]{
  "chara/human/c0201/obj/body/b0001/material/v0001/mt_c0201b0001_a.mtrl",
  "chara/equipment/e0000/material/v0001/mt_c0201e0000_top_a.mtrl",
  "chara/equipment/e0000/material/v0001/mt_c0201e0000_dwn_a.mtrl"};
+if(args.Length==3){
+ using var spec=JsonDocument.Parse(File.ReadAllText(args[2]));
+ modelPaths=spec.RootElement.GetProperty("models").EnumerateObject().ToDictionary(x=>x.Name,x=>x.Value.GetString()!);
+ paths=spec.RootElement.GetProperty("materials").EnumerateArray().Select(x=>x.GetString()!).ToArray();
+}
+var modelHashes=new Dictionary<string,string>();
+foreach(var (slot,path) in modelPaths){
+ byte[] data=game.GetFile(path)?.Data??throw new Exception("Missing source model "+path);
+ modelHashes[slot]=Convert.ToHexStringLower(SHA256.HashData(data));
+}
+File.WriteAllText(Path.Combine(root,"model-hashes.json"),JsonSerializer.Serialize(modelHashes,options));
 var rows=new List<object>();
 foreach(var path in paths){
  var raw=game.GetFile(path)?.Data??throw new Exception("Missing original material "+path);

@@ -1,0 +1,134 @@
+{
+  "role": "Experimental vanilla 2B bottoms refit using normal reconstruction and filtered body deformation",
+  "status": "Review trial: stocking-top improvement; 32 unresolved crotch skin faults, not production-ready",
+  "sourceItem": "Vanilla No.2 Type B Leggings / 28712 / set 649 / female Midlander / variant 1",
+  "sourceModelSha256": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+  "folder": "outputs/two-b-refit-v1",
+  "currentMesh": "outputs/two-b-refit-v1/geometry-filtered.obj",
+  "rawControl": "outputs/two-b-refit-v1/geometry-raw.obj",
+  "vertices": 20097,
+  "triangles": 40044,
+  "reconstructedAfLegDensityFactor": 4.033136648640547,
+  "resizedAfLegDensityFactor": 3.916315251240183,
+  "geometryIssues": {
+    "skinOpposedAfSurfaceNormals": 32,
+    "collapsedTriangles": 0,
+    "inclusiveSelfIntersectionPairs": 35,
+    "skinFacesWithOpposedNormals": [
+      1707,
+      1766,
+      1768,
+      3880,
+      4327,
+      4329,
+      4330,
+      4446,
+      4447,
+      4449,
+      4462,
+      4463,
+      4466,
+      4471,
+      4477,
+      4481,
+      4494,
+      4496,
+      4497,
+      4503,
+      4504,
+      4506,
+      4507,
+      4512,
+      4516,
+      5380,
+      5386,
+      5387,
+      5438,
+      8131,
+      8180,
+      8181
+    ],
+    "status": "Experimental static refit; unresolved crotch faults, not production-ready"
+  },
+  "skinUvStatus": "Provisional corner samples; atlas seams and textured validation remain",
+  "movementStatus": "Source named weights retained; animation/physics not validated",
+  "bodyResourcesUnchanged": true,
+  "artifacts": {
+    "geometry-filtered.obj": {
+      "path": "outputs/two-b-refit-v1/geometry-filtered.obj",
+      "sha256": "160387f8c6944e57b3d7e4c2a6b471cd2e8d22d69cbe2abee8dfea938d7f2987"
+    },
+    "geometry-filtered.npz": {
+      "path": "outputs/two-b-refit-v1/geometry-filtered.npz",
+      "sha256": "9a4e41585442babbc823c15658e07b49ed5cff84a34d1632b5d9b570de16a7df"
+    },
+    "geometry-raw.obj": {
+      "path": "outputs/two-b-refit-v1/geometry-raw.obj",
+      "sha256": "20cda3173029d32ab34154e2abb49bd87a75660a2c27e66d826b483bdd44b5e1"
+    },
+    "geometry-raw.npz": {
+      "path": "outputs/two-b-refit-v1/geometry-raw.npz",
+      "sha256": "3a9df8f3eb5f65486eb0fcb6994a645578d86b3d2d16ca11144cf26b56cd7006"
+    },
+    "reconstruction/normal-map-reference.npz": {
+      "path": "outputs/two-b-refit-v1/reconstruction/normal-map-reference.npz",
+      "sha256": "01a53ad3d95bacc761f7428a8e00d8f78460e84a2533c22e6b1e5be13d2efa26"
+    },
+    "reconstruction/vanilla-normal-map.obj": {
+      "path": "outputs/two-b-refit-v1/reconstruction/vanilla-normal-map.obj",
+      "sha256": "470d37b7add894a387e983062e9c0dd9c7579b4a3fddcf1f195f72b8545d4cc2"
+    },
+    "reconstruction/source-reference.npz": {
+      "path": "outputs/two-b-refit-v1/reconstruction/source-reference.npz",
+      "sha256": "163c0844d881a7427d45810149d21a493a9f2e7ab01771a322c6508bedb3fc8a"
+    },
+    "reconstruction/normal-map-report.json": {
+      "path": "outputs/two-b-refit-v1/reconstruction/normal-map-report.json",
+      "sha256": "223e5b5234a1bd8e8f5091d94d0443c9c429d167d5430249fa861ca017b70cb9"
+    },
+    "reconstruction/density-report.json": {
+      "path": "outputs/two-b-refit-v1/reconstruction/density-report.json",
+      "sha256": "fbdb87643ae329ea42ebe3e7b0e9bf14d898087a78a8b6143631de0f00db80d3"
+    },
+    "transfer-fields.npz": {
+      "path": "outputs/two-b-refit-v1/transfer-fields.npz",
+      "sha256": "5008acce0fe7f75bb38f238895f574d0a2a12e34c6703b6fcae6b773a0734ecc"
+    },
+    "rim-guide-report.json": {
+      "path": "outputs/two-b-refit-v1/rim-guide-report.json",
+      "sha256": "4e01c1175e5452a7a9ab2212118a9658e266d7214a820b67cc4653cd138e4190"
+    },
+    "stocking-rim-review.json": {
+      "path": "outputs/two-b-refit-v1/stocking-rim-review.json",
+      "sha256": "d107059797cdabdc4816ed42f610c0459e04a60bac4a132eca801e03cc29c2da"
+    },
+    "reconstruction-and-cuff-audit.json": {
+      "path": "outputs/two-b-refit-v1/reconstruction-and-cuff-audit.json",
+      "sha256": "964166bfcc5a8ee2d253648bec383d1a6d9b525e8fa5554b6cba3528cf864c2f"
+    },
+    "geometry-audit.json": {
+      "path": "outputs/two-b-refit-v1/geometry-audit.json",
+      "sha256": "8568a9fa7c2d9723a809d948bb2f40a36b5c2e004468efc353dc42b84ddf8650"
+    },
+    "refit-report.json": {
+      "path": "outputs/two-b-refit-v1/refit-report.json",
+      "sha256": "53e96d76607f785fab5413b982e8fda6e042e249afaf3c087d3a7b0550d5c153"
+    },
+    "trial-intersection-pairs.npy": {
+      "path": "outputs/two-b-refit-v1/trial-intersection-pairs.npy",
+      "sha256": "5563e64a1c8d87dea5e0cf7bafcaaa72d1672d6016fdae334cf3413325ce125d"
+    },
+    "stocking-tops-closeup.png": {
+      "path": "outputs/two-b-refit-v1/stocking-tops-closeup.png",
+      "sha256": "0334aba237197dbbe1d423adcbe638a2f8b44756e423d376b1b6fa55d1adbee0"
+    },
+    "stocking-skin-sections.png": {
+      "path": "outputs/two-b-refit-v1/stocking-skin-sections.png",
+      "sha256": "bad643d500d5460150f8485edbe818db5d74be794ebe51ec27b94d8e49c28a1e"
+    },
+    "reconstruction-and-refit.png": {
+      "path": "outputs/two-b-refit-v1/reconstruction-and-refit.png",
+      "sha256": "4e9956b5f33ecdb83a84574632e6ef37f9871a742b5b64c6172735de7ef77fb5"
+    }
+  }
+}
