@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "scope": "Automatic normal-guided free rims inside reconstruction, plus direction-independent routing of identified hanging panels",
+  "freeRims": {
+    "analysis": "garment_free_rims.py",
+    "reconstruction": "reconstruction_boundary_curves.py",
+    "batch": "outputs/detected-free-rims-final-v1/report.json",
+    "previousWiderTrial": "outputs/detected-free-rims-v1/report.json",
+    "contactProtectedTrial": "outputs/detected-free-rims-v2/report.json",
+    "scorpionComparison": "outputs/detected-free-rims-v2/c0201e6063_top/automatic-rim-comparison.png",
+    "scorpionShapeAudit": "outputs/detected-free-rims-v2/c0201e6063_top/shape-audit.json",
+    "scorpionCrossingLineage": "outputs/detected-free-rims-v2/c0201e6063_top/sheet-crossing-lineage.json",
+    "limitations": "Ambiguous seams/supports, single-sheet outlines and smooth closed loops remain fixed. Coatee retains a reconstruction validation failure. These are shape candidates; paired-sheet interiors and full collision acceptance remain separate."
+  },
+  "drapes": {
+    "report": "outputs/all-analyzed-drapes-v1/report.json",
+    "comparison": "outputs/all-analyzed-drapes-v1/front-drape-comparison.png",
+    "policies": [
+      "construction-ao-dai-all-drapes.json",
+      "construction-etoile-all-drapes.json",
+      "construction-credendum-all-drapes.json"
+    ],
+    "cause": "Posterior-only trial selectors were carried into the general route. Ao Dai front components and the separate Credendum front panel remained body-driven; the accepted rear fixes did not regress.",
+    "routing": "Apply the support guide to all identified draping components, irrespective of front/rear direction; preserve body/skin priority, waist supports, UV attachments and interfaces.",
+    "frontEdgeStrainP95Percent": {
+      "aoDai": {"before": 23.53748708499846, "after": 5.485911228186422},
+      "credendum": {"before": 22.157866603282905, "after": 2.4201327293914905}
+    },
+    "preservation": "Existing rear candidates and source/working meshes retained; current rear domains agree with accepted versions within 0.000003 mm."
+  },
+  "publication": "Code, policies and resource index on refit-tool; extracted game meshes, textures, figures and dense run payloads remain local ignored resources."
+}

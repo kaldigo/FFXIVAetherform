@@ -20,9 +20,10 @@ def run(config_path):
     (root/'run.json').write_text(json.dumps(manifest,indent=2)+'\n')
     prepare(c['snapshot'],c['assets'],c['densityReference'],root/'prepared',c.get('densityFactor',4.),c.get('densityGroups'),c.get('densityControl'));stage('prepare')
     source=root/'prepared/source-reference.npz';control=root/'prepared/control.npz';analysis_path=root/'analysis.json'
-    a=analyze(np.load(source),np.load(control),json.loads((Path(c['assets'])/'materials.json').read_text()),c.get('materialRoles'),c.get('profileRadiusMm'),c.get('sharpAngleDegrees',40.))
-    if c.get('reconstructionBoundaryCurves'):
+    a=analyze(np.load(source),np.load(control),json.loads((Path(c['assets'])/'materials.json').read_text()),c.get('materialRoles'),c.get('profileRadiusMm'),c.get('sharpAngleDegrees',40.),native_attachment_vertices=c.get('nativeAttachmentVertices',()))
+    if 'reconstructionBoundaryCurves' in c:
         a['reconstructionBoundaryCurves']=c['reconstructionBoundaryCurves']
+        a.pop('freeRimAnalysis',None) # Explicit policies must fail rather than defer.
     save_analysis(analysis_path,a,source,control);stage('analyze')
     reconstruct(source,control,analysis_path,c['snapshot'],c['assets'],root/'reconstruction',c.get('skinBendingWeightMm2',64.),c.get('layerSeparation'));stage('reconstruct')
     reference=root/'reconstruction/normal-map-reference.npz';b,report=bind(np.load(reference),read_analysis(analysis_path),np.load(c['bodyAtlas']),c.get('skinUvConvention','identity'),c.get('bodyRegion'))

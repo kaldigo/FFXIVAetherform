@@ -5,6 +5,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 from garment_topology import weld_garment,native_vertex_ids
+from garment_free_rims import detect_free_rims
 
 
 def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -53,7 +54,7 @@ def material_roles(source,materials=None,overrides=None):
     return roles,warnings
 
 
-def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=None,sharp_angle_degrees=40.,extra_protected_vertices=()):
+def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=None,sharp_angle_degrees=40.,extra_protected_vertices=(),native_attachment_vertices=()):
     """No anatomical coordinates, expected loop counts or outfit group names."""
     v,t=weld_garment(source);p=refined['position'];rt=refined['triangles'];parent=refined['sourceFace'];bc=refined['sourceBarycentric']
     roles,warnings=material_roles(source,materials,role_overrides);mid=source['sourceMaterial'];native_skin=np.array([roles[str(int(x))]['role']=='skin' for x in mid])
@@ -106,7 +107,8 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
         if kind=='material_boundary':boundary_edges.extend(refined_edges)
         for ids,closed in chains(refined_edges):
             curves.append(dict(id='feature-'+str(len(curves)),kind=kind,materials=list(mids),roles=[roles[str(x)]['role'] for x in mids],closed=closed,vertices=ids,shapeConstraint=kind in ('material_boundary','open_boundary')))
-    return dict(schema=1,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
+    free_rims,rim_report=detect_free_rims(v,t,mid,roles,inc,chains,sharp_angle_degrees,native_attachment_vertices)
+    return dict(schema=1,reconstructionBoundaryCurves=free_rims,freeRimAnalysis=rim_report,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
                 nativeVertices=native_ids.tolist(),reconstructionProtectedVertices=sorted(fixed),featureVertices=sorted(feature_vertices),
                 skinFace=np.flatnonzero(native_skin[parent]).tolist(),materialBoundaryEdges=[list(map(int,e)) for e in boundary_edges],
                 summary=dict(nativeVertices=len(native_ids),protectedProfileVertices=len(fixed),featureCurves=len(curves),sharpNativeEdges=len(sharp)))

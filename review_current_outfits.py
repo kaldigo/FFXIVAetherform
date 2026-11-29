@@ -25,7 +25,7 @@ def initialize(output):
     root=Path(output)
     if root.exists():raise ValueError('Use a new review folder')
     root.mkdir(parents=True)
-    policies={'c0201e0649_dwn':'construction-2b.json','c0201e6043_top':'construction-ao-dai.json','c0201e0818_top':'construction-credendum.json'}
+    policies={'c0201e0649_dwn':'construction-2b.json','c0201e6043_top':'construction-ao-dai-all-drapes.json','c0201e0818_top':'construction-credendum-all-drapes.json'}
     cases=[]
     for old in json.loads(Path('outputs/ten-piece-generic-v2/cases.json').read_text())['cases']:
         if old['model']=='c0201e0694_top':continue

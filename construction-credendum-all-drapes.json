@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "compiled": "../.work/resolver-operations-20261118/compiled/c0201e0818_top",
+  "denseSource": "../.work/garment-source/af-density/c0201e0818_top-dense-input.npz",
+  "supportDomains": [
+    {
+      "id": "reviewed-rear-drape",
+      "sourceRegions": [
+        2,
+        4
+      ],
+      "minimumRelativeArea": 0.5,
+      "orientation": "same-bind-pose",
+      "bendingLengthMm": 25.0
+    },
+    {
+      "id": "analyzed-front-drape",
+      "sourceRegions": [
+        3
+      ],
+      "minimumRelativeArea": 0.5,
+      "orientation": "same-bind-pose",
+      "bendingLengthMm": 25.0
+    }
+  ],
+  "scope": "All analyzed draping panels in these source domains, independent of front/rear direction. Mixed body/armor parts require separate construction classification."
+}

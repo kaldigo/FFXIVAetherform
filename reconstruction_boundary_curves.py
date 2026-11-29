@@ -64,3 +64,20 @@ def apply_boundary_curves(source,vertices,triangles,controls,normal_field,defini
     # Recompute the PN interior controls using the same formula as patches().
     ids=np.array(sorted(changed),int);edge=[value[ids] for exponent,value in result.items() if max(exponent)==2];average=np.mean(edge,axis=0);result[1,1,1][ids]=average+(average-source['sourcePosition'][ids].mean(1))/2
     return result,dict(curves=reports,changedNativeFaces=ids.tolist(),scope='Part of the reconstruction scaffold, before normal integration. All unselected boundary controls and native anchors remain unchanged.')
+
+
+def apply_detected_boundary_curves(source,vertices,triangles,controls,normal_field,definitions):
+    """Keep ambiguous normal-guided candidates fixed, with explicit diagnostics."""
+    result=controls;reports=[];changed=set();deferred=[]
+    for definition in definitions:
+        try:
+            updated,report=apply_boundary_curves(source,vertices,triangles,result,normal_field,[definition])
+        except ValueError as error:
+            deferred.append(dict(id=definition['id'],reason=str(error)))
+            continue
+        result=updated;reports.extend(report['curves']);changed.update(report['changedNativeFaces'])
+    # Recompute centers once, since adjacent curves can affect the same face.
+    if changed:
+        ids=np.array(sorted(changed));average=np.mean([v[ids] for e,v in result.items() if max(e)==2],axis=0)
+        result[1,1,1][ids]=average+(average-source['sourcePosition'][ids].mean(1))/2
+    return result,dict(curves=reports,changedNativeFaces=sorted(changed),deferredCurves=deferred,scope='Automatically detected rims, normal-guided inside reconstruction; unresolved candidates remain fixed and are reported.')

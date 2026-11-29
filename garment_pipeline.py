@@ -62,8 +62,9 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     v,t=weld_garment(source);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t)
     field=GearNormalField(source,snapshot,assets)
     if analysis.get('reconstructionBoundaryCurves'):
-        from reconstruction_boundary_curves import apply_boundary_curves
-        pn,boundary_report=apply_boundary_curves(source,v,t,pn,field,analysis['reconstructionBoundaryCurves'])
+        from reconstruction_boundary_curves import apply_boundary_curves,apply_detected_boundary_curves
+        boundary_solver=apply_detected_boundary_curves if analysis.get('freeRimAnalysis') else apply_boundary_curves
+        pn,boundary_report=boundary_solver(source,v,t,pn,field,analysis['reconstructionBoundaryCurves'])
         (out/'boundary-reconstruction-report.json').write_text(json.dumps(boundary_report,indent=2)+'\n')
     samples=evaluate(pn,np.repeat(control['sourceFace'],3),control['sourceBarycentric'].reshape(-1,3));_,first=np.unique(control['triangles'].ravel(),return_index=True);baseline=samples[first]
     native_ids=native_vertex_ids(t,control,len(v))

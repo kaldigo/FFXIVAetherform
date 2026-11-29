@@ -184,7 +184,8 @@ against the source. The local test candidate and evidence are indexed
 in `layer-reconstruction-trial.json`; earlier working meshes remain unchanged.
 
 The pipeline now accepts `constructionAnalysis`, an outfit analysis JSON such as
-`construction-etoile.json`, `construction-credendum.json`, `construction-ao-dai.json`
+`construction-etoile-all-drapes.json`, `construction-credendum-all-drapes.json`,
+`construction-ao-dai-all-drapes.json`
 or `construction-2b.json`. After surface cleanup, `garment_deformation.py` transfers
 the previous source operations by native triangle/barycentric lineage and routes
 reviewed hanging domains through the shared support guide. Body-following, shape
@@ -195,7 +196,7 @@ body-attraction term. Review/export uses the resulting `deformation/mesh.npz`.
 
 Domain region IDs, component selection and hanging orientation are reviewed
 garment-analysis data; the engine contains no outfit-name cases. These initial
-policies reproduce the accepted rear-drape trials. They do not yet execute every
+policies cover the identified front and rear drapes. They do not yet execute every
 historical seam, rigid assembly or contact constraint. Unreviewed support regions
 remain at their incoming positions and are counted in `deformation/report.json`.
 Runs without construction analysis explicitly warn that support routing was
@@ -307,9 +308,39 @@ config or analysis JSON. Each entry has `id`, `kind: "free_silhouette"`,
 topology), and optional `tangentPriorWeight` (default 0.01). Exact source/control
 hash validation and boundary-span checks apply. Native anchors and unselected
 boundary controls remain unchanged; the normal solve uses the new curve as a
-boundary condition. Existing configurations without the field retain their
-previous boundary treatment. Automatic classification of which boundaries are
-free versus support/seam joins remains garment-analysis work.
+boundary condition. Saved analyses without the field retain their previous
+boundary treatment. Fresh garment analysis now detects free rims automatically.
+
+`garment_free_rims.py` identifies coincident opposing-sheet outlines, preserves
+sharp corners, and excludes material/skin joins, explicit native attachment
+vertices, ambiguous incident surfaces and sampled skin-contact neighborhoods.
+The shared reconstruction uses actual source normal-map tangency to set their
+boundary patch controls before integration. Candidates whose normal evidence
+cannot establish a forward curve remain fixed with an explicit diagnostic.
+Single-sheet hems and smooth closed loops remain unresolved rather than being
+treated as free solely because they are open boundaries. Outfit configurations
+can supply `nativeAttachmentVertices` from construction analysis; explicit
+`reconstructionBoundaryCurves` policies still fail on invalid evidence.
+
+`review_detected_rims.py --output <new-folder>` rebuilds the saved outfit set
+from native preparation. It does not reuse the old PN/normal integration and
+does not replace working meshes. Rejected reconstruction stages remain explicit.
+
+The original support-routing trials were posterior-only. That restriction was
+incorrectly retained when the method became general: front hanging panels on
+Ao Dai and Credendum remained body-driven. The current
+`construction-*-all-drapes.json` policies have no front/rear halfspace filter;
+Ao Dai includes the front components of the analyzed mixed-support shell, and
+Credendum includes its separately classified front hanging panel. Body/skin
+operations still take priority, and all domain interfaces and UV attachments
+stay fixed. Mixed armor/body regions are not automatically declared draping.
+The original rear-policy files remain immutable trial references.
+
+`review_front_drapes.py` reproduces the retained rear domains and compares the
+newly routed fronts against both source and previous refit. Local results are in
+`outputs/all-analyzed-drapes-v1`. The accepted rear shapes did not regress;
+the remaining front bands were an omission in routing coverage. Edge strain is
+a source-shape diagnostic, not a collision/physics acceptance metric.
 
 `try_scorpion_reconstructed_rim.py --output <new-folder>` applies the reviewed
 right-shoulder arc through the shared reconstruction entrypoint.
