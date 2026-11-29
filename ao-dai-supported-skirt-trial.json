@@ -1,0 +1,425 @@
+{
+  "role": "Separate Ao Dai rear-skirt support-guided shape trial using historical operation analysis",
+  "status": "Review candidate only; original ten-piece result remains unchanged",
+  "currentMesh": "outputs/ao-dai-supported-skirt-bind-pose-v1/Ao-Dai-supported-rear-bind-pose.obj",
+  "target": "Unchanged current AF Small / Medium B bind-space target",
+  "analysis": {
+    "folder": "outputs/ao-dai-support-analysis-v2",
+    "sourceReplayMaximumMm": 1.6376430142927272e-12,
+    "unmappedFaces": 0,
+    "boundaryOperationAmbiguities": 407,
+    "nativeAddressPolicy": "Native mesh ID and first index plus barycentric lineage; no dense vertex-ID reuse",
+    "selectedPosteriorComponents": [
+      {
+        "label": 35881,
+        "faces": 113778,
+        "areaMm2": 935522.8324832622,
+        "centroid": [
+          2.0427805444336187,
+          470.87046239307864,
+          -203.1949643453876
+        ],
+        "bounds": [
+          [
+            -354.7763526439667,
+            27.12213061749935,
+            -416.3763225078583
+          ],
+          [
+            354.7762632369995,
+            1019.7271507298635,
+            11.867189779877663
+          ]
+        ]
+      },
+      {
+        "label": 9058,
+        "faces": 113778,
+        "areaMm2": 924567.8660584965,
+        "centroid": [
+          1.7399080293335396,
+          470.32136616787045,
+          -200.5698469650753
+        ],
+        "bounds": [
+          [
+            -354.77566719055176,
+            27.115480974316597,
+            -416.3771867752075
+          ],
+          [
+            354.775607585907,
+            1020.3224231258839,
+            11.868445202708244
+          ]
+        ]
+      }
+    ],
+    "sourceFactsAndRelationshipsUsed": true,
+    "fullHistoricalConstraintStencilExecution": false
+  },
+  "guidePolicy": {
+    "reference": "FFXIVAetherform/tools/resolver-representation/target_guides.py source-relative supported-panel guide",
+    "energy": "K + 25mm^2 * K M^-1 K on source-panel residual displacement",
+    "interiorBodyAttraction": false,
+    "sourceShapeRetainedAsReference": true,
+    "supportVertices": 386,
+    "orientation": "Explicit unchanged source/target bind-pose rotation for preferred hanging-orientation control",
+    "importantScope": "Same bind skeleton orientation is assumed because this is a body-shape refit in unchanged bind pose, not a posed cloth solve"
+  },
+  "report": {
+    "status": "Separate supported-panel control retaining the source hanging orientation in unchanged bind pose",
+    "guide": {
+      "singularValues": [
+        11422.924295749888,
+        867.9952733189126,
+        164.14652785909007
+      ],
+      "rotationDegrees": 3.866934828964582,
+      "orientationPolicy": "explicit source-to-target bind-pose orientation",
+      "guideRotationDegrees": 0.0,
+      "supportVertices": 386,
+      "freeVertices": 114437,
+      "activeVertices": 114823,
+      "components": 2,
+      "bendingLengthMm": 25.0,
+      "freeEquationResidualMaximum": 6.3632796809542924e-09
+    },
+    "fixedMovementMm": {
+      "count": 87300,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    "movementAllMm": {
+      "count": 201737,
+      "median": 19.699577187981497,
+      "p95": 32.96717382546348,
+      "maximum": 36.81073223728507
+    },
+    "movementPanelMm": {
+      "count": 114823,
+      "median": 27.58318885763847,
+      "p95": 33.57673366023017,
+      "maximum": 36.81073223728507
+    },
+    "edgeRelativeLengthError": {
+      "count": 342384,
+      "median": 0.00023661316028622537,
+      "p95": 0.012058734109867424,
+      "maximum": 0.3523307408858538
+    },
+    "collapsedTriangles": 0,
+    "orientationChangesFromCurrent": 421,
+    "interpretation": "The same source/target bind skeleton orientation is supplied explicitly as identity. Waist shape variation is absorbed by the flexible residual field instead of imposing its best-fit 3.9-degree tilt on the entire hanging skirt. Same panel domains and fixed positions as the footprint-rotation trial. No collision certification."
+  },
+  "shapeAudit": {
+    "rearCentreHeightBands": [
+      {
+        "sourceHeightMm": [
+          450,
+          525
+        ],
+        "vertices": 2023,
+        "oldDepthChangeMm": -9.579092833978383,
+        "newDepthChangeMm": -4.086378206254514
+      },
+      {
+        "sourceHeightMm": [
+          525,
+          600
+        ],
+        "vertices": 2622,
+        "oldDepthChangeMm": -5.020590381095509,
+        "newDepthChangeMm": -4.0534603170433305
+      },
+      {
+        "sourceHeightMm": [
+          600,
+          675
+        ],
+        "vertices": 1602,
+        "oldDepthChangeMm": -2.9793598696733,
+        "newDepthChangeMm": -3.862879073802807
+      },
+      {
+        "sourceHeightMm": [
+          675,
+          750
+        ],
+        "vertices": 1520,
+        "oldDepthChangeMm": -3.4669696684034426,
+        "newDepthChangeMm": -3.602601961648958
+      },
+      {
+        "sourceHeightMm": [
+          750,
+          825
+        ],
+        "vertices": 1218,
+        "oldDepthChangeMm": -9.748641498475086,
+        "newDepthChangeMm": -3.0502078704326685
+      },
+      {
+        "sourceHeightMm": [
+          825,
+          900
+        ],
+        "vertices": 1191,
+        "oldDepthChangeMm": -10.812012972003142,
+        "newDepthChangeMm": -1.2576275497822778
+      },
+      {
+        "sourceHeightMm": [
+          900,
+          975
+        ],
+        "vertices": 1467,
+        "oldDepthChangeMm": 1.6775845256448743,
+        "newDepthChangeMm": 3.604596973388245
+      },
+      {
+        "sourceHeightMm": [
+          975,
+          1050
+        ],
+        "vertices": 949,
+        "oldDepthChangeMm": 7.332921076114423,
+        "newDepthChangeMm": 7.029051002236667
+      }
+    ],
+    "sourceRelativeRearOrientationDisagreements": {
+      "current": 421,
+      "supportDriven": 0
+    }
+  },
+  "orientationControl": {
+    "folder": "outputs/ao-dai-supported-skirt-v1",
+    "report": {
+      "status": "Separate source-supported rear-skirt shape trial; not collision-certified",
+      "inputHashes": {
+        "outputs\\ten-piece-generic-v2\\c0201e6043_top\\run\\reconstruction\\normal-map-reference.npz": "2bc651e347f361017f13807577cc0b10c4bee09a8c8d13da127877da75759ce4",
+        "outputs\\ten-piece-generic-v2\\c0201e6043_top\\run\\postprocess\\mesh.npz": "e2615a7e7ceedce0c11ef07f2aa5012c0a799e57ec61f3e9384ff319db2dbdc1",
+        "outputs\\ten-piece-generic-v2\\c0201e6043_top\\run\\refit\\attachments.npz": "e69243e878682b1116182eddfcf963b660e6a938ea7a821c1c11580114d660e1",
+        "outputs\\ten-piece-generic-v2\\c0201e6043_top\\run\\analysis.json": "91833f078f2236bd032ad957d23736a8d130f4c8ba38d0939dec8b4b7a8f290c",
+        "outputs\\ao-dai-support-analysis-v2\\analysis.npz": "04777cca2c5923e6fd6dec3f6e0ae19bf1b56a544a05d9309db902c6bcd03b72",
+        "outputs\\ao-dai-support-analysis-v2\\transfer-report.json": "112574ec82177937eb792f2cc5e32531b52a98de6aa8a2883375d8ba267b844a"
+      },
+      "selectedDomains": [
+        {
+          "label": 35881,
+          "faces": 113778,
+          "areaMm2": 935522.8324832622,
+          "centroid": [
+            2.0427805444336187,
+            470.87046239307864,
+            -203.1949643453876
+          ],
+          "bounds": [
+            [
+              -354.7763526439667,
+              27.12213061749935,
+              -416.3763225078583
+            ],
+            [
+              354.7762632369995,
+              1019.7271507298635,
+              11.867189779877663
+            ]
+          ]
+        },
+        {
+          "label": 9058,
+          "faces": 113778,
+          "areaMm2": 924567.8660584965,
+          "centroid": [
+            1.7399080293335396,
+            470.32136616787045,
+            -200.5698469650753
+          ],
+          "bounds": [
+            [
+              -354.77566719055176,
+              27.115480974316597,
+              -416.3771867752075
+            ],
+            [
+              354.775607585907,
+              1020.3224231258839,
+              11.868445202708244
+            ]
+          ]
+        }
+      ],
+      "guide": {
+        "singularValues": [
+          11422.924295749888,
+          867.9952733189126,
+          164.14652785909007
+        ],
+        "rotationDegrees": 3.866934828964582,
+        "supportVertices": 386,
+        "freeVertices": 114437,
+        "activeVertices": 114823,
+        "components": 2,
+        "bendingLengthMm": 25.0,
+        "freeEquationResidualMaximum": 4.870798875344917e-09
+      },
+      "fixedVertices": 87300,
+      "fixedMovementMm": {
+        "count": 87300,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 0.0
+      },
+      "uvAttachmentPositionMovementMm": {
+        "count": 3360,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 0.0
+      },
+      "bodyFollowingAndSkinMovementMm": {
+        "count": 49789,
+        "median": 0.0,
+        "p95": 0.0,
+        "maximum": 0.0
+      },
+      "movementAllMm": {
+        "count": 201737,
+        "median": 34.85410714990475,
+        "p95": 68.95411248607576,
+        "maximum": 84.99020950070506
+      },
+      "movementPanelMm": {
+        "count": 114823,
+        "median": 54.679608298952736,
+        "p95": 70.72629701587918,
+        "maximum": 84.99020950070506
+      },
+      "edgeRelativeLengthError": {
+        "current": {
+          "count": 342384,
+          "median": 0.03768010798724736,
+          "p95": 0.27421209997440466,
+          "maximum": 12.573478841342684
+        },
+        "supportDriven": {
+          "count": 342384,
+          "median": 0.00023892965050942294,
+          "p95": 0.011901775759339329,
+          "maximum": 0.34554842766296767
+        }
+      },
+      "collapsedTriangles": 0,
+      "orientationChangesFromCurrent": 411,
+      "intersectionAudit": "Deferred in this shape-focused trial",
+      "note": "Historical operations select supported domains; their shared boundary with the unchanged garment supplies the support footprint. Full historical seam/contact/attachment stencil execution is outside this isolated guide trial."
+    },
+    "note": "Fitting a proper support-footprint rotation gives 3.87 degrees, moving the long skirt by up to 85 mm. It is retained as an alternative control, not silently discarded."
+  },
+  "validation": {
+    "testsPassed": 58,
+    "newTestsPassed": 9,
+    "existingTenPieceArtifactHashesVerified": true,
+    "allExistingTrackedFilesUnmodified": true,
+    "waistSkinAndOutsidePositionsExact": true,
+    "topologyUvBoneWeightsUnchanged": true,
+    "clearanceCertified": false
+  },
+  "notes": [
+    "Both reconstructed rear cloth sheets are selected from the historical supported-panel operations and connected components; the interface with the unchanged garment supplies the fixed support footprint.",
+    "No waist-height cutoff, post-hoc mesh blur or fresh nearest-body targets are used inside the selected rear panels.",
+    "The bind-pose version visually removes the broad rear banding while retaining source folds and cut. Existing reconstruction fine detail is not rewritten.",
+    "The 421 source-relative normal-hemisphere disagreements in the old rear panel become zero; this is an orientation diagnostic, not collision certification.",
+    "Bending length and orientation policy remain trial mechanics. Historical seam, contact, clearance and all assembly equations have not been compiled into this isolated pass."
+  ],
+  "artifacts": {
+    "Ao-Dai-supported-rear-bind-pose.obj": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/Ao-Dai-supported-rear-bind-pose.obj",
+      "bytes": 118182999,
+      "sha256": "37705a7a5b4d44cb5561e544ed8d22aa20924df4bed14524815b9e8bc39a926e"
+    },
+    "mesh.npz": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/mesh.npz",
+      "bytes": 18689386,
+      "sha256": "d619577d3897729f2c92b9539f01696a3e39a1460b7b05581f204152244453f6"
+    },
+    "guide.npz": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/guide.npz",
+      "bytes": 8217640,
+      "sha256": "bb3a4ac8645161ea3d3467f37f8280021b67faf3c4e641616b363cd13536b3a2"
+    },
+    "report.json": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/report.json",
+      "bytes": 1602,
+      "sha256": "d1187e71fd69aa0d16d0f044de1835d50129ba21d26c8210bae427e565858562"
+    },
+    "shape-audit.json": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/shape-audit.json",
+      "bytes": 1718,
+      "sha256": "4c841b9de42f495a8f2a19331de4880285e42a5ce7fbf6a4bf166308de8e205d"
+    },
+    "rear-support-comparison.png": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/rear-support-comparison.png",
+      "bytes": 292407,
+      "sha256": "1fea14f442a691266dc86882bbc50edb131fb0248ff5981b7ddd4d6a72c170ef"
+    },
+    "movement-map.png": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/movement-map.png",
+      "bytes": 146526,
+      "sha256": "901b758ea1c5df3e441807215457f2f3fffd9dd50596a19c87f27de6a7aa2b61"
+    },
+    "centre-profile-comparison.png": {
+      "path": "outputs/ao-dai-supported-skirt-bind-pose-v1/centre-profile-comparison.png",
+      "bytes": 52858,
+      "sha256": "3e7472c525a477c217be9fa64f6d65a36edfe53e22563579ca410b14bad310e2"
+    }
+  },
+  "analysisArtifacts": {
+    "analysis.npz": {
+      "path": "outputs/ao-dai-support-analysis-v2/analysis.npz",
+      "bytes": 469663,
+      "sha256": "04777cca2c5923e6fd6dec3f6e0ae19bf1b56a544a05d9309db902c6bcd03b72"
+    },
+    "transfer-report.json": {
+      "path": "outputs/ao-dai-support-analysis-v2/transfer-report.json",
+      "bytes": 17022,
+      "sha256": "112574ec82177937eb792f2cc5e32531b52a98de6aa8a2883375d8ba267b844a"
+    }
+  },
+  "orientationControlArtifacts": {
+    "mesh.npz": {
+      "path": "outputs/ao-dai-supported-skirt-v1/mesh.npz",
+      "bytes": 18690461,
+      "sha256": "3dbfe6fabd06ccd42551ff23441321a178a6ed37c1421ab46c53e69b3b4f0ffa"
+    },
+    "guide.npz": {
+      "path": "outputs/ao-dai-supported-skirt-v1/guide.npz",
+      "bytes": 8239311,
+      "sha256": "b2ed7553acb827c9783c97fced666b3f8373d39218a4b88baa896443118ca54c"
+    },
+    "report.json": {
+      "path": "outputs/ao-dai-supported-skirt-v1/report.json",
+      "bytes": 3758,
+      "sha256": "357dff1ace6811e3d41bf10393f9f99eb69998318fcae964148688eb40f23247"
+    },
+    "Ao-Dai-support-driven-rear.obj": {
+      "path": "outputs/ao-dai-supported-skirt-v1/Ao-Dai-support-driven-rear.obj",
+      "bytes": 118187950,
+      "sha256": "8cdebac63d6dfe60d80d0640af4529e77dd384b7e4e1693a90e3ba901392454f"
+    }
+  },
+  "originalCurrentResult": {
+    "path": "outputs/ten-piece-generic-v2/c0201e6043_top/run/postprocess/mesh.npz",
+    "bytes": 18689752,
+    "sha256": "e2615a7e7ceedce0c11ef07f2aa5012c0a799e57ec61f3e9384ff319db2dbdc1"
+  },
+  "reproduction": [
+    "Run from Aetherform Refit Tool using the established NumPy/SciPy/Pillow dependencies.",
+    "transfer_support_analysis.py --reference outputs/ten-piece-generic-v2/c0201e6043_top/run/reconstruction/normal-map-reference.npz --compiled ../.work/resolver-operations-20261118/compiled/c0201e6043_top --dense-source ../.work/garment-source/af-density/c0201e6043_top-dense-input.npz --output <new-analysis-folder>",
+    "try_ao_dai_supports.py --orientation footprint --output <new-footprint-trial-folder>",
+    "try_ao_dai_supports.py --orientation bind-pose --output <new-bind-pose-trial-folder>",
+    "Current prototype constants select the preserved source and transferred analysis folders; use new output folders.",
+    "python -m unittest test_supported_panel_guide -v"
+  ]
+}
