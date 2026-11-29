@@ -1,0 +1,139 @@
+"""Garment-independent stages driven by saved analysis and explicit inputs.
+
+Input mesh lineage is triangle/corner barycentric lineage from the native mesh.
+Binding files hold source/effective target anchors, body rotations and UV masks;
+they are outfit data, never hidden constants in the geometry algorithms.
+"""
+import argparse,json
+from pathlib import Path
+from types import SimpleNamespace
+import numpy as np
+from scipy.sparse import diags
+from scipy.sparse.linalg import spsolve
+from scipy.spatial import cKDTree
+from garment_analysis import analyze,save_analysis,digest
+from garment_geometry import operator,curve_fit,safe_correction,curvature_system
+from reference_surface import weld,patches,evaluate,write_obj,areas
+from clean_reference import normals
+from reconstruct_gear_normals import GearNormalField
+from reconstruct_normal_map import run as integrate
+
+
+def stats(values):
+    values=np.asarray(values)
+    return dict(count=len(values),median=float(np.median(values)) if len(values) else 0.,p95=float(np.percentile(values,95)) if len(values) else 0.,maximum=float(values.max()) if len(values) else 0.)
+
+
+def read_analysis(path):
+    analysis=json.loads(Path(path).read_text())
+    for file,sha in analysis.get('inputHashes',{}).items():
+        if digest(file)!=sha:raise ValueError('Analysis input changed: '+file)
+    return analysis
+
+
+def validate_topology(mesh,source):
+    if not np.array_equal(mesh['triangles'],source['triangles']):raise ValueError('Reference and refit topology differ')
+    if mesh['position'].shape!=source['position'].shape:raise ValueError('Reference vertex count differs')
+
+
+def validate_analysis_mesh(mesh,analysis):
+    """Feature vertex IDs are meaningful only for their analyzed lineage."""
+    for path in analysis.get('inputHashes',{}):
+        if Path(path).suffix!='.npz':continue
+        with np.load(path) as control:
+            keys=['triangles','sourceFace','sourceBarycentric']
+            if not all(k in control for k in keys):continue
+            if not all(k in mesh and np.array_equal(mesh[k],control[k]) for k in keys):raise ValueError('Mesh lineage differs from garment analysis')
+            return
+    raise ValueError('Analysis has no hashed control mesh lineage')
+
+
+def export(folder,mesh,name='garment.obj'):
+    folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);np.savez_compressed(folder/'mesh.npz',**mesh)
+    t=mesh['triangles'];write_obj(folder/name,mesh['position'],t,normals(mesh['position'],t)[t],mesh['uv'],mesh['group'])
+
+
+def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=64.):
+    out=Path(output)
+    if out.exists():raise ValueError('Use a new reconstruction output directory')
+    out.mkdir(parents=True);source=dict(np.load(source_path));control=np.load(control_path);analysis=read_analysis(analysis_path)
+    validate_analysis_mesh(control,analysis)
+    if digest(source_path) not in analysis['inputHashes'].values():raise ValueError('Source differs from garment analysis')
+    v,t=weld(source['sourcePosition']);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t)
+    samples=evaluate(pn,np.repeat(control['sourceFace'],3),control['sourceBarycentric'].reshape(-1,3));_,first=np.unique(control['triangles'].ravel(),return_index=True);baseline=samples[first]
+    distance,native_ids=cKDTree(control['position']).query(v)
+    if distance.max()>1e-3:raise ValueError('Control is missing native vertices')
+    baseline[native_ids]=v;ct=control['triangles'];skin=np.asarray(analysis['skinFace'],int)
+    L,mass=operator(baseline,ct[skin]);regularizer=skin_bending*(L.T@diags(1/mass)@L)
+    np.savez_compressed(out/'source-reference.npz',**source)
+    np.savez_compressed(out/'control.npz',position=baseline,triangles=ct,sourceFace=control['sourceFace'],sourceBarycentric=control['sourceBarycentric'])
+    field=GearNormalField(source,snapshot,assets)
+    args=SimpleNamespace(reference=out/'source-reference.npz',assets=assets,output=out,control=out/'control.npz',position_weight=.0001,fixed_vertices=np.asarray(analysis['reconstructionProtectedVertices'],int),height_regularizer=regularizer)
+    integrate(args,field)
+    (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')
+    g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
+    np.savez_compressed(out/'normal-map-reference.npz',**g)
+    return g
+
+
+def refit(source_path,binding_path,analysis_path,output,uv_path=None,extension_radius=15.):
+    out=Path(output)
+    if out.exists():raise ValueError('Use a new refit output directory')
+    out.mkdir(parents=True);g=dict(np.load(source_path));a=dict(np.load(binding_path));analysis=read_analysis(analysis_path)
+    validate_analysis_mesh(g,analysis)
+    p=g['position'];t=g['triangles'];R=a['bodyRotation'];fixed=a['uvBackedVertex'].astype(bool)
+    if R.shape!=(len(p),3,3) or fixed.shape!=(len(p),):raise ValueError('Binding shape differs from mesh')
+    if not np.allclose(R@R.transpose(0,2,1),np.eye(3),atol=1e-8) or not np.allclose(np.linalg.det(R),1.,atol=1e-8):raise ValueError('Binding rotations must be proper rotations')
+    offset=p-a['sourceAnchor'];carried=np.einsum('nij,nj->ni',R,offset);initial=a['effectiveTargetAnchor']+carried
+    curves=[x for x in analysis['curves'] if x['shapeConstraint']]
+    edge,target,reports=curve_fit(p,initial,R,curves,fixed)
+    known=fixed.copy();known[edge]=True;free=np.flatnonzero(~known);pins=np.flatnonzero(known);L,mass=operator(p,t);Q=diags(mass)+extension_radius**2*L
+    correction=np.zeros_like(p);correction[edge]=target[edge]-initial[edge];correction[fixed]=0
+    if len(free):correction[free]=spsolve(Q[free][:,free].tocsc(),-Q[free][:,pins]@correction[pins])
+    result,history=safe_correction(initial,t,correction,max_move=5.)
+    effective=a['effectiveTargetAnchor']+(result-initial);effective[fixed]=a['effectiveTargetAnchor'][fixed]
+    mesh={k:g[k] for k in ['triangles','uv','weights','boneNames','group','sourceFace','sourceBarycentric']};mesh['position']=result
+    if uv_path is not None:
+        uv=np.load(uv_path)['uv']
+        if uv.shape!=g['uv'].shape:raise ValueError('Mapped UV shape differs')
+        mesh['uv']=uv
+    export(out,mesh)
+    np.savez_compressed(out/'attachments.npz',sourceAnchor=a['sourceAnchor'],effectiveTargetAnchor=effective,previousEffectiveTargetAnchor=a['effectiveTargetAnchor'],sourceOffset=offset,transportedOffset=carried,bodyRotation=R,uvBackedVertex=fixed,edgeVertex=edge,initialBodyRotationPosition=initial)
+    report=dict(inputHashes={str(x):digest(x) for x in [source_path,binding_path,analysis_path]+([] if uv_path is None else [uv_path])},featureCurves=reports,uvPositionErrorMm=stats(np.linalg.norm(result[fixed]-initial[fixed],axis=1)),offsetLengthErrorMm=stats(abs(np.linalg.norm(result-effective,axis=1)-np.linalg.norm(offset,axis=1))),lineSearch=history,movementFromInitialMm=stats(np.linalg.norm(result-initial,axis=1)))
+    (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');return mesh,report
+
+
+def postprocess(mesh_path,reference_path,binding_path,analysis_path,output,radius=12.,fidelity=5.,max_move=2.):
+    out=Path(output)
+    if out.exists():raise ValueError('Use a new postprocess output directory')
+    out.mkdir(parents=True);g=dict(np.load(mesh_path));s=np.load(reference_path);a=np.load(binding_path);analysis=read_analysis(analysis_path);validate_topology(g,s)
+    validate_analysis_mesh(g,analysis)
+    p=s['position'];q=g['position'];t=g['triangles'];pin=a['uvBackedVertex'].astype(bool).copy()
+    pin[np.asarray(analysis['reconstructionProtectedVertices'],int)]=True;pin[np.asarray(analysis['featureVertices'],int)]=True
+    L,mass,expected,low,excess,Q,rhs=curvature_system(p,t,q,a['bodyRotation'],radius,fidelity)
+    free=np.flatnonzero(~pin);c=np.zeros_like(q)
+    if len(free):c[free]=spsolve(Q[free][:,free].tocsc(),rhs[free])
+    result,history=safe_correction(q,t,c,max_move);movement=np.linalg.norm(result-q,axis=1)
+    energy=lambda v:float(np.sum(mass[:,None]*((L@v-expected)/mass[:,None]-low)**2))
+    g['position']=result;export(out,g)
+    np.savez_compressed(out/'postprocess.npz',before=q,displacement=result-q,movementMm=movement,protectedVertex=pin,uvBackedVertex=a['uvBackedVertex'],sourceExcessCurvature=excess,lowFrequencyMorphCurvature=low)
+    report=dict(inputHashes={str(x):digest(x) for x in [mesh_path,reference_path,binding_path,analysis_path]},protectedVertices=int(pin.sum()),protectedMovementMm=stats(movement[pin]),movementAllMm=stats(movement),movementFreeMm=stats(movement[free]),excessCurvatureEnergyBefore=energy(q),excessCurvatureEnergyAfter=energy(result),lineSearch=history,minimumTriangleAreaMm2=float(areas(result[t]).min()),note='Free vertices may change offset lengths; protected features remain exact. Review any analysis warnings before production use.')
+    (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');return g,report
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='stage',required=True)
+    a=sub.add_parser('analyze');a.add_argument('--source',required=True);a.add_argument('--control',required=True);a.add_argument('--materials',required=True);a.add_argument('--roles');a.add_argument('--profile-radius-mm',type=float);a.add_argument('--output',required=True)
+    r=sub.add_parser('reconstruct');r.add_argument('--source',required=True);r.add_argument('--control',required=True);r.add_argument('--analysis',required=True);r.add_argument('--snapshot',required=True);r.add_argument('--assets',required=True);r.add_argument('--output',required=True)
+    f=sub.add_parser('refit');f.add_argument('--source',required=True);f.add_argument('--bindings',required=True);f.add_argument('--analysis',required=True);f.add_argument('--mapped-uv');f.add_argument('--output',required=True)
+    p=sub.add_parser('postprocess');p.add_argument('--mesh',required=True);p.add_argument('--reference',required=True);p.add_argument('--bindings',required=True);p.add_argument('--analysis',required=True);p.add_argument('--output',required=True)
+    args=parser.parse_args()
+    if args.stage=='analyze':
+        if Path(args.output).exists():raise ValueError('Use a new analysis output file')
+        result=analyze(np.load(args.source),np.load(args.control),json.loads(Path(args.materials).read_text()),None if args.roles is None else json.loads(Path(args.roles).read_text()),args.profile_radius_mm)
+        save_analysis(args.output,result,args.source,args.control);print(json.dumps(result['summary'],indent=2))
+    elif args.stage=='reconstruct':reconstruct(args.source,args.control,args.analysis,args.snapshot,args.assets,args.output)
+    elif args.stage=='refit':print(json.dumps(refit(args.source,args.bindings,args.analysis,args.output,args.mapped_uv)[1],indent=2))
+    else:print(json.dumps(postprocess(args.mesh,args.reference,args.bindings,args.analysis,args.output)[1],indent=2))
+
+if __name__=='__main__':main()

@@ -1,0 +1,152 @@
+{
+  "role": "Garment-independent feature-analysis and refit pipeline; 2B regression only",
+  "status": "Independent completed review candidate; previous 2B references unchanged",
+  "folder": "outputs/garment-generic-2b-v2",
+  "currentMesh": "outputs/garment-generic-2b-v2/postprocess/garment.obj",
+  "config": "garment-regression-2b.json",
+  "analysisSummary": {
+    "nativeVertices": 553,
+    "protectedProfileVertices": 2609,
+    "featureCurves": 9,
+    "sharpNativeEdges": 119
+  },
+  "analysisWarnings": [],
+  "fixedUvVertices": 3111,
+  "referenceProfileVerticesPreservedExactly": 1709,
+  "postprocess": {
+    "inputHashes": {
+      "outputs\\garment-generic-2b-v2\\refit\\mesh.npz": "32d6466f7d4ee3613596842e2232fa0d3f52c09a12016fcb38a142665db80073",
+      "outputs\\garment-generic-2b-v2\\reconstruction\\normal-map-reference.npz": "a20720af9bb477dd83275554b6685d1c61b7d3c9c5c4a69bf3dbdc4e0aaff51f",
+      "outputs\\garment-generic-2b-v2\\refit\\attachments.npz": "86b5f8837456ec9c0ef9b81c499d1e5031eb852ec5fd693e8e67266621fff620",
+      "outputs\\garment-generic-2b-v2\\analysis.json": "6a18ea46e484888885f557ae999452ce95923b848118f6ed19fa1e55fb6b7d94"
+    },
+    "protectedVertices": 4191,
+    "protectedMovementMm": {
+      "count": 4191,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    "movementAllMm": {
+      "count": 20097,
+      "median": 0.010550614218058382,
+      "p95": 0.09725931990690873,
+      "maximum": 1.274750325987724
+    },
+    "movementFreeMm": {
+      "count": 15906,
+      "median": 0.01366852821476721,
+      "p95": 0.1248813218087395,
+      "maximum": 1.274750325987724
+    },
+    "excessCurvatureEnergyBefore": 276.73617354345765,
+    "excessCurvatureEnergyAfter": 210.88963000970372,
+    "lineSearch": [
+      {
+        "fraction": 1.0,
+        "reversedOrCollapsed": 0,
+        "intersections": 0
+      }
+    ],
+    "minimumTriangleAreaMm2": 3.3852518635337097,
+    "note": "Free vertices may change offset lengths; protected features remain exact. Review any analysis warnings before production use."
+  },
+  "comparison": {
+    "positionDifferenceFromReferenceMm": {
+      "count": 20097,
+      "median": 0.00010650884423282691,
+      "p95": 0.28137165476928505,
+      "maximum": 1.2931774979454964
+    },
+    "skinDifferenceFromReferenceMm": {
+      "count": 4640,
+      "median": 0.03634975170854512,
+      "p95": 0.704477920600687,
+      "maximum": 1.2931774979454964
+    }
+  },
+  "validation": {
+    "testsPassed": 40,
+    "command": "C:/Python310/python.exe -m unittest test_garment_features test_generic_two_b test_two_b_surface_postprocess test_two_b_edge_v3 test_two_b_offsets test_normal_reconstruction -v",
+    "reconstructionRefitPostprocessIntersections": 0,
+    "priorReferenceArtifactHashesVerified": true,
+    "realOutfitsValidated": [
+      "No.2 Type B Leggings"
+    ]
+  },
+  "frozenReferenceIndexes": [
+    "two-b-edge-refit-trial.json",
+    "two-b-surface-postprocess-trial.json"
+  ],
+  "bodyAtlas": {
+    "path": "outputs/generic-body-atlas-v1/atlas.npz",
+    "sha256": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+    "manifest": "outputs/generic-body-atlas-v1/manifest.json"
+  },
+  "artifacts": {
+    "run.json": {
+      "path": "outputs/garment-generic-2b-v2/run.json",
+      "sha256": "0f18a33dc4ce0fab59fc16678e21808356f9bb422dbc52b64c25cab4d6248c16"
+    },
+    "analysis.json": {
+      "path": "outputs/garment-generic-2b-v2/analysis.json",
+      "sha256": "6a18ea46e484888885f557ae999452ce95923b848118f6ed19fa1e55fb6b7d94"
+    },
+    "prepared/density-report.json": {
+      "path": "outputs/garment-generic-2b-v2/prepared/density-report.json",
+      "sha256": "cf11d8b68a14e339bf4577e54955797b304e55bf62cb55a4b57b570ea9ccab6d"
+    },
+    "reconstruction/normal-map-reference.npz": {
+      "path": "outputs/garment-generic-2b-v2/reconstruction/normal-map-reference.npz",
+      "sha256": "a20720af9bb477dd83275554b6685d1c61b7d3c9c5c4a69bf3dbdc4e0aaff51f"
+    },
+    "reconstruction/input-manifest.json": {
+      "path": "outputs/garment-generic-2b-v2/reconstruction/input-manifest.json",
+      "sha256": "07741663feeb86261e65d18fceca0e197c43814f6d2f49c3bff147399f4bfe35"
+    },
+    "bindings/bindings.npz": {
+      "path": "outputs/garment-generic-2b-v2/bindings/bindings.npz",
+      "sha256": "bbe3e40201c4ab1154ccda906c4aa913ec6a1cd02622127bc37c7a27efd0dda9"
+    },
+    "bindings/report.json": {
+      "path": "outputs/garment-generic-2b-v2/bindings/report.json",
+      "sha256": "3e0a71d7744fddc7baf89b289e19287ab3af4024d233284a5d3cd1f961d12085"
+    },
+    "refit/mesh.npz": {
+      "path": "outputs/garment-generic-2b-v2/refit/mesh.npz",
+      "sha256": "32d6466f7d4ee3613596842e2232fa0d3f52c09a12016fcb38a142665db80073"
+    },
+    "refit/attachments.npz": {
+      "path": "outputs/garment-generic-2b-v2/refit/attachments.npz",
+      "sha256": "86b5f8837456ec9c0ef9b81c499d1e5031eb852ec5fd693e8e67266621fff620"
+    },
+    "refit/report.json": {
+      "path": "outputs/garment-generic-2b-v2/refit/report.json",
+      "sha256": "e64cbad3c7768558dcd412e725f9d0fd522bca3e6e07e926d48c4427b6e1070c"
+    },
+    "postprocess/mesh.npz": {
+      "path": "outputs/garment-generic-2b-v2/postprocess/mesh.npz",
+      "sha256": "afd0de5a679016e09f56d6a8f8a369f985d0d98bc9cdc2297e96449c9609b092"
+    },
+    "postprocess/garment.obj": {
+      "path": "outputs/garment-generic-2b-v2/postprocess/garment.obj",
+      "sha256": "347c7f05a59a8f3bf22d01d53cb94fd23cda655166df501f16cee2d16a1bf4e2"
+    },
+    "postprocess/postprocess.npz": {
+      "path": "outputs/garment-generic-2b-v2/postprocess/postprocess.npz",
+      "sha256": "887f21b0651d6e60ce933565a9a108428183709bbbf2a5f543b3aca6291b41f7"
+    },
+    "postprocess/report.json": {
+      "path": "outputs/garment-generic-2b-v2/postprocess/report.json",
+      "sha256": "d54d359fbc9aa28fa86418bda26cb46af6cd179351c8a31e79b1c23c1755b962"
+    },
+    "review/reference-comparison.png": {
+      "path": "outputs/garment-generic-2b-v2/review/reference-comparison.png",
+      "sha256": "9f4ecd5c2cb82a4ebe58060d99e44b7d4c9f43604913fcc4c6f96e054846f69a"
+    },
+    "review/comparison.json": {
+      "path": "outputs/garment-generic-2b-v2/review/comparison.json",
+      "sha256": "aa7207e4196d9bac2a30f6db9c0bb758db112c1b400c1e849de192e47890e33b"
+    }
+  }
+}

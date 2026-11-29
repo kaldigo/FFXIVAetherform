@@ -1,0 +1,11 @@
+{
+  "snapshot": "../.work/resolver-representation-20261118/assets/c0201e0649_dwn.json",
+  "assets": "outputs/two-b-refit-v1/assets",
+  "densityReference": "outputs/af-rear-cleft-v3/af-fitting-reference.npz",
+  "densityGroups": ["legs"],
+  "densityFactor": 4,
+  "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
+  "skinUvConvention": "ffxiv-mirrored-skin",
+  "comparisonReference": "outputs/two-b-surface-postprocess-v1/refit.npz",
+  "output": "outputs/garment-generic-2b-v2"
+}
