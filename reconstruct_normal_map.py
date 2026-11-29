@@ -18,7 +18,7 @@ def error(v,t,target,valid):
     return dict(rmsDegrees=float(np.sqrt(np.mean(angle*angle))),p95Degrees=float(np.percentile(angle,95)),maxDegrees=float(angle.max()))
 
 
-def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None):
+def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None,fixed_vertices=None):
     count=len(v);mass=np.zeros(count);area=areas(v[t]);rhs=np.zeros(count)
     rows=[];cols=[];vals=[]
     for k in range(3):np.add.at(mass,t[:,k],area/3)
@@ -33,15 +33,18 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
     anchor=mass*position_weight
     # Preserve open body-part joins exactly; these are positional constraints,
     # not smoothing or fabric suppression.
-    boundary=np.unique(np.array(boundary_edges(t))[:,:2]);anchor[boundary]=1e8
+    open_edges=np.asarray(boundary_edges(t),int)
+    boundary=np.unique(open_edges[:,:2])if len(open_edges)else np.array([],int)
+    if fixed_vertices is not None:boundary=np.union1d(boundary,np.asarray(fixed_vertices,int))
+    anchor[boundary]=1e8
     matrix+=diags(anchor)
-    raw_height=spsolve(matrix,rhs);raw_height[boundary]=0
+    free=np.ones(count,bool);free[boundary]=False;ids=np.flatnonzero(free)
+    raw_height=np.zeros(count);raw_height[ids]=spsolve(matrix[ids][:,ids].tocsc(),rhs[ids])
     # The linear normal equations cannot distinguish a normal from its
     # opposite. A geometric barrier resolves that ambiguity during the solve,
     # rather than scaling individual vertex moves after solving.
     rest_cross=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
     rest_norm=unit(rest_cross);double_area=2*area
-    free=np.ones(count,bool);free[boundary]=False;ids=np.flatnonzero(free)
     scale=1/np.sqrt(matrix.diagonal()[ids]);mu=.1;floor=.2
     def ratios(h):
         q=(v+h[:,None]*directions)[t]
@@ -57,6 +60,7 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
         height=np.zeros(count)
     if checkpoint and Path(checkpoint).exists():
         previous=np.load(checkpoint)
+        if previous.shape==height.shape:previous[boundary]=0
         if previous.shape==height.shape and ratios(previous)[0][valid].min()>.05:height=previous
     def objective(x):
         h=np.zeros(count);h[ids]=x*scale
@@ -91,7 +95,7 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
             for b in range(3):
                 hr.append(t[:,a]);hc.append(t[:,b]);hv.append(weight*jac[:,a]*jac[:,b])
         hessian=2*matrix+coo_matrix((np.concatenate(hv),(np.concatenate(hr),np.concatenate(hc))),shape=matrix.shape).tocsr()
-        step=spsolve(hessian,-gradient);step[boundary]=0
+        step=np.zeros(count);step[ids]=spsolve(hessian[ids][:,ids].tocsc(),-gradient[ids])
         alpha=1.
         for _ in range(40):
             trial=height+alpha*step;trial_energy,_=objective(trial[ids]/scale)
@@ -134,7 +138,7 @@ def run(args,normal_field=None):
     directions=np.zeros_like(v)
     for k in range(3):np.add.at(directions,t[:,k],authored[:,k]*areas(v[t])[:,None])
     directions=unit(directions)
-    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy')
+    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'fixed_vertices',None))
     area_ratio=areas(candidate[t])/areas(v[t])
     old=geometric(v,t);new=geometric(candidate,t)
     flips=np.sum(old*new,axis=-1)<=0

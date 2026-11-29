@@ -1,6 +1,6 @@
 {
   "role": "Experimental vanilla 2B bottoms refit using normal reconstruction and filtered body deformation",
-  "status": "Review trial: stocking-top improvement; 32 unresolved crotch skin faults, not production-ready",
+  "status": "Superseded failed baseline: source bulge lost and valid UV-backed openings moved; retained for comparison",
   "sourceItem": "Vanilla No.2 Type B Leggings / 28712 / set 649 / female Midlander / variant 1",
   "sourceModelSha256": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
   "folder": "outputs/two-b-refit-v1",
@@ -130,5 +130,6 @@
       "path": "outputs/two-b-refit-v1/reconstruction-and-refit.png",
       "sha256": "4e9956b5f33ecdb83a84574632e6ef37f9871a742b5b64c6172735de7ef77fb5"
     }
-  }
+  },
+  "supersededBy": "two-b-offset-refit-trial.json"
 }

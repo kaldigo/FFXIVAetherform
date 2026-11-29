@@ -1,0 +1,113 @@
+{
+  "role": "2B retry with protected source shape and explicit body-offset transport",
+  "status": "Static review trial; bulge/offset and UV constraints preserved; 36 genuine inner-crotch crossings remain",
+  "folder": "outputs/two-b-offset-refit-v2",
+  "currentMesh": "outputs/two-b-offset-refit-v2/2B-AF-offset-refit.obj",
+  "fixedNativeReconstructionControls": 553,
+  "protectedReconstructionProfileVertices": 1709,
+  "fixedUvAttachments": 3111,
+  "fixedUvPantyOpeningVertices": 78,
+  "fixedUvFinalPositionErrorMm": {
+    "count": 3111,
+    "median": 0.0,
+    "p95": 0.0,
+    "maximum": 0.0
+  },
+  "allVertexOffsetDistancePreservationErrorMm": {
+    "count": 20097,
+    "median": 3.9968028886505635e-15,
+    "p95": 2.6645352591003757e-14,
+    "maximum": 1.0080825063596421e-13
+  },
+  "fixedUvSignedNormalOffsetErrorMm": {
+    "count": 3111,
+    "median": 5.773159728050814e-15,
+    "p95": 2.3092638912203256e-14,
+    "maximum": 5.950795411990839e-14
+  },
+  "reconstructedAfDensityFactor": 3.9524660421427757,
+  "resizedAfDensityFactor": 3.7277218258575773,
+  "geometry": {
+    "reconstruction": {
+      "collapsedTriangles": 0,
+      "inclusiveIntersectionPairs": 0
+    },
+    "offsetRefit": {
+      "collapsedTriangles": 0,
+      "inclusiveIntersectionPairs": 36,
+      "intersectionClasses": {
+        "interior_crossing": 36
+      },
+      "maximumInteriorDepthMm": 2.631873465933996,
+      "pairCentreBoundsMm": [
+        [
+          -42.46069841530416,
+          833.158615483481,
+          3.2007033371993607
+        ],
+        [
+          42.447787813052585,
+          883.5287686402961,
+          65.65389954022702
+        ]
+      ]
+    }
+  },
+  "skinProjectionOntoAf": false,
+  "skinUvStatus": "Provisional AF skin UV corner samples; production seam validation remains",
+  "acceptedBodyResourcesAndV1Unchanged": true,
+  "artifacts": {
+    "2B-AF-offset-refit.obj": {
+      "path": "outputs/two-b-offset-refit-v2/2B-AF-offset-refit.obj",
+      "sha256": "cb91e8b07c16f02b6d5e024a7bb50eab7cbaf8e8758f0cc15914241a684ae1e4"
+    },
+    "offset-refit.npz": {
+      "path": "outputs/two-b-offset-refit-v2/offset-refit.npz",
+      "sha256": "06c680616b2cf3f55771c10fbd7355f48a5d19eb783727dfd8abc20187a416e3"
+    },
+    "attachments.npz": {
+      "path": "outputs/two-b-offset-refit-v2/attachments.npz",
+      "sha256": "042d7fa57f51161101fc39ff781090cf5fe906f9d3a1c34943989617f2dfb0b5"
+    },
+    "report.json": {
+      "path": "outputs/two-b-offset-refit-v2/report.json",
+      "sha256": "f19b503477f627d51a547a38e4a00089383b4852f5057cdf59617b112755e812"
+    },
+    "comparison-audit.json": {
+      "path": "outputs/two-b-offset-refit-v2/comparison-audit.json",
+      "sha256": "e5163e6895d9900e4fa2107e9a831d91bd1b86f06403ea0e0018ba8585e593ab"
+    },
+    "reconstruction/normal-map-reference.npz": {
+      "path": "outputs/two-b-offset-refit-v2/reconstruction/normal-map-reference.npz",
+      "sha256": "965f4f8b04812245d12d4d5377fbdac58fcaf2ce4641970a246c71e0e495db5a"
+    },
+    "reconstruction/vanilla-normal-map.obj": {
+      "path": "outputs/two-b-offset-refit-v2/reconstruction/vanilla-normal-map.obj",
+      "sha256": "7f195ac126762cd47624d414e271b648abfed60b0a78f290cff3819537f12b7e"
+    },
+    "reconstruction/normal-map-report.json": {
+      "path": "outputs/two-b-offset-refit-v2/reconstruction/normal-map-report.json",
+      "sha256": "e590455b7f52a34483267041866fb2078039593d3cfe7050552b08ae61279ca6"
+    },
+    "stocking-reconstruction-comparison.png": {
+      "path": "outputs/two-b-offset-refit-v2/stocking-reconstruction-comparison.png",
+      "sha256": "6f9bca4446f956d48a49734c7599312a1d44fbb8dccd7697c81cbc71e202670c"
+    },
+    "offset-refit-comparison.png": {
+      "path": "outputs/two-b-offset-refit-v2/offset-refit-comparison.png",
+      "sha256": "528d785bb6e95f8384c6c23bbddaec7b6eba0126f5e02737d63ff3ba288f3419"
+    },
+    "full-refit-comparison.png": {
+      "path": "outputs/two-b-offset-refit-v2/full-refit-comparison.png",
+      "sha256": "f0036e176bb7f76499a9624307981bcf242ee1c2c15b858ec551a643598c3f25"
+    },
+    "reconstruction-inclusive-crossings.npy": {
+      "path": "outputs/two-b-offset-refit-v2/reconstruction-inclusive-crossings.npy",
+      "sha256": "55737cf1229ed3c3f82eb23b50874fb56749277d1c3a190bccfa1f3a991a57de"
+    },
+    "offsetRefit-inclusive-crossings.npy": {
+      "path": "outputs/two-b-offset-refit-v2/offsetRefit-inclusive-crossings.npy",
+      "sha256": "890a198ef04bb6ff9d97885e47ad86633520da9bb31da9b16a7e26705f63d4cd"
+    }
+  }
+}

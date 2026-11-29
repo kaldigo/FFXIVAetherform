@@ -144,3 +144,45 @@ C:/Python310/python.exe review_two_b_trial.py
 C:/Python310/python.exe audit_two_b_trial.py
 C:/Python310/python.exe -m unittest test_two_b_trial -v
 ```
+
+## V2: protected reconstruction and offset-preserving attachments
+
+The user rejected V1's loss of the stocking-induced skin bulge and the displacement of UV-backed panty openings. The diagnosis confirmed two errors: normal reconstruction moved 96 native skin controls near the stocking tops (up to 4.8310 mm), and the refit replaced the garment-owned skin shape with bare AF skin. A subsequent whole-skin geometric projection discarded valid UV anchors. Original clothing texture UVs were retained, but that alone did not constrain their physical openings. V1 is retained as a failed baseline, not an accepted fit.
+
+`redo_two_b_offsets.py` writes the isolated retry in `outputs/two-b-offset-refit-v2/`. It retains the same 20,097 vertices / 40,044 ordered refined triangles for direct comparison, and leaves V1, accepted body meshes and the preserved body resource bundle unchanged.
+
+### Source shape before resizing
+
+The baseline is reconstructed from the original gear's positions and authored normals using shared curved source patches. Actual material normal maps remain at their original strength and are integrated as geometric relief on this baseline. The source shape is now constrained during the solve: **all 553 native geometric controls** and additional material-contact/cuff-region profile curves are fixed, totalling **1,709 protected reconstruction vertices**. This protects the original compression shape between native row endpoints as well as those endpoints. There is no post-solve smoothing to make a lower ripple score appear favourable.
+
+`integrate_height` now accepts optional exact fixed vertices, eliminates those unknowns from the sparse solves, and zeros them before considering a checkpoint. Default callers retain the open-boundary constraints. Existing body results are not regenerated. Reconstruction is about **3.9525x AF density** on the reconstructed physical area. Preserving the source profiles trades some normal-field agreement for explicit shape constraints: held-out area-weighted angular RMS is 7.08 degrees versus V1's 5.43. The native cuff controls now move **exactly 0 mm**, versus V1 median 1.2469 mm and maximum 4.8310 mm. This is a shape-constrained approximation to the authored normal field, not a claim of pixel-identical game shading.
+
+### Attachments and distances are different data
+
+For each gear vertex the retry records a vanilla attachment, a target AF attachment, a source offset, and the source/target surface normal frames. For valid skin UVs, the vanilla attachment is evaluated in the retained **actual vanilla 4x skin UV field**; the corresponding AF attachment is evaluated through the aligned shared-UV correspondence on the curved AF fitting body. Original world-space offset vectors are rotated into the target frame without changing their full lengths or signed normal components. Skin uses this same offset transport; it is never snapped onto bare AF skin.
+
+**3,111 UV-backed attachments are fixed throughout transfer**, including **78 verified vertices on shared panty-leg-opening edges**. Their final gear positions equal AF attachment plus transported original offset exactly. No rim-plane projection or skin projection runs afterward. The eight incompatible crotch aliases use explicit local estimates, rather than causing the entire skin region to lose UV constraints. Unobserved garment areas use geometric attachment estimates. Only their body-attachment displacement is filtered, with the UV-backed attachment displacement held as a Dirichlet constraint. The offsets themselves are not smoothed; every final vertex is its effective target attachment plus its rotated source offset.
+
+`attachments.npz` retains source/target/effective attachment points, vanilla 4x and AF triangle/barycentric addresses, offset vectors and normals, selected material-corner witnesses, exact UV masks and the eight local-estimate exceptions. Full offset-length preservation over all 20,097 vertices is within 1.1e-13 mm. UV-backed signed normal offsets are preserved within 6e-14 mm, and post-transfer UV-opening drift is **0 mm**. These are attachment/offset invariants; they do not assert exact anatomical correspondence in estimated regions.
+
+The garment's area grows during resizing, so the unchanged refined topology measures about **3.7277x AF density afterward**. The original request's approximately 4x reconstruction is calibrated before resizing. Cloth UVs, original named/interpolated weights and ordered triangle identities remain unchanged. Candidate AF skin UV corner samples still need production seam/texture validation; no animated or in-game export is claimed.
+
+### Comparison and remaining faults
+
+- `stocking-reconstruction-comparison.png`: original vanilla with actual normals, previous reconstruction, and new source-shape-protected reconstruction; front, rear and side under matched diagnostic lighting.
+- `offset-refit-comparison.png`: new vanilla reconstruction, V1's projected-skin result, and V2's offset-retaining result. The garment-induced bulge is carried to AF rather than replaced with a plain body section.
+- `full-refit-comparison.png`: full front/rear V1 versus V2.
+- `2B-AF-offset-refit.obj`, `offset-refit.npz`, `attachments.npz`, `report.json`, `comparison-audit.json`: current static trial, explicit attachment data and validation.
+- `two-b-offset-refit-trial.json`: paths/hashes and current review status.
+
+The new reconstruction has **zero collapsed triangles and zero inclusive self-intersections**. The refit has zero collapsed triangles but **36 genuine interior crossing pairs around the inner crotch/front inner-leg region**, with maximum face intrusion about 2.632 mm. These are not negligible seam contacts. They remain visible, recorded faults; the retry is still a review trial. Mapped openings or offsets were not loosened to conceal them. This result demonstrates the corrected preservation/transfer behaviour, not a clean production refit or a claim that every previous failure is resolved.
+
+Eleven checks pass across `test_two_b_offsets` and the existing `test_normal_reconstruction`: optional interior shape pins, normal-frame rotation/identity, native control and profile preservation, fixed UV/opening attachments, full-distance and signed-offset preservation, topology/cloth-UV/weight/source integrity, and existing reconstruction/normal decoding regression checks. Passing these invariants does not clear the independently reported crotch crossings.
+
+```powershell
+$env:PYTHONPATH = ((Resolve-Path '../.work/garment-source/density-python').Path + ';' + (Resolve-Path '../.work/body-map-deps').Path)
+$env:OPENBLAS_NUM_THREADS = '1'
+C:/Python310/python.exe redo_two_b_offsets.py
+C:/Python310/python.exe review_two_b_offsets.py
+C:/Python310/python.exe -m unittest test_two_b_offsets test_normal_reconstruction -v
+```
