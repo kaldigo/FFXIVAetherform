@@ -157,6 +157,32 @@ All 948 pairs transfer successfully. Maximum material-location error is below 0.
 
 ## Shared garment analysis and refit pipeline
 
+Reconstruction now ends with a coupled source-layer solve in
+`reconstruction_layers.py`. Bidirectional source samples at corners, edge
+midpoints and triangle centres establish skin/clothing ordering and projected
+clearance. The sparse inequality solve adjusts the two reconstructed layers
+together, with stronger clothing fidelity, while keeping original native
+vertices and open joins exact. Derived PN profile points can yield where their
+old positions conflict with source clearance; the result records both adjusted
+profiles and the actual hard-fixed set. Topology, UVs, weights and normal-map
+targets are retained. Geometry normals are recalculated after coupling.
+
+Outfit config may supply `layerSeparation` with `gap_limit` (source contact search
+distance, default 8 mm), `smoothing_mm` (correction regularity length, default 3),
+`cloth_fidelity` (default 8), `tolerance` (default 0.0001 mm) and
+`maximum_iterations` (default 6000). `{"enabled": false}` reproduces the previous
+uncoupled phase. This phase is part of reconstruction, before bindings or refit;
+it does not lift the whole garment or smooth the whole garment envelope.
+Finite source witnesses establish local layer constraints, not global collision
+certification. Invalid triangle changes and unresolved solves fail explicitly.
+
+`try_layer_reconstruction.py --base <frozen-run> --output <new-folder>` applies
+the same coupled phase to an existing reconstruction for comparison.
+`review_layer_reconstruction.py` renders the original with its real normal map
+alongside the previous and constrained geometry, and checks both shoulders
+against the source. The local test candidate and evidence are indexed
+in `layer-reconstruction-trial.json`; earlier working meshes remain unchanged.
+
 The pipeline now accepts `constructionAnalysis`, an outfit analysis JSON such as
 `construction-etoile.json`, `construction-credendum.json`, `construction-ao-dai.json`
 or `construction-2b.json`. After surface cleanup, `garment_deformation.py` transfers

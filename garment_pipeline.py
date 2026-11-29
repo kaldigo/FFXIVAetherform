@@ -53,7 +53,7 @@ def export(folder,mesh,name='garment.obj'):
     t=mesh['triangles'];write_obj(folder/name,mesh['position'],t,normals(mesh['position'],t)[t],mesh['uv'],mesh['group'])
 
 
-def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=64.):
+def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=64.,layer_separation=None):
     out=Path(output)
     if out.exists():raise ValueError('Use a new reconstruction output directory')
     out.mkdir(parents=True);source=dict(np.load(source_path));control=np.load(control_path);analysis=read_analysis(analysis_path)
@@ -72,6 +72,27 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     integrate(args,field)
     (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')
     g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
+    separation={} if layer_separation is None else dict(layer_separation)
+    if separation.pop('enabled',True):
+        from reconstruction_layers import reconstruct_layers
+        g,layer_report=reconstruct_layers(g,control['position'],analysis,field,out,separation)
+        report=json.loads((out/'normal-map-report.json').read_text())
+        report['uncoupledGeometryError']=report['reconstructedGeometryError']
+        report['reconstructedGeometryError']=layer_report.get('normalErrorAfter',report['reconstructedGeometryError'])
+        report['layerSeparation']=layer_report
+        report['method']='Normal-field integration followed by coupled source-layer constraints'
+        report['minimumTriangleAreaMm2']=float(areas(g['position'][ct]).min())
+        report['areaRatioMin']=float((areas(g['position'][ct])/areas(baseline[ct])).min())
+        report['areaRatioMax']=float((areas(g['position'][ct])/areas(baseline[ct])).max())
+        displacement=np.linalg.norm(g['position']-baseline,axis=1)
+        report['movementFromNativeFlatMm']=dict(max=float(displacement.max()),p95=float(np.percentile(displacement,95)))
+        old_cross=np.cross(baseline[ct[:,1]]-baseline[ct[:,0]],baseline[ct[:,2]]-baseline[ct[:,0]])
+        new_cross=np.cross(g['position'][ct[:,1]]-g['position'][ct[:,0]],g['position'][ct[:,2]]-g['position'][ct[:,0]])
+        reversed_face=np.sum(old_cross*new_cross,axis=1)<=0
+        report['reversedAgainstFlat']=int(reversed_face.sum())
+        report['reversedMeasuredFaces']=int((reversed_face&g['normalMapTargetValid']).sum())
+        (out/'normal-map-report.json').write_text(json.dumps(report,indent=2)+'\n')
+        write_obj(out/'vanilla-normal-map.obj',g['position'],ct,g['normal'],g['uv'],g['group'])
     np.savez_compressed(out/'normal-map-reference.npz',**g)
     return g
 

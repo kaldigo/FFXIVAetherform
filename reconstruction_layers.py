@@ -1,0 +1,187 @@
+"""Couple normal reconstruction layers using source-addressed clearance witnesses.
+
+All dimensions are mm. Material skin selection comes from garment analysis.
+No anatomical regions or garment identities are used here.
+"""
+import json
+from pathlib import Path
+import numpy as np
+from scipy.sparse import coo_matrix, diags
+from scipy.sparse.linalg import factorized
+from scipy.spatial import cKDTree
+from compare_af_bases import closest_surface
+from clean_reference import normals
+from garment_geometry import operator
+from reference_surface import unit, areas
+
+
+def samples(triangles):
+    """Unique corners/edges and every face centre, with triangle addresses."""
+    count=len(triangles)
+    _,first=np.unique(triangles.ravel(),return_index=True)
+    vf=first//3;vb=np.eye(3)[first%3]
+    edges=np.sort(triangles[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),axis=1)
+    _,first=np.unique(edges,axis=0,return_index=True)
+    ef=first//3;eb=np.array([[.5,.5,0],[0,.5,.5],[.5,0,.5]])[first%3]
+    return np.r_[vf,ef,np.arange(count)],np.r_[vb,eb,np.full((count,3),1/3)]
+
+
+def witnesses(flat, triangles, skin_face, gap_limit):
+    """Bidirectional source sampling; never rebind the layer addresses to refit geometry."""
+    skin=np.asarray(skin_face,bool)
+    side_vertices=[];side_normals=[]
+    for mask in [skin,~skin]:
+        vertices,inverse=np.unique(triangles[mask],return_inverse=True)
+        side_vertices.append(vertices)
+        n=np.zeros_like(flat);n[vertices]=normals(flat[vertices],inverse.reshape(-1,3));side_normals.append(n)
+    records=[]
+    for reverse in [False,True]:
+        query_faces=np.flatnonzero(skin if reverse else ~skin)
+        target_faces=np.flatnonzero(~skin if reverse else skin)
+        # A triangle is within max-edge distance of its vertices. This cull
+        # cannot discard a query whose true surface distance is gap_limit.
+        target=flat[triangles[target_faces]]
+        max_edge=np.linalg.norm(target-np.roll(target,1,axis=1),axis=2).max()
+        faces,bary=samples(triangles[query_faces]);faces=query_faces[faces]
+        q=np.einsum('ni,nij->nj',bary,flat[triangles[faces]])
+        # Identity-based sampling retains coincident opposing sheets.
+        d,_=cKDTree(flat[side_vertices[1 if reverse else 0]]).query(q)
+        keep=d <= gap_limit+max_edge+1e-7
+        faces,bary,q=faces[keep],bary[keep],q[keep]
+        distance,hit,bc=closest_surface(q,target)
+        hit=target_faces[hit]
+        if reverse:
+            sf,sb,cf,cb=faces,bary,hit,bc
+        else:
+            sf,sb,cf,cb=hit,bc,faces,bary
+        n=unit(np.einsum('ni,nij->nj',sb,side_normals[0][triangles[sf]]))
+        delta=np.einsum('ni,nij->nj',cb,flat[triangles[cf]])-np.einsum('ni,nij->nj',sb,flat[triangles[sf]])
+        gap=np.sum(delta*n,axis=1)
+        # Sideways nearest-edge relationships do not establish layer ordering.
+        keep=(distance<=gap_limit)&(gap>1e-5)&(gap>=.5*distance)
+        records.append(dict(skinFace=sf[keep],skinBary=sb[keep],clothFace=cf[keep],clothBary=cb[keep],normal=n[keep],sourceGapMm=gap[keep]))
+        print('source layer witnesses', 'skin-to-cloth' if reverse else 'cloth-to-skin',int(keep.sum()),flush=True)
+    return {key:np.concatenate([r[key] for r in records]) for key in records[0]}
+
+
+def gaps(position,triangles,w):
+    c=np.einsum('ni,nij->nj',w['clothBary'],position[triangles[w['clothFace']]])
+    s=np.einsum('ni,nij->nj',w['skinBary'],position[triangles[w['skinFace']]])
+    return np.sum((c-s)*w['normal'],axis=1)
+
+
+def constrain(flat, triangles, candidate, skin_face, fixed, directions,
+              gap_limit=8., smoothing_mm=3., cloth_fidelity=8., tolerance=1e-4,
+              maximum_iterations=6000, witness_data=None):
+    """Minimum-change joint height solve with hard source-layer inequalities.
+
+    Hidden skin and visible clothing both participate. Clothing has stronger
+    fidelity; no absolute outward lift or global envelope smoothing is applied.
+    ADMM solves the sparse convex quadratic with exact fixed-vertex elimination.
+    """
+    w=witnesses(flat,triangles,skin_face,gap_limit) if witness_data is None else witness_data
+    if not len(w['sourceGapMm']):
+        return candidate.copy(),w,dict(constraints=0,iterations=0,maximumClearanceDeficitMm=0.)
+    count=len(candidate);m=len(w['sourceGapMm']);row=np.repeat(np.arange(m),6)
+    vertex=np.c_[triangles[w['clothFace']],triangles[w['skinFace']]]
+    bary=np.c_[w['clothBary'],-w['skinBary']]
+    values=bary*np.einsum('nkj,nj->nk',directions[vertex],w['normal'])
+    C=coo_matrix((values.ravel(),(row,vertex.ravel())),shape=(m,count)).tocsr()
+    free=~np.asarray(fixed,bool)
+    C=C[:,free];C.eliminate_zeros()
+    deficit=w['sourceGapMm']-gaps(candidate,triangles,w)
+    immovable=np.asarray(abs(C).sum(1)).ravel()<1e-10
+    if np.any(immovable&(deficit>tolerance)):
+        raise ValueError('Source layer constraints conflict with fixed reconstruction controls: '+str(int((immovable&(deficit>tolerance)).sum())))
+    if deficit.max()<=tolerance:
+        return candidate.copy(),w,dict(constraints=m,iterations=0,maximumClearanceDeficitMm=float(max(0,deficit.max())))
+    # Near a fixed native corner, a witness may have only a tiny free
+    # barycentric coefficient. Normalize that authority rather than accepting
+    # an apparently small residual which still violates the physical gap.
+    used=~immovable
+    C=C[used];deficit=deficit[used]
+    row_norm=np.sqrt(np.asarray(C.multiply(C).sum(1)).ravel())
+    C=diags(1/row_norm)@C;deficit=deficit/row_norm
+    rows_count=len(deficit)
+    L,mass=operator(flat,triangles)
+    skin_vertex=np.zeros(count,bool);skin_vertex[np.unique(triangles[skin_face])]=True
+    fidelity=np.where(skin_vertex,1.,cloth_fidelity)
+    Q=(diags(mass*fidelity)+smoothing_mm**2*L)[free][:,free].tocsc()
+    # Fixed points are zero corrections, so no omitted RHS terms exist.
+    scale=max(float(np.median(Q.diagonal())),1e-6)
+    Q=Q/scale;rho=2.
+    CtC=C.T@C
+    solve=factorized((Q+rho*CtC).tocsc())
+    x=np.zeros(int(free.sum()));z=np.maximum(np.zeros(rows_count),deficit);dual=np.zeros(rows_count)
+    for iteration in range(1,maximum_iterations+1):
+        x=solve(rho*(C.T@(z-dual)))
+        ax=C@x;previous=z;z=np.maximum(ax+dual,deficit);dual+=ax-z
+        primal=float(np.max(abs(ax-z)));dual_error=float(np.max(abs(rho*(C.T@(z-previous)))))
+        if iteration%100==0:print('coupled layers',iteration,'primal',round(primal,7),'dual',round(dual_error,7),flush=True)
+        if primal<tolerance and dual_error<tolerance:break
+        if iteration%50==0:
+            new_rho=rho
+            if primal>5*dual_error:new_rho=min(rho*2,1024.)
+            elif dual_error>5*primal:new_rho=max(rho/2,1/1024.)
+            if new_rho!=rho:
+                dual*=rho/new_rho;rho=new_rho
+                solve=factorized((Q+rho*CtC).tocsc())
+    else:raise ValueError('Coupled reconstruction did not converge: '+str((primal,dual_error)))
+    correction=np.zeros(count);correction[free]=x
+    result=candidate+correction[:,None]*directions
+    remaining=w['sourceGapMm']-gaps(result,triangles,w)
+    if remaining.max()>2*tolerance:raise ValueError('Source clearance validation failed')
+    return result,w,dict(constraints=m,iterations=iteration,primalResidualMm=primal,dualResidual=dual_error,
+                         maximumClearanceDeficitMm=float(max(0,remaining.max())),
+                         minimumGapMm=float(gaps(result,triangles,w).min()),
+                         gapLimitMm=gap_limit,smoothingMm=smoothing_mm,clothFidelity=cloth_fidelity)
+
+
+def reconstruct_layers(reference, flat, analysis, field, output, settings=None, witness_data=None):
+    """Shared final constrained phase of actual-normal garment reconstruction."""
+    from reconstruct_normal_map import error
+    settings={} if settings is None else dict(settings)
+    s=reference;t=s['triangles'];before=s['position'];count=len(before)
+    skin=np.zeros(len(t),bool);skin[np.asarray(analysis['skinFace'],int)]=True
+    if not skin.any() or skin.all():
+        return s,dict(status='No separate skin/clothing layers',constraints=0)
+    authored=field.sample(np.repeat(s['sourceFace'],3),s['sourceBarycentric'].reshape(-1,3),False).reshape(-1,3,3)
+    direction=np.zeros_like(flat);area=areas(s['authoredCurveBaseline'][t])
+    for k in range(3):np.add.at(direction,t[:,k],authored[:,k]*area[:,None])
+    direction=unit(direction)
+    fixed=np.zeros(count,bool);fixed[s['fixedNativeVertex']]=True
+    from reference_surface import boundary_edges
+    edges=np.asarray(boundary_edges(t),int)
+    if len(edges):fixed[np.unique(edges[:,:2])]=True
+    new,w,report=constrain(flat,t,before,skin,fixed,direction,witness_data=witness_data,**settings)
+    cross=lambda p:np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])
+    move=np.linalg.norm(new-before,axis=1)
+    report.update(minimumAreaMm2=float(areas(new[t]).min()),
+                  reversedAgainstCandidate=int((np.sum(cross(new)*cross(before),axis=1)<=0).sum()),
+                  reversedAgainstFlat=int((np.sum(cross(new)*cross(flat),axis=1)<=0).sum()),
+                  maximumMovementMm=float(move.max()),p95MovementMm=float(np.percentile(move,95)),
+                  fixedMaximumMovementMm=float(move[fixed].max()) if fixed.any() else 0.,
+                  derivedProfileMaximumMovementMm=float(move[np.asarray(analysis['reconstructionProtectedVertices'],int)].max()),
+                  normalErrorBefore=error(before,t,s['normalMapTarget'],s['normalMapTargetValid']),
+                  normalErrorAfter=error(new,t,s['normalMapTarget'],s['normalMapTargetValid']),
+                  note='Original vertices and open joins remain exact. Derived PN profile points may yield to original layer clearance. This constrained reconstruction phase is not a global garment lift. Finite witnesses do not certify global collision freedom.')
+    for label,faces in [('skin',skin),('cloth',~skin)]:
+        delta=move[np.unique(t[faces])]
+        report[label+'MovementMm']=dict(maximum=float(delta.max()),p95=float(np.percentile(delta,95)))
+    if len(w['sourceGapMm']):
+        report.update(sourceClearanceBefore=dict(violationsOver01Mm=int(((w['sourceGapMm']-gaps(before,t,w))>.1).sum()),minimumGapMm=float(gaps(before,t,w).min())),
+                      sourceClearanceAfter=dict(violationsOver01Mm=int(((w['sourceGapMm']-gaps(new,t,w))>.1).sum()),minimumGapMm=float(gaps(new,t,w).min())))
+    out=Path(output);out.mkdir(parents=True,exist_ok=True)
+    np.savez_compressed(out/'source-witnesses.npz',**w)
+    np.savez_compressed(out/'coupling.npz',before=before,displacement=new-before,movementMm=move,fixedVertex=fixed,direction=direction)
+    (out/'layer-report.json').write_text(json.dumps(report,indent=2)+'\n')
+    if report['reversedAgainstCandidate'] or report['minimumAreaMm2']<1e-9:
+        raise ValueError('Layer reconstruction introduced invalid triangles')
+    result=dict(s);result['position']=new;result['normal']=normals(new,t)[t]
+    derived=np.asarray(analysis['reconstructionProtectedVertices'],int)
+    result['layerDerivedProfileVertex']=derived
+    result['layerAdjustedProfileVertex']=derived[move[derived]>1e-6]
+    result['fixedProfileVertex']=derived[fixed[derived]]
+    result['fixedLayerVertex']=np.flatnonzero(fixed)
+    result['method']=np.array('normal-map integration with source-layer constraints')
+    return result,report

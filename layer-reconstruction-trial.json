@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "status": "Separate reconstruction candidate; original meshes and previous support trials unchanged",
+  "method": "Normal-field reconstruction followed by a coupled minimum-change layer solve preserving source projected clearance at finite bidirectional witnesses",
+  "core": "reconstruction_layers.py",
+  "trialDriver": "try_layer_reconstruction.py",
+  "reviewDriver": "review_layer_reconstruction.py",
+  "pipeline": "garment_pipeline.reconstruct; enabled by default, configured through layerSeparation",
+  "etoileReport": {
+    "constraints": 82398,
+    "iterations": 2585,
+    "primalResidualMm": 9.153324953192765e-05,
+    "dualResidual": 6.333986751430387e-05,
+    "maximumClearanceDeficitMm": 5.052251633852478e-05,
+    "minimumGapMm": 6.374882784930842e-05,
+    "gapLimitMm": 8.0,
+    "smoothingMm": 3.0,
+    "clothFidelity": 8.0,
+    "minimumAreaMm2": 0.36347463058546403,
+    "reversedAgainstCandidate": 0,
+    "reversedAgainstFlat": 20,
+    "maximumMovementMm": 4.2590953595924566,
+    "p95MovementMm": 0.2186859937823173,
+    "fixedMaximumMovementMm": 0.0,
+    "derivedProfileMaximumMovementMm": 3.4169954883648876,
+    "normalErrorBefore": {
+      "rmsDegrees": 12.046050637774806,
+      "p95Degrees": 20.433250206157094,
+      "maxDegrees": 156.62401608612268
+    },
+    "normalErrorAfter": {
+      "rmsDegrees": 12.307118330424828,
+      "p95Degrees": 21.140061123890607,
+      "maxDegrees": 156.62401608612268
+    },
+    "note": "Original vertices and open joins remain exact. Derived PN profile points may yield to original layer clearance. This constrained reconstruction phase is not a global garment lift. Finite witnesses do not certify global collision freedom.",
+    "sourceClearanceBefore": {
+      "violationsOver01Mm": 63584,
+      "minimumGapMm": -3.3044042308888613
+    },
+    "sourceClearanceAfter": {
+      "violationsOver01Mm": 0,
+      "minimumGapMm": 6.374882784930842e-05
+    },
+    "inputHashes": {
+      "outputs\\ten-piece-generic-v2\\c0201e0694_top\\run\\reconstruction\\normal-map-reference.npz": "e242b57f3341744d7ebf1d6be371573684b452fc6dbeaf993734ff012db74d5b",
+      "outputs\\ten-piece-generic-v2\\c0201e0694_top\\run\\prepared\\control.npz": "8316556850de84b1d4b4c9198a35f61ef05d248d3a4a1a10c5b156cb05d923ef",
+      "outputs\\ten-piece-generic-v2\\c0201e0694_top\\run\\analysis.json": "75812c97be6c03995fcf87620f6fd3f9c27e3ecc9b00afd98b68b38f8e5d2a13",
+      "outputs\\ten-piece-generic-v2\\c0201e0694_top\\config.json": "da54b6e4843e36b1a3d28887fb60af3b43ea5dfa75f74c358f88770d56c42d7c",
+      "outputs/etoile-layered-reconstruction-v2/source-witnesses.npz": "6fd088e2a42ed08b6af98b20b449c8a95ddb4292482ebb5651b073cbc7ab55cc"
+    },
+    "skinMovementMm": {
+      "maximum": 4.2590953595924566,
+      "p95": 2.388277644906861
+    },
+    "clothMovementMm": {
+      "maximum": 3.0976592154657703,
+      "p95": 0.005863559540277717
+    }
+  },
+  "shoulderContactAudit": {
+    "left": {
+      "originalPairs": [
+        [
+          54513,
+          13785
+        ],
+        [
+          54513,
+          13786
+        ],
+        [
+          54513,
+          13938
+        ]
+      ],
+      "correctedPairs": [
+        [
+          54513,
+          13785
+        ],
+        [
+          54513,
+          13786
+        ],
+        [
+          54513,
+          13938
+        ]
+      ],
+      "newPairs": [],
+      "removedReconstructionPairs": 1954,
+      "negativeSamples": [
+        {
+          "clothFace": 61248,
+          "nearestSkinFace": 13785,
+          "bary": [
+            0.13876105701601774,
+            0.0,
+            0.8612389429839823
+          ],
+          "gapMm": -0.18630668241066428
+        }
+      ]
+    },
+    "right": {
+      "originalPairs": [
+        [
+          37937,
+          11205
+        ],
+        [
+          37937,
+          11279
+        ],
+        [
+          37937,
+          11280
+        ]
+      ],
+      "correctedPairs": [
+        [
+          37937,
+          11205
+        ],
+        [
+          37937,
+          11279
+        ],
+        [
+          37937,
+          11280
+        ]
+      ],
+      "newPairs": [],
+      "removedReconstructionPairs": 1952,
+      "negativeSamples": [
+        {
+          "clothFace": 46925,
+          "nearestSkinFace": 11280,
+          "bary": [
+            0.8605977002658921,
+            0.0,
+            0.1394022997341079
+          ],
+          "gapMm": -0.201738244757657
+        }
+      ]
+    }
+  },
+  "validation": {
+    "testCount": 57,
+    "scope": "Unit solver checks, actual layered reconstruction and frozen prior pipeline regressions; direct shared reconstruction entrypoint exercised on 2B",
+    "limits": "Original contacts remain; source witnesses cover layers within 8 mm. Triangle crossing acceptance was verified on the two shoulder regions, not the entire garment."
+  },
+  "cases": [
+    {
+      "name": "etoile",
+      "artifacts": {
+        "comparison-report.json": {
+          "path": "outputs/etoile-layered-reconstruction-v4/comparison-report.json",
+          "sha256": "e901380f0ad6d20942464d226b5ba66c5e4bff0dc8e34f9494413653c9df69bf"
+        },
+        "coupling.npz": {
+          "path": "outputs/etoile-layered-reconstruction-v4/coupling.npz",
+          "sha256": "002cdd19a2a15b12496d32c32f62f1a3a87c6fe69213a97f36f38e693684f0e2"
+        },
+        "full-comparison.png": {
+          "path": "outputs/etoile-layered-reconstruction-v4/full-comparison.png",
+          "sha256": "450a7af6ad73d18baa566ea5d41ebaa9ad9450cb98874d173b9fc1c6676db40f"
+        },
+        "layer-report.json": {
+          "path": "outputs/etoile-layered-reconstruction-v4/layer-report.json",
+          "sha256": "7aabfbd27b81ca6bf923246827ff18a80677134630f99fe1406c98fe84afee9b"
+        },
+        "layered-reconstruction.obj": {
+          "path": "outputs/etoile-layered-reconstruction-v4/layered-reconstruction.obj",
+          "sha256": "c40e316b1964c150ac1205fdbc2cb00560b4b79100970f566746e44516b37c84"
+        },
+        "normal-map-reference.npz": {
+          "path": "outputs/etoile-layered-reconstruction-v4/normal-map-reference.npz",
+          "sha256": "2fd596c548642827aa248bfcf28e99417c9da85e304a57ee09775d14d9c070c4"
+        },
+        "remaining-contact-audit.json": {
+          "path": "outputs/etoile-layered-reconstruction-v4/remaining-contact-audit.json",
+          "sha256": "29a42592db267ae3694a02e42d91b61beed9f6e861d7835f9a59f23dcf889b5d"
+        },
+        "report.json": {
+          "path": "outputs/etoile-layered-reconstruction-v4/report.json",
+          "sha256": "c6f4d17dc9fd4f62ef96b1f139f16a70a3914808e4ff729f1b9a16524b46ede0"
+        },
+        "shoulder-comparison.png": {
+          "path": "outputs/etoile-layered-reconstruction-v4/shoulder-comparison.png",
+          "sha256": "efc26291fea1625f1e7a0c24c5d095cb24edbb2f02e92b716bf51c84e9b6f9c8"
+        },
+        "source-witnesses.npz": {
+          "path": "outputs/etoile-layered-reconstruction-v4/source-witnesses.npz",
+          "sha256": "6fd088e2a42ed08b6af98b20b449c8a95ddb4292482ebb5651b073cbc7ab55cc"
+        }
+      }
+    },
+    {
+      "name": "2b",
+      "artifacts": {
+        "control.npz": {
+          "path": "outputs/two-b-layered-reconstruction-v1/control.npz",
+          "sha256": "b818e5e8d7e4e38a24a95d58cfb28ccd533f70c56fd199764464e1c23db79738"
+        },
+        "coupling.npz": {
+          "path": "outputs/two-b-layered-reconstruction-v1/coupling.npz",
+          "sha256": "5b47c1b44c37f95397d50ec71ad879e23978399e52d2d03ea3ec44e1fdb84372"
+        },
+        "input-manifest.json": {
+          "path": "outputs/two-b-layered-reconstruction-v1/input-manifest.json",
+          "sha256": "07741663feeb86261e65d18fceca0e197c43814f6d2f49c3bff147399f4bfe35"
+        },
+        "layer-report.json": {
+          "path": "outputs/two-b-layered-reconstruction-v1/layer-report.json",
+          "sha256": "15d589bea74310e158996f5cad637d5b86455939359af99435cc66cd6e29a109"
+        },
+        "normal-map-reference.npz": {
+          "path": "outputs/two-b-layered-reconstruction-v1/normal-map-reference.npz",
+          "sha256": "6a27945b3c25128654b4b0ab95a32544a4d08c81a2c1bc57df4ddb435e97171e"
+        },
+        "normal-map-report.json": {
+          "path": "outputs/two-b-layered-reconstruction-v1/normal-map-report.json",
+          "sha256": "137700e45fedf2a5f4e54ed63718908ace1daac91e82b188b2916186092992c3"
+        },
+        "solve-height.json": {
+          "path": "outputs/two-b-layered-reconstruction-v1/solve-height.json",
+          "sha256": "23ca5ce205ea410f821dd6e8744fbc92613e5e811c58948fd4da50eb105494b6"
+        },
+        "solve-height.npy": {
+          "path": "outputs/two-b-layered-reconstruction-v1/solve-height.npy",
+          "sha256": "8518d728f266fb0c58c45d83a2495982565a47f69ae8dbd6cbc787a928256111"
+        },
+        "source-reference.npz": {
+          "path": "outputs/two-b-layered-reconstruction-v1/source-reference.npz",
+          "sha256": "bfe61d742c794ad1d33d24aca44c4ef78979c567e512f9521e5245a2148d9709"
+        },
+        "source-witnesses.npz": {
+          "path": "outputs/two-b-layered-reconstruction-v1/source-witnesses.npz",
+          "sha256": "d4ec48026459165b105f38f629c72e2fe016bc52865ffa78d5a3f2c1369928e7"
+        },
+        "vanilla-normal-map.obj": {
+          "path": "outputs/two-b-layered-reconstruction-v1/vanilla-normal-map.obj",
+          "sha256": "0d47c49fea774fadb8d9f020a579095773830b123c3043d8754bd3ae6e1b032f"
+        }
+      }
+    }
+  ]
+}
