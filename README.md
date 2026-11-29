@@ -157,6 +157,36 @@ All 948 pairs transfer successfully. Maximum material-location error is below 0.
 
 ## Shared garment analysis and refit pipeline
 
+The pipeline now accepts `constructionAnalysis`, an outfit analysis JSON such as
+`construction-etoile.json`, `construction-credendum.json`, `construction-ao-dai.json`
+or `construction-2b.json`. After surface cleanup, `garment_deformation.py` transfers
+the previous source operations by native triangle/barycentric lineage and routes
+reviewed hanging domains through the shared support guide. Body-following, shape
+adaptation and skin operations take priority at mixed interfaces. UV attachments,
+body-driven interfaces and all vertices outside a selected domain remain fixed.
+The guide extends support movement over the source panel without an interior
+body-attraction term. Review/export uses the resulting `deformation/mesh.npz`.
+
+Domain region IDs, component selection and hanging orientation are reviewed
+garment-analysis data; the engine contains no outfit-name cases. These initial
+policies reproduce the accepted rear-drape trials. They do not yet execute every
+historical seam, rigid assembly or contact constraint. Unreviewed support regions
+remain at their incoming positions and are counted in `deformation/report.json`.
+Runs without construction analysis explicitly warn that support routing was
+skipped. Geometry acceptance remains a separate check; this stage produces a
+shape candidate and does not bypass the earlier strict correction guards.
+
+The stage also has a standalone CLI accepting `--reference`, `--mesh`,
+`--attachments`, `--analysis`, `--policy` and a fresh `--output`. This permits
+testing the new routing against frozen earlier runs without repeating or
+changing their reconstruction, bindings or postprocess results.
+
+`diagnose_etoile_shoulders.py --output <new-folder>` isolates shoulder clearance
+through native geometry, authored-normal curvature, normal-map reconstruction
+and refit. It includes separate skin/cloth curvature and relief ablations with
+frozen original skin addresses, and renders the original with its actual normal
+map. Its sampled distances locate failures; they are not a full collision audit.
+
 `run_garment_pipeline.py --config <outfit.json>` runs density preparation, feature analysis, actual-normal reconstruction, UV/body binding, body-derived offset rotation, constrained edge fitting and source-relative surface post-processing. `garment-regression-2b.json` is an outfit-data example and regression fixture. Production geometry modules contain no 2B paths, named panty/stocking groups, height bands, material-0 skin rule or expected loop counts. Existing 2B scripts and assets remain frozen references.
 
 Run from this repository with the existing NumPy/SciPy/Pillow/Shapely dependencies:

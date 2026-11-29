@@ -6,6 +6,7 @@
   "densityFactor": 4,
   "bodyAtlas": "outputs/generic-body-atlas-v1/atlas.npz",
   "skinUvConvention": "ffxiv-mirrored-skin",
+  "constructionAnalysis": "construction-2b.json",
   "comparisonReference": "outputs/two-b-surface-postprocess-v1/refit.npz",
   "output": "outputs/garment-generic-2b-v2"
 }

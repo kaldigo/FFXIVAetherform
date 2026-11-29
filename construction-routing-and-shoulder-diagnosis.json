@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "status": "Support routing integrated and replayed against frozen cached runs; shoulder reconstruction fault diagnosed, not repaired",
+  "pipeline": "run_garment_pipeline.py",
+  "configurationKey": "constructionAnalysis",
+  "validation": {
+    "tests": 43,
+    "result": "passed",
+    "payloadPreserved": true,
+    "fullPipelineRouting": "Dispatch and final-review selection tested with isolated stage mocks; real routing replayed on four cached garments",
+    "collisionAcceptance": "Not certified for supported drapes; earlier strict stage guards unchanged"
+  },
+  "cases": [
+    {
+      "name": "ao-dai",
+      "model": "c0201e6043_top",
+      "policy": "construction-ao-dai.json",
+      "referenceAcceptedTrial": "ao-dai-supported-skirt-bind-pose-v1",
+      "routedSupportFaces": 227556,
+      "unresolvedSupportFaces": 61699,
+      "artifacts": {
+        "construction.npz": {
+          "path": "outputs/general-construction-routing-v1/ao-dai/construction.npz",
+          "sha256": "399b750bf8ddf594962240d637bc74d3cf1d68fa9fb77cd1fcbd05009511296e"
+        },
+        "garment.obj": {
+          "path": "outputs/general-construction-routing-v1/ao-dai/garment.obj",
+          "sha256": "37705a7a5b4d44cb5561e544ed8d22aa20924df4bed14524815b9e8bc39a926e"
+        },
+        "mesh.npz": {
+          "path": "outputs/general-construction-routing-v1/ao-dai/mesh.npz",
+          "sha256": "d619577d3897729f2c92b9539f01696a3e39a1460b7b05581f204152244453f6"
+        },
+        "report.json": {
+          "path": "outputs/general-construction-routing-v1/ao-dai/report.json",
+          "sha256": "6e1d002ebee973c2541ffa3ea442bb1b46b8e78895bd2d7e92d13de3763aa718"
+        }
+      },
+      "reproduce": {
+        "reference": "outputs/ten-piece-generic-v2/c0201e6043_top/run/reconstruction/normal-map-reference.npz",
+        "mesh": "outputs/ten-piece-generic-v2/c0201e6043_top/run/postprocess/mesh.npz",
+        "attachments": "outputs/ten-piece-generic-v2/c0201e6043_top/run/refit/attachments.npz",
+        "analysis": "outputs/ten-piece-generic-v2/c0201e6043_top/run/analysis.json"
+      }
+    },
+    {
+      "name": "etoile",
+      "model": "c0201e0694_top",
+      "policy": "construction-etoile.json",
+      "referenceAcceptedTrial": "etoile-supported-rear-v1",
+      "routedSupportFaces": 122893,
+      "unresolvedSupportFaces": 22883,
+      "artifacts": {
+        "construction.npz": {
+          "path": "outputs/general-construction-routing-v1/etoile/construction.npz",
+          "sha256": "d06ae0c90d6956794b256181a382ddb3bcde39620183367c9a567cd85d0853e8"
+        },
+        "garment.obj": {
+          "path": "outputs/general-construction-routing-v1/etoile/garment.obj",
+          "sha256": "ea8baeb7931c5f0df35ff02ce7c89c2e629d7d0173e59ad1fe46fab88c2d6553"
+        },
+        "mesh.npz": {
+          "path": "outputs/general-construction-routing-v1/etoile/mesh.npz",
+          "sha256": "024319c47355b7d0be139dfd0afebf1dc201a0a831b7831135f80c32711bc1c7"
+        },
+        "report.json": {
+          "path": "outputs/general-construction-routing-v1/etoile/report.json",
+          "sha256": "b357ea663078db26f2aa820a875103714869b24c8a57dcd9e0e1594d8276ceab"
+        }
+      },
+      "reproduce": {
+        "reference": "outputs/ten-piece-generic-v2/c0201e0694_top/run/reconstruction/normal-map-reference.npz",
+        "mesh": "outputs/ten-piece-generic-v2/c0201e0694_top/run/postprocess/mesh.npz",
+        "attachments": "outputs/ten-piece-generic-v2/c0201e0694_top/run/refit/attachments.npz",
+        "analysis": "outputs/ten-piece-generic-v2/c0201e0694_top/run/analysis.json"
+      }
+    },
+    {
+      "name": "credendum",
+      "model": "c0201e0818_top",
+      "policy": "construction-credendum.json",
+      "referenceAcceptedTrial": "credendum-supported-rear-v1",
+      "routedSupportFaces": 200108,
+      "unresolvedSupportFaces": 114392,
+      "artifacts": {
+        "construction.npz": {
+          "path": "outputs/general-construction-routing-v1/credendum/construction.npz",
+          "sha256": "5065a9131320e10f6f4a73a4f6ce5b880e4e9eb0e553505a85e6c2e0f6842687"
+        },
+        "garment.obj": {
+          "path": "outputs/general-construction-routing-v1/credendum/garment.obj",
+          "sha256": "7abc2c75ecf9bccb7263138d7ddfd3b5ca69487baedd7d79005e9fa7462f1187"
+        },
+        "mesh.npz": {
+          "path": "outputs/general-construction-routing-v1/credendum/mesh.npz",
+          "sha256": "ab2faa7c91f3616b8bf217bdd552ebab47810ff25f0787863b9cc432c3202b8c"
+        },
+        "report.json": {
+          "path": "outputs/general-construction-routing-v1/credendum/report.json",
+          "sha256": "f990092006d3182bf908113b2783725e1306ae52ef6e9d3131e06912d485be62"
+        }
+      },
+      "reproduce": {
+        "reference": "outputs/ten-piece-generic-v2/c0201e0818_top/run/reconstruction/normal-map-reference.npz",
+        "mesh": "outputs/ten-piece-generic-v2/c0201e0818_top/run/postprocess/mesh.npz",
+        "attachments": "outputs/ten-piece-generic-v2/c0201e0818_top/run/refit/attachments.npz",
+        "analysis": "outputs/ten-piece-generic-v2/c0201e0818_top/run/analysis.json"
+      }
+    },
+    {
+      "name": "2b",
+      "model": "c0201e0649_dwn",
+      "policy": "construction-2b.json",
+      "referenceAcceptedTrial": null,
+      "routedSupportFaces": 0,
+      "unresolvedSupportFaces": 0,
+      "artifacts": {
+        "construction.npz": {
+          "path": "outputs/general-construction-routing-v1/2b/construction.npz",
+          "sha256": "1699aaecf4de97ca1d965c567434ea03bc62076eba086a26c85f0254bc78acc1"
+        },
+        "garment.obj": {
+          "path": "outputs/general-construction-routing-v1/2b/garment.obj",
+          "sha256": "347c7f05a59a8f3bf22d01d53cb94fd23cda655166df501f16cee2d16a1bf4e2"
+        },
+        "mesh.npz": {
+          "path": "outputs/general-construction-routing-v1/2b/mesh.npz",
+          "sha256": "afd0de5a679016e09f56d6a8f8a369f985d0d98bc9cdc2297e96449c9609b092"
+        },
+        "report.json": {
+          "path": "outputs/general-construction-routing-v1/2b/report.json",
+          "sha256": "52a454a6fc1ff5fe86f0ef87a177df24efb3e181ec5028cada8a84a01f5cc7a0"
+        }
+      },
+      "reproduce": {
+        "reference": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/reconstruction/normal-map-reference.npz",
+        "mesh": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/postprocess/mesh.npz",
+        "attachments": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/refit/attachments.npz",
+        "analysis": "outputs/ten-piece-generic-v2/c0201e0649_dwn/run/analysis.json"
+      }
+    }
+  ],
+  "shoulderDiagnosis": {
+    "script": "diagnose_etoile_shoulders.py",
+    "artifacts": {
+      "reconstruction-ablation.json": {
+        "path": "outputs/etoile-shoulder-diagnosis-v2/reconstruction-ablation.json",
+        "sha256": "bf4919275c92da6d1fbbfd6864fd3c36a4e89496fabddcdd3cd5bc2e05472ee8"
+      },
+      "reconstruction-ablation.npz": {
+        "path": "outputs/etoile-shoulder-diagnosis-v2/reconstruction-ablation.npz",
+        "sha256": "bdc1564eb868982f358551a3c254cedea365f8b01d6a3a3aad42434a9a3eb2d0"
+      },
+      "report.json": {
+        "path": "outputs/etoile-shoulder-diagnosis-v2/report.json",
+        "sha256": "026390be0faa9cda31775f83c90f03a35e8342861aeeb65f0b96b8e848123dd8"
+      },
+      "samples.npz": {
+        "path": "outputs/etoile-shoulder-diagnosis-v2/samples.npz",
+        "sha256": "3cb1ebb2b0440f4bb83b7d347af1d1024f64148d397573d649db8da5cd7ccb68"
+      },
+      "shoulder-stage-comparison.png": {
+        "path": "outputs/etoile-shoulder-diagnosis-v2/shoulder-stage-comparison.png",
+        "sha256": "d87b900a9b04ca505febabbb2de934149b6dfe05f0de81cecbd6c46faaab5d61"
+      }
+    },
+    "result": "Native geometry is clear in sampled shoulder region. Independent authored-normal skin curvature and inward cloth normal relief introduce overlap before refit. Hidden skin normal-map relief is a smaller contributor.",
+    "nextStep": "Constrain the reconstruction with source visibility and layer ordering; test coupled skin/cloth reconstruction against the original normal-mapped appearance. Preserve visible silhouette, native controls and original working meshes."
+  }
+}

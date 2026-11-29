@@ -7,6 +7,7 @@ from garment_analysis import analyze,save_analysis,digest
 from garment_binding import bind
 from garment_pipeline import reconstruct,refit,postprocess,read_analysis
 from review_garment import review
+from garment_deformation import run as deform
 
 
 def run(config_path):
@@ -26,9 +27,17 @@ def run(config_path):
     folder=root/'bindings';folder.mkdir();np.savez_compressed(folder/'bindings.npz',**b);report['inputHashes']={str(x):digest(x) for x in [reference,analysis_path,c['bodyAtlas']]};(folder/'report.json').write_text(json.dumps(report,indent=2)+'\n');stage('bind')
     refit(reference,folder/'bindings.npz',analysis_path,root/'refit',folder/'bindings.npz');stage('refit')
     postprocess(root/'refit/mesh.npz',reference,root/'refit/attachments.npz',analysis_path,root/'postprocess',c.get('postprocessRadiusMm',12.),c.get('postprocessFidelityMm',5.),c.get('postprocessMaximumMovementMm',2.));stage('postprocess')
+    final_mesh=root/'postprocess/mesh.npz'
+    if c.get('constructionAnalysis'):
+        _,construction_report=deform(reference,final_mesh,root/'refit/attachments.npz',analysis_path,c['constructionAnalysis'],root/'deformation');stage('deformation')
+        final_mesh=root/'deformation/mesh.npz'
+        if construction_report['unresolvedSupportFaces']:
+            a['warnings'].append('Construction analysis has unreviewed supported regions; inspect deformation/report.json')
+    else:
+        a['warnings'].append('No constructionAnalysis supplied: support-driven routing was not performed')
     if c.get('comparisonReference'):
-        review(root/'postprocess/mesh.npz',c['comparisonReference'],analysis_path,root/'review');stage('review')
-    manifest['status']='review_candidate';manifest['warnings']=a['warnings'];manifest['artifacts']={str(p.relative_to(root)).replace('\\','/'):digest(p) for p in sorted(root.rglob('*')) if p.is_file() and p.name!='run.json'}
+        review(final_mesh,c['comparisonReference'],analysis_path,root/'review');stage('review')
+    manifest['finalMesh']=str(final_mesh);manifest['status']='review_candidate';manifest['warnings']=a['warnings'];manifest['artifacts']={str(p.relative_to(root)).replace('\\','/'):digest(p) for p in sorted(root.rglob('*')) if p.is_file() and p.name!='run.json'}
     (root/'run.json').write_text(json.dumps(manifest,indent=2)+'\n');return manifest
 
 

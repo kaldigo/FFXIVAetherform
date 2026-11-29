@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "compiled": "../.work/resolver-operations-20261118/compiled/c0201e6043_top",
+  "denseSource": "../.work/garment-source/af-density/c0201e6043_top-dense-input.npz",
+  "supportDomains": [
+    {
+      "id": "reviewed-rear-drape",
+      "sourceRegions": [
+        5
+      ],
+      "centroidHalfspace": {
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "offsetMm": 0
+      },
+      "minimumRelativeArea": 0.5,
+      "orientation": "same-bind-pose",
+      "bendingLengthMm": 25.0
+    }
+  ]
+}
