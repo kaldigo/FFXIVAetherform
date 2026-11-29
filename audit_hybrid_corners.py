@@ -11,13 +11,15 @@ import build_hybrid_uv_map as h
 
 OUT=Path('outputs/hybrid-corner-audit-v1')
 MAPPING=Path('outputs/hybrid-uv-map-v2/mapping.npz')
+UV_PATH=None
 
 def run():
     OUT.mkdir(parents=True,exist_ok=True)
     af=np.load(h.AF);vf=np.load(h.VF);m=np.load(MAPPING)
-    t=af['triangles'];uv=af['uv'];p=m['mappedPosition'];vp=vf['position'];vt=vf['triangles'];mode=m['mode'];donor=m['donor']
+    t=af['triangles'];uv=af['uv'] if UV_PATH is None else np.load(UV_PATH)['alignedUv'];p=m['mappedPosition'];vp=vf['position'];vt=vf['triangles'];mode=m['mode'];donor=m['donor']
     protected=[h.AF,h.VF,MAPPING]+list(Path('../AF-to-Vanilla-Wrap-Ready').glob('*.obj'))+list(Path('../AF-to-Vanilla-Wrap-Ready').glob('*.json'))
     hashes={str(path):h.sha(path) for path in protected}
+    if UV_PATH is not None:hashes[str(UV_PATH)]=h.sha(UV_PATH)
     _,vu,valid=h.native_material_surface(vf);valid&=vf['originalWorkingFace']>=0
     target=np.full((len(t),3,3),np.nan);face=np.full((len(t),3),-1,int);bary=np.zeros((len(t),3,3))
     for slot in ['top','legs']:
@@ -69,4 +71,7 @@ def run():
     assert all(h.sha(path)==value for path,value in hashes.items())
     print(json.dumps({k:report[k] for k in report if k not in ['inputHashes','largestCornerDisagreements','conflicts','interpretation']},indent=2),flush=True)
 
-if __name__=='__main__':run()
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',default=str(OUT));parser.add_argument('--mapping',default=str(MAPPING));parser.add_argument('--uv')
+    args=parser.parse_args();OUT=Path(args.output);MAPPING=Path(args.mapping);UV_PATH=Path(args.uv) if args.uv else None;run()

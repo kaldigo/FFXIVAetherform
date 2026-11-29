@@ -1,0 +1,100 @@
+{
+  "role": "Boundary-aligned AF corner mapping",
+  "status": "Review candidate; corner bindings fixed; 12 separate facet-orientation flags remain",
+  "folder": "outputs/aligned-corner-map-v4",
+  "artifacts": {
+    "outputs\\aligned-corner-map-v4\\mapping.npz": {
+      "path": "outputs/aligned-corner-map-v4/mapping.npz",
+      "sha256": "b9c325938fbfb3a7f7ea03031185f2d33734bfd4542e77b0b41ca2a37ab909ce"
+    },
+    "outputs\\aligned-corner-map-v4\\AF-on-Vanilla-aligned-corners.obj": {
+      "path": "outputs/aligned-corner-map-v4/AF-on-Vanilla-aligned-corners.obj",
+      "sha256": "18d2df7a35b4f232bd69d49d63bf3faa3716ea087c0e63215a36c1cf693b67ab"
+    },
+    "outputs\\aligned-corner-map-v4\\CornerBindings.csv": {
+      "path": "outputs/aligned-corner-map-v4/CornerBindings.csv",
+      "sha256": "33d9517e18af294a7cf88842a5f4f24f9bf6f48cfbfbffad8f30111665bfcd87"
+    },
+    "outputs\\aligned-corner-map-v4\\report.json": {
+      "path": "outputs/aligned-corner-map-v4/report.json",
+      "sha256": "4233554106540c218debe7290d9e1162bb33fb834aa1945d20434bb691c71a6b"
+    },
+    "outputs\\aligned-corner-map-v4\\test-grid-comparison.png": {
+      "path": "outputs/aligned-corner-map-v4/test-grid-comparison.png",
+      "sha256": "354f7434320ab5519ed29b40a800258ff0d0fa3eec8a0b2b56f402ba0afc9712"
+    },
+    "outputs\\aligned-corner-map-v4\\mapping-methods.png": {
+      "path": "outputs/aligned-corner-map-v4/mapping-methods.png",
+      "sha256": "fc5088810480f152715a6fb1f9589e42c8bb36ea4cbfa7c8b987da7496de032e"
+    },
+    "outputs\\uv-boundary-alignment-v1\\aligned-uv.npz": {
+      "path": "outputs/uv-boundary-alignment-v1/aligned-uv.npz",
+      "sha256": "a218a71a708c84bf021e961c1dbbdf042d67131c350cee2cb6a6eddd1ff8ae11"
+    },
+    "outputs\\uv-boundary-alignment-v1\\registered-donors.npz": {
+      "path": "outputs/uv-boundary-alignment-v1/registered-donors.npz",
+      "sha256": "27cd300c7f11bf60e9f4b0fa9273475da953630cf8f5c5275ef93e08450939b9"
+    },
+    "outputs\\uv-boundary-alignment-v1\\alignment-report.json": {
+      "path": "outputs/uv-boundary-alignment-v1/alignment-report.json",
+      "sha256": "6c3496cc8b2fd019dcd70e30ea0292291cfb0b57e6b5b675254d38bcb1339e36"
+    },
+    "outputs\\uv-boundary-alignment-v1\\donor-registration-report.json": {
+      "path": "outputs/uv-boundary-alignment-v1/donor-registration-report.json",
+      "sha256": "3aa00e54c147fb6ed63cd32409010fc6bec8eb6543332fea59593423e99ad8ec"
+    },
+    "outputs\\uv-boundary-alignment-v1\\boundary-evidence.json": {
+      "path": "outputs/uv-boundary-alignment-v1/boundary-evidence.json",
+      "sha256": "35a78701ee8fad4e8d7fcc718e9ef3b697cd4883adaef061669173e8e7d1acfe"
+    },
+    "outputs\\uv-boundary-alignment-v1\\boundary-alignment-comparison.png": {
+      "path": "outputs/uv-boundary-alignment-v1/boundary-alignment-comparison.png",
+      "sha256": "f4350de6881fb51e9dad9591cb22f5f2d832c988aabca7de6b5c7e81f136f2ae"
+    },
+    "outputs\\aligned-corner-map-v4\\corner-audit\\report.json": {
+      "path": "outputs/aligned-corner-map-v4/corner-audit/report.json",
+      "sha256": "9eb1b530946586460847a920a1722f0fd0a0d0b0588d17ced24ea8a3e5b7f1be"
+    }
+  },
+  "nativeCornerErrorMm": {
+    "count": 44014,
+    "median": 1.464821375527116e-14,
+    "p95": 2.2914314707516465e-13,
+    "maximum": 4.5449803507721606e-05
+  },
+  "donorCornerBindingErrorMm": {
+    "count": 9604,
+    "median": 2.842170943040401e-14,
+    "p95": 2.293702445326956e-13,
+    "maximum": 4.583782310296628e-13
+  },
+  "nativeReferencedCorners": 44014,
+  "nativeBoundVertices": 7457,
+  "donorGuideVertices": 1600,
+  "lockedUvGuidedVertices": 9057,
+  "localEstimateVertices": 3232,
+  "nativeSharedVertexTargetConflicts": 0,
+  "donorSharedVertexTargetConflicts": 0,
+  "centre": {
+    "count": 492,
+    "median": 1.1705914862924442e-15,
+    "p95": 2.1596217652727902e-14,
+    "maximum": 4.5852210917018965e-14
+  },
+  "geometryReviewRequired": true,
+  "orientationScreenFlags": [
+    673,
+    675,
+    3942,
+    5737,
+    5884,
+    5908,
+    6877,
+    8625,
+    8768,
+    8792,
+    9425,
+    9427
+  ],
+  "originalModelUvAndTopologyUnchanged": true
+}

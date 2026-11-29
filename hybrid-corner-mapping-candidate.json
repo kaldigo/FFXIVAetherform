@@ -1,6 +1,6 @@
 {
   "role": "AF corner-first UV correspondence candidate",
-  "status": "Review candidate; exact consistent native corner bindings are hard constraints",
+  "status": "V3 retained for comparison; superseded by registered UV-boundary correspondence",
   "folder": "outputs/hybrid-corner-map-v3",
   "artifacts": {
     "mapping.npz": {
@@ -33,5 +33,6 @@
     "p95": 4.888450755302642e-16,
     "maximum": 1.7763568394002505e-15
   },
-  "orientationScreenFlags": 0
+  "orientationScreenFlags": 0,
+  "supersededBy": "aligned-corner-mapping-candidate.json"
 }

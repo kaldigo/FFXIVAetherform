@@ -183,3 +183,59 @@ This is evidence of **different UV seam registration between the two layouts**, 
 The correspondence mapping needs to align corresponding chart boundaries/junctions and propagate that correction within their UV regions before requiring exact AF corner matches. Choosing a chart or averaging inconsistent XYZ targets does not repair that correspondence. Likewise, a numerically exact evaluation of the existing lookup does not prove that its anatomical location is correct. The present candidates remain review artifacts; no new seam correction or accepted-mesh changes were made in this trace.
 
 Results with full native/current face addresses, barycentrics, UVs, XYZs and per-stage differences are under `outputs/uv-target-conflict-trace/trace.json`. Run `trace_uv_target_conflicts.py` with the established NumPy/SciPy environment. Its assertions verify unchanged native AF UVs and availability of the traced native/current target addresses.
+
+## UV boundary registration and rebuilt V4 corner mapping
+
+The user requested correcting the cross-layout boundary alignment and rebuilding the corner mapping. `align_uv_boundaries.py` now registers the correspondence UVs before any corner lookup. **Original AF model UVs, ordered topology, weights, accepted fitting meshes and the wrap-ready handoff remain unchanged.** The new mapping is isolated in `outputs/aligned-corner-map-v4/`; earlier candidates remain intact.
+
+### Boundary correction
+
+Material-chart boundaries are recovered from adjacent physical edges with different corner UVs. Shared junctions and boundary paths provide the pairing structure. Each matched AF boundary interval uses a single normalized path parameter to sample the corresponding native path, driving both UV occurrences together. Three-chart junctions also receive all of the native junction's UV addresses. Closed arm-root paths are included even though their physical start/end vertex is the same: their UV occurrences differ at the arm cut. Unobserved intervals are not extrapolated across clothing holes.
+
+The displacement is continued through each chart by a harmonic UV solve with other chart boundaries fixed. Tiny same-chart UV aliases are given one correspondence coordinate. These operations alter **lookup coordinates**, not the original AF texture coordinates. They do not average different XYZ targets to conceal disagreements. There are zero reversed or collapsed triangles in the corrected AF correspondence UVs.
+
+Stock native boundaries take priority. Registered Lunar/Sunset/Socialite/Viera boundaries extend the observed intervals, including eight donor-only chest-centre vertices. The donor charts are first aligned to stock where available. Donor-to-stock shape correction is then solved on the **physical donor mesh**, with a single displacement at each physical vertex; independent per-UV fits had otherwise reopened material-boundary aliases. Inconsistent stock observations are left unpinned and continued from their physical neighbourhood, rather than averaging their XYZs. Registered donor aliases now return the same point exactly.
+
+249 top and 119 leg boundary vertices receive direct path controls. The largest correspondence-UV displacement is 0.002580 on top and 0.006503 on legs (about 5.28 and 13.32 pixels on a 2048² atlas). 66 top and 6 leg near-identical UV aliases are canonicalized. The shoulder junction's main-chart coordinate now moves to the native junction, rather than sliding to a different place along an otherwise similar-looking curve.
+
+### Corner-first remapping
+
+`audit_hybrid_corners.py` accepts `--uv`, `--mapping` and `--output`, so the corrected UVs can be audited without touching previous artifacts. All 231 previously conflicting native vertices remain referenced and now agree: **zero native shared-vertex target conflicts**. All 1,368 of their previous native corner references are retained, including both/all chart sides; none was removed to obtain the zero count. Their maximum target spread is 4.71e-13 mm. The correction exposes 652 additional native corner references and removes 24 prior hits at other coverage edges.
+
+`remap_aligned_corners.py` re-evaluates every corner with corrected UVs, rebuilds donor guides and continues the local grid from those boundaries. Exact native and internally consistent donor-proxy bindings stay fixed during subsequent operations. Only unbound local estimates receive symmetry continuation and local geometric repairs. No flat-face-centre fitting objective is used.
+
+| Binding source | Vertices | Independently referenced face corners | Maximum error to its lookup target |
+| --- | ---: | ---: | ---: |
+| Retained native 4x skin | 7,457 | 44,014 | 0.00004545 mm |
+| Registered donor proxy | 1,600 | 9,604 | 4.59e-13 mm |
+| Local continuation / grid | 3,232 | no independent UV reference | not asserted |
+
+All **9,057 UV-backed vertices are held fixed**. Donor-proxy targets are lower-confidence correspondence estimates for skin absent from the native skin atlas; zero binding error does not establish their independent anatomical accuracy. Corners without their own UV reference can still share a vertex locked by another available corner, and the CSV distinguishes those cases.
+
+The tiny native maximum is a 0.00004545 mm centre-plane precision adjustment at one native rim point. The protected crotch centre trace remains centred within 4.59e-14 mm. Every vertex still has an explicit triangle/barycentric address on the unchanged 4x vanilla surface. The original 231 native target conflicts and the eight donor-only chest-centre target conflicts are all resolved, without averaging their seam XYZ targets.
+
+### Separate geometry review
+
+Holding all UV-backed corner positions fixed leaves **12 facet-orientation screening flags** at native/donor joins near the armpits (faces 673, 675, 3942, 5737, 5884, 5908, 6877, 8625, 8768, 8792, 9425, 9427). None is collapsed. These flags are recorded for separate geometry/correspondence review; they are not shared-vertex UV target disagreements, and the matching corner positions were not loosened to clear the screen. The candidate is not an accepted production wrap or a self-intersection certificate.
+
+Six tests in `test_uv_boundary_alignment.py` pass: one common curve parameter for both UV sides; closure of every original conflict without losing those vertex references; the three-chart shoulder junction; unchanged model UVs and correspondence UV orientation; physically continuous registered donor aliases; and native/donor corner binding plus centreline/surface-address replay. Geometry orientation is reported separately, not claimed to have passed simply because corner correspondence passes.
+
+### Artifacts and reproduction
+
+- `outputs/uv-boundary-alignment-v1/`: `aligned-uv.npz`, `registered-donors.npz`, boundary evidence and registration reports, and `boundary-alignment-comparison.png`.
+- `outputs/aligned-corner-audit-v1/`: corrected lookup targets evaluated before replacing the V3 positions.
+- `outputs/aligned-corner-map-v4/`: `mapping.npz`, `AF-on-Vanilla-aligned-corners.obj`, `CornerBindings.csv`, `report.json`, and refreshed mapping/test-grid figures. `corner-audit/` independently audits the final positions against the corrected UV lookup.
+- `aligned-corner-mapping-candidate.json`: current review candidate and hashes.
+
+The CSV records each original/aligned corner UV, reference class, source, 4x target address, target position and binding error. `native`, `donor_proxy`, `shared_native_vertex`, `shared_donor_vertex` and `local_estimate` remain distinct.
+
+```powershell
+C:/Python310/python.exe align_uv_boundaries.py
+C:/Python310/python.exe audit_hybrid_corners.py --output outputs/aligned-corner-audit-v1 --mapping outputs/hybrid-corner-map-v3/mapping.npz --uv outputs/uv-boundary-alignment-v1/aligned-uv.npz
+C:/Python310/python.exe remap_aligned_corners.py
+C:/Python310/python.exe audit_hybrid_corners.py --output outputs/aligned-corner-map-v4/corner-audit --mapping outputs/aligned-corner-map-v4/mapping.npz --uv outputs/uv-boundary-alignment-v1/aligned-uv.npz
+C:/Python310/python.exe review_uv_boundary_alignment.py
+C:/Python310/python.exe -m unittest test_uv_boundary_alignment -v
+```
+
+Use the established NumPy/SciPy environment. Scripts and manifests are published; game-derived meshes, UV arrays and renders remain ignored local outputs.

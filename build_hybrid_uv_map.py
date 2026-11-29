@@ -281,12 +281,12 @@ def chest_review(af,vf,mapped,old):
     d.text((12,1060),'Identical camera and lighting; normals recalculated from each surface. Mapping candidate, not accepted mesh.',font=font,fill='white')
     im.save(OUT/'chest-surface-check.png');(OUT/'chest-surface-check.json').write_text(json.dumps(report,indent=2)+'\n')
 
-def render(af,vf,mapped,old,grid,mode):
+def render(af,vf,mapped,old,grid,mode,previous_label='Previous grid map',current_label='Shared UV + local grid'):
     font=ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf',22)
     views=[('front',(-150,150,1120,1360),'Chest'),('front',(-155,155,790,1030),'Pelvis / front'),('back',(-155,155,790,1030),'Pelvis / rear'),('under',(-110,110,-130,115),'Crotch / underside')]
     t=af['triangles'];v=af['position']
     palette=np.array([[91,171,190],[235,180,100],[194,135,205]])
-    for filename,columns in [('test-grid-comparison.png',[(v,'AF / source'),(old,'Previous grid map'),(mapped,'Shared UV + local grid')]),('mapping-methods.png',[(v,'AF / mapping sources'),(mapped,'Vanilla / mapping sources')])]:
+    for filename,columns in [('test-grid-comparison.png',[(v,'AF / source'),(old,previous_label),(mapped,current_label)]),('mapping-methods.png',[(v,'AF / mapping sources'),(mapped,'Vanilla / mapping sources')])]:
         im=Image.new('RGB',(600*len(columns),480*4+80),'#18202a');d=ImageDraw.Draw(im)
         for row,(view,bounds,label) in enumerate(views):
             for col,(p,title) in enumerate(columns):
