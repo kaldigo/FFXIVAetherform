@@ -1,0 +1,94 @@
+{
+  "role": "Read-only V2 roughness and red/green deformation diagnosis",
+  "status": "Frame error identified; body-derived rotation is a diagnostic control, not accepted V3",
+  "folder": "outputs/two-b-v2-diagnosis",
+  "sourceTrialsUnchanged": true,
+  "frameControlIntersectionPairs": {
+    "V2_normal_rotation": {
+      "inclusiveIntersectionPairs": 36
+    },
+    "no_rotation_control": {
+      "inclusiveIntersectionPairs": 0
+    },
+    "body_rotation_control": {
+      "inclusiveIntersectionPairs": 0
+    }
+  },
+  "circledOpeningTrace": {
+    "region": "Shared skin/panty curve around the annotated lower front opening",
+    "sharedCurveVertices": 28,
+    "uvBackedVertices": 6,
+    "estimatedVertices": 22,
+    "uvBackedRotationOnlyMovementMm": {
+      "count": 6,
+      "median": 7.12449578275281,
+      "p95": 10.281521629226289,
+      "maximum": 10.28718146994628
+    },
+    "example": {
+      "vertex": 307,
+      "uvBacked": true,
+      "sourcePositionMm": [
+        14.562001451849937,
+        865.5057549476624,
+        30.81001341342926
+      ],
+      "uvBodyTargetMm": [
+        18.13605491277809,
+        851.4492140795734,
+        48.6538045073318
+      ],
+      "v2PositionMm": [
+        23.656466620163748,
+        854.8202247322147,
+        36.702403757507824
+      ],
+      "bodyRotationControlPositionMm": [
+        14.768304827815065,
+        859.674798830131,
+        38.374084034537766
+      ],
+      "sourceOffsetMm": [
+        -3.663554153587178,
+        8.32802787532546,
+        -10.094402448569753
+      ],
+      "normalBasedRotationDegrees": 54.86482139837598,
+      "bodyDerivedRotationDegrees": 2.8203464112146293
+    }
+  },
+  "artifacts": {
+    "report.json": {
+      "path": "outputs/two-b-v2-diagnosis/report.json",
+      "sha256": "057d56bf9a3cdf69c19f60e3335ea4fe1c112394a38852a92081c985acfb1abf"
+    },
+    "circled-region-trace.json": {
+      "path": "outputs/two-b-v2-diagnosis/circled-region-trace.json",
+      "sha256": "8145a60c157ac7814ff9ae3f2e0c6f4b19b5653ade7cc342ac597730b344bc2d"
+    },
+    "ablations.npz": {
+      "path": "outputs/two-b-v2-diagnosis/ablations.npz",
+      "sha256": "2d73300e8f2df7d82385aeecddcee99a965bb8855ca9cc413c2d0c7cb724010a"
+    },
+    "circled-crotch-rotation-comparison.png": {
+      "path": "outputs/two-b-v2-diagnosis/circled-crotch-rotation-comparison.png",
+      "sha256": "1b331c980ed7d7aa9ed9cb698b6daaf704f7b0e1a1eeba82d437d18370e8527c"
+    },
+    "reconstruction-and-frame-ablations.png": {
+      "path": "outputs/two-b-v2-diagnosis/reconstruction-and-frame-ablations.png",
+      "sha256": "56213ac4b0349b1e3b8ff8b80f68c7a315f2c43463c0bdca11afc108d1b1dc7b"
+    },
+    "V2_normal_rotation-crossings.npy": {
+      "path": "outputs/two-b-v2-diagnosis/V2_normal_rotation-crossings.npy",
+      "sha256": "890a198ef04bb6ff9d97885e47ad86633520da9bb31da9b16a7e26705f63d4cd"
+    },
+    "no_rotation_control-crossings.npy": {
+      "path": "outputs/two-b-v2-diagnosis/no_rotation_control-crossings.npy",
+      "sha256": "55737cf1229ed3c3f82eb23b50874fb56749277d1c3a190bccfa1f3a991a57de"
+    },
+    "body_rotation_control-crossings.npy": {
+      "path": "outputs/two-b-v2-diagnosis/body_rotation_control-crossings.npy",
+      "sha256": "55737cf1229ed3c3f82eb23b50874fb56749277d1c3a190bccfa1f3a991a57de"
+    }
+  }
+}

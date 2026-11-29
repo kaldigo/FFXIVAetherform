@@ -186,3 +186,32 @@ C:/Python310/python.exe redo_two_b_offsets.py
 C:/Python310/python.exe review_two_b_offsets.py
 C:/Python310/python.exe -m unittest test_two_b_offsets test_normal_reconstruction -v
 ```
+
+## V2 diagnosis: reconstruction roughness and annotated red/green failures
+
+The user identified roughness in the source-shape-preserving reconstruction and marked the skin folds beside the briefs in red and the spreading lower opening in green. `diagnose_two_b_v2.py` writes isolated comparisons under `outputs/two-b-v2-diagnosis/`, preserving V2 and every body resource unchanged. These are controls for identifying the error, not an accepted V3 refit.
+
+### Roughness is geometry, not stale normals
+
+Exported normals agree exactly with an independent recalculation. The added normal relief between the hard profile curves introduces the roughness. Those positional constraints keep the broad source shape, but do not enforce smooth derivatives across their neighbourhoods. In the 815–855 mm source cuff-skin band, 402 unpinned vertices have median 0.0673 mm normal-relief displacement, 95th percentile 0.2421 mm and maximum 0.8922 mm. Comparing the same 3,094 cuff edges, the adjacent-facet angle's 95th percentile rises from 12.66 degrees on the authored-curve baseline to 17.64 with relief; its maximum rises from 26.60 to 42.30 degrees. The broad profile can therefore be correct while local slopes become rough. A corrected integration needs derivative/curvature continuity of its residual displacement with the source profiles retained; simply recalculating normals cannot repair this geometry.
+
+### The retained offset was rotated using the wrong evidence
+
+V2 preserved vector lengths but used the minimum rotation between a vanilla geometric normal and an AF curved-surface normal. The two normals are sampled from differently reconstructed surfaces; their difference is not the body morph's local rotation. The resulting independent rotation can move a gear vertex by 11.84 mm, even with its UV attachment unchanged. Filtering the attachment displacement did not filter that rotation. The fixed-attachment and distance checks verified their stated invariants, but did not independently establish that the chosen frame represented the correct deformation.
+
+The diagnostic keeps the exact same effective target attachments and source offsets and changes **only** their rotation. A control obtains rotations from local best-fit transformations of the actual matching vanilla-shaped AF / original AF fitting geometry, continues that field over an 18 mm neighbourhood, and projects interpolated matrices back onto proper rotations. It retains offset lengths. V2 has 36 self-intersection pairs; the unrotated diagnostic control has zero, and the body-derived-rotation control also has zero. The body-derived control removes the pronounced folds/flaring seen in the comparison while keeping UV body-attachment positions fixed. This identifies the frame choice as the source of those faults; it does not fix the independently observed reconstruction roughness or validate final skin textures/animation.
+
+### Green opening: trace rather than assuming missing UVs
+
+The lower-front shared skin/panty curve around the green annotation contains **28 vertices in the traced region: 6 UV-backed and 22 estimated**. Thus most of the *overall* opening being UV-backed does not make the circled bottom fully mapped. More importantly, even the six UV-backed points move incorrectly because the offset rotates around their fixed attachment. Switching only the rotation changes their positions by a median 7.12 mm, up to 10.29 mm.
+
+Concrete example: vertex **307** is UV-backed. Its vanilla X is **14.5620 mm**. The V2 normal-based rotation is **54.8648 degrees**, placing the garment vertex at **X 23.6565 mm**. The actual body-derived rotation is **2.8203 degrees**, placing it at **X 14.7683 mm**, with the **same UV attachment** at `(18.1361, 851.4492, 48.6538)` mm in both controls. Its source offset is `(-3.6636, 8.3280, -10.0944)` mm. The green flare is therefore not evidence that those UV coordinates slid; the wrong rotation points the retained offset outward. The red skin folds are part of the same deformation-field failure.
+
+`circled-crotch-rotation-comparison.png` zooms into the marked region: source reconstruction, V2 and body-derived-rotation control. A white cross marks the identical UV attachment for vertex 307, and an orange dot marks that same garment vertex. `circled-region-trace.json` records the curve counts and exact example. `reconstruction-and-frame-ablations.png` separates the authored baseline, rough normal reconstruction, V2 transfer and corrected-frame control. `ablations.npz`, intersection arrays and `report.json` preserve numerical evidence and input hashes. `two-b-v2-diagnosis.json` indexes the diagnostics.
+
+Three tests in `test_two_b_v2_diagnosis.py` pass: proper orthonormal rotations, offset-length and shared-attachment replay; the independent intersection controls and UV-backed example; and unchanged source hashes plus current exported normals. Reproduce with the established NumPy/SciPy/Pillow/Shapely environment:
+
+```powershell
+C:/Python310/python.exe diagnose_two_b_v2.py
+C:/Python310/python.exe -m unittest test_two_b_v2_diagnosis -v
+```
