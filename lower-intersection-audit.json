@@ -1,0 +1,31 @@
+{
+  "role": "Read-only classification of remaining lower-body inclusive intersection flags",
+  "sourceMapping": "outputs/constrained-donor-map-v5/mapping.npz",
+  "sourceMappingSha256": "064dc7fcdb4259d7e503317b36b9ec731bc166c89ea6ad1bb2c12fd5ce4760dd",
+  "artifacts": {
+    "report.json": {
+      "path": "outputs/lower-intersection-audit-v1/report.json",
+      "sha256": "1772659111ba9d03debe4e3862ac9e264a428431b1aad4575ac3cf2f948801e0"
+    },
+    "lower-body-flag-locations.png": {
+      "path": "outputs/lower-intersection-audit-v1/lower-body-flag-locations.png",
+      "sha256": "47c22e698b5c30b27070e36a4c6af92b29b33e0d448632f8365e3d9d4a406ed7"
+    }
+  },
+  "regions": {
+    "left_knee_join": 158,
+    "right_knee_join": 167,
+    "waist_join": 16
+  },
+  "classifications": {
+    "edge_contact": 32,
+    "edge_into_face": 4,
+    "interior_crossing": 14,
+    "point_contact": 291
+  },
+  "positiveExtentSeamOverlaps": 18,
+  "maximumFaceInteriorDepthMm": 0.00014021963613098255,
+  "pairsWithDonorVertices": 0,
+  "finding": "The inclusive screen counts contact at distinct vertex IDs. All 341 pairs touch the waist or knee joins; none involves a donor vertex or the crotch/cleft. 323 are point/edge contact. The other 18 are submicron-width seam overlaps from near-duplicate AF source vertices with slightly different native skin UV coordinates. Native corner binding is retained correctly; these are not broad correspondence folds or retained genital interior geometry.",
+  "mappingAndAcceptedInputsUnchanged": true
+}

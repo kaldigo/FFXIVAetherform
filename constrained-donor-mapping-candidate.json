@@ -89,5 +89,11 @@
   "newTriangleCrossings": 0,
   "removedTriangleCrossings": 12,
   "inheritedTriangleCrossings": 341,
-  "acceptedInputsAndWrapHandoffUnchanged": true
+  "acceptedInputsAndWrapHandoffUnchanged": true,
+  "remainingIntersectionDiagnosis": "lower-intersection-audit.json",
+  "remainingIntersectionClassification": {
+    "pointOrEdgeContact": 323,
+    "submicronKneeJoinOverlap": 18,
+    "maximumFaceInteriorDepthMm": 0.00014021963613098255
+  }
 }

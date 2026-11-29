@@ -326,3 +326,31 @@ C:/Python310/python.exe -m unittest test_donor_lookup test_uv_boundary_alignment
 ```
 
 Scripts and notes are published to `refit-tool`; game-derived meshes, arrays and figures remain ignored local outputs.
+
+## Remaining lower-body flags: contact versus penetration
+
+`inspect_lower_intersections.py` independently classifies the 341 remaining **inclusive intersection-screen pairs** in V5. The earlier description of all 341 as intersections was too broad: that screen deliberately includes coincident endpoint and edge contact between triangles with different vertex IDs. This read-only audit leaves the map, native corner positions/addresses, accepted meshes and wrap handoff unchanged and verifies their hashes.
+
+All flags are at existing piece joins: **167 at the right knee, 158 at the left knee, and 16 at the top/leg waist join**. None involves a donor vertex, the crotch, rear cleft or retained internal genital geometry. Of the 196 distinct flagged faces, 194 have three native-bound corners; the two other faces are at the waist and contain a local estimate plus two native corners.
+
+| Geometric classification | Pairs | Meaning |
+| --- | --- | --- |
+| Point contact | 291 | Triangles meet at an exported join corner with distinct vertex IDs |
+| Edge contact | 32 | Triangles meet along their boundaries |
+| Interior crossing near the knee join | 14 | Positive intersection extent, with submicron intrusion from the edge |
+| Edge entering a face near the knee join | 4 | Likewise a submicron-width seam overlap |
+
+For every flagged pair, the nearest two AF input corners have distinct vertex IDs but are separated by at most **0.00012014 mm** before mapping. The native lookup brings identical UV coordinates to identical vanilla positions: 319 pairs have exactly coincident mapped corners. The other 22 corner pairs differ by at most **0.00036421 mm** after mapping. The native source positions were close rather than exactly welded, so an ID-only adjacency filter does not recognize these geometric neighbours.
+
+The 18 positive-extent overlaps are genuine at mathematical precision, but they are caused by tiny **pre-existing source UV alias differences**, not donor continuation or a broad shape reversal. Their nearest alias UVs differ by at most 2.6656e-7 UV units, or **0.00054592 pixels on a 2048 atlas**. These differences already exist in the accepted AF's original UV data and are unchanged by boundary alignment. Evaluating each exact native UV separately yields very slightly different positions around the knee join. The longest intersection can run along much of a shared seam edge; its length is not its penetration depth. An independent maximum-of-linear-edge-distances calculation bounds intrusion into either face at **0.00014022 mm (0.14022 micrometres)**. Shared interior depth is at most 0.00006926 mm.
+
+The appropriate next implementation change is to make collision diagnostics aware of geometric seam contacts and report tiny alias overlaps separately. This finding does not justify smoothing the body, moving correct native UV corners, changing topology or revisiting the crotch grid. If exact seam identity is later required for an export, canonicalize demonstrated near-duplicate native aliases explicitly, with provenance and a declared precision tolerance, before declaring their bindings fixed; do not silently modify this accepted correspondence during a geometry audit.
+
+`outputs/lower-intersection-audit-v1/report.json` records every pair, original/mapped nearest-corner separation, UV differences, native/donor route counts, topology-component evidence, intersection endpoints and interior depth. `lower-body-flag-locations.png` overlays the flagged whole triangles on the original AF, mapped AF and unchanged vanilla 4x surface. The outlines mark affected triangles, not the submicron penetration area. `lower-intersection-audit.json` records artifact hashes; the V5 candidate manifest links the clarified diagnosis.
+
+Seven tests in `test_lower_intersection_audit.py` pass: synthetic endpoint contact, shared edge contact, proper interior crossing, coplanar area overlap, the actual join/source-neighbour inventory, submicron native-alias overlaps, and unchanged source hashes. Reproduce with the established NumPy/SciPy/Shapely environment:
+
+```powershell
+C:/Python310/python.exe inspect_lower_intersections.py
+C:/Python310/python.exe -m unittest test_lower_intersection_audit -v
+```
