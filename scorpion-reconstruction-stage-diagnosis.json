@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "status": "Current stage diagnosis and isolated prior probe; no production/working geometry changes",
+  "folder": "outputs/scorpion-reconstruction-stages-v1",
+  "currentSource": "outputs/nine-outfit-current-v1/c0201e6063_top/run",
+  "diagnosticScript": "diagnose_scorpion_reconstruction.py",
+  "ablationScript": "probe_scorpion_normal_prior.py",
+  "findings": {
+    "confirmed": [
+      "Linear subdivision replays the original surface; differences in that column are shading, not geometry displacement.",
+      "PN adds broad curvature: right shoulder maximum movement 5.34057 mm from the linear surface.",
+      "Normal integration is where narrow rim/rivet definition becomes broad, uneven relief in the geometry-only render. It adds up to 11.71397 mm beyond PN (16.55721 mm from original linear geometry).",
+      "Separation contributes at most approximately 0.00001 mm on shoulder armor; it is not the source of this appearance change.",
+      "The original plate outline is mostly retained: sampled side-view silhouette boundary difference p95 is 2.16325 mm, maximum 3.63760 mm. These are raster boundary estimates, distinct from the maximum interior vertex movement.",
+      "The final geometry shaded directly with the original source normal field recovers much of the crisp appearance. This shows that the earlier general overview mixed physical relief changes with loss of normal-map shading detail.",
+      "The isolated current-weight shoulder solve replays the actual solve within 0.000000304 mm. Increasing the position prior 100x reduces the maximum added move to 3.48226 mm but worsens normal RMS from 12.2253 to 13.8113 degrees and does not restore crisp rim/rivet profiles.",
+      "Current right-shoulder triangles cover a median 5.78 normal-map texels and p95 16.38. Of 11664 faces, 1202 have more than 20 degrees within-face sampled normal variation. The solver currently takes one normal target at each triangle centroid."
+    ],
+    "supportedMechanism": "A sparse normal-field target plus weak positional fidelity and no plate/rim shape constraints permits broad interior displacement without recovering narrow feature profiles. Fresh smooth geometry normals also omit source texture detail which cannot be represented by the current geometry. Exact contributions of sampling, tessellation and smoothing need further controlled tests before choosing a repair.",
+    "constraintFinding": "Historical source analysis calls the shoulders armor-driven guards. Reconstruction currently receives shader-derived cloth material roles, original vertex/boundary pins and generic normal integration, without plate planarity/rigidity or detected rim-profile constraints.",
+    "notEstablished": "A stronger position prior by itself is not an accepted fix. The source-field shading probe is not a tested residual normal map or a direct reapplication of the normal texture on generated geometry.",
+    "nextDiagnostic": "Test feature/footprint-aware normal sampling and rim/crease-aware local resolution while retaining the broad source form. Compare these against the current stage baselines before changing the general solver.",
+    "workingMeshesChanged": false
+  },
+  "validation": {
+    "testsPassed": 11,
+    "inputMeshesUnchanged": true,
+    "stageLineageReplayed": true,
+    "currentWeightProbeReplayed": true
+  },
+  "artifacts": {
+    "findings.json": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/findings.json",
+      "sha256": "c66000d25169ce763384dde71bf15d8c3314f3298802dae996615d0c7e858bdc"
+    },
+    "full-stage-comparison.png": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/full-stage-comparison.png",
+      "sha256": "9942f76f171cf9bfb42c9a1f13249c5f7ccab23eda47b7775784ddcb4e7dc631"
+    },
+    "hip-guard-stage-comparison.png": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/hip-guard-stage-comparison.png",
+      "sha256": "b3c9c32182ce84719e3ac80e6dc5b10d3fd91fde17cc3e19ddb47ab898db6aa0"
+    },
+    "index.html": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/index.html",
+      "sha256": "403947862dc74bb0fe152e6b4321a12e3bf14d8e186bde1cfc6c16c1028fcd16"
+    },
+    "prior-probe-comparison.png": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/prior-probe-comparison.png",
+      "sha256": "7c0a9d81d859b13059e9dc95fd1d98be03aa1e97d32c544be17b5a9c5bdcefa0"
+    },
+    "prior-probe-report.json": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/prior-probe-report.json",
+      "sha256": "45c76acf7e19b9fbfc0c4e1cb1c387282c6cb0cc960b71f7202e386b6631c5cb"
+    },
+    "prior-probe.npz": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/prior-probe.npz",
+      "sha256": "f01c67c0a1b159ce06f0ea686e5ee234065e8f4e12caab9b92b88f0272a154f3"
+    },
+    "report.json": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/report.json",
+      "sha256": "868c106ce7465d1ccf40abe6540fd6c690237a58203430ba7f8550bc801f692f"
+    },
+    "sampling-audit.json": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/sampling-audit.json",
+      "sha256": "8aeb3185d965c31bb8cde7f87257bf9366507935b4f48ad2714255de4d46d2d7"
+    },
+    "sampling-audit.npz": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/sampling-audit.npz",
+      "sha256": "11d68913974db8af9907a5b12e8623048b33103b29ff7727f1df4914280105cd"
+    },
+    "shoulder-shading-controls.png": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/shoulder-shading-controls.png",
+      "sha256": "4cf2aeba3b7f7da5aa3021446f7d74567152da35a5af53718b0651888ec5a952"
+    },
+    "shoulder-silhouette-overlay.png": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/shoulder-silhouette-overlay.png",
+      "sha256": "c39c13063479849ecd580c70b16546f68770521a2b442f01a0423be40483e571"
+    },
+    "shoulder-stage-comparison.png": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/shoulder-stage-comparison.png",
+      "sha256": "5805d4961d320029102014b12685821e19d4cec293692017684567df48170438"
+    },
+    "source-analysis-report.json": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/source-analysis-report.json",
+      "sha256": "6c48fb293605f23f9907175693b0a4f52e4ac3f04ca7684fa2ab6770eef74677"
+    },
+    "source-analysis.npz": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/source-analysis.npz",
+      "sha256": "cb028c243fdc9ea138922d4b9594ada3b710be941d84b83d67d1d946760718af"
+    },
+    "stages.npz": {
+      "path": "outputs/scorpion-reconstruction-stages-v1/stages.npz",
+      "sha256": "c614fbed0d983fcf1ec576349b4f2c769b280bb276ef34828591eb5a3229a800"
+    }
+  }
+}

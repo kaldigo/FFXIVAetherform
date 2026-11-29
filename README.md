@@ -263,6 +263,21 @@ from contact flags and the unresolved Coatee guard. Nineteen targeted checks
 cover current-run provenance, retained controls, attachments, stopped-run
 handling and preservation of previous trials.
 
+`scorpion-reconstruction-stage-diagnosis.json` indexes a closer investigation
+using that current Scorpion run. `diagnose_scorpion_reconstruction.py` renders
+original normal-mapped shading, linear subdivision, PN scaffold, actual-normal
+integration and separation with matched cameras. It also compares source-field
+shading and isolated outlines, measures triangle texture footprints and normal
+variation, and keeps maximum interior movement distinct from silhouette change.
+The main observed loss is crisp rim/rivet relief during integration; most outer
+cut shape remains. Historical armor labels do not currently supply plate/rim
+constraints to this reconstruction. `probe_scorpion_normal_prior.py` reproduces
+the current shoulder solve on its independent component, then changes only its
+position prior. A stronger prior reduces movement but does not recover sharp
+profiles, so that probe is diagnostic only. Local gallery:
+`outputs/scorpion-reconstruction-stages-v1/index.html`. Existing working meshes
+and solver settings are unchanged.
+
 `review_garment_batch.py --manifest <cases.json>` performs this offline review. It bounds proposed correction movement, records orientation changes and marks intersection checking as deferred for shape-focused previews. The strict production geometry guard is unchanged and restored after each case. Passing preservation audits does not clear the geometric warnings. Per-case source configurations, material extraction specifications, stage outputs, reports and preview OBJs remain under ignored `outputs/`. `audit_garment_batch.py --manifest <cases.json>` checks finite geometry, protected positions, lineage, clothing UVs and streamed hashes of the named weight payloads.
 
 This wider set required `garment_topology.py`: coincident opposing normal domains on double-sided cloth must not cancel into a zero normal or a zero displacement direction. It keeps those orientation sheets separate and uses barycentric lineage to find native control IDs, including coincident coordinates. Ordinary compatible shared surfaces retain their previous aliases. This resolves the observed cancellation; it is not a complete proof of physical seam/layer relationships, which remain an analysis/constraint topic. The existing 2B reference assets are unchanged.
