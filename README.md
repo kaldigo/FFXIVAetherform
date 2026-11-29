@@ -342,6 +342,20 @@ newly routed fronts against both source and previous refit. Local results are in
 the remaining front bands were an omission in routing coverage. Edge strain is
 a source-shape diagnostic, not a collision/physics acceptance metric.
 
+The subsequent `ao-dai-dimple-diagnosis.json` traces five annotated front marks
+to hard native-vertex controls inside normal integration. They are absent from
+the PN scaffold, and layer separation does not move their local neighborhoods.
+The upper two are raised points; the lower three are pits. Source texture relief
+interacts with the fixed positions rather than the drape guide creating them.
+`diagnose_ao_dai_dimples.py` records the source-addressed stage comparison;
+`probe_ao_dai_dimple_controls.py` compares texture/no-texture targets and a
+diagnostic relaxation of interior native pins. Relaxation substantially reduces
+pinching but also changes the broad surface, so it is not a production policy.
+The isolated probe is not an exact whole-garment replay. Working meshes and
+production constraints remain unchanged; a subsequent fix must distinguish hard
+attachments/construction controls from interior sampling vertices while keeping
+the authored broad shape.
+
 `try_scorpion_reconstructed_rim.py --output <new-folder>` applies the reviewed
 right-shoulder arc through the shared reconstruction entrypoint.
 `review_scorpion_reconstructed_rim.py --output <trial-folder>` compares it with

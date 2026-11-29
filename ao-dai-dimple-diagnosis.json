@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "status": "Diagnosis and isolated ablations; production reconstruction and working meshes unchanged",
+  "cause": "Normal integration hard-locks every native source vertex, including unstructured cloth-interior points. The surrounding reconstructed normal field asks for a different local continuation, creating pinching around those controls. Texture-normal relief strengthens or changes this mismatch. Both raised and recessed artifacts occur.",
+  "evidence": {
+    "stageComparison": "outputs/ao-dai-dimple-diagnosis-v1/front-reconstruction-stages.png",
+    "fiveCircledSites": "outputs/ao-dai-dimple-diagnosis-v1/circled-dimple-stages.png",
+    "sourceAddressReport": "outputs/ao-dai-dimple-diagnosis-v1/report.json",
+    "controlAblations": "outputs/ao-dai-dimple-control-probes-v1/control-ablation-comparison.png",
+    "probeReport": "outputs/ao-dai-dimple-control-probes-v1/report.json",
+    "frontSheetMeasurements": "outputs/ao-dai-dimple-control-probes-v1/front-sheet-ring-depths.json"
+  },
+  "findings": [
+    "All five sites are smooth on the curved scaffold and develop artifacts during normal integration.",
+    "The two upper marks are raised points about 2.3–2.6 mm above a local quadratic continuation; the three lower marks are recessed about 2.3–2.8 mm. These are local shape estimators, not garment thickness.",
+    "Layer separation moves none of the vertices within 32 mm of the five sites. Support-driven AF fitting inherits the source artifacts.",
+    "Removing texture normals reduces the artifact substantially, especially at the lower three sites; the upper two still show a weaker control/normal-field mismatch.",
+    "Retaining the actual map while relaxing only interior native controls reduces all five local residuals to about 0.005–0.60 mm. Open boundaries stay exact.",
+    "The isolated hard-control probe agrees with the current solve to within 0.28 mm at the five picked sites, but is not an exact whole-garment replay.",
+    "Relaxation also moves the relevant native anchors about 5.4–7.5 mm. It diagnoses the cause but is not accepted as a shape-preserving fix."
+  ],
+  "nextDirection": "Use garment analysis to distinguish true hard construction/attachment controls from interior sampling vertices, and preserve broad authored shape with regional constraints while integrating normal detail. Validate source shading, shape drift and layer separation before promoting a policy. Do not post-smooth away the artifact or simply release every source control."
+}
