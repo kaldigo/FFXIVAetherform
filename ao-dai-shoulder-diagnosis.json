@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "status": "Diagnosis only; accepted source and refit resources unchanged",
+  "stageComparison": "outputs/ao-dai-shoulder-diagnosis-v1/shoulder-stage-comparison.png",
+  "shoulderComparison": "outputs/ao-dai-shoulder-diagnosis-v1/shoulder-before-after.png",
+  "stageReport": "outputs/ao-dai-shoulder-diagnosis-v1/report.json",
+  "controlledProbes": "outputs/ao-dai-shoulder-normal-probes-v1/shoulder-normal-probes.png",
+  "probeReport": "outputs/ao-dai-shoulder-normal-probes-v1/report.json",
+  "findings": [
+    "The shoulder ledges appear during normal integration. The original silhouette and curved scaffold are rounded; separation and AF refitting inherit the peaks.",
+    "The sampled peak vertices belong to the main garment shell (source region 5), not separate shoulder pieces. They are not hard controls.",
+    "At four sampled shoulder vertices, normal integration adds approximately 8.4–10.5 mm in vertical height above the scaffold and 9.4–12.6 mm in total movement.",
+    "The isolated upper-shell solve replays the full current peak positions within 0.017 mm. With texture normals disabled, those points move less than 0.25 mm from the scaffold.",
+    "Using 16 equal-area normal samples per refined triangle retains roughly 8.1–10.5 mm of vertical peak displacement. Single-centroid aliasing is therefore not the main explanation for these ledges.",
+    "All examined peaks are unchanged by layer separation. The older fixed-interior upscale already had larger shoulder peaks; the interior-release change did not introduce them.",
+    "Texture normal strength is 1.0. Within-face variation remains substantial (p95 about 50 degrees), which can affect fine ornament fidelity but is distinct from the persistent broad peak displacement."
+  ],
+  "interpretation": "The height solver is integrating the decorative normal field into broad shoulder displacement. Cloth displacement has only a weak position prior and no cloth-scale shape constraint, allowing local normal slopes to change the larger contour. The controls above isolate this behavior; they do not establish a unique physical height field from the normal map.",
+  "nextDirection": "Keep the broad shoulder contour supported by the reconstructed scaffold while solving local decorative relief, with appropriate feature/scale constraints inside reconstruction. Disabling the normal map removes intended detail and is diagnostic only. Do not post-smooth the working refit or undo the general cloth-interior release."
+}

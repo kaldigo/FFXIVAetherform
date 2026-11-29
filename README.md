@@ -381,6 +381,19 @@ support routing from preserved density preparation. It renders the full garment
 against the previous support-driven AF result; the shape-preview correction
 policy matches that previous comparison and leaves production guards unchanged.
 
+`ao-dai-shoulder-diagnosis.json` indexes the subsequent shoulder-peak investigation.
+`diagnose_ao_dai_shoulders.py` traces original normal-mapped shading, linear split,
+curved scaffold, normal integration, layer separation and the full AF result.
+`probe_ao_dai_shoulder_normals.py` replays the upper shell and compares original
+texture targets, texture-disabled targets and 16-sample targets. The ledges arise
+inside normal integration: texture-driven vertical displacement is about
+8–11 mm at the sampled peaks, and dense normal sampling retains it. Removing
+the texture leaves less than 0.25 mm displacement there, while also discarding
+intended ornament. The isolated replay agrees within 0.017 mm. These are main-
+shell vertices; separation leaves them unchanged. This diagnosis changes no
+working meshes or reconstruction policy. A subsequent solution should constrain
+the broad contour while solving local relief inside reconstruction.
+
 `try_scorpion_reconstructed_rim.py --output <new-folder>` applies the reviewed
 right-shoulder arc through the shared reconstruction entrypoint.
 `review_scorpion_reconstructed_rim.py --output <trial-folder>` compares it with
