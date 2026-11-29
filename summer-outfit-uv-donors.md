@@ -354,3 +354,33 @@ Seven tests in `test_lower_intersection_audit.py` pass: synthetic endpoint conta
 C:/Python310/python.exe inspect_lower_intersections.py
 C:/Python310/python.exe -m unittest test_lower_intersection_audit -v
 ```
+
+## Fixed-corner wrap of the remaining areas
+
+`wrap_remaining_surface.py` wraps the **3,232 remaining estimated vertices** of V5 against the unchanged vanilla 4x surface while keeping all **9,057 native/donor vertices fixed**. Their final positions **and triangle/barycentric addresses are bitwise unchanged**. The inherited local grid already put the estimates on the reference; this final pass refines their placement and joins rather than introducing a different body surface.
+
+The pass uses local scaled as-rigid-as-possible deformation on the original AF connectivity. Local scale is measured only from edges between mapped corners, then extended harmonically into the unknown region. Every trial reprojects only unreferenced vertices to actual vanilla 4x triangles. Source-reflection constraints continue the estimated halves symmetrically; the original common-X constraint on all centre-cut incident vertices prevents crotch wobble. Positive orientation is checked against the actual surface normals at the saved target addresses, with backtracking before a trial is accepted. A final independent nearest-surface orientation screen and complete nonadjacent crossing-pair comparison run after wrapping. No triangle-centre target or smoothing of the accepted AF/vanilla reference is used.
+
+Thirty bounded refinement iterations produce a review candidate in `outputs/fixed-corner-wrap-v1/`. They reduce local deformation energy from 7698.20 to 7361.88; this is a bounded wrap pass, not a claim of an exact global distortion minimum. Median movement of the free vertices is **0.11978 mm**, 95th percentile **0.45982 mm**, and maximum **1.10740 mm**. The complete map remains on the 4x surface. There are **zero orientation/collapse flags**, **no new intersection pairs**, and the 492 protected centre-cut endpoints stay within **4.46e-14 mm** of X=0. The previously accepted negligible knee/waist seam contacts remain unchanged in classification; none is treated as a reason to loosen a mapped corner.
+
+The wrap retains all 12,289 AF vertex IDs, 24,290 ordered triangles and original model UVs. Normals for the exported OBJ and every render are recalculated from the wrapped geometry. Accepted source meshes, V5, donor/native references and the older wrap handoff are untouched; hashes are checked. `fixed-corner-wrap-candidate.json` identifies the current wrapped review candidate without silently replacing source-mesh acceptance.
+
+### Full-mesh review artifacts
+
+- `mapping.npz`: wrapped vertex positions and exact vanilla 4x addresses, with all original mapping/source metadata.
+- `AF-on-Vanilla-wrapped.obj`: the complete AF-topology mesh at the vanilla fitting shape.
+- `CornerBindings.csv`: updated per-corner reference route and final vanilla addresses; native/donor binding targets unchanged.
+- `full-mesh-test-grid.png`: front, back and side of the complete supplied body mesh, using the same 20 mm AF source grid. Cyan marks mapped regions, gold the wrapped small gaps, and purple the wrapped crotch estimates.
+- `test-grid-comparison.png`: chest, front/rear pelvis and underside views of original AF, the pre-wrap candidate and the wrapped result, to inspect the joins closely.
+- `full-mesh-surface.png` and `mapping-methods.png`: surface-only review and mapping-route context.
+- `report.json` and `triangle-crossings.npy`: iteration history, movement and exact-pin checks, centreline and geometry checks.
+
+Five tests in `test_fixed_corner_wrap.py` pass: exact native/donor pins and addresses; actual 4x surface replay with nonzero free-region refinement; independent facet orientation and centred crotch trace; no added intersection pairs; and unchanged protected inputs including the older handoff.
+
+```powershell
+$env:PYTHONPATH = ((Resolve-Path '../.work/garment-source/density-python').Path + ';' + (Resolve-Path '../.work/body-map-deps').Path)
+$env:OPENBLAS_NUM_THREADS = '1'
+C:/Python310/python.exe wrap_remaining_surface.py
+C:/Python310/python.exe review_fixed_corner_wrap.py
+C:/Python310/python.exe -m unittest test_fixed_corner_wrap -v
+```

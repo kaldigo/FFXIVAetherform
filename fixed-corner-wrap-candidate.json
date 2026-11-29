@@ -1,0 +1,63 @@
+{
+  "role": "Current fixed-corner surface wrap review candidate",
+  "status": "Remaining estimated areas wrapped; full test-grid review pending",
+  "folder": "outputs/fixed-corner-wrap-v1",
+  "sourceMapping": "outputs/constrained-donor-map-v5/mapping.npz",
+  "artifacts": {
+    "mapping.npz": {
+      "path": "outputs/fixed-corner-wrap-v1/mapping.npz",
+      "sha256": "9e138602a97a1de2fc2f81688879bff42415a1eec995c7d8c320a4279e017e11"
+    },
+    "AF-on-Vanilla-wrapped.obj": {
+      "path": "outputs/fixed-corner-wrap-v1/AF-on-Vanilla-wrapped.obj",
+      "sha256": "8cc0f356e9ecdbe17e5d3e0eb609a9867d9cbbea9b3599def73c6ae50b6bbf1f"
+    },
+    "CornerBindings.csv": {
+      "path": "outputs/fixed-corner-wrap-v1/CornerBindings.csv",
+      "sha256": "3457f88b2d1623f797c2ae018c63d99de6ce0527d572379caf5b24cce1aacce9"
+    },
+    "report.json": {
+      "path": "outputs/fixed-corner-wrap-v1/report.json",
+      "sha256": "dc950803d712961c9d5d3349ce77beab102cab53bc0306dc7cd6a56d9ab8609d"
+    },
+    "full-mesh-test-grid.png": {
+      "path": "outputs/fixed-corner-wrap-v1/full-mesh-test-grid.png",
+      "sha256": "ff161b3d0827ceb305d23b896a82bea81be5ed4bd0039c07d6b77318ed1896e5"
+    },
+    "test-grid-comparison.png": {
+      "path": "outputs/fixed-corner-wrap-v1/test-grid-comparison.png",
+      "sha256": "e1d9ecd8b401dbfda5ccf566c6ba99b5375d0b9254ec40b44507ac38c07f2693"
+    },
+    "full-mesh-surface.png": {
+      "path": "outputs/fixed-corner-wrap-v1/full-mesh-surface.png",
+      "sha256": "d09fcb16b0341b480998bfa576e36a0a62654e525f15fc97950bad7bf9791e7a"
+    },
+    "mapping-methods.png": {
+      "path": "outputs/fixed-corner-wrap-v1/mapping-methods.png",
+      "sha256": "32f678ba3ff18e3bd27480a70377573ecf476ecc2f5296a778042710e45a91ec"
+    },
+    "triangle-crossings.npy": {
+      "path": "outputs/fixed-corner-wrap-v1/triangle-crossings.npy",
+      "sha256": "e9de22330f590a1efb203d2752deb8a0bc0649cf6219c295be2bf45f120ea727"
+    }
+  },
+  "lockedNativeAndDonorVertices": 9057,
+  "freeWrappedVertices": 3232,
+  "lockedPositionsAndSurfaceAddressesBitwiseUnchanged": true,
+  "wrapMovementMm": {
+    "count": 3232,
+    "median": 0.11977878727487637,
+    "p95": 0.45982186785342133,
+    "maximum": 1.10739916512117
+  },
+  "orientationScreenFlags": [],
+  "newIntersectionPairs": [],
+  "protectedCentreTraceMm": {
+    "count": 492,
+    "median": 1.27675647831893e-15,
+    "p95": 1.5655879370690684e-14,
+    "maximum": 4.451994328746878e-14
+  },
+  "originalAfTopologyAndModelUvRetained": true,
+  "acceptedInputsAndExistingHandoffUnchanged": true
+}

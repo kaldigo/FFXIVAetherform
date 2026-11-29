@@ -95,5 +95,6 @@
     "pointOrEdgeContact": 323,
     "submicronKneeJoinOverlap": 18,
     "maximumFaceInteriorDepthMm": 0.00014021963613098255
-  }
+  },
+  "wrappedReviewCandidate": "fixed-corner-wrap-candidate.json"
 }
