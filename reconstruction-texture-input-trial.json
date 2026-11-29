@@ -1,0 +1,367 @@
+{
+  "schema": 1,
+  "status": "Four complete 4x trial refits; no working-mesh or production-policy replacement",
+  "folder": "outputs\\reconstruction-texture-input-trial-v1",
+  "method": {
+    "schema": 1,
+    "sourceBatch": "outputs/ten-current-general-analysis-v4",
+    "rawControl": "Existing current full-map reconstruction/refit; hash-verified unchanged",
+    "variants": [
+      "neutral",
+      "filtered"
+    ],
+    "densityFactor": 4,
+    "filterSigmaUv": 0.00390625,
+    "filterSigmaTexelsAt2048": 8,
+    "filter": "Gaussian blur of decoded tangent-normal vectors, followed by normalization, with texture wrap boundaries. This diagnostic does not infer semantic detail or UV-island padding.",
+    "codeHashes": {
+      "review_latest_ten.py": "40ef985b213979c4f68bec588d51c475bc977161d65a7a402278198c5ad1e205",
+      "garment_analysis.py": "305391eea5297628e6585be441f3ab19ef7000b82e6c3b76270a233098b46c3a",
+      "garment_construction_controls.py": "1a42ff5de5657af1c56d92b1da31ed32692102cf602fb4e3781d4f2c2fda2f36",
+      "garment_automatic_construction.py": "3cd98183625075e7abc3eba827e0c57a4ef16646e6d57a0a7d8594447b7a4524",
+      "garment_free_rims.py": "16ac83384cb50d9eb91c118cd3384a68ba2fa145190694d570ac4028c78628dc",
+      "garment_pipeline.py": "61d29e05f8b36ddc189ec42c16c30a6390023f72842f69b8cfdbe8e80f94575f",
+      "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+      "garment_topology.py": "7ebccfebff18f92180bb8be59295f756a584c22568353b0a2178c8135b9f022e",
+      "garment_binding.py": "1d46995a976179be193ac2f76c9d844ae6d775aef49fbcdae3f9894e22fd0ee4",
+      "garment_deformation.py": "ea043404ef5eede4d0d61763150bdbe967f5dc089b034539f468bd8206380828",
+      "supported_panel_guide.py": "65dff164af6b8a483701cc01861c11298c88cf08d1daa55ef339513c293a7380",
+      "transfer_support_analysis.py": "c868b361d0bf368bb48df2478ca4a3726d56f20131116e3fd9386dbb63f463cd",
+      "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+      "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+      "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+      "reconstruction_layers.py": "f05567fea89a8e4ff45ce8779f0703430bf45a5f2ea6fc393f850510b1b11a74",
+      "reconstruction_layer_vector.py": "e79ece92f59f0e5d5a71fc409bcb1714ec2856443045af245cf9f1b59ab77dc2",
+      "reconstruction_boundary_curves.py": "72cf15c11c46755622f3031238069283d4b4cb06122a8179522d18f271528a41",
+      "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+      "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+      "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+      "review_current_outfits.py": "e08afca28c0f9d688419e1f87e810ed9cf2f715c4b9c461645900c1a7ac966eb",
+      "probe_reconstruction_texture_inputs.py": "ce4bfa0082e052bdc8bebb1369ea734a515a19d9168c288f4aa988720301054d",
+      "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383"
+    },
+    "acceptedWorkingMeshesChanged": false
+  },
+  "results": [
+    {
+      "model": "c0201e6063_top",
+      "mode": "neutral",
+      "seconds": 81.34855619999871,
+      "preservation": {
+        "hardMovementMm": 0.0,
+        "uvAttachmentDriftMm": 0.0,
+        "sourceUvUnchanged": true,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        }
+      },
+      "layerOrientationReversals": 0,
+      "maximumClearanceDeficitMm": 7.63551186810929e-06,
+      "reference": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\neutral\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\neutral\\deformation\\mesh.npz"
+    },
+    {
+      "model": "c0201e6063_top",
+      "mode": "filtered",
+      "seconds": 71.25504509999882,
+      "preservation": {
+        "hardMovementMm": 0.0,
+        "uvAttachmentDriftMm": 0.0,
+        "sourceUvUnchanged": true,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        }
+      },
+      "layerOrientationReversals": 0,
+      "maximumClearanceDeficitMm": 1.6518675007404227e-05,
+      "reference": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\filtered\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\filtered\\deformation\\mesh.npz"
+    },
+    {
+      "model": "c0201e0649_dwn",
+      "mode": "neutral",
+      "seconds": 21.349130899994634,
+      "preservation": {
+        "hardMovementMm": 0.0,
+        "uvAttachmentDriftMm": 0.0,
+        "sourceUvUnchanged": true,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        }
+      },
+      "layerOrientationReversals": 0,
+      "maximumClearanceDeficitMm": 1.3222317587491261e-06,
+      "reference": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\neutral\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\neutral\\deformation\\mesh.npz"
+    },
+    {
+      "model": "c0201e0649_dwn",
+      "mode": "filtered",
+      "seconds": 22.58827010000823,
+      "preservation": {
+        "hardMovementMm": 0.0,
+        "uvAttachmentDriftMm": 0.0,
+        "sourceUvUnchanged": true,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        }
+      },
+      "layerOrientationReversals": 0,
+      "maximumClearanceDeficitMm": 3.959389737850927e-06,
+      "reference": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\filtered\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\filtered\\deformation\\mesh.npz"
+    }
+  ],
+  "appearance": {
+    "c0201e6063_top": {
+      "model": "c0201e6063_top",
+      "roiNativeSourceBoundsMm": [
+        [
+          -125,
+          980,
+          -110
+        ],
+        [
+          125,
+          1185,
+          125
+        ]
+      ],
+      "renderNormalMaps": "Full original textures and unchanged strengths in every mapped column, including skin via retained source UVs.",
+      "appearance": {
+        "Current / full-map input": {
+          "mappedNormalRmsDegrees": 10.395427329339192,
+          "mappedNormalP95Degrees": 22.239627352683794,
+          "geometryNormalRmsDegrees": 11.847491103390736,
+          "movementFromCurrentRoiMm": {
+            "maximum": 0.0,
+            "p95": 0.0
+          }
+        },
+        "Neutral input": {
+          "mappedNormalRmsDegrees": 7.379568841207704,
+          "mappedNormalP95Degrees": 16.79736046176651,
+          "geometryNormalRmsDegrees": 15.201224710206946,
+          "movementFromCurrentRoiMm": {
+            "maximum": 7.331212646592991,
+            "p95": 3.9043016289591947
+          }
+        },
+        "Filtered input": {
+          "mappedNormalRmsDegrees": 10.065660336635435,
+          "mappedNormalP95Degrees": 21.38340557185504,
+          "geometryNormalRmsDegrees": 12.755086790145587,
+          "movementFromCurrentRoiMm": {
+            "maximum": 2.5447771665666705,
+            "p95": 1.3467451935785353
+          }
+        }
+      }
+    },
+    "c0201e0649_dwn": {
+      "model": "c0201e0649_dwn",
+      "roiNativeSourceBoundsMm": [
+        [
+          -185,
+          755,
+          -130
+        ],
+        [
+          185,
+          910,
+          130
+        ]
+      ],
+      "renderNormalMaps": "Full original textures and unchanged strengths in every mapped column, including skin via retained source UVs.",
+      "appearance": {
+        "Current / full-map input": {
+          "mappedNormalRmsDegrees": 5.811471137845177,
+          "mappedNormalP95Degrees": 10.504553461390605,
+          "geometryNormalRmsDegrees": 9.142141345507616,
+          "movementFromCurrentRoiMm": {
+            "maximum": 0.0,
+            "p95": 0.0
+          }
+        },
+        "Neutral input": {
+          "mappedNormalRmsDegrees": 5.29063045276576,
+          "mappedNormalP95Degrees": 9.126438359054617,
+          "geometryNormalRmsDegrees": 9.882091810207525,
+          "movementFromCurrentRoiMm": {
+            "maximum": 6.279343497076105,
+            "p95": 1.4245645022422315
+          }
+        },
+        "Filtered input": {
+          "mappedNormalRmsDegrees": 5.8886544261438205,
+          "mappedNormalP95Degrees": 10.712645286796702,
+          "geometryNormalRmsDegrees": 9.056762142058322,
+          "movementFromCurrentRoiMm": {
+            "maximum": 2.2462203809599113,
+            "p95": 0.6358824196076266
+          }
+        }
+      }
+    }
+  },
+  "stockingGeometryProfileSummary": {
+    "reconstruction": {
+      "neutral": {
+        "skinWindowYmm": [
+          815,
+          875
+        ],
+        "maximumFrontProfileChangeMm": 0.7945747833110204,
+        "rmsFrontProfileChangeMm": 0.25216551550284433,
+        "zAtYmm": {
+          "790": 89.81496426314504,
+          "810": 87.99868847614212,
+          "820": 87.33648538929458,
+          "830": 88.5135303470391,
+          "840": 88.90819862445544,
+          "850": 87.93538381180363,
+          "870": 85.14264506118543
+        }
+      },
+      "filtered": {
+        "skinWindowYmm": [
+          815,
+          875
+        ],
+        "maximumFrontProfileChangeMm": 0.6318842839617673,
+        "rmsFrontProfileChangeMm": 0.2008539876577509,
+        "zAtYmm": {
+          "790": 90.43484211202482,
+          "810": 88.8614550528292,
+          "820": 88.66391862792759,
+          "830": 88.51352638470809,
+          "840": 88.90913518691127,
+          "850": 87.94890064786348,
+          "870": 85.14264506118543
+        }
+      }
+    },
+    "refit": {
+      "neutral": {
+        "skinWindowYmm": [
+          815,
+          875
+        ],
+        "maximumFrontProfileChangeMm": 0.7205563626241513,
+        "rmsFrontProfileChangeMm": 0.2312060162110962,
+        "zAtYmm": {
+          "790": 90.75657888088999,
+          "810": 88.55276340472618,
+          "820": 87.58849650881105,
+          "830": 88.00916579519183,
+          "840": 88.7331408368737,
+          "850": 87.38017519961699,
+          "870": 84.99944283458638
+        }
+      },
+      "filtered": {
+        "skinWindowYmm": [
+          815,
+          875
+        ],
+        "maximumFrontProfileChangeMm": 0.6140907930142987,
+        "rmsFrontProfileChangeMm": 0.19714348777008656,
+        "zAtYmm": {
+          "790": 91.53497330519998,
+          "810": 89.43100225062314,
+          "820": 88.73726483663465,
+          "830": 88.00916579519183,
+          "840": 88.73314083687369,
+          "850": 87.38144281637767,
+          "870": 85.0003910970585
+        }
+      }
+    }
+  },
+  "stockingProfileScope": "One positive-Z front-envelope section at world X=100 mm. Source and refit windows Y=815..875 mm. Geometry intersections, without shading; not an exhaustive garment-shape certificate.",
+  "findings": [
+    "Neutral-input reconstruction is visibly cleaner at Scorpion bands and has lower sampled final mapped-normal error on both selected regions.",
+    "With final original maps applied, RMS normal-angle error is 10.40 / 7.38 / 10.07 degrees on Scorpion and 5.81 / 5.29 / 5.89 degrees on 2B for full / neutral / filtered solve inputs. These are source-addressed shading-normal diagnostics, not pixel-perfect game rendering.",
+    "In the sampled 2B section, neutral changes the front skin envelope relative to current by at most 0.795 mm before refit and 0.721 mm after refit. Compression and the bulge are still present.",
+    "Filtered input at sigma 8 texels per 2048 texture retains broad map-driven relief. This single-radius texture-space blur has no semantic or UV-island padding classification; it is not proof against every possible filter.",
+    "AF reshaping still introduces visible waviness and band-curvature changes. Improving the reconstruction input does not finish the separate transfer/rigidity constraints."
+  ],
+  "validation": {
+    "completedTrials": 4,
+    "allRecordedWorkingInputsHashUnchanged": true,
+    "hardControlDriftMm": 0,
+    "uvAttachmentDriftMm": 0,
+    "payloadUnchanged": true,
+    "sourceLayerOrientationGuardsPassed": true
+  },
+  "artifacts": {
+    "trial.json": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\trial.json",
+      "sha256": "45afcb562f5fcd9bb27fd6631126ca79288de47786177cac2a98a626344d5c98"
+    },
+    "index.html": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\index.html",
+      "sha256": "49f953a079b3b2678d65b6e057c145fc6f1512dd250b1a3f237d870577189bcc"
+    },
+    "c0201e0649_dwn/stocking-geometry-profile.json": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\stocking-geometry-profile.json",
+      "sha256": "fba6eca71fb50530975b89c875b4ee816540735e7469ea9d3472c048a13bbdcf"
+    },
+    "c0201e6063_top/comparison-report.json": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\comparison-report.json",
+      "sha256": "d3d91c04179de8aced14e0b03ac3e05a864f5f72398b61c11a8a3f8c49905d9d"
+    },
+    "c0201e6063_top/reconstruction-with-maps.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\reconstruction-with-maps.png",
+      "sha256": "303d896bc60c0c652563ca0ae8ccef64d0fd60d253c9a251aa878b3c907fa852"
+    },
+    "c0201e6063_top/reconstruction-geometry.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\reconstruction-geometry.png",
+      "sha256": "fa2191e2f8e75301da78c36927dad70ae023e79805395841a62060e3b568a426"
+    },
+    "c0201e6063_top/refit-with-maps.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\refit-with-maps.png",
+      "sha256": "a8841a376909d1827427fe1f4fea7014780e69cf7694f6a6fe96dfb935c777e6"
+    },
+    "c0201e6063_top/refit-geometry.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e6063_top\\refit-geometry.png",
+      "sha256": "4a12ded7041ac127a739acf0bc30d9e82d92695df8c8c520e08e856b874cf556"
+    },
+    "c0201e0649_dwn/comparison-report.json": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\comparison-report.json",
+      "sha256": "d5abf2f47791ff695701767d9cae12b0cdf3d6b691435de5ea28229b5d5adb66"
+    },
+    "c0201e0649_dwn/reconstruction-with-maps.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\reconstruction-with-maps.png",
+      "sha256": "d7f3f3a57abb730be18dcadf95b2b8410082b9c89708d74f9bafe961118bf637"
+    },
+    "c0201e0649_dwn/reconstruction-geometry.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\reconstruction-geometry.png",
+      "sha256": "24550c38ad6ae0f34ee74acc24aad448ee7b20d72002fd6860038033594df40f"
+    },
+    "c0201e0649_dwn/refit-with-maps.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\refit-with-maps.png",
+      "sha256": "df9f010ff328b8368a49adbd134756a75df893312d2d537f110a8105e4c9f5d7"
+    },
+    "c0201e0649_dwn/refit-geometry.png": {
+      "path": "outputs\\reconstruction-texture-input-trial-v1\\c0201e0649_dwn\\refit-geometry.png",
+      "sha256": "15f3d5fff6d14839d328f0016487707a16187e5b547322e55c502c06b3ea44b6"
+    }
+  }
+}

@@ -414,6 +414,22 @@ gallery and marks rejected attempts without substituting historical refits.
 partial reconstruction stages and supported only a selected policy list.
 The latest full run is indexed in `general-analysis-ten-review.json`.
 
+The subsequent `reconstruction-texture-input-trial.json` compares the retained
+full-map result with separate neutral-input and filtered-input reconstructions
+of Scorpion and 2B. `probe_reconstruction_texture_inputs.py --model <model>
+--mode neutral|filtered` keeps the current density, analysis and protections,
+then reconstructs, binds and refits into a new trial directory. `--render`
+compares all three inputs with the full original normal maps applied, and also
+provides geometry-only views. Filtering averages decoded tangent-normal vectors
+and normalizes them, with sigma 8 texels at 2048 resolution; it is one diagnostic
+blur scale, without semantic or UV-island padding classification. Neutral input
+is the strongest result in these sampled regions. A geometry-only front section
+confirms that 2B's compression/bulge remains, with less than 0.8 mm change from
+the current reconstructed skin profile in the sampled window. Some waviness
+still appears during AF reshaping. Local gallery:
+`outputs/reconstruction-texture-input-trial-v1/index.html`. These four completed
+trial refits preserve the working meshes and do not change production policy.
+
 `ao-dai-shoulder-diagnosis.json` indexes the subsequent shoulder-peak investigation.
 `diagnose_ao_dai_shoulders.py` traces original normal-mapped shading, linear split,
 curved scaffold, normal integration, layer separation and the full AF result.
