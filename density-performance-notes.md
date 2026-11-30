@@ -1,0 +1,74 @@
+# Density and runtime trials, 30 November 2026
+
+The uniform baseline completed all ten outfits at both 2x and 4x using the whole-surface reduced AF fitting-density reference. Accepted body/gear resources were not replaced.
+
+| Work density | Static fits | Mean | Median | Range | Movement returned |
+|---|---:|---:|---:|---:|---:|
+| 2x | 10/10 | 58.46 s | 51.48 s | 17.05–123.20 s | 4/10 |
+| 4x | 10/10 | 118.38 s | 117.18 s | 24.16–248.01 s | 4/10 |
+
+Static time ends at the final AF-density OBJ export: fresh native input preparation, analysis, neutral reconstruction, bindings, refit, cleanup, support routing and reduction are included. Generated garment preparation and fits are not reused. Existing body atlas and source construction evidence are input resources. OS file caches are not flushed. Numerical threads are fixed to one; the desktop remained active and historical-output cleanup ran during part of the uniform study. These are measured file-based prototype timings, not isolated microbenchmarks.
+
+Experimental movement runs afterward. Four returns per density are weighted mesh candidates, not verified game animation/physics or native MDL output. The remaining attempts failed at own-bone mass validation, byte-weight preservation validation or output-slot capacity. Failed movement durations must not be averaged as usable complete-fit runtime. No old-resolver batch was run; the user stopped that separate comparison.
+
+Full timings and mapped front/back/side review: `outputs/proxy-density-ten-v1/summary.json`, `index.html` and `quality-summary.json`. Source material normal maps and strengths are retained in the diagnostic renders. Crossing-pair counts depend on triangulation and do not describe visible penetration depth. Sampled nearest-surface differences require visual review.
+
+## Spatially adaptive prototype
+
+`adaptive_work_density.py` uses native geometry normals, physically pooled texture-normal variation and curved boundary outlines to choose native-face refinement limits. Straight broad panels can use larger edges; curved areas can receive more samples than the uniform baseline. More triangles are acceptable when they improve shape. The goal is appropriate resolution and quality/time balance, not a lower count on every outfit. Native source vertices, face/barycentric lineage, UVs and full bone weight lanes are preserved. Skin/attachment sampling receives protection.
+
+Texture normals guide sample allocation only. The accepted neutral reconstruction still leaves texture detail in final shading. Pooling normal-map samples is a heuristic; it does not guarantee semantic separation of ornament, folds and structural curvature. Coarser armour sampling does not replace explicit shape/rigidity constraints.
+
+Two adaptive sampling tests and the proxy binding/boundary test pass. The isolated Ao Dai pilot reduced working triangles from 275,436 (uniform4x) to 148,200. Its 152.995 s measurement ends at the high-resolution fit, before reduction and movement, and is not directly comparable to the full static endpoint.
+
+User requested the full ten-outfit adaptive trial. `run_adaptive_study.py` runs fresh native inputs with the same existing analysis/constraints and records static and movement endpoints separately. Code hashes are frozen per study. Final reduction retains the full AF-density target where input exceeds it; an already-coarser adaptive mesh is retained without adding triangles merely to reach a uniform count.
+
+The active study is `outputs/adaptive-density-ten-v1`. `review_adaptive_study.py` waits for the timed batch before generating final original/uniform2x/uniform4x/adaptive normal-mapped front/back/side views, wireframes, domain-constrained surface-distance samples and skin/cloth crossing flags. No adaptive result is promoted before review.
+
+## Historical export cleanup
+
+At the user’s request, 509 redundant historical stage OBJ exports were removed, reclaiming 23,242,859,544 bytes. All underlying NPZ meshes, accepted resource bundles, reports/renders and active benchmark outputs were retained. `outputs/historical-export-cleanup.json` is the deletion/retained-mesh manifest; `restore_stage_exports.py` regenerates exports using the usual project Python dependencies. Sample restorations reproduce geometry, UVs, normals and faces exactly; one old file differs only in its comment header.
+
+The first adaptive 2B case failed in the initial transfer clearance/orientation
+solve (before final cleanup), after 308.951 s total and 273.349 s in refit.
+Its 75,588 working triangles exceed uniform4x's 31,298; that allocation is not
+itself a defect. The failure exposes sensitivity of the existing solve to the
+sampling. Logs show 12 orientation retry passes repeatedly returning to at most
+three faces. Read-only inspection shows each quadratic subproblem starts x/z/u
+from zero and starts rho at 2; the current prototype does not warm-start these
+successive solves. This is an optimization/robustness avenue to test separately,
+not a proven cause or a repair made in this frozen benchmark. The user noted
+that repeated checks may indicate a solver weakness. Preserve the failed result
+and timing; do not silently substitute the uniform baseline or reopen the
+previously deferred outfit-specific crease work.
+
+## Completed adaptive ten-outfit attempt
+
+All ten fresh attempts finished. Three reached final static AF-density export; seven stopped at validation/solver errors. The three static exports hit the same pre-existing authored own-bone-mass movement validation failure as their uniform baselines. No converted movement result was produced in this adaptive batch. The computational code hashes for BOTH studies still match their snapshots; the accepted AF reference hash remains fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56.
+
+| Outfit | Uniform 4x static | Adaptive static / failed attempt | Working triangles: uniform4x → adaptive |
+|---|---:|---|---:|
+| No.2 Type B Leggings | 25.53 s | FAILED after 308.95 s | 31,298 → 75,588 |
+| Ao Dai | 248.01 s | 186.22 s static | 275,436 → 148,200 |
+| Hesychast’s Cyclas | 140.51 s | 233.02 s static | 151,520 → 236,998 |
+| Lunar Envoy’s Trousers of Fending | 93.85 s | FAILED after 269.96 s | 126,430 → 323,278 |
+| Étoile Longcoat | 160.93 s | FAILED after 247.55 s | 168,916 → 214,556 |
+| Scorpion Harness | 76.43 s | FAILED after 61.94 s | 86,084 → 113,906 |
+| Augmented Credendum Cuirass of Maiming | 201.54 s | 147.07 s static | 306,202 → 231,120 |
+| Cotton Smalls / shared Valerian model | 39.92 s | FAILED after 71.98 s | 35,010 → 75,510 |
+| Mistwake Kecks of Aiming | 24.16 s | FAILED after 52.40 s | 47,930 → 132,804 |
+| Holy Rainbow Coatee | 172.93 s | FAILED after 870.51 s | 91,048 → 136,788 |
+
+Across the SAME three completed-static outfits (Ao Dai, Hesychast and Credendum), mean static time is 188.77 s adaptive versus 196.69 s uniform4x and 104.34 s uniform2x. This selected subset cannot establish a ten-outfit speed improvement. All-attempt means, including elapsed failures and separate movement attempts, are 247.62 s adaptive, 151.09 s uniform4x and 90.49 s uniform2x. Those are not usable-fit generation times.
+
+Failure stages: 2B transfer clearance/orientation; Holy Rainbow reconstruction clearance/orientation; Scorpion fixed-attachment/clearance conflict; Cotton contact-contour transition folding; Lunar missing locked vertex during reduction; Etoile and Mistwake zero-length normal/derivative during reduction. Earlier progress updates grouped reduction errors before reading their final traces; these exact error records supersede that provisional grouping.
+
+The 2B solve used 12 orientation retries at at most three faces. Holy Rainbow used 12 retries at at most 211 faces, spending 870.51 s before failure. Each quadratic subproblem starts cold. These are concrete robustness/performance cases for the existing solver, not grounds to reject additional resolution where it is geometrically useful. No optimization or guard-policy changes were made during the timed study.
+
+A read-only Lunar reduction replay under `outputs/adaptive-lock-audit-v1` confirms one missing protected attribute vertex. The nearest retained position is 0.0043233 mm away; it is not an exact duplicate position/payload. This is a strict identity/provenance rejection, not evidence of a conspicuous visual defect. The original timed failure remains unchanged.
+
+Four focused tests pass: adaptive flat/curved/attachment allocation, rotation invariance, already-coarse packaging without upsampling (exact corner payload plus replayable native barycentric lineage), and fitting-proxy boundaries/bindings. Accepted meshes and resource bundles remain unchanged.
+
+Review output: `outputs/adaptive-density-ten-v1/index.html`, `performance-comparison.json`, `quality-summary.json`, `overview-1.png`, `overview-2.png`, and per-outfit mapped final/high-fit, reconstruction and wireframe views. Incomplete stages are explicitly labelled; high-resolution fits are shown when final reduction failed. A raw pre-separation reconstruction may be shown when separation failed. No failed result is substituted with an older fit.
+
+The adaptive sampling remains experimental. The flat-panel saving works on Ao Dai and Credendum in this run; existing downstream solvers/guards need investigation before this can replace the uniform runtime path.

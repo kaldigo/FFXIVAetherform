@@ -19,12 +19,12 @@ def sample(value,face,bary,triangles):
     return np.einsum('nc,nc...->n...',bary,value[triangles[face]])
 
 
-def run(output,model='c0201e0289_dwn'):
+def run(output,model='c0201e0289_dwn',resource_folder=None,reduced_folder=None):
     out=Path(output)
     if out.exists():raise FileExistsError('Use a new trial directory')
     out.mkdir(parents=True);tick=time.perf_counter()
-    reduced=Path('outputs/af-density-reduction-v5')/model
-    stage=Path(json.loads(Path('static-refit-stage.json').read_text())['folder']);g=stage/'gear'/model;body=stage/'body-correspondence'
+    reduced=Path(reduced_folder) if reduced_folder else Path('outputs/af-density-reduction-v5')/model
+    stage=Path(json.loads(Path('static-refit-stage.json').read_text())['folder']);g=Path(resource_folder) if resource_folder else stage/'gear'/model;body=stage/'body-correspondence'
     paths=[reduced/'mesh.npz',reduced/'movement-targets.npz',g/'source-reference.npz',g/'vanilla-reconstruction.npz',g/'bindings.npz',g/'construction-policy.json',g/'analysis.json',body/'references/AF-Fitting-reference.npz',body/'references/Vanilla-4x-reference.npz',body/'Body-atlas.npz',Path('outputs/motion-assets/vanilla-c0201-rig.json')]
     hashes={str(p):digest(p) for p in paths}
     low=dict(np.load(paths[0]));target=np.load(paths[1]);native=np.load(paths[2]);high=np.load(paths[3]);binding=np.load(paths[4]);policy=json.loads(paths[5].read_text());analysis=json.loads(paths[6].read_text());af=np.load(paths[7]);old=np.load(paths[8]);atlas=np.load(paths[9]);rig=load_rig()

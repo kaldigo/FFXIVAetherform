@@ -948,3 +948,5 @@ of a visible 3.53 mm clip. The pose review distinguishes sampled depth, actual
 crossing segments, face orientation and exterior occlusion. Crossing pair counts
 depend on density and are not comparable native/dense penetration magnitudes.
 
+
+Density/runtime measurements and the separate spatial-density trial are documented in [density-performance-notes.md](density-performance-notes.md).

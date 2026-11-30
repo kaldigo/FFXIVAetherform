@@ -1,0 +1,485 @@
+{
+  "schema": 1,
+  "status": "experimental-review-complete",
+  "productionPromoted": false,
+  "uniform": {
+    "folder": "outputs\\proxy-density-ten-v1",
+    "attempts": 20,
+    "groups": {
+      "2x": {
+        "attempts": 10,
+        "completedStaticFits": 10,
+        "completedMovement": 4,
+        "staticSeconds": {
+          "count": 10,
+          "mean": 58.46397164999799,
+          "median": 51.482643800001824,
+          "minimum": 17.050291699997615,
+          "maximum": 123.19626299999072
+        },
+        "staticMemoryBytes": {
+          "count": 10,
+          "mean": 491830476.8,
+          "median": 379439104.0,
+          "minimum": 157343744,
+          "maximum": 1085202432
+        },
+        "stageSeconds": {
+          "prepare": {
+            "count": 10,
+            "mean": 12.452141999997547,
+            "median": 9.396243950002827,
+            "minimum": 0.4669362000131514,
+            "maximum": 34.41668279998703
+          },
+          "construction-analysis": {
+            "count": 10,
+            "mean": 0.8728040700079873,
+            "median": 0.726615950014093,
+            "minimum": 0.23560070001985878,
+            "maximum": 2.035096000006888
+          },
+          "construction-controls": {
+            "count": 10,
+            "mean": 0.6556769299990265,
+            "median": 0.542760950003867,
+            "minimum": 0.1684967999754008,
+            "maximum": 1.4773745000129566
+          },
+          "analyze": {
+            "count": 10,
+            "mean": 3.515676400001394,
+            "median": 3.060445750015788,
+            "minimum": 0.9306364000076428,
+            "maximum": 6.692445799999405
+          },
+          "reconstruct": {
+            "count": 10,
+            "mean": 15.524963000000572,
+            "median": 14.742655200010631,
+            "minimum": 2.892603499989491,
+            "maximum": 29.550696399994195
+          },
+          "bind": {
+            "count": 10,
+            "mean": 6.554052669997327,
+            "median": 5.843426100007491,
+            "minimum": 1.8790775000234134,
+            "maximum": 11.38345669998671
+          },
+          "refit": {
+            "count": 10,
+            "mean": 8.36823114999861,
+            "median": 6.907955200018478,
+            "minimum": 0.7923791000212077,
+            "maximum": 21.06158109998796
+          },
+          "postprocess": {
+            "count": 10,
+            "mean": 3.2924007900001016,
+            "median": 2.5724419500038493,
+            "minimum": 0.49683380001806654,
+            "maximum": 9.457122099993285
+          },
+          "deform": {
+            "count": 10,
+            "mean": 2.815680660001817,
+            "median": 1.8120778000011342,
+            "minimum": 0.47609330000705086,
+            "maximum": 8.118155600008322
+          },
+          "reduction": {
+            "count": 10,
+            "mean": 1.1850260299921502,
+            "median": 1.017094349983381,
+            "minimum": 0.28724350000265986,
+            "maximum": 3.1088970999990124
+          },
+          "reduction-checks": {
+            "count": 10,
+            "mean": 1.0683917300018948,
+            "median": 0.9664794499985874,
+            "minimum": 0.6213718999933917,
+            "maximum": 2.3766985000111163
+          },
+          "af-movement-targets": {
+            "count": 10,
+            "mean": 0.039544700001715685,
+            "median": 0.03649584999948274,
+            "minimum": 0.02846910001244396,
+            "maximum": 0.06893949999357574
+          },
+          "obj-export": {
+            "count": 10,
+            "mean": 0.6585083899961319,
+            "median": 0.43427079998946283,
+            "minimum": 0.13621799999964423,
+            "maximum": 2.1018831999972463
+          }
+        }
+      },
+      "4x": {
+        "attempts": 10,
+        "completedStaticFits": 10,
+        "completedMovement": 4,
+        "staticSeconds": {
+          "count": 10,
+          "mean": 118.38099805999954,
+          "median": 117.18045314999472,
+          "minimum": 24.160298900009366,
+          "maximum": 248.012307099998
+        },
+        "staticMemoryBytes": {
+          "count": 10,
+          "mean": 918726246.4,
+          "median": 661596160.0,
+          "minimum": 195014656,
+          "maximum": 2170867712
+        },
+        "stageSeconds": {
+          "prepare": {
+            "count": 10,
+            "mean": 17.266538700004457,
+            "median": 16.267978200005018,
+            "minimum": 5.473521300009452,
+            "maximum": 40.74055719998432
+          },
+          "construction-analysis": {
+            "count": 10,
+            "mean": 1.5946741299994756,
+            "median": 1.3151680500013754,
+            "minimum": 0.1978880999959074,
+            "maximum": 4.861362799972994
+          },
+          "construction-controls": {
+            "count": 10,
+            "mean": 1.1003158600011376,
+            "median": 0.8126066999975592,
+            "minimum": 0.20479200000409037,
+            "maximum": 3.1195311000046786
+          },
+          "analyze": {
+            "count": 10,
+            "mean": 4.849579410001752,
+            "median": 3.992618499993114,
+            "minimum": 1.5555619999940973,
+            "maximum": 9.193605799984653
+          },
+          "reconstruct": {
+            "count": 10,
+            "mean": 35.85869189000223,
+            "median": 29.22210414998699,
+            "minimum": 4.974684400018305,
+            "maximum": 100.41653210000368
+          },
+          "bind": {
+            "count": 10,
+            "mean": 11.803593199991155,
+            "median": 10.350554099990404,
+            "minimum": 2.609995799983153,
+            "maximum": 21.23771190000116
+          },
+          "refit": {
+            "count": 10,
+            "mean": 22.62370037000219,
+            "median": 22.853719999999157,
+            "minimum": 1.4563876000174787,
+            "maximum": 57.20840110001154
+          },
+          "postprocess": {
+            "count": 10,
+            "mean": 8.07284340999613,
+            "median": 7.837784549992648,
+            "minimum": 1.085862600011751,
+            "maximum": 18.944780299993
+          },
+          "deform": {
+            "count": 10,
+            "mean": 5.677669370002695,
+            "median": 3.503143200010527,
+            "minimum": 0.7501256999967154,
+            "maximum": 20.294928000017535
+          },
+          "reduction": {
+            "count": 10,
+            "mean": 3.851123489995371,
+            "median": 2.043060800002422,
+            "minimum": 0.6090751999872737,
+            "maximum": 12.019123399979435
+          },
+          "reduction-checks": {
+            "count": 10,
+            "mean": 2.8036801200039916,
+            "median": 1.8255773500131909,
+            "minimum": 0.9302826999919489,
+            "maximum": 7.019852400029777
+          },
+          "af-movement-targets": {
+            "count": 10,
+            "mean": 0.04220511000021361,
+            "median": 0.03996809999807738,
+            "minimum": 0.028718799992930144,
+            "maximum": 0.06613300001481548
+          },
+          "obj-export": {
+            "count": 10,
+            "mean": 0.6340131500037387,
+            "median": 0.46133029999327846,
+            "minimum": 0.13734019998810254,
+            "maximum": 1.8107828000211157
+          }
+        }
+      }
+    }
+  },
+  "adaptive": {
+    "folder": "outputs\\adaptive-density-ten-v1",
+    "attempts": 10,
+    "completedStaticFits": 3,
+    "completedHighFits": 6,
+    "completedSourceReconstructions": 9,
+    "movementReturns": 0,
+    "nativeGameExportAvailable": false,
+    "cases": [
+      {
+        "model": "c0201e0649_dwn",
+        "name": "No.2 Type B Leggings",
+        "status": "failed",
+        "staticSeconds": null,
+        "totalAttemptSeconds": 308.95053659999394,
+        "failureStage": "refit",
+        "error": "Vector clearance/orientation did not converge",
+        "movementError": null,
+        "workingTriangles": 75588,
+        "finalTriangles": null,
+        "highFitAvailable": false,
+        "peakAttemptWorkingSetBytes": 290164736
+      },
+      {
+        "model": "c0201e6043_top",
+        "name": "Ao Dai",
+        "status": "static-mesh-movement-failed",
+        "staticSeconds": 186.22419269999955,
+        "totalAttemptSeconds": 195.70945429999847,
+        "failureStage": null,
+        "error": null,
+        "movementError": "Invalid authored own-bone mass",
+        "workingTriangles": 148200,
+        "finalTriangles": 100072,
+        "highFitAvailable": true,
+        "peakAttemptWorkingSetBytes": 2521763840
+      },
+      {
+        "model": "c0201e0773_top",
+        "name": "Hesychast\u2019s Cyclas",
+        "status": "static-mesh-movement-failed",
+        "staticSeconds": 233.0216846000112,
+        "totalAttemptSeconds": 239.60536779998802,
+        "failureStage": null,
+        "error": null,
+        "movementError": "Invalid authored own-bone mass",
+        "workingTriangles": 236998,
+        "finalTriangles": 54576,
+        "highFitAvailable": true,
+        "peakAttemptWorkingSetBytes": 2094833664
+      },
+      {
+        "model": "c0201e0769_dwn",
+        "name": "Lunar Envoy\u2019s Trousers of Fending",
+        "status": "failed",
+        "staticSeconds": null,
+        "totalAttemptSeconds": 269.9605990999844,
+        "failureStage": "reduce-1",
+        "error": "Simplifier removed a locked feature vertex",
+        "movementError": null,
+        "workingTriangles": 323278,
+        "finalTriangles": null,
+        "highFitAvailable": true,
+        "peakAttemptWorkingSetBytes": 1715187712
+      },
+      {
+        "model": "c0201e0694_top",
+        "name": "\u00c9toile Longcoat",
+        "status": "failed",
+        "staticSeconds": null,
+        "totalAttemptSeconds": 247.5504713000264,
+        "failureStage": "reduce-1",
+        "error": "Zero-length normal or derivative",
+        "movementError": null,
+        "workingTriangles": 214556,
+        "finalTriangles": null,
+        "highFitAvailable": true,
+        "peakAttemptWorkingSetBytes": 1398681600
+      },
+      {
+        "model": "c0201e6063_top",
+        "name": "Scorpion Harness",
+        "status": "failed",
+        "staticSeconds": null,
+        "totalAttemptSeconds": 61.94050250001601,
+        "failureStage": "refit",
+        "error": "Transfer clearance conflicts with fixed attachments",
+        "movementError": null,
+        "workingTriangles": 113906,
+        "finalTriangles": null,
+        "highFitAvailable": false,
+        "peakAttemptWorkingSetBytes": 429936640
+      },
+      {
+        "model": "c0201e0818_top",
+        "name": "Augmented Credendum Cuirass of Maiming",
+        "status": "static-mesh-movement-failed",
+        "staticSeconds": 147.074280300003,
+        "totalAttemptSeconds": 157.59862089998205,
+        "failureStage": null,
+        "error": null,
+        "movementError": "Invalid authored own-bone mass",
+        "workingTriangles": 231120,
+        "finalTriangles": 111204,
+        "highFitAvailable": true,
+        "peakAttemptWorkingSetBytes": 3041538048
+      },
+      {
+        "model": "c0201e0289_dwn",
+        "name": "Cotton Smalls / shared Valerian model",
+        "status": "failed",
+        "staticSeconds": null,
+        "totalAttemptSeconds": 71.97988110000733,
+        "failureStage": "refit",
+        "error": "Contact contour transition folds geometry: [{'widthMm': 20.0, 'reversedOrCollapsed': 2}, {'widthMm': 30.0, 'reversedOrCollapsed': 2}, {'widthMm': 40.0, 'reversedOrCollapsed': 2}, {'widthMm': 60.0, 'reversedOrCollapsed': 2}]",
+        "movementError": null,
+        "workingTriangles": 75510,
+        "finalTriangles": null,
+        "highFitAvailable": false,
+        "peakAttemptWorkingSetBytes": 345870336
+      },
+      {
+        "model": "c0201e0956_dwn",
+        "name": "Mistwake Kecks of Aiming",
+        "status": "failed",
+        "staticSeconds": null,
+        "totalAttemptSeconds": 52.39589800001704,
+        "failureStage": "reduce-1",
+        "error": "Zero-length normal or derivative",
+        "movementError": null,
+        "workingTriangles": 132804,
+        "finalTriangles": null,
+        "highFitAvailable": true,
+        "peakAttemptWorkingSetBytes": 441729024
+      },
+      {
+        "model": "c0201e0038_top",
+        "name": "Holy Rainbow Coatee",
+        "status": "failed",
+        "staticSeconds": null,
+        "totalAttemptSeconds": 870.506604299997,
+        "failureStage": "reconstruct",
+        "error": "Vector clearance/orientation did not converge",
+        "movementError": null,
+        "workingTriangles": 136788,
+        "finalTriangles": null,
+        "highFitAvailable": false,
+        "peakAttemptWorkingSetBytes": 652845056
+      }
+    ],
+    "staticMeansOnSameThreeOutfits": {
+      "2x": {
+        "count": 3,
+        "mean": 104.34265936666634,
+        "median": 117.99593960001948,
+        "minimum": 71.83577549998881,
+        "maximum": 123.19626299999072
+      },
+      "4x": {
+        "count": 3,
+        "mean": 196.68746853333627,
+        "median": 201.53714600001695,
+        "minimum": 140.51295249999384,
+        "maximum": 248.012307099998
+      },
+      "adaptive": {
+        "count": 3,
+        "mean": 188.77338586667125,
+        "median": 186.22419269999955,
+        "minimum": 147.074280300003,
+        "maximum": 233.0216846000112
+      }
+    },
+    "allAttemptSecondsIncludingFailuresAndMovement": {
+      "uniform2x": {
+        "count": 10,
+        "mean": 90.49371533000667,
+        "median": 80.24663510000391,
+        "minimum": 41.846670099999756,
+        "maximum": 189.56482510000933
+      },
+      "uniform4x": {
+        "count": 10,
+        "mean": 151.09060064999795,
+        "median": 140.15976569999475,
+        "minimum": 55.30938759999117,
+        "maximum": 302.3561362000182
+      },
+      "adaptive": {
+        "count": 10,
+        "mean": 247.61979359000105,
+        "median": 217.65741104999324,
+        "minimum": 52.39589800001704,
+        "maximum": 870.506604299997
+      }
+    },
+    "peakAttemptWorkingSetBytes": {
+      "count": 10,
+      "mean": 1293255065.6,
+      "median": 1025763328.0,
+      "minimum": 290164736,
+      "maximum": 3041538048
+    }
+  },
+  "interpretation": "Variable-density sampling saves work on broad Ao Dai/Credendum panels and may add useful curved-region resolution. Current pipeline rejects seven adaptive attempts; three static exports have the same existing movement mass-validation failure as baseline. Source reconstruction views, labelled high-fit fallbacks and failed placeholders are included. No density/solver/guard changes during either timed batch; accepted resources unchanged. No runtime-replacement or animation/physics acceptance claim.",
+  "verification": {
+    "focusedTests": 4,
+    "testCommand": "python -m unittest test_adaptive_packaging test_adaptive_work_density test_fitting_density_proxy -v",
+    "allFocusedTestsPassed": true,
+    "uniformComputationalHashesUnchanged": true,
+    "adaptiveComputationalHashesUnchanged": true,
+    "acceptedAFReferenceSha256": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+    "fittingProxySha256": "d4eb28c38b260da5097e0c29dddb8fc754d7c74afc5a3beb183700f23eddae15"
+  },
+  "reports": {
+    "gallery": "outputs\\adaptive-density-ten-v1\\index.html",
+    "notes": "density-performance-notes.md",
+    "lockReplay": "outputs/adaptive-lock-audit-v1/summary.json",
+    "lockReplayMissingCount": 1,
+    "lockReplayNearestRetainedMm": 0.004323311279107622
+  },
+  "cleanup": {
+    "redundantObjExportsRemoved": 509,
+    "bytesReclaimed": 23242859544,
+    "manifest": "outputs/historical-export-cleanup.json",
+    "restoreScript": "restore_stage_exports.py"
+  },
+  "artifactSha256": {
+    "outputs\\proxy-density-ten-v1\\study.json": "ea99e4a120cdd5988a3fd7bcb1e9c2ba06f7e13d41693ab217d876bc05671158",
+    "outputs\\proxy-density-ten-v1\\summary.json": "273cafb201cc9223c4b3b80f843bfe372d649c9dea4c19b793d86b3533cbc25c",
+    "outputs\\proxy-density-ten-v1\\quality-summary.json": "18be7c355f5fc96e8de90de0fa59b2d2b3dd3dbc7bae30ac50a7568bb8f0f434",
+    "outputs\\adaptive-density-ten-v1\\study.json": "0824363cfff886a1d2076b339183391190c15de05869d91f1b63686f935cf29a",
+    "outputs\\adaptive-density-ten-v1\\summary.json": "d8c2fdff7e8db9aa8b714501a7ce40dbbd77fa7303e2d3877edca85e87db9c6c",
+    "outputs\\adaptive-density-ten-v1\\performance-comparison.json": "d8f780e0bdbc593a4059eba16d94100795c603a998a65d9c6c97cdeaeb82b99c",
+    "outputs\\adaptive-density-ten-v1\\quality-summary.json": "5c65fa9dbce598cd08e8eee09a42e18927ccbaf1d3b36b46e9ba4daf7ec46cc9",
+    "outputs\\adaptive-density-ten-v1\\overview-1.png": "3319666114ea078f31bf209c786536a25094fce88837b92d42f1a75e185fee14",
+    "outputs\\adaptive-density-ten-v1\\overview-2.png": "36eee86bbc2c0756c4e1ca51bfbe54278b3d5b186dcfe9fca584867768b586f6",
+    "outputs\\adaptive-lock-audit-v1\\summary.json": "41ca5c6d650e1307f4b3541933496fc743ec57cf3d52cd20c1a4edda187575b0",
+    "outputs\\historical-export-cleanup.json": "f2604435613b8700ff8129f01808943fed5c89aedec6f75967e769d638d291a2",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0038_top\\report.json": "56f5dbeb9e78693c92c27ff065890de7115e9a5ce36f4c13717e3781f23a960b",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0289_dwn\\report.json": "2c5a00444d251e22a3afb0a3c4cf8f7cbc6c46a62d4805aa8c94050c54314860",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0649_dwn\\report.json": "9576c88ac2ff20b45c7dfc04b74bd3e7620037a70913591739ff2a045ad4ea10",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0694_top\\report.json": "4bd56ee9605926dcfb85c253087816b2dc1a577017b2b5e843b4603c3960e880",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0769_dwn\\report.json": "4e1e67e1fdfb6588cbe90e6f039d4e1cd669d2dc8e46e0850f127969f2fe64a2",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0773_top\\report.json": "2f85c1c3b0e565f047256260cb9d696fd3fae5dc05e945a071e69befb6a59096",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0818_top\\report.json": "953ed4acb8c197a322b11c99071e572f20b1daa92bf2d3c43283ae63d34049a7",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e0956_dwn\\report.json": "119bffd237527885dc99f4dae9588e74d3e0aacc851f932bb478d75d0fc6a3b9",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e6043_top\\report.json": "6282b505b4bafc7210c4a17d19bb7eab9001075e2eab4ea2997e4dca0a73f6ee",
+    "outputs\\adaptive-density-ten-v1\\review\\c0201e6063_top\\report.json": "90f0cef403b5bd37d7614c150e9a5ff9709b7269f521d689a8143a5ccadaa1b5"
+  }
+}
