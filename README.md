@@ -785,3 +785,52 @@ body positions; UV coordinates, separate normal domains and skinning payloads
 can remain intact. This audit makes no fit or production-solver changes and
 does not claim that this contour-coupling solution is already implemented.
 
+Contact contours are now a general garment-analysis category, implemented in
+`garment_contact_contours.py`. Native open skin/clothing edge copies within
+0.01 mm, and shared skin/clothing material edges, establish positional contact
+relations without merging UV, normal or skinning domains. Ambiguous multiple
+matches are reported. Saved legacy analysis is preserved; reconstruction derives
+the contact policy from its source geometry and serializes it into the new
+reference mesh for subsequent stages.
+
+Reconstruction uses source-normal-guided periodic or open outline curves with
+explicit corners. Near-skin rims include single-sheet and crease domains as well
+as opposing sheets. Nearby parallel return/ridge edges share the contour bend
+so a thin rim retains its profile instead of curving its individual edges
+independently. Curve construction retains its native outline anchors; released
+cloth interiors retain the existing reconstruction freedom. Original texture normals
+retain their final shading role under the existing neutral reconstruction mode.
+
+During refitting, clothing controls the shared outline. Skin cutout boundaries
+follow it through a local smooth transition; the same contour constrains later
+cleanup and support routing. UV coordinates and body positions outside that
+transition remain fixed. Primary native garment outline anchors remain fixed.
+The transition checks for new reversed or collapsed triangles. Source and refit
+layer guards remain active: only source-coincident contacts are excluded from
+thickness witnesses, retaining positive clearance to other nearby layers.
+
+`test_contact_contours.py` exercises closed outlines, corner preservation,
+separate position aliases, local transition extent, source anchor preservation,
+thin return profiles and retention of unrelated layer-clearance constraints.
+`review_contact_contours.py --batch <fresh-batch> --output <new-folder>` renders
+matched previous/current reconstruction and AF closeups with original material
+normal maps. It records contour gaps, source curve bend, payload preservation
+and UV displacement outside the intentionally adjusted transition. These remain
+shape previews under the established batch-review policy; contour agreement is
+not a global collision or animation certificate. Accepted meshes are not
+overwritten by the trials.
+
+The verified three-outfit run is `outputs/contact-contours-three-v4`; its
+closeups are in `outputs/contact-contours-closeups-v4`. The published manifest
+is `contact-contour-implementation-review.json`. All 103 relevant tests pass.
+Final maximum paired-boundary gaps are 0.000368 mm for Holy Rainbow, 0.003791 mm
+for Hesychast and 0.000989 mm for Etoile. The reviewed source-face regions have
+no final penetration samples over 0.1 mm; Holy Rainbow's previously exposed
+1.400 mm rear-edge overlap measures 0.000136 mm in the current samples. Final
+native garment outline anchors, downstream boundary positions and UV-backed
+body positions outside the adjusted band show zero drift. Topology, weights,
+bones, source lineage, clothing UVs, saved analysis inputs and earlier resources
+are verified unchanged. The full ten-outfit analysis check passes; this change
+reruns complete fits only for these three outfits. The deferred 2B crease work
+remains disabled.
+

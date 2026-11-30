@@ -215,6 +215,10 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     join_report={}
     if analysis.get('reconstructionControlPolicy'):
         if witness_data is None:witness_data=witnesses(flat,t,skin,settings.get('gap_limit',8.))
+        if analysis.get('contactContours'):
+            from garment_contact_contours import filter_witnesses
+            witness_data,removed=filter_witnesses(witness_data,t,analysis['contactContours'])
+            print('analyzed contact-contour comparisons excluded',removed,flush=True)
         if analysis['reconstructionControlPolicy']=='analysis-cloth-interiors-v2':witness_data,join_report=scaffold_clearance(witness_data,s['authoredCurveBaseline'],t,settings.get('tolerance',1e-4))
         else:witness_data,join_report=fixed_join_clearance(witness_data,s['authoredCurveBaseline'],t,fixed,settings.get('tolerance',1e-4))
     cross=lambda p:np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])

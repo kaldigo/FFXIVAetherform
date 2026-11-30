@@ -111,6 +111,7 @@ def run(reference_path, mesh_path, attachments_path, analysis_path, policy_path,
     # boundary. Keep that uncertainty visible in the manifest.
     attachments = np.load(attachments_path)
     uv = attachments['uvBackedVertex'].astype(bool)
+    if 'contactFixedVertex' in attachments:uv=uv|attachments['contactFixedVertex']
     if uv.shape != (len(mesh['position']),):
         raise ValueError('Attachment vertex count differs')
     position, masks, report = route(source['position'], mesh['triangles'], mesh['position'],

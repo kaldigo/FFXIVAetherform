@@ -22,10 +22,10 @@ def lift(mesh,native_triangles,edge,face):
     return vertices[order],parameter[order]
 
 
-def run(output):
+def run(output,batch='outputs/ten-shared-join-rerun-v1'):
     out=Path(output)
     if out.exists():raise ValueError('Use a fresh output directory')
-    out.mkdir(parents=True);root=Path('outputs/ten-shared-join-rerun-v1');reports=[]
+    out.mkdir(parents=True);root=Path(batch);reports=[]
     models=['c0201e0038_top','c0201e0773_top','c0201e0694_top']
     for model in models:
         base=root/model/'run';paths=[base/'reconstruction/normal-map-reference.npz',base/'deformation/mesh.npz',base/'bindings/bindings.npz',base/'analysis.json']
@@ -75,8 +75,8 @@ def run(output):
         assert hashes=={str(p):digest(p) for p in paths}
         (out/(model+'.json')).write_text(json.dumps(report,indent=2)+'\n');reports.append(report)
         print(model,'source contact edge pairs',len(paired),'ambiguous',len(ambiguous),'largest final gap',report['largestFinalCandidateGapMm'],flush=True)
-    (out/'report.json').write_text(json.dumps(dict(cases=reports,workingMeshesUnchanged=True),indent=2)+'\n')
+    (out/'report.json').write_text(json.dumps(dict(cases=reports,batch=str(root),workingMeshesUnchanged=True),indent=2)+'\n')
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True);run(p.parse_args().output)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True);p.add_argument('--batch',default='outputs/ten-shared-join-rerun-v1');a=p.parse_args();run(a.output,a.batch)

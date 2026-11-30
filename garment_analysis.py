@@ -132,10 +132,13 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
             curves.append(dict(id='feature-'+str(len(curves)),kind=kind,materials=list(mids),roles=[roles[str(x)]['role'] for x in mids],closed=closed,vertices=ids,shapeConstraint=kind in ('material_boundary','open_boundary','construction_boundary')))
     free_rims,rim_report=detect_free_rims(v,t,mid,roles,inc,chains,sharp_angle_degrees,native_attachment_vertices)
     released=np.setdiff1d(native_ids,np.array(sorted(fixed),int))
-    return dict(schema=2,reconstructionControlPolicy='analysis-cloth-interiors-v2',reconstructionReleasedNativeVertices=released.tolist(),reconstructionFixedNativeVertices=sorted(set(map(int,native_ids))&fixed),reconstructionHardVertices=sorted(hard_fixed),uvSeamNativeEdges=[list(e) for e in uv_seams],reconstructionBoundaryCurves=free_rims,freeRimAnalysis=rim_report,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
+    result=dict(schema=2,reconstructionControlPolicy='analysis-cloth-interiors-v2',reconstructionReleasedNativeVertices=released.tolist(),reconstructionFixedNativeVertices=sorted(set(map(int,native_ids))&fixed),reconstructionHardVertices=sorted(hard_fixed),uvSeamNativeEdges=[list(e) for e in uv_seams],reconstructionBoundaryCurves=free_rims,freeRimAnalysis=rim_report,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
                 nativeVertices=native_ids.tolist(),rigidNativeFaces=np.flatnonzero(native_rigid).tolist(),reconstructionProtectedVertices=sorted(fixed),featureVertices=sorted(feature_vertices),
                 skinFace=np.flatnonzero(native_skin[parent]).tolist(),materialBoundaryEdges=[list(map(int,e)) for e in boundary_edges],
                 summary=dict(nativeVertices=len(native_ids),releasedClothInteriorVertices=len(released),protectedProfileVertices=len(fixed),featureCurves=len(curves),sharpNativeEdges=len(sharp)))
+    from garment_contact_contours import detect
+    result['contactContours']=detect(source,refined,result)
+    return result
 
 
 def save_analysis(path,analysis,source_path,control_path):

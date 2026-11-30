@@ -75,6 +75,11 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
         boundary_solver=apply_detected_boundary_curves if analysis.get('freeRimAnalysis') else apply_boundary_curves
         pn,boundary_report=boundary_solver(source,v,t,pn,field,analysis['reconstructionBoundaryCurves'])
         (out/'boundary-reconstruction-report.json').write_text(json.dumps(boundary_report,indent=2)+'\n')
+    from garment_contact_contours import policy_for,reconstruct as contact_reconstruct
+    contact=policy_for(source,control,analysis)
+    pn,contact_report=contact_reconstruct(source,v,t,pn,field,contact)
+    analysis=dict(analysis,contactContours=contact)
+    (out/'contact-boundary-reconstruction-report.json').write_text(json.dumps(contact_report,indent=2)+'\n')
     samples=evaluate(pn,np.repeat(control['sourceFace'],3),control['sourceBarycentric'].reshape(-1,3));_,first=np.unique(control['triangles'].ravel(),return_index=True);baseline=samples[first]
     native_ids=native_vertex_ids(t,control,len(v))
     if np.linalg.norm(control['position'][native_ids]-v,axis=1).max()>1e-3:raise ValueError('Control is missing native vertices')
@@ -86,6 +91,7 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     integrate(args,field)
     (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')
     g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=np.asarray(analysis.get('reconstructionFixedNativeVertices',native_ids),int);g['sourceNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
+    g['contactContourPolicy']=np.array(json.dumps(contact))
     separation={} if layer_separation is None else dict(layer_separation)
     if separation.pop('enabled',True):
         from reconstruction_layers import reconstruct_layers
@@ -117,6 +123,8 @@ def refit(source_path,binding_path,analysis_path,output,uv_path=None,extension_r
     out.mkdir(parents=True);g=dict(np.load(source_path));a=dict(np.load(binding_path));analysis=read_analysis(analysis_path)
     validate_analysis_mesh(g,analysis)
     p=g['position'];t=g['triangles'];R=a['bodyRotation'];fixed=a['uvBackedVertex'].astype(bool)
+    from garment_contact_contours import policy_for,conform
+    contact=policy_for(g,g,analysis);analysis=dict(analysis,contactContours=contact)
     if R.shape!=(len(p),3,3) or fixed.shape!=(len(p),):raise ValueError('Binding shape differs from mesh')
     if not np.allclose(R@R.transpose(0,2,1),np.eye(3),atol=1e-8) or not np.allclose(np.linalg.det(R),1.,atol=1e-8):raise ValueError('Binding rotations must be proper rotations')
     offset=p-a['sourceAnchor'];carried=np.einsum('nij,nj->ni',R,offset);initial=a['effectiveTargetAnchor']+carried
@@ -131,17 +139,22 @@ def refit(source_path,binding_path,analysis_path,output,uv_path=None,extension_r
     correction=np.zeros_like(p);correction[edge]=target[edge]-constrained_initial[edge];correction[fixed]=0
     if len(free):correction[free]=spsolve(Q[free][:,free].tocsc(),-Q[free][:,pins]@correction[pins])
     result,history=safe_correction(constrained_initial,t,correction,max_move=5.)
-    if clearance is not None:result,clearance_report['afterCurves']=enforce(p,t,result,w,direction,clearance_fixed)
-    effective=a['effectiveTargetAnchor']+(result-initial);effective[fixed]=a['effectiveTargetAnchor'][fixed]
+    contact_before=result.copy()
+    result,contact_fixed,contact_changed,contact_report=conform(g,result,R,contact)
+    if clearance is not None:result,clearance_report['afterCurves']=enforce(p,t,result,w,direction,clearance_fixed|contact_fixed)
+    effective=a['effectiveTargetAnchor']+(result-initial);unadjusted=fixed&~contact_changed;effective[unadjusted]=a['effectiveTargetAnchor'][unadjusted]
     mesh={k:g[k] for k in ['triangles','uv','weights','boneNames','group','sourceFace','sourceBarycentric']};mesh['position']=result
     if uv_path is not None:
         uv=np.load(uv_path)['uv']
         if uv.shape!=g['uv'].shape:raise ValueError('Mapped UV shape differs')
         mesh['uv']=uv
     export(out,mesh)
-    np.savez_compressed(out/'attachments.npz',sourceAnchor=a['sourceAnchor'],effectiveTargetAnchor=effective,previousEffectiveTargetAnchor=a['effectiveTargetAnchor'],sourceOffset=offset,transportedOffset=carried,bodyRotation=R,uvBackedVertex=fixed,edgeVertex=edge,initialBodyRotationPosition=initial,constrainedBodyRotationPosition=constrained_initial,**pack(clearance))
+    np.savez_compressed(out/'attachments.npz',sourceAnchor=a['sourceAnchor'],effectiveTargetAnchor=effective,previousEffectiveTargetAnchor=a['effectiveTargetAnchor'],sourceOffset=offset,transportedOffset=carried,bodyRotation=R,uvBackedVertex=fixed,edgeVertex=edge,initialBodyRotationPosition=initial,constrainedBodyRotationPosition=constrained_initial,contactBeforePosition=contact_before,contactFixedVertex=contact_fixed,contactAdjustedVertex=contact_changed,**pack(clearance))
     report=dict(inputHashes={str(x):digest(x) for x in [source_path,binding_path,analysis_path]+([] if uv_path is None else [uv_path])},featureCurves=reports,uvPositionErrorMm=stats(np.linalg.norm(result[fixed]-initial[fixed],axis=1)),offsetLengthErrorMm=stats(abs(np.linalg.norm(result-effective,axis=1)-np.linalg.norm(offset,axis=1))),lineSearch=history,movementFromInitialMm=stats(np.linalg.norm(result-initial,axis=1)))
     report['transferClearance']=clearance_report
+    report['contactContours']=contact_report
+    report['unadjustedUvPositionErrorMm']=stats(np.linalg.norm(result[unadjusted]-initial[unadjusted],axis=1))
+    report['contactAdjustedUvVertices']=int((fixed&contact_changed).sum())
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');return mesh,report
 
 
@@ -152,6 +165,7 @@ def postprocess(mesh_path,reference_path,binding_path,analysis_path,output,radiu
     validate_analysis_mesh(g,analysis)
     p=s['position'];q=g['position'];t=g['triangles'];pin=a['uvBackedVertex'].astype(bool).copy()
     pin[np.asarray(analysis['reconstructionProtectedVertices'],int)]=True;pin[np.asarray(analysis['featureVertices'],int)]=True
+    if 'contactFixedVertex' in a:pin|=a['contactFixedVertex']
     from garment_transfer_clearance import unpack,enforce
     clearance=unpack(a)
     if clearance is not None:pin|=clearance[2]

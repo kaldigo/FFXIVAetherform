@@ -17,6 +17,10 @@ def prepare(position,triangles,analysis,binding,gap_limit=8.):
     skin=np.zeros(len(triangles),bool);skin[np.asarray(analysis['skinFace'],int)]=True
     if not skin.any() or skin.all():return None
     w=witnesses(position,triangles,skin,gap_limit)
+    if analysis.get('contactContours'):
+        from garment_contact_contours import filter_witnesses
+        w,removed=filter_witnesses(w,triangles,analysis['contactContours'])
+        print('analyzed contact-contour comparisons excluded',removed,flush=True)
     if not len(w['sourceGapMm']):return None
     R=binding['bodyRotation'];original_normal=w['normal'].copy()
     sr=np.einsum('ni,nijk->njk',w['skinBary'],R[triangles[w['skinFace']]])

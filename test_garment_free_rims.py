@@ -35,6 +35,16 @@ class FreeRimTests(unittest.TestCase):
         c,r=detect_free_rims(v,t,material,{'0':dict(role='cloth'),'1':dict(role='skin')},incidence(t),chains)
         self.assertEqual(c,[]);self.assertTrue(any(x['reason']=='source skin contact neighborhood' for x in r['deferredBoundaries']))
 
+    def test_single_sheet_and_crease_domains_are_eligible_only_in_contact_mode(self):
+        v,t=self.fixture()
+        for cloth in [t[:6],t]:
+            offset=len(v);vv=np.r_[v,[[-5,-5,-2],[5,-5,-2],[0,5,-2]]]
+            tt=np.r_[cloth,[[offset,offset+1,offset+2]]];material=np.r_[np.zeros(len(cloth),int),1]
+            curves,report=detect_free_rims(vv,tt,material,{'0':dict(role='cloth'),'1':dict(role='skin')},incidence(tt),chains,contact_only=True)
+            self.assertTrue(curves)
+            self.assertTrue(all(x['kind']=='contact_silhouette' for x in curves))
+            self.assertGreater(report['eligiblePhysicalEdges'],0)
+
     @unittest.skipUnless(Path('outputs/nine-outfit-current-v1/c0201e6063_top/run/analysis.json').exists(),'Local Scorpion source unavailable')
     def test_scorpion_upper_rim_found_without_an_outfit_selector(self):
         base=Path('outputs/nine-outfit-current-v1/c0201e6063_top/run');s=np.load(base/'prepared/source-reference.npz');a=json.loads((base/'analysis.json').read_text());v,t=weld_garment(s)

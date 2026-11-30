@@ -16,6 +16,7 @@ CODE=['review_latest_ten.py','garment_analysis.py','garment_construction_control
 
 
 CODE.append('garment_transfer_clearance.py')
+CODE.append('garment_contact_contours.py')
 
 
 def construction_source(case):
