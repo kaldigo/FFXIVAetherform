@@ -641,3 +641,18 @@ The fold remains. This exposes the averaging proposal as an inadequate
 surrogate for the smoothness objective; it is not an adopted fix. Working
 meshes, the production pipeline and prior trials remain unchanged.
 
+`strip-fairing-review.json` records the 2–4 cm strip experiment. Run
+`python try_strip_fairing.py --output <new-folder>` for separate 20 mm and 40 mm
+full-length, 10 mm wide strips in six tangent directions. Cubic continuations
+of the trial surface overlap in a coupled solve; normal-mapped source detail
+only supplies scalar activity gates. Garment interfaces and detected source
+compression ridges remain fixed. Broad patch averages, transition blending and
+correction-curvature fairing resist shape damage. The selected review output is
+`outputs/2b-strip-fairing-v4`, with original, 20 mm and 40 mm columns in front,
+back and side mapped/geometry-only views. Broad shape and stocking bulge remain
+visually intact, but the fold remains and some local edges still sharpen.
+Neither candidate is adopted. Earlier strip outputs remain available, including
+the isolated-pin step failure that motivated the smoother transition. The core
+has no garment IDs or anatomical masks; only this 2B skin-domain test has been
+evaluated. Existing meshes and production defaults are unchanged.
+
