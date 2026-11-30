@@ -1,0 +1,1026 @@
+{
+  "schema": 1,
+  "status": "diagnosed-with-isolated-prototype",
+  "productionSolverChanged": false,
+  "fullTenOriginalReconstructionMeanSeconds": {
+    "uniform2": 15.524963000000572,
+    "uniform4": 35.85869189000223,
+    "adaptive": 84.71156812999689
+  },
+  "adaptiveToUniform4TotalTriangleRatio": 1.2794766773191986,
+  "adaptiveToUniform4TotalWitnessRatio": 1.4950583124902523,
+  "topThreeContributionToOriginalTimingIncrease": 0.8689709132263241,
+  "topThreeModels": [
+    "c0201e0038_top",
+    "c0201e0769_dwn",
+    "c0201e0694_top"
+  ],
+  "inventory": [
+    {
+      "name": "No.2 Type B Leggings",
+      "model": "c0201e0649_dwn",
+      "methods": {
+        "uniform2": {
+          "seconds": 5.343232999992324,
+          "triangles": 15520,
+          "vertices": 7799,
+          "normalIterations": 3,
+          "layerConstraints": 164,
+          "layerIterations": 73,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 5.412933999992674,
+          "triangles": 31298,
+          "vertices": 15716,
+          "normalIterations": 3,
+          "layerConstraints": 346,
+          "layerIterations": 152,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 13.216853799996898,
+          "triangles": 75588,
+          "vertices": 37905,
+          "normalIterations": 3,
+          "layerConstraints": 902,
+          "layerIterations": 518,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Ao Dai",
+      "model": "c0201e6043_top",
+      "methods": {
+        "uniform2": {
+          "seconds": 27.14381290000165,
+          "triangles": 139356,
+          "vertices": 70877,
+          "normalIterations": 7,
+          "layerConstraints": 5670,
+          "layerIterations": 924,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 55.432847400021274,
+          "triangles": 275436,
+          "vertices": 139695,
+          "normalIterations": 6,
+          "layerConstraints": 13207,
+          "layerIterations": 856,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 45.1969253999996,
+          "triangles": 148200,
+          "vertices": 75576,
+          "normalIterations": 15,
+          "layerConstraints": 15020,
+          "layerIterations": 714,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Hesychast\u2019s Cyclas",
+      "model": "c0201e0773_top",
+      "methods": {
+        "uniform2": {
+          "seconds": 19.819502500002272,
+          "triangles": 75056,
+          "vertices": 40569,
+          "normalIterations": 9,
+          "layerConstraints": 3359,
+          "layerIterations": 238,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 35.17337279999629,
+          "triangles": 151520,
+          "vertices": 79940,
+          "normalIterations": 9,
+          "layerConstraints": 7617,
+          "layerIterations": 497,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 73.66790940001374,
+          "triangles": 236998,
+          "vertices": 124530,
+          "normalIterations": 16,
+          "layerConstraints": 14889,
+          "layerIterations": 357,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "model": "c0201e0769_dwn",
+      "methods": {
+        "uniform2": {
+          "seconds": 9.66580790001899,
+          "triangles": 64132,
+          "vertices": 32987,
+          "normalIterations": 8,
+          "layerConstraints": 3406,
+          "layerIterations": 624,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 23.270835499977693,
+          "triangles": 126430,
+          "vertices": 64493,
+          "normalIterations": 8,
+          "layerConstraints": 7504,
+          "layerIterations": 754,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 139.52785199999926,
+          "triangles": 323278,
+          "vertices": 164001,
+          "normalIterations": 17,
+          "layerConstraints": 13015,
+          "layerIterations": 1576,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "\u00c9toile Longcoat",
+      "model": "c0201e0694_top",
+      "methods": {
+        "uniform2": {
+          "seconds": 22.424018199992133,
+          "triangles": 84934,
+          "vertices": 44818,
+          "normalIterations": 7,
+          "layerConstraints": 26391,
+          "layerIterations": 1329,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 43.15125429999898,
+          "triangles": 168916,
+          "vertices": 87855,
+          "normalIterations": 8,
+          "layerConstraints": 59736,
+          "layerIterations": 1301,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 105.85798349999823,
+          "triangles": 214556,
+          "vertices": 110863,
+          "normalIterations": 9,
+          "layerConstraints": 98176,
+          "layerIterations": 3754,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Scorpion Harness",
+      "model": "c0201e6063_top",
+      "methods": {
+        "uniform2": {
+          "seconds": 9.29606849999982,
+          "triangles": 42472,
+          "vertices": 22209,
+          "normalIterations": 6,
+          "layerConstraints": 4224,
+          "layerIterations": 679,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 17.286845700000413,
+          "triangles": 86084,
+          "vertices": 44427,
+          "normalIterations": 6,
+          "layerConstraints": 8886,
+          "layerIterations": 894,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 27.10660359999747,
+          "triangles": 113906,
+          "vertices": 58654,
+          "normalIterations": 8,
+          "layerConstraints": 10516,
+          "layerIterations": 1014,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "model": "c0201e0818_top",
+      "methods": {
+        "uniform2": {
+          "seconds": 23.837855300022056,
+          "triangles": 154666,
+          "vertices": 80248,
+          "normalIterations": 7,
+          "layerConstraints": 2083,
+          "layerIterations": 483,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 61.94494760001544,
+          "triangles": 306202,
+          "vertices": 157034,
+          "normalIterations": 7,
+          "layerConstraints": 3964,
+          "layerIterations": 612,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 38.328595900005894,
+          "triangles": 231120,
+          "vertices": 119157,
+          "normalIterations": 10,
+          "layerConstraints": 6100,
+          "layerIterations": 538,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Cotton Smalls / shared Valerian model",
+      "model": "c0201e0289_dwn",
+      "methods": {
+        "uniform2": {
+          "seconds": 5.276031799992779,
+          "triangles": 17116,
+          "vertices": 8991,
+          "normalIterations": 5,
+          "layerConstraints": 4810,
+          "layerIterations": 4130,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 11.522665099997539,
+          "triangles": 35010,
+          "vertices": 18073,
+          "normalIterations": 6,
+          "layerConstraints": 8783,
+          "layerIterations": 2884,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 35.63435359997675,
+          "triangles": 75510,
+          "vertices": 38566,
+          "normalIterations": 5,
+          "layerConstraints": 15394,
+          "layerIterations": 3578,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Mistwake Kecks of Aiming",
+      "model": "c0201e0956_dwn",
+      "methods": {
+        "uniform2": {
+          "seconds": 2.892603499989491,
+          "triangles": 24006,
+          "vertices": 12701,
+          "normalIterations": 6,
+          "layerConstraints": 0,
+          "layerIterations": 0,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "uniform4": {
+          "seconds": 4.974684400018305,
+          "triangles": 47930,
+          "vertices": 24883,
+          "normalIterations": 8,
+          "layerConstraints": 0,
+          "layerIterations": 0,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        },
+        "adaptive": {
+          "seconds": 22.608532899990678,
+          "triangles": 132804,
+          "vertices": 67994,
+          "normalIterations": 9,
+          "layerConstraints": 0,
+          "layerIterations": 0,
+          "vectorPasses": 0,
+          "scalarFailure": null,
+          "scalarIterations": null,
+          "repairVertices": 0
+        }
+      }
+    },
+    {
+      "name": "Holy Rainbow Coatee",
+      "model": "c0201e0038_top",
+      "methods": {
+        "uniform2": {
+          "seconds": 29.550696399994195,
+          "triangles": 45000,
+          "vertices": 23501,
+          "normalIterations": 8,
+          "layerConstraints": 30156,
+          "layerIterations": 3666,
+          "vectorPasses": 2,
+          "scalarFailure": "Normal-height correction folds faces",
+          "scalarIterations": 1883,
+          "repairVertices": 184
+        },
+        "uniform4": {
+          "seconds": 100.41653210000368,
+          "triangles": 91048,
+          "vertices": 46845,
+          "normalIterations": 10,
+          "layerConstraints": 63076,
+          "layerIterations": 6793,
+          "vectorPasses": 3,
+          "scalarFailure": "Normal-height correction folds faces",
+          "scalarIterations": 2301,
+          "repairVertices": 357
+        },
+        "adaptive": {
+          "seconds": 345.97007119999034,
+          "triangles": 136788,
+          "vertices": 70129,
+          "normalIterations": 14,
+          "layerConstraints": 84811,
+          "layerIterations": 15635,
+          "vectorPasses": 6,
+          "scalarFailure": "Normal-height correction folds faces",
+          "scalarIterations": 3061,
+          "repairVertices": 1261
+        }
+      }
+    }
+  ],
+  "sameBuildReconstructionProfiles": [
+    {
+      "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reconstruction-profile-v1\\c0201e0769_dwn-uniform4",
+      "case": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\proxy-density-ten-v1\\4x\\new\\c0201e0769_dwn",
+      "wallSeconds": 29.339416799979517,
+      "vertices": 64493,
+      "triangles": 126430,
+      "inputsUnchanged": true,
+      "codeHashes": {
+        "compare_af_bases.py": "1391cfe6e4b6a24724f0892e37f5d25a1f4341a5016341a5cf9beef87a25dc45",
+        "garment_contact_contours.py": "493980989ebb41eacedfc39aa37e9f2da8ca0821d7a635eef33c919dca4c2c8f",
+        "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+        "garment_pipeline.py": "096b03f29780b3c707d78d69dad8a344eb1f4769d6973a1581c48e020828a7e4",
+        "profile_garment_reconstruction.py": "2b31f8e1de566d8398da93c2d194893b83a8afd55e886422bf49d3691eea987b",
+        "reconstruction_boundary_curves.py": "4561d0c8682ba9b8950024da5412dceff7f5d847c13d678ecaffc67679aade22",
+        "reconstruction_layers.py": "9d59e5246f3718b660c0b322a53d8f1b86bcf8e64aadfa48eecf31f48f2bcd38",
+        "reconstruction_layer_vector.py": "110e20e8d8f3321852da796b3d1e3b836a1cc183197656d32c3641bd3e3d1bf6",
+        "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+        "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce"
+      },
+      "exclusiveSeconds": {
+        "normal-field setup": 0.060109500016551465,
+        "free rim scaffold": 0.0005067999882157892,
+        "explicit rim scaffold": 0.4028064000303857,
+        "contact policy": 3.6999990697950125e-06,
+        "contact scaffold": 0.00010049997945316136,
+        "geometry operator": 0.10913750002509914,
+        "normal integration": 4.578192200016929,
+        "height solver": 6.271233100007521,
+        "layer phase": 1.1171355000115,
+        "witness construction": 0.8982335999899078,
+        "witness nearest surface": 0.5601038000022527,
+        "scalar clearance": 10.39162639999995
+      },
+      "inclusiveSeconds": {
+        "normal-field setup": 0.060109500016551465,
+        "free rim scaffold": 0.3877064000116661,
+        "explicit rim scaffold": 0.4028064000303857,
+        "contact policy": 3.6999990697950125e-06,
+        "contact scaffold": 0.015707299986388534,
+        "geometry operator": 0.10913750002509914,
+        "normal integration": 10.84942530002445,
+        "height solver": 6.271233100007521,
+        "layer phase": 13.063700300001074,
+        "witness construction": 1.4583373999921605,
+        "witness nearest surface": 0.5601038000022527,
+        "scalar clearance": 10.488227399997413
+      },
+      "unscopedSetupAndOutputSeconds": 4.950227799912682,
+      "linearSolves": {
+        "height solver": {
+          "directCalls": 9,
+          "directSeconds": 2.4192003999487497,
+          "factorizations": 0,
+          "factorSeconds": 0.0,
+          "solveCalls": 0,
+          "solveSeconds": 0.0,
+          "maximumDimension": 61794,
+          "maximumNonzeros": 427264
+        },
+        "scalar clearance": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 7,
+          "factorSeconds": 1.6168147999851499,
+          "solveCalls": 754,
+          "solveSeconds": 8.217076799744973,
+          "maximumDimension": 61956,
+          "maximumNonzeros": 402952
+        }
+      },
+      "heightIterations": 8,
+      "minimumHeightAreaRatio": 0.19932560894168697,
+      "heightFacesNearHardAreaFloor": 0,
+      "heightNativeFacesNearHardAreaFloor": [],
+      "baselineTriangleQuality": {
+        "minimum": 0.001391024924791448,
+        "p1": 0.18828445928964987,
+        "median": 0.8182544642844506
+      },
+      "clearanceConstraints": 7504,
+      "scalarIterations": 754,
+      "scalarFailure": null,
+      "vectorIterations": 0,
+      "vectorPasses": 0,
+      "profileSha256": "6f30fd7f61ce7d73a8bdae2514e427e269d2600131ee8edb394b3d38be17fb9f",
+      "model": "c0201e0769_dwn",
+      "method": "uniform4"
+    },
+    {
+      "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reconstruction-profile-v1\\c0201e0769_dwn-adaptive",
+      "case": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0769_dwn",
+      "wallSeconds": 195.0853621000133,
+      "vertices": 164001,
+      "triangles": 323278,
+      "inputsUnchanged": true,
+      "codeHashes": {
+        "compare_af_bases.py": "1391cfe6e4b6a24724f0892e37f5d25a1f4341a5016341a5cf9beef87a25dc45",
+        "garment_contact_contours.py": "493980989ebb41eacedfc39aa37e9f2da8ca0821d7a635eef33c919dca4c2c8f",
+        "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+        "garment_pipeline.py": "096b03f29780b3c707d78d69dad8a344eb1f4769d6973a1581c48e020828a7e4",
+        "profile_garment_reconstruction.py": "2b31f8e1de566d8398da93c2d194893b83a8afd55e886422bf49d3691eea987b",
+        "reconstruction_boundary_curves.py": "4561d0c8682ba9b8950024da5412dceff7f5d847c13d678ecaffc67679aade22",
+        "reconstruction_layers.py": "9d59e5246f3718b660c0b322a53d8f1b86bcf8e64aadfa48eecf31f48f2bcd38",
+        "reconstruction_layer_vector.py": "110e20e8d8f3321852da796b3d1e3b836a1cc183197656d32c3641bd3e3d1bf6",
+        "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+        "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce"
+      },
+      "exclusiveSeconds": {
+        "normal-field setup": 0.0664647999801673,
+        "free rim scaffold": 0.0004895999445579946,
+        "explicit rim scaffold": 0.37598520005121827,
+        "contact policy": 3.3999967854470015e-06,
+        "contact scaffold": 9.169999975711107e-05,
+        "geometry operator": 0.30160770000657067,
+        "normal integration": 9.650612099998398,
+        "height solver": 110.11668960002135,
+        "layer phase": 2.715111099969363,
+        "witness construction": 3.016877199988812,
+        "witness nearest surface": 1.3904159000085201,
+        "scalar clearance": 53.77321840001969
+      },
+      "inclusiveSeconds": {
+        "normal-field setup": 0.0664647999801673,
+        "free rim scaffold": 0.3613042999932077,
+        "explicit rim scaffold": 0.37598520005121827,
+        "contact policy": 3.3999967854470015e-06,
+        "contact scaffold": 0.015262200002325699,
+        "geometry operator": 0.30160770000657067,
+        "normal integration": 119.76730170001974,
+        "height solver": 110.11668960002135,
+        "layer phase": 61.18582729998161,
+        "witness construction": 4.407293099997332,
+        "witness nearest surface": 1.3904159000085201,
+        "scalar clearance": 54.063423100014916
+      },
+      "unscopedSetupAndOutputSeconds": 13.677795400028117,
+      "linearSolves": {
+        "height solver": {
+          "directCalls": 18,
+          "directSeconds": 12.377425599988783,
+          "factorizations": 0,
+          "factorSeconds": 0.0,
+          "solveCalls": 0,
+          "solveSeconds": 0.0,
+          "maximumDimension": 159014,
+          "maximumNonzeros": 1105628
+        },
+        "scalar clearance": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 5,
+          "factorSeconds": 3.2619783999980427,
+          "solveCalls": 1576,
+          "solveSeconds": 45.96279799990589,
+          "maximumDimension": 159296,
+          "maximumNonzeros": 1068362
+        }
+      },
+      "heightIterations": 17,
+      "minimumHeightAreaRatio": 0.05000000003078101,
+      "heightFacesNearHardAreaFloor": 1,
+      "heightNativeFacesNearHardAreaFloor": [
+        92
+      ],
+      "baselineTriangleQuality": {
+        "minimum": 0.003358473093952053,
+        "p1": 0.09420113852311449,
+        "median": 0.638578200361644
+      },
+      "clearanceConstraints": 13015,
+      "scalarIterations": 1576,
+      "scalarFailure": null,
+      "vectorIterations": 0,
+      "vectorPasses": 0,
+      "profileSha256": "dbf8c29e12f9724bea691616bcc534da510d4ebb535521b9a8e488926ae1313f",
+      "model": "c0201e0769_dwn",
+      "method": "adaptive"
+    },
+    {
+      "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reconstruction-profile-v1\\c0201e0694_top-uniform4",
+      "case": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\proxy-density-ten-v1\\4x\\new\\c0201e0694_top",
+      "wallSeconds": 56.793327899998985,
+      "vertices": 87855,
+      "triangles": 168916,
+      "inputsUnchanged": true,
+      "codeHashes": {
+        "compare_af_bases.py": "1391cfe6e4b6a24724f0892e37f5d25a1f4341a5016341a5cf9beef87a25dc45",
+        "garment_contact_contours.py": "493980989ebb41eacedfc39aa37e9f2da8ca0821d7a635eef33c919dca4c2c8f",
+        "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+        "garment_pipeline.py": "096b03f29780b3c707d78d69dad8a344eb1f4769d6973a1581c48e020828a7e4",
+        "profile_garment_reconstruction.py": "2b31f8e1de566d8398da93c2d194893b83a8afd55e886422bf49d3691eea987b",
+        "reconstruction_boundary_curves.py": "4561d0c8682ba9b8950024da5412dceff7f5d847c13d678ecaffc67679aade22",
+        "reconstruction_layers.py": "9d59e5246f3718b660c0b322a53d8f1b86bcf8e64aadfa48eecf31f48f2bcd38",
+        "reconstruction_layer_vector.py": "110e20e8d8f3321852da796b3d1e3b836a1cc183197656d32c3641bd3e3d1bf6",
+        "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+        "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce"
+      },
+      "exclusiveSeconds": {
+        "normal-field setup": 0.10905749999801628,
+        "free rim scaffold": 0.0013313000090420246,
+        "explicit rim scaffold": 3.593147199979285,
+        "contact policy": 6.100017344579101e-06,
+        "contact scaffold": 3.1703633000142872,
+        "geometry operator": 0.1928446999809239,
+        "normal integration": 6.108530199970119,
+        "height solver": 8.204678100009914,
+        "layer phase": 2.1438001999631524,
+        "witness construction": 3.9185747999872547,
+        "witness nearest surface": 2.9228651000303216,
+        "scalar clearance": 20.189041700039525
+      },
+      "inclusiveSeconds": {
+        "normal-field setup": 0.10905749999801628,
+        "free rim scaffold": 2.340903200005414,
+        "explicit rim scaffold": 3.593147199979285,
+        "contact policy": 6.100017344579101e-06,
+        "contact scaffold": 4.4239385999972,
+        "geometry operator": 0.1928446999809239,
+        "normal integration": 14.313208299980033,
+        "height solver": 8.204678100009914,
+        "layer phase": 29.34614639999927,
+        "witness construction": 6.841439900017576,
+        "witness nearest surface": 2.9228651000303216,
+        "scalar clearance": 20.36090630001854
+      },
+      "unscopedSetupAndOutputSeconds": 6.2390876999998,
+      "linearSolves": {
+        "height solver": {
+          "directCalls": 9,
+          "directSeconds": 2.582549199985806,
+          "factorizations": 0,
+          "factorSeconds": 0.0,
+          "solveCalls": 0,
+          "solveSeconds": 0.0,
+          "maximumDimension": 77566,
+          "maximumNonzeros": 594840
+        },
+        "scalar clearance": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 5,
+          "factorSeconds": 1.4687225999950897,
+          "solveCalls": 1301,
+          "solveSeconds": 16.180270099634072,
+          "maximumDimension": 79536,
+          "maximumNonzeros": 592646
+        }
+      },
+      "heightIterations": 8,
+      "minimumHeightAreaRatio": 0.09792370650978247,
+      "heightFacesNearHardAreaFloor": 0,
+      "heightNativeFacesNearHardAreaFloor": [],
+      "baselineTriangleQuality": {
+        "minimum": 0.028622091657196536,
+        "p1": 0.24455583552029186,
+        "median": 0.8192375438361518
+      },
+      "clearanceConstraints": 59736,
+      "scalarIterations": 1301,
+      "scalarFailure": null,
+      "vectorIterations": 0,
+      "vectorPasses": 0,
+      "profileSha256": "4f1a3d1bc909cadaba4a7662d9cf2b79db3375f6e28243b1cbb23d41a94672f6",
+      "model": "c0201e0694_top",
+      "method": "uniform4"
+    },
+    {
+      "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reconstruction-profile-v1\\c0201e0694_top-adaptive",
+      "case": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0694_top",
+      "wallSeconds": 123.22424849998788,
+      "vertices": 110863,
+      "triangles": 214556,
+      "inputsUnchanged": true,
+      "codeHashes": {
+        "compare_af_bases.py": "1391cfe6e4b6a24724f0892e37f5d25a1f4341a5016341a5cf9beef87a25dc45",
+        "garment_contact_contours.py": "493980989ebb41eacedfc39aa37e9f2da8ca0821d7a635eef33c919dca4c2c8f",
+        "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+        "garment_pipeline.py": "096b03f29780b3c707d78d69dad8a344eb1f4769d6973a1581c48e020828a7e4",
+        "profile_garment_reconstruction.py": "2b31f8e1de566d8398da93c2d194893b83a8afd55e886422bf49d3691eea987b",
+        "reconstruction_boundary_curves.py": "4561d0c8682ba9b8950024da5412dceff7f5d847c13d678ecaffc67679aade22",
+        "reconstruction_layers.py": "9d59e5246f3718b660c0b322a53d8f1b86bcf8e64aadfa48eecf31f48f2bcd38",
+        "reconstruction_layer_vector.py": "110e20e8d8f3321852da796b3d1e3b836a1cc183197656d32c3641bd3e3d1bf6",
+        "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+        "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce"
+      },
+      "exclusiveSeconds": {
+        "normal-field setup": 0.10341170002357103,
+        "free rim scaffold": 0.0011704001517500728,
+        "explicit rim scaffold": 3.103640599816572,
+        "contact policy": 4.0000013541430235e-06,
+        "contact scaffold": 2.443859799997881,
+        "geometry operator": 0.2601827999751549,
+        "normal integration": 6.4759047999978065,
+        "height solver": 12.793935599998804,
+        "layer phase": 2.504343600012362,
+        "witness construction": 5.875415599963162,
+        "witness nearest surface": 7.005411400023149,
+        "scalar clearance": 75.10584800000652
+      },
+      "inclusiveSeconds": {
+        "normal-field setup": 0.10341170002357103,
+        "free rim scaffold": 2.047221399989212,
+        "explicit rim scaffold": 3.103640599816572,
+        "contact policy": 4.0000013541430235e-06,
+        "contact scaffold": 3.501449399976991,
+        "geometry operator": 0.2601827999751549,
+        "normal integration": 19.26984039999661,
+        "height solver": 12.793935599998804,
+        "layer phase": 90.71759949999978,
+        "witness construction": 12.880826999986311,
+        "witness nearest surface": 7.005411400023149,
+        "scalar clearance": 75.3324289000011
+      },
+      "unscopedSetupAndOutputSeconds": 7.5511202000197954,
+      "linearSolves": {
+        "height solver": {
+          "directCalls": 10,
+          "directSeconds": 4.459701500047231,
+          "factorizations": 0,
+          "factorSeconds": 0.0,
+          "solveCalls": 0,
+          "solveSeconds": 0.0,
+          "maximumDimension": 98907,
+          "maximumNonzeros": 867773
+        },
+        "scalar clearance": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 9,
+          "factorSeconds": 3.661671300040325,
+          "solveCalls": 3754,
+          "solveSeconds": 60.30195520023699,
+          "maximumDimension": 102045,
+          "maximumNonzeros": 812937
+        }
+      },
+      "heightIterations": 9,
+      "minimumHeightAreaRatio": 0.08153138685260068,
+      "heightFacesNearHardAreaFloor": 0,
+      "heightNativeFacesNearHardAreaFloor": [],
+      "baselineTriangleQuality": {
+        "minimum": 0.02120491532699541,
+        "p1": 0.17843846936645083,
+        "median": 0.7618690038301177
+      },
+      "clearanceConstraints": 98176,
+      "scalarIterations": 3754,
+      "scalarFailure": null,
+      "vectorIterations": 0,
+      "vectorPasses": 0,
+      "profileSha256": "b20c47aabb41f536cc6a302aee1c29a381c045730e3f2c2cd0652970c94d1510",
+      "model": "c0201e0694_top",
+      "method": "adaptive"
+    },
+    {
+      "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reconstruction-profile-v1\\c0201e0038_top-uniform4",
+      "case": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\proxy-density-ten-v1\\4x\\new\\c0201e0038_top",
+      "wallSeconds": 95.95133630000055,
+      "vertices": 46845,
+      "triangles": 91048,
+      "inputsUnchanged": true,
+      "codeHashes": {
+        "compare_af_bases.py": "1391cfe6e4b6a24724f0892e37f5d25a1f4341a5016341a5cf9beef87a25dc45",
+        "garment_contact_contours.py": "493980989ebb41eacedfc39aa37e9f2da8ca0821d7a635eef33c919dca4c2c8f",
+        "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+        "garment_pipeline.py": "096b03f29780b3c707d78d69dad8a344eb1f4769d6973a1581c48e020828a7e4",
+        "profile_garment_reconstruction.py": "2b31f8e1de566d8398da93c2d194893b83a8afd55e886422bf49d3691eea987b",
+        "reconstruction_boundary_curves.py": "4561d0c8682ba9b8950024da5412dceff7f5d847c13d678ecaffc67679aade22",
+        "reconstruction_layers.py": "9d59e5246f3718b660c0b322a53d8f1b86bcf8e64aadfa48eecf31f48f2bcd38",
+        "reconstruction_layer_vector.py": "110e20e8d8f3321852da796b3d1e3b836a1cc183197656d32c3641bd3e3d1bf6",
+        "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+        "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce"
+      },
+      "exclusiveSeconds": {
+        "normal-field setup": 0.07061899997643195,
+        "free rim scaffold": 0.0003006000188179314,
+        "explicit rim scaffold": 0.7764748999616131,
+        "contact policy": 3.0999945010989904e-06,
+        "contact scaffold": 2.6216181000345387,
+        "geometry operator": 0.18416599996271543,
+        "normal integration": 3.3098986000113655,
+        "height solver": 5.100641600001836,
+        "layer phase": 1.5957027999684215,
+        "witness construction": 1.1162689000193495,
+        "witness nearest surface": 4.183979800000088,
+        "scalar clearance": 29.647456200036686,
+        "vector clearance": 0.45285410003270954,
+        "vector quadratic": 43.132776699989336
+      },
+      "inclusiveSeconds": {
+        "normal-field setup": 0.07061899997643195,
+        "free rim scaffold": 0.24632500001462176,
+        "explicit rim scaffold": 0.7764748999616131,
+        "contact policy": 3.0999945010989904e-06,
+        "contact scaffold": 3.152068600000348,
+        "geometry operator": 0.18416599996271543,
+        "normal integration": 8.410540200013202,
+        "height solver": 5.100641600001836,
+        "layer phase": 80.29926930001238,
+        "witness construction": 5.300248700019438,
+        "witness nearest surface": 4.183979800000088,
+        "scalar clearance": 29.738311000022804,
+        "vector clearance": 43.66500680000172,
+        "vector quadratic": 43.132776699989336
+      },
+      "unscopedSetupAndOutputSeconds": 3.758575899992138,
+      "linearSolves": {
+        "height solver": {
+          "directCalls": 11,
+          "directSeconds": 1.4055045999702998,
+          "factorizations": 0,
+          "factorSeconds": 0.0,
+          "solveCalls": 0,
+          "solveSeconds": 0.0,
+          "maximumDimension": 40109,
+          "maximumNonzeros": 287837
+        },
+        "scalar clearance": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 7,
+          "factorSeconds": 2.413430699991295,
+          "solveCalls": 2301,
+          "solveSeconds": 22.822248399694217,
+          "maximumDimension": 42485,
+          "maximumNonzeros": 372867
+        },
+        "vector quadratic": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 17,
+          "factorSeconds": 6.417262800008757,
+          "solveCalls": 2911,
+          "solveSeconds": 30.85971479944419,
+          "maximumDimension": 43151,
+          "maximumNonzeros": 394639
+        }
+      },
+      "heightIterations": 10,
+      "minimumHeightAreaRatio": 0.18782825198882896,
+      "heightFacesNearHardAreaFloor": 0,
+      "heightNativeFacesNearHardAreaFloor": [],
+      "baselineTriangleQuality": {
+        "minimum": 0.017871569502975745,
+        "p1": 0.2826217529739832,
+        "median": 0.8588828384285757
+      },
+      "clearanceConstraints": 63076,
+      "scalarIterations": 2301,
+      "scalarFailure": "Normal-height correction folds faces",
+      "vectorIterations": 2911,
+      "vectorPasses": 3,
+      "profileSha256": "1b076bcfb8a0f33d9f7bd04689a442a7b35d1474fa7ad326a844936d2574d326",
+      "model": "c0201e0038_top",
+      "method": "uniform4"
+    },
+    {
+      "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reconstruction-profile-v1\\c0201e0038_top-adaptive",
+      "case": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0038_top",
+      "wallSeconds": 400.1521546000149,
+      "vertices": 70129,
+      "triangles": 136788,
+      "inputsUnchanged": true,
+      "codeHashes": {
+        "compare_af_bases.py": "1391cfe6e4b6a24724f0892e37f5d25a1f4341a5016341a5cf9beef87a25dc45",
+        "garment_contact_contours.py": "493980989ebb41eacedfc39aa37e9f2da8ca0821d7a635eef33c919dca4c2c8f",
+        "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+        "garment_pipeline.py": "096b03f29780b3c707d78d69dad8a344eb1f4769d6973a1581c48e020828a7e4",
+        "profile_garment_reconstruction.py": "2b31f8e1de566d8398da93c2d194893b83a8afd55e886422bf49d3691eea987b",
+        "reconstruction_boundary_curves.py": "4561d0c8682ba9b8950024da5412dceff7f5d847c13d678ecaffc67679aade22",
+        "reconstruction_layers.py": "9d59e5246f3718b660c0b322a53d8f1b86bcf8e64aadfa48eecf31f48f2bcd38",
+        "reconstruction_layer_vector.py": "110e20e8d8f3321852da796b3d1e3b836a1cc183197656d32c3641bd3e3d1bf6",
+        "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+        "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce"
+      },
+      "exclusiveSeconds": {
+        "normal-field setup": 0.07792810001410544,
+        "free rim scaffold": 0.0003063000040128827,
+        "explicit rim scaffold": 0.7935612000583205,
+        "contact policy": 3.100023604929447e-06,
+        "contact scaffold": 2.54024519995437,
+        "geometry operator": 0.27670410004793666,
+        "normal integration": 4.588957100000698,
+        "height solver": 29.11235960002523,
+        "layer phase": 2.103660300024785,
+        "witness construction": 1.8576863999769557,
+        "witness nearest surface": 9.490801400010241,
+        "scalar clearance": 58.40503339996212,
+        "vector clearance": 0.9586860000272281,
+        "vector quadratic": 284.9862365999725
+      },
+      "inclusiveSeconds": {
+        "normal-field setup": 0.07792810001410544,
+        "free rim scaffold": 0.24882870001601987,
+        "explicit rim scaffold": 0.7935612000583205,
+        "contact policy": 3.100023604929447e-06,
+        "contact scaffold": 3.0852840000006836,
+        "geometry operator": 0.27670410004793666,
+        "normal integration": 33.70131670002593,
+        "height solver": 29.11235960002523,
+        "layer phase": 358.0516831999994,
+        "witness construction": 11.348487799987197,
+        "witness nearest surface": 9.490801400010241,
+        "scalar clearance": 58.531668599986006,
+        "vector clearance": 286.0678665000014,
+        "vector quadratic": 284.9862365999725
+      },
+      "unscopedSetupAndOutputSeconds": 4.959985799912829,
+      "linearSolves": {
+        "height solver": {
+          "directCalls": 15,
+          "directSeconds": 2.9316909000335727,
+          "factorizations": 0,
+          "factorSeconds": 0.0,
+          "solveCalls": 0,
+          "solveSeconds": 0.0,
+          "maximumDimension": 61301,
+          "maximumNonzeros": 495757
+        },
+        "scalar clearance": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 10,
+          "factorSeconds": 4.795687199977692,
+          "solveCalls": 3061,
+          "solveSeconds": 45.71665300059249,
+          "maximumDimension": 65015,
+          "maximumNonzeros": 546699
+        },
+        "vector quadratic": {
+          "directCalls": 0,
+          "directSeconds": 0.0,
+          "factorizations": 22,
+          "factorSeconds": 11.508381400024518,
+          "solveCalls": 15635,
+          "solveSeconds": 234.7217701995978,
+          "maximumDimension": 67441,
+          "maximumNonzeros": 620032
+        }
+      },
+      "heightIterations": 14,
+      "minimumHeightAreaRatio": 0.050000000033709226,
+      "heightFacesNearHardAreaFloor": 1,
+      "heightNativeFacesNearHardAreaFloor": [
+        1350
+      ],
+      "baselineTriangleQuality": {
+        "minimum": 0.0011009108310089761,
+        "p1": 0.16845064326412934,
+        "median": 0.8201876765576039
+      },
+      "clearanceConstraints": 84811,
+      "scalarIterations": 3061,
+      "scalarFailure": "Normal-height correction folds faces",
+      "vectorIterations": 15635,
+      "vectorPasses": 6,
+      "profileSha256": "3aa42a37c60db7fa230bd17a6ffed225f89366ddb699ec9f47384b9fae969578",
+      "model": "c0201e0038_top",
+      "method": "adaptive"
+    }
+  ],
+  "valueOnlyTrialProbe": {
+    "folder": "outputs\\adaptive-height-trial-cost-v1",
+    "originalHeightSeconds": 109.3931261000107,
+    "valueOnlyTrialHeightSeconds": 74.00614919999498,
+    "heightSpeedup": 1.4781626565163606,
+    "originalObjectiveSeconds": 68.37334129985538,
+    "valueOnlyObjectiveSeconds": 29.96711779962061,
+    "objectiveCalls": 353,
+    "trialCalls": 336,
+    "originalTrialSeconds": 65.16894509983831,
+    "valueOnlyTrialSeconds": 26.360289899574127,
+    "exactlyEqualPositions": true,
+    "maximumPositionDifferenceFromSavedMm": 0.0,
+    "sameAcceptedSteps": true,
+    "minimumAcceptedStepFraction": 1.1641532182693481e-10,
+    "inputsUnchanged": true,
+    "summarySha256": "6bdb6ddd85a95727009ba28530c718f0e63b1d8ab22af466e4789a2e07650ec4"
+  },
+  "findings": [
+    "Additional triangles increase system size, while adaptive allocation places more samples at constrained contacts.",
+    "Height integration can stall at the global area floor, repeatedly evaluating entire-mesh trial shapes. Each original trial computes an unused gradient.",
+    "Layer clearance needs more iterations on adaptive Etoile; Holy Rainbow pays for a scalar solve that folds faces, then six vector passes."
+  ],
+  "scope": "Original ten-outfit timing records retained. Six targeted same-build reconstruction-only replays include instrumentation and setup/output. They are not new whole-process averages. The value-only trial is a diagnostic copy of the height function; accepted working meshes and production solver source remain unchanged. Extra triangle allocation is not capped and no geometry constraint is relaxed."
+}

@@ -222,3 +222,72 @@ writer or physics acceptance is claimed. The deferred 2B shape issue and rejecte
 crotch-bridge experiment were not reopened. 86 focused and adjacent regression
 tests pass on the final source, including rejection of exhausted reduction
 quality. Accepted meshes, resources and original benchmarks remain intact.
+
+## Why adaptive reconstruction is slower
+
+Diagnosis is recorded in `adaptive-reconstruction-performance.json` with the
+all-ten inventory, six same-build scoped replays and a separate exact-output
+height-solver prototype. Production solver functions and accepted resources are
+unchanged. Raw profiles are in `outputs/adaptive-reconstruction-profile-v1`;
+the A/B probe is in `outputs/adaptive-height-trial-cost-v1`.
+
+The original full-ten reconstruction means are 35.859 s uniform4x and 84.712 s
+adaptive. Adaptive has 27.95% more triangles in aggregate but 49.51% more source
+clearance witnesses. Holy Rainbow, Lunar and Etoile account for 86.90% of the
+net extra reconstruction time. These figures use the original recorded runs;
+the uniform run predates the shared vector-solver repair. To isolate costs,
+both sampling versions of those three cases were replayed on the current same
+code build, single BLAS/OpenMP threads, fresh reconstruction output folders and
+unchanged prepared meshes/analysis. No fitting, movement, rendering or other
+heavy job ran alongside the paired reconstruction replays. Scoped timer overhead
+and local execution conditions mean these are diagnostic stage timings, not new
+whole-process averages or replacements for the ten-outfit measurements.
+
+| Same-build replay | Height solve, uniform/adaptive | Scalar clearance, uniform/adaptive | Vector clearance, uniform/adaptive |
+| --- | ---: | ---: | ---: |
+| Lunar | 6.27 / 110.12 s | 10.49 / 54.06 s | not used |
+| Etoile | 8.20 / 12.79 s | 20.36 / 75.33 s | not used |
+| Holy Rainbow | 5.10 / 29.11 s | 29.74 / 58.53 s | 43.67 / 286.07 s |
+
+Lunar has 323,278 rather than 126,430 triangles, 17 rather than eight height
+Newton steps, and 1,576 rather than 754 scalar-clearance iterations. Its height
+solve spends only 12.38 s in direct sparse solves out of 110.12 s total. The
+height integration's global line search repeatedly recomputes full-mesh trial
+energies AND gradients, although it discards trial gradients. A single adaptive
+triangle ends near the 0.05 area-ratio guard (native face 92), whereas none do
+on uniform4x. Late accepted step fractions fall to 1.16e-10. These measurements
+identify costly global backtracking near an orientation boundary; they do not
+justify removing the triangle or weakening its orientation protection.
+
+The isolated diagnostic A/B rebuilds exactly the same height problem, including
+skin bending and fixed vertices. Both variants take 17 accepted steps and 353
+objective evaluations (336 value-only requests, including one final objective
+request). Avoiding the unused gradients changes neither objective values nor
+accepted steps or positions: the new positions are bit-for-bit identical to the
+probe baseline, which also exactly matches the saved pre-layer candidate.
+Height wall time falls from 109.393 to 74.006 s (32.35% reduction), and time in
+value-only requests falls from 65.169 to 26.360 s. These are height-only replay
+results, not a measured new full-ten mean. The modified function is compiled
+only in a diagnostic namespace; the production height solver is untouched.
+
+Etoile's extra cost is mainly clearance: 98,176 rather than 59,736 witnesses,
+and 3,754 rather than 1,301 scalar iterations. The scoped triangular back-solves
+alone cost 60.30 s adaptive versus 16.18 s uniform. Witness construction takes
+12.88 versus 6.84 s, so repeatedly solving the constraints costs much more than
+just discovering them.
+
+Holy Rainbow pays for a complete scalar attempt (3,061 iterations, 105 folded
+triangles) and then the vector fallback. On the same current build, uniform4x
+uses 2,911 vector iterations over three passes; adaptive uses 15,635 over six.
+Only about 50% more triangles lead to much more solver work. The adaptive
+height stage also has one face near its area guard (native face 1350). The
+extra iterations and fallback work are confirmed; attributing all convergence
+changes specifically to triangle aspect ratios would need another controlled
+experiment. Adaptive baseline quality distributions are recorded for follow-up.
+
+The first demonstrated optimization is value-only trial evaluation, which keeps
+all geometry/detail/constraint inputs and output unchanged. Next targets are
+height line-search progress near active orientation limits and the cost of
+clearance convergence, including work discarded before fallback. Additional
+sampling in curved/contact regions is not itself treated as a failure and no
+density cap, garment-name exception or relaxed protection was introduced.
