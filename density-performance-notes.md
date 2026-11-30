@@ -72,3 +72,79 @@ Four focused tests pass: adaptive flat/curved/attachment allocation, rotation in
 Review output: `outputs/adaptive-density-ten-v1/index.html`, `performance-comparison.json`, `quality-summary.json`, `overview-1.png`, `overview-2.png`, and per-outfit mapped final/high-fit, reconstruction and wireframe views. Incomplete stages are explicitly labelled; high-resolution fits are shown when final reduction failed. A raw pre-separation reconstruction may be shown when separation failed. No failed result is substituted with an older fit.
 
 The adaptive sampling remains experimental. The flat-panel saving works on Ao Dai and Credendum in this run; existing downstream solvers/guards need investigation before this can replace the uniform runtime path.
+
+## Why the adaptive attempts stopped
+
+Read-only replays and controlled reduction probes now cover all seven stops.
+The evidence manifest is `adaptive-failure-diagnosis.json`; raw captures and
+reports are under `outputs/adaptive-failure-*`. Original benchmark records,
+computational source hashes and accepted meshes are unchanged. No production
+fix, density limit, guard relaxation or outfit-specific rule was introduced.
+
+**2B and Holy Rainbow: nonlinear area constraints are only linearized.** The
+quadratic subproblems converge to their requested linear constraints, but the
+new correction can be large enough to invalidate the area approximation. On
+2B face 17376, a constrained pass predicts +0.10 of the initial signed area;
+the actual triangle is -0.0424. The linear constraint slack is approximately
+-5e-15 mm, so loosening/tightening the ordinary residual tolerance is not the
+explanation. Holy Rainbow reproduces the same mechanism: face 41342 predicts
++0.10 but has actual ratio -0.4457. Damping the previous correction chooses
+the next linearization point; it does not bound the subsequent solved step.
+Repeated cold starts waste additional time, but warm starts alone will not
+make this nonlinear geometry constraint reliable. Actual-area-aware step
+acceptance/trust regions and meaningful progress checks are needed.
+
+**Etoile, Mistwake and Lunar: local fan retention during reduction.** Etoile
+has two and Mistwake four vertices incident to two triangles with the same
+three geometric vertex IDs in opposite winding after reduction. Their face
+areas are nonzero, but angle-weighted vertex normals cancel. Replacing acos
+with stable atan2 arithmetic leaves the same zero normals. Lunar additionally
+has five such latent cancellations behind its first missing-lock failure.
+A diagnostic replay pins each diagnosed vertex's immediate source-mesh
+neighbourhood. Ring sets of 36 (Lunar), 10 (Etoile) and 19 (Mistwake) vertex IDs
+eliminate these normal and lock failures with identical simplification targets,
+error settings and fitted input positions. These are isolated causal probes,
+not fully audited replacement fits. Some requested ring pins may already be
+protected by the ordinary policy.
+
+The missing Lunar point also exposes a contract mismatch. The backend locks a
+position; our wrapper additionally requires that it remain represented in the
+output triangles. `tools/density-reduction/diagnose_lock_contract.mjs` reproduces
+the distinction with seven synthetic vertices and the exact same flags: the
+small triangle disappears, its locked point becomes unused, and the position
+buffer remains unchanged. The upstream implementation applies position locks
+and separately removes collapsed triangles:
+[vertex locks](https://github.com/zeux/meshoptimizer/blob/v1.3/src/simplifier.cpp#L474-L487),
+[triangle remapping](https://github.com/zeux/meshoptimizer/blob/v1.3/src/simplifier.cpp#L1680-L1708).
+The exact Lunar edge-collapse sequence has not been instrumented; the observed
+unused-point condition and the missing incident-patch protection are confirmed.
+Our reduction aborts before the later local-refinement quality loop can react.
+Recovery needs to operate before normal construction/retention checks abort,
+protecting feature fans as well as individual point positions.
+
+**Scorpion: prescribed contours and clearance targets conflict.** The contour
+step newly fixes vertices supporting eight clearance witnesses. All eight rows
+then have zero free authority, while asking for 0.0051–0.0120 mm more clearance.
+Their measured gaps remain positive (roughly 0.0217–0.0437 mm). This particular
+rejection is not proof of visible penetration: it is an impossible combination
+of hard targets. Extra iterations cannot resolve it. Contact targets and the
+clearance budget must be derived together, including legitimate shape changes.
+
+**Cotton: the contour extension introduces real crossings.** Native cloth faces
+149 and 220 are valid immediately before contour conformation. Two vertices of
+each are on the prescribed outline; boundary movement is about 1.4–2.2 mm.
+The transition reverses their projected orientation and produces two new
+cloth/skin interior intersections, absent before the step. The crossings remain
+at all four tested 20/30/40/60 mm transition widths. Therefore this is not just
+a face-normal comparison flag, and increasing the smoothing extent does not
+address the boundary-target interaction. The transition needs orientation and
+clearance awareness. This replay is entirely in the resting/static fit; no
+pose, movement or rejected crotch-bridge procedure is involved.
+
+Adaptive sampling changes local connectivity and the constraints being sampled.
+These replays identify shared downstream weaknesses exposed by that change.
+They do not establish that adding resolution in curved areas is undesirable.
+The first bounded general repair to integrate is reduction's local protection
+and retry ordering, followed by actual-area step control and consistent joint
+contact/clearance handling. Each still needs full pipeline and quality checks
+before any result is promoted.

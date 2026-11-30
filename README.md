@@ -950,3 +950,5 @@ depend on density and are not comparable native/dense penetration magnitudes.
 
 
 Density/runtime measurements and the separate spatial-density trial are documented in [density-performance-notes.md](density-performance-notes.md).
+
+Read-only diagnoses of all seven adaptive stops and causal probes are recorded in [adaptive-failure-diagnosis.json](adaptive-failure-diagnosis.json) and the density performance notes.

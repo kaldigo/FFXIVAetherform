@@ -1,0 +1,875 @@
+{
+  "schema": 1,
+  "status": "diagnosis-complete",
+  "productionCodeChanged": false,
+  "acceptedMeshesChanged": false,
+  "originalBenchmarkArtifactsUnchanged": true,
+  "mechanisms": [
+    {
+      "name": "Linearized orientation model accepts a step that violates actual signed area",
+      "models": [
+        "c0201e0649_dwn",
+        "c0201e0038_top"
+      ],
+      "evidence": {
+        "twoB": [
+          {
+            "face": 17376,
+            "constraintSlackMm": -5.10702591327572e-15,
+            "predictedRatio": 0.09999999999999566,
+            "areaMarginAsDisplacementMm": 0.05885209593346202,
+            "actualRatio": -0.04241385307643522
+          }
+        ],
+        "holy": [
+          {
+            "face": 41257,
+            "constraintSlackMm": 3.4754883415644144e-08,
+            "predictedRatio": 0.10000001074996696,
+            "areaMarginAsDisplacementMm": 0.16165111731144113,
+            "actualRatio": 0.013382257277415677
+          },
+          {
+            "face": 41342,
+            "constraintSlackMm": -9.612621831855961e-08,
+            "predictedRatio": 0.09999990575290858,
+            "areaMarginAsDisplacementMm": 0.05099691505850708,
+            "actualRatio": -0.4456677068580475
+          },
+          {
+            "face": 41368,
+            "constraintSlackMm": -3.8337841490321267e-07,
+            "predictedRatio": 0.099999591312411,
+            "areaMarginAsDisplacementMm": 0.046903603782108755,
+            "actualRatio": -0.2812998028922041
+          },
+          {
+            "face": 41369,
+            "constraintSlackMm": 0.020103749784099123,
+            "predictedRatio": 0.13503374665600232,
+            "areaMarginAsDisplacementMm": 0.028691978025500102,
+            "actualRatio": -0.02555364819850272
+          },
+          {
+            "face": 41370,
+            "constraintSlackMm": 1.0807070303098243e-06,
+            "predictedRatio": 0.10000117173612885,
+            "areaMarginAsDisplacementMm": 0.04611563148487317,
+            "actualRatio": -0.26628206183518893
+          },
+          {
+            "face": 41371,
+            "constraintSlackMm": -9.973527126394544e-08,
+            "predictedRatio": 0.09999983260006455,
+            "areaMarginAsDisplacementMm": 0.02978951903284073,
+            "actualRatio": -0.11339763631463005
+          }
+        ]
+      },
+      "conclusion": "The inner quadratic solves meet their linearized constraints. Actual triangle area is nonlinear in vertex motion; unrestricted new corrections invalidate the approximation. Existing damping changes the next linearization point but does not bound the subsequent step. Cold starts add cost; they do not explain the geometry mismatch."
+    },
+    {
+      "name": "Reduction leaves cancelling two-triangle fans and can lose a protected vertex",
+      "models": [
+        "c0201e0769_dwn",
+        "c0201e0694_top",
+        "c0201e0956_dwn"
+      ],
+      "evidence": [
+        {
+          "model": "c0201e0769_dwn",
+          "originalNormalCancellationCount": 5,
+          "stableAtan2NormalCancellationCount": 5,
+          "missingLockedCount": 1,
+          "diagnosticAdditionalPins": 36,
+          "normalCancellationCountAfterPins": 0,
+          "missingLockedCountAfterPins": 0
+        },
+        {
+          "model": "c0201e0694_top",
+          "originalNormalCancellationCount": 2,
+          "stableAtan2NormalCancellationCount": 2,
+          "missingLockedCount": 0,
+          "diagnosticAdditionalPins": 10,
+          "normalCancellationCountAfterPins": 0,
+          "missingLockedCountAfterPins": 0
+        },
+        {
+          "model": "c0201e0956_dwn",
+          "originalNormalCancellationCount": 4,
+          "stableAtan2NormalCancellationCount": 4,
+          "missingLockedCount": 0,
+          "diagnosticAdditionalPins": 19,
+          "normalCancellationCountAfterPins": 0,
+          "missingLockedCountAfterPins": 0
+        }
+      ],
+      "conclusion": "Etoile and Mistwake reduced fans contain the same three geometric vertex IDs twice with opposite winding. Their nonzero face normals cancel at degree-two vertices; stable angle arithmetic does not fix this. Lunar has five analogous latent zero-normal vertices behind its missing-lock error. The backend position-lock contract does not preserve every incident triangle or guarantee that a locked point remains referenced: a seven-vertex synthetic case with the SAME flags removes the small triangle containing a locked point while leaving the position buffer unchanged. The wrapper requires stronger feature/fan retention. Protecting diagnosed local one-rings on copies eliminates these particular normal and lock failures with unchanged target/error settings. Current code raises before its later local-refinement recovery can run.",
+      "lockContractProbe": {
+        "inputTriangles": 3,
+        "outputTriangles": 2,
+        "lockedVerticesMissingFromTriangleIndices": [
+          4
+        ],
+        "outputIndices": [
+          0,
+          1,
+          2,
+          1,
+          3,
+          2
+        ],
+        "inputPositionBufferUnchanged": true,
+        "flags": [
+          "ErrorAbsolute",
+          "RegularizeLight"
+        ],
+        "error": 0.0054507190361619,
+        "scope": "Synthetic position-lock contract probe only; no outfit or mesh files changed."
+      }
+    },
+    {
+      "name": "Hard contour targets and clearance budget become incompatible",
+      "models": [
+        "c0201e6063_top"
+      ],
+      "evidence": {
+        "constraints": 12882,
+        "violating": 2132,
+        "blocked": 8,
+        "details": [
+          {
+            "witness": 722,
+            "requiredGapMm": 0.054038575407981335,
+            "actualGapMm": 0.043688017992456474,
+            "deficitMm": 0.01035055741552486,
+            "gapBeforeContourMm": 1.293499593999943,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              15713,
+              9195,
+              36948,
+              1020
+            ],
+            "newlyFixedByContour": [
+              15713
+            ],
+            "clothFace": 6366,
+            "skinFace": 104196,
+            "clothNativeFace": 163,
+            "skinNativeFace": 1592
+          },
+          {
+            "witness": 735,
+            "requiredGapMm": 0.054038575412029194,
+            "actualGapMm": 0.0436796394969777,
+            "deficitMm": 0.010358935915051493,
+            "gapBeforeContourMm": 1.2928888067427462,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              16304,
+              36956,
+              9204,
+              1023
+            ],
+            "newlyFixedByContour": [
+              16304
+            ],
+            "clothFace": 18960,
+            "skinFace": 112119,
+            "clothNativeFace": 503,
+            "skinNativeFace": 1739
+          },
+          {
+            "witness": 1654,
+            "requiredGapMm": 0.027016254597847584,
+            "actualGapMm": 0.021735547935839688,
+            "deficitMm": 0.005280706662007896,
+            "gapBeforeContourMm": 1.5296013604827485,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              15713,
+              370,
+              9195,
+              36948,
+              1020
+            ],
+            "newlyFixedByContour": [
+              15713,
+              370
+            ],
+            "clothFace": 6366,
+            "skinFace": 104196,
+            "clothNativeFace": 163,
+            "skinNativeFace": 1592
+          },
+          {
+            "witness": 1690,
+            "requiredGapMm": 0.027016254599813,
+            "actualGapMm": 0.021731262103606395,
+            "deficitMm": 0.005284992496206606,
+            "gapBeforeContourMm": 1.528974801000953,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              559,
+              16304,
+              36956,
+              9204,
+              1023
+            ],
+            "newlyFixedByContour": [
+              559,
+              16304
+            ],
+            "clothFace": 18960,
+            "skinFace": 112119,
+            "clothNativeFace": 503,
+            "skinNativeFace": 1739
+          },
+          {
+            "witness": 3550,
+            "requiredGapMm": 0.02701803280462931,
+            "actualGapMm": 0.02195869690093001,
+            "deficitMm": 0.0050593359036992976,
+            "gapBeforeContourMm": 1.0015319194727383,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              5941,
+              15713,
+              9195,
+              36948,
+              1020
+            ],
+            "newlyFixedByContour": [
+              5941,
+              15713
+            ],
+            "clothFace": 6367,
+            "skinFace": 104196,
+            "clothNativeFace": 163,
+            "skinNativeFace": 1592
+          },
+          {
+            "witness": 3615,
+            "requiredGapMm": 0.027018032806648756,
+            "actualGapMm": 0.021954617777306246,
+            "deficitMm": 0.005063415029342509,
+            "gapBeforeContourMm": 1.0009311017371982,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              16304,
+              6920,
+              36956,
+              9204,
+              1023
+            ],
+            "newlyFixedByContour": [
+              16304,
+              6920
+            ],
+            "clothFace": 18962,
+            "skinFace": 112119,
+            "clothNativeFace": 503,
+            "skinNativeFace": 1739
+          },
+          {
+            "witness": 9564,
+            "requiredGapMm": 0.05207081407648355,
+            "actualGapMm": 0.040095497101486216,
+            "deficitMm": 0.011975316974997333,
+            "gapBeforeContourMm": 1.2752863722412946,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              5941,
+              15713,
+              9195,
+              1020
+            ],
+            "newlyFixedByContour": [
+              5941,
+              15713
+            ],
+            "clothFace": 6367,
+            "skinFace": 104196,
+            "clothNativeFace": 163,
+            "skinNativeFace": 1592
+          },
+          {
+            "witness": 9569,
+            "requiredGapMm": 0.05207081409957608,
+            "actualGapMm": 0.04009280193795042,
+            "deficitMm": 0.011978012161625654,
+            "gapBeforeContourMm": 1.2746796140237138,
+            "authority": 0.0,
+            "allSupportVerticesFixed": true,
+            "support": [
+              16304,
+              6920,
+              9204,
+              1023
+            ],
+            "newlyFixedByContour": [
+              16304,
+              6920
+            ],
+            "clothFace": 18962,
+            "skinFace": 112119,
+            "clothNativeFace": 503,
+            "skinNativeFace": 1739
+          }
+        ]
+      },
+      "conclusion": "Eight clearance rows have zero free authority after contour pins are applied. All remain positively separated along the measured witness normal, but demand 0.005\u20130.012 mm more gap. More iterations cannot satisfy a nonzero required correction with every support vertex fixed. Contact and clearance targets must be constructed consistently."
+    },
+    {
+      "name": "Contour extension folds boundary-adjacent cloth and introduces skin crossings",
+      "models": [
+        "c0201e0289_dwn"
+      ],
+      "evidence": {
+        "captureAttempts": [
+          {
+            "widthMm": 20.0,
+            "badFaces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "vertices": [
+                  10297,
+                  971,
+                  2607
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3629923059525093,
+                "doubleAreaAfterMm2": 3.0562177350713062,
+                "projectedAreaRatio": -0.6429128366723308,
+                "vertexMovementMm": [
+                  2.174791719365202,
+                  1.4451811223088675,
+                  2.0964084596860455
+                ],
+                "centroidBeforeMm": [
+                  -17.653723927613765,
+                  853.8332332706437,
+                  -55.62569892109446
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "vertices": [
+                  1089,
+                  10721,
+                  2750
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3486456360266494,
+                "doubleAreaAfterMm2": 3.0539810280777226,
+                "projectedAreaRatio": -0.6521940906972813,
+                "vertexMovementMm": [
+                  1.4471669176304893,
+                  2.1739863498483794,
+                  2.0957788013960745
+                ],
+                "centroidBeforeMm": [
+                  17.657824525867326,
+                  853.8407313075991,
+                  -55.623799341589084
+                ]
+              }
+            ]
+          },
+          {
+            "widthMm": 30.0,
+            "badFaces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "vertices": [
+                  10297,
+                  971,
+                  2607
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3629923059525093,
+                "doubleAreaAfterMm2": 3.1018717789377392,
+                "projectedAreaRatio": -0.6629596280757374,
+                "vertexMovementMm": [
+                  2.174791719365202,
+                  1.4451811223088675,
+                  2.0893256966161724
+                ],
+                "centroidBeforeMm": [
+                  -17.653723927613765,
+                  853.8332332706437,
+                  -55.62569892109446
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "vertices": [
+                  1089,
+                  10721,
+                  2750
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3486456360266494,
+                "doubleAreaAfterMm2": 3.0997253350350467,
+                "projectedAreaRatio": -0.6722851626667306,
+                "vertexMovementMm": [
+                  1.4471669176304893,
+                  2.1739863498483794,
+                  2.0887483157299593
+                ],
+                "centroidBeforeMm": [
+                  17.657824525867326,
+                  853.8407313075991,
+                  -55.623799341589084
+                ]
+              }
+            ]
+          },
+          {
+            "widthMm": 40.0,
+            "badFaces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "vertices": [
+                  10297,
+                  971,
+                  2607
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3629923059525093,
+                "doubleAreaAfterMm2": 3.1416064759494557,
+                "projectedAreaRatio": -0.68258156954195,
+                "vertexMovementMm": [
+                  2.174791719365202,
+                  1.4451811223088675,
+                  2.0819974956903744
+                ],
+                "centroidBeforeMm": [
+                  -17.653723927613765,
+                  853.8332332706437,
+                  -55.62569892109446
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "vertices": [
+                  1089,
+                  10721,
+                  2750
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3486456360266494,
+                "doubleAreaAfterMm2": 3.1397268288048163,
+                "projectedAreaRatio": -0.6919505145449004,
+                "vertexMovementMm": [
+                  1.4471669176304893,
+                  2.1739863498483794,
+                  2.0814587039589103
+                ],
+                "centroidBeforeMm": [
+                  17.657824525867326,
+                  853.8407313075991,
+                  -55.623799341589084
+                ]
+              }
+            ]
+          },
+          {
+            "widthMm": 60.0,
+            "badFaces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "vertices": [
+                  10297,
+                  971,
+                  2607
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3629923059525093,
+                "doubleAreaAfterMm2": 3.1732037019026063,
+                "projectedAreaRatio": -0.6997924833448507,
+                "vertexMovementMm": [
+                  2.174791719365202,
+                  1.4451811223088675,
+                  2.0761655879997907
+                ],
+                "centroidBeforeMm": [
+                  -17.653723927613765,
+                  853.8332332706437,
+                  -55.62569892109446
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "vertices": [
+                  1089,
+                  10721,
+                  2750
+                ],
+                "allVerticesOnPinnedContour": false,
+                "boundaryVertexMask": [
+                  true,
+                  true,
+                  false
+                ],
+                "doubleAreaBeforeMm2": 3.3486456360266494,
+                "doubleAreaAfterMm2": 3.1714717253935243,
+                "projectedAreaRatio": -0.7091743435852611,
+                "vertexMovementMm": [
+                  1.4471669176304893,
+                  2.1739863498483794,
+                  2.0756786320300384
+                ],
+                "centroidBeforeMm": [
+                  17.657824525867326,
+                  853.8407313075991,
+                  -55.623799341589084
+                ]
+              }
+            ]
+          }
+        ],
+        "intersectionProbe": [
+          {
+            "widthMm": 20.0,
+            "faces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "skinFace": false,
+                "neighbors": [
+                  5003,
+                  5004,
+                  14926
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  50.806290608430814,
+                  172.7386042038347,
+                  5.195495072150994
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  136.46739089641565,
+                  64.01871735078556,
+                  85.42520780895501
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "skinFace": false,
+                "neighbors": [
+                  8696,
+                  8697,
+                  23308
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  172.00224984764122,
+                  50.598269352258995,
+                  5.8457092148215875
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  64.1798965414698,
+                  136.12113050877596,
+                  85.47744583931907
+                ]
+              }
+            ],
+            "interiorCrossingsBefore": [],
+            "interiorCrossingsAfter": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ],
+            "newInteriorCrossings": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ]
+          },
+          {
+            "widthMm": 30.0,
+            "faces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "skinFace": false,
+                "neighbors": [
+                  5003,
+                  5004,
+                  14926
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  50.806290608430814,
+                  172.7386042038347,
+                  5.195495072150994
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  129.36577729355886,
+                  61.79049364336524,
+                  80.28660355752919
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "skinFace": false,
+                "neighbors": [
+                  8696,
+                  8697,
+                  23308
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  172.00224984764122,
+                  50.598269352258995,
+                  5.8457092148215875
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  61.94171286857879,
+                  129.05723583955464,
+                  80.43027127515805
+                ]
+              }
+            ],
+            "interiorCrossingsBefore": [],
+            "interiorCrossingsAfter": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ],
+            "newInteriorCrossings": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ]
+          },
+          {
+            "widthMm": 40.0,
+            "faces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "skinFace": false,
+                "neighbors": [
+                  5003,
+                  5004,
+                  14926
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  50.806290608430814,
+                  172.7386042038347,
+                  5.195495072150994
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  123.10954244257044,
+                  60.35848521639032,
+                  76.24986578261627
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "skinFace": false,
+                "neighbors": [
+                  8696,
+                  8697,
+                  23308
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  172.00224984764122,
+                  50.598269352258995,
+                  5.8457092148215875
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  60.48504392330338,
+                  122.83825189908436,
+                  76.47365573968865
+                ]
+              }
+            ],
+            "interiorCrossingsBefore": [],
+            "interiorCrossingsAfter": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ],
+            "newInteriorCrossings": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ]
+          },
+          {
+            "widthMm": 60.0,
+            "faces": [
+              {
+                "face": 5005,
+                "nativeFace": 149,
+                "skinFace": false,
+                "neighbors": [
+                  5003,
+                  5004,
+                  14926
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  50.806290608430814,
+                  172.7386042038347,
+                  5.195495072150994
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  118.3487796637651,
+                  59.405088608728,
+                  72.291692300692
+                ]
+              },
+              {
+                "face": 8695,
+                "nativeFace": 220,
+                "skinFace": false,
+                "neighbors": [
+                  8696,
+                  8697,
+                  23308
+                ],
+                "neighborNormalAnglesBeforeDegrees": [
+                  172.00224984764122,
+                  50.598269352258995,
+                  5.8457092148215875
+                ],
+                "neighborNormalAnglesAfterDegrees": [
+                  59.51492466419697,
+                  118.10382386189603,
+                  72.61639463844107
+                ]
+              }
+            ],
+            "interiorCrossingsBefore": [],
+            "interiorCrossingsAfter": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ],
+            "newInteriorCrossings": [
+              [
+                5005,
+                14928
+              ],
+              [
+                8695,
+                23309
+              ]
+            ]
+          }
+        ]
+      },
+      "conclusion": "Two cloth faces on native faces 149/220 fail at every tested transition width, with two contour-pinned vertices per face. Their boundary motions stay about 1.4\u20132.2 mm while the third vertex is extended. Two shrunken-triangle cloth/skin crossings are absent before and present after the contour step, at all 20/30/40/60 mm widths. This is a static contour-stage problem; it is not a pose or movement-conversion test."
+    }
+  ],
+  "recommendations": [
+    "Allow reduction diagnostics to request bounded local protection/retry before normal construction aborts; preserve feature fans as well as individual feature points.",
+    "Use actual-area-aware step acceptance/trust regions for nonlinear orientation constraints; add warm starts and reuse linear algebra state where valid after geometry correctness is addressed.",
+    "Build contact targets, pinned controls and layer-clearance budgets together so prescribed contours remain feasible.",
+    "Make contour transition solve orientation/clearance aware; a wider smoothing band alone does not resolve the fixed boundary target interaction."
+  ],
+  "scope": "Read-only diagnostic replays and isolated local-pin counterfactuals. No production repair, tolerance relaxation, density cap, outfit-specific rule, accepted mesh update or re-timing of the original benchmark.",
+  "sourceProof": {
+    "originalReviewManifestSha256": "23e8c8f6b162a4c6c5c48824535b9e2bc9c060a76b86188a74c302d9702d63cf",
+    "acceptedAFSha256": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56"
+  },
+  "artifactSha256": {
+    "outputs/adaptive-failure-reductions-v1/summary.json": "02b693076ca3d0c4b8a29d48a5ae9040f37160223cdad02bd0b2896ca8052c12",
+    "outputs/adaptive-failure-reduction-pin-probe-v1/summary.json": "beac5a0237dbaa6b270887557fb471ea19d2f7638fbfccca176fe656dde4c743",
+    "outputs/adaptive-failure-constraints-v2/2b/vector-probe.json": "e8f21a5b3d8f4fbad534ca9b6e368e0a8169a6e7dd29e114043975ed67792db0",
+    "outputs/adaptive-failure-constraints-v2/holy/vector-probe.json": "c5cd8f1bea0146dfa46b0a5692a264c7e95d203da37e35a55c6e3af07a8b79b6",
+    "outputs/adaptive-failure-constraints-v2/scorpion/capture-report.json": "8dcfb961e30fa749c2c0d139f76fae252a32ac673036ba4a70b534b9e6c3b738",
+    "outputs/adaptive-failure-cotton-contact-v1/report.json": "d8d867f2144de1086167cb324bdeb2d348e1276f759f02e38199b7e52dca0a8b",
+    "outputs\\adaptive-failure-diagnosis-v1\\lock-contract-probe.json": "aaff6fd7241d2cd3f352a66b445050f5038aee2de09a96ecba715d8903dba228"
+  },
+  "upstreamLockImplementation": "https://github.com/zeux/meshoptimizer/blob/v1.3/src/simplifier.cpp#L474-L487",
+  "upstreamTriangleRemap": "https://github.com/zeux/meshoptimizer/blob/v1.3/src/simplifier.cpp#L1680-L1708"
+}
