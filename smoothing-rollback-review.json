@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "status": "Entire experimental 2B smoothing line reverted at user request; alternatives reviewed, no new solver selected or applied",
+  "restoredCodeBaseline": "e70a3bd",
+  "working2bMesh": "outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/deformation/mesh.npz",
+  "rollbackScope": "Revert every tracked change after e70a3bd, including the optional common-body field, conservative transfer-variation trial, reference fitting, displacement filtering, surface/multiscale averaging and strip fitting. Only this review and its README note differ from that baseline.",
+  "retained": "Existing Etoile transfer-clearance fix and all earlier reconstruction/garment-analysis work. Original mesh resources and every trial output/code snapshot remain on disk; rejected implementations remain in Git history. No mesh was regenerated or substituted during rollback. Unrelated untracked posed-normal files left untouched.",
+  "validation": "Restored tracked tree compared exactly with e70a3bd before adding this decision note. Twelve transfer-clearance unit and saved-result tests pass.",
+  "readOnlyOriginalStageProbe": {
+    "source": "outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run",
+    "probe": "Geometric dihedral between faces 1713 and 1927, previously used to inspect the marked rear crease",
+    "sourceReconstructionDegrees": 3.352639329608895,
+    "initialTransferDegrees": 9.009564784302265,
+    "refitDegrees": 8.704562129034773,
+    "postprocessDegrees": 8.704562129034773,
+    "deformationDegrees": 8.704562129034773,
+    "interpretation": "This local indicator worsens in the initial anchor-plus-rotated-offset transfer, before cleanup. It supports isolating anchor and rotation contributions next; it does not identify which contribution causes all waviness or establish that every source region is already satisfactory. These are original saved stages, not a fresh e70a3bd pipeline run."
+  },
+  "alternatives": [
+    {
+      "option": "Correct transfer correspondence and offset transport at the source",
+      "proposal": "Trace body-anchor displacement, rotated source offset, curve constraints and clearance separately in the same region. Check discontinuities and conflicting exact targets before changing the deformation algorithm.",
+      "reason": "The marked edge already worsens at the initial transfer. Later smoothing has repeatedly redistributed the error rather than reliably eliminating it."
+    },
+    {
+      "option": "Solve a temporary coarse gear control surface, then carry dense detail",
+      "proposal": "Drive a coherent low-resolution representation of the garment from the body change, then transport the dense reconstructed surface relative to it in local frames. Preserve the original dense topology, UVs, weight payload and source compression data as resources.",
+      "reason": "Reduce independent dense-vertex movements while retaining gear-specific shape. This is a proposed gear-control representation, not reuse of the rejected optional body MLS field.",
+      "limit": "Must validate local frames, offset transport, attachments and stocking compression; a coarse cage alone guarantees none of these."
+    },
+    {
+      "option": "Preserve local gear shape inside the main refit solve",
+      "proposal": "Test a coupled local-shape energy such as as-rigid-as-possible deformation, with controlled stretch and boundary/body-following constraints supplied by garment analysis.",
+      "reason": "Penalize unwanted local deformation while creating the refit rather than estimating smoothness after it.",
+      "limit": "Body enlargement requires intentional stretch; rigidity must not overpower the fit or restore clipping. Dense interior target constraints may conflict with shape preservation.",
+      "primaryReference": "https://www.cs.jhu.edu/~misha/ReadingSeminar/Papers/Sorkine07.pdf"
+    }
+  ],
+  "recommendation": "First isolate the initial-transfer defect, then choose a coherent control-surface or local-shape solve using that evidence. Do not start another smoothing or normal-reconstruction experiment without a specific measured cause and a shape-preservation comparison."
+}

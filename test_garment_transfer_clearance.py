@@ -27,15 +27,8 @@ class TransferClearanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'conflicts with fixed'):
             enforce(p,t,q,w,d,np.ones(len(p),bool))
 
-    def test_positive_fully_fixed_join_retains_compatible_spacing(self):
-        p,t,_,skin,_,d,w=fixture();q=p.copy();q[25:,2]-=.4
-        result,report=enforce(p,t,q,w,d,np.ones(len(p),bool))
-        np.testing.assert_array_equal(result,q)
-        np.testing.assert_allclose(w['sourceGapMm'],.6)
-        self.assertGreater(report['compatibleFixedJoins']['compatibleFixedJoinWitnesses'],0)
-
     def test_analysis_preparation_and_serialization(self):
-        p,t,_,skin,_,_,_=fixture();binding=dict(bodyRotation=np.tile(np.eye(3),(len(p),1,1)),sourceAnchor=p,targetAnchor=p,effectiveTargetAnchor=p,uvBackedVertex=np.zeros(len(p),bool))
+        p,t,_,skin,_,_,_=fixture();binding=dict(bodyRotation=np.tile(np.eye(3),(len(p),1,1)),sourceAnchor=p,targetAnchor=p,uvBackedVertex=np.zeros(len(p),bool))
         prepared=prepare(p,t,dict(skinFace=np.flatnonzero(skin).tolist()),binding)
         w,d,fixed=unpack(pack(prepared))
         self.assertTrue(fixed[:25].all());self.assertFalse(fixed[25:].any())

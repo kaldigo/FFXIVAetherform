@@ -459,50 +459,6 @@ yet been rerun. Run `review_transfer_clearance.py --output <new-folder>` to
 replay Étoile, and the `test_garment_transfer_clearance` and
 `test_transfer_clearance_results` modules for the new constraints and saved trial.
 
-`2b-transfer-variation-review.json` indexes the subsequent conservative 2B
-experiment. `garment_transfer_variation.py` restricts an additional source-relative
-curvature correction to free skin normals, with exact UV/profile/feature pins,
-source-detail resistance and an 8 mm geodesic taper. Clothing never moves.
-`try_2b_transfer_variation.py` tests the exact saved neutral 2B result and writes
-mapped, geometry-only and movement comparisons under
-`outputs/2b-transfer-variation-v1/`. Maximum movement is 0.0395 mm; the curvature
-energy reduction is only about 0.062%, with no meaningful visible improvement.
-3,658 of 4,640 skin vertices remain protected. Four solver tests pass, payload
-and UVs remain identical, and no new skin/clothing contacts appear. The pass is
-not adopted into the shared pipeline; retain the previous working 2B result.
-
-`body-field-review.json` indexes the subsequent correction before UV targets
-are locked. `garment_body_field.py` fits a rigid-guided tangent deformation on
-shared body vertices, with topology-based neighbourhoods and density-adaptive
-support. Shared cubic edge controls give adjacent triangles the same edge
-values; no garment-specific masks enter the solver. It transfers displacement
-through the same source/target correspondence surface while retaining source
-gear offsets. The general `bind` API accepts optional `body_field` settings,
-and both the normal pipeline and current batch runner accept the configuration
-`"bodyField": {"mode": "mls", "radiusMm": 15.0}`. Absence preserves the previous
-binding behaviour. `consistent-pn` is an ablation of the source-surface mismatch.
-
-The separate 2B trials compare the saved result, a fresh current-pipeline
-control, consistent-source PN transfer and the common body field. The selected
-v6 field lowers the crop's small-scale added-curvature RMS by 21.8% versus the
-control, with zero skin/clothing contact pairs and no triangles reversed
-against the saved result. All 3,111 UV-backed source offset vectors remain
-unchanged to numerical precision. The corrected UV targets shift by 1.45 mm
-at the 95th percentile, then remain exact through later stages. Topology, UVs,
-weights and correspondence addresses are unchanged. A 296-edge body check
-finds a maximum value difference of 4.1e-15 mm. This is value continuity,
-not a claim that all patch derivatives are identical. The field is optional;
-broader outfit and body-interface validation remains before default adoption.
-Gallery: `outputs/2b-body-field-v6/index.html`. Run
-`try_body_field.py --output <new-folder>` for the saved 2B replay.
-
-The control also exposed an incompatible source-thickness demand at fixed,
-positively separated joins. The shared clearance stage now applies the same
-compatible fixed-join rule used by reconstruction: existing positive spacing
-at wholly immutable joins is retained, while movable layer constraints and
-overlap rejection remain active. Earlier stopped and rejected field trials
-are preserved, including sparse-fit spikes and face-dependent local fits.
-
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed
@@ -576,83 +532,21 @@ This wider set required `garment_topology.py`: coincident opposing normal domain
 
 An optional outfit config `densityControl` can reuse the measured edge-length threshold of a prior flat density control. The refined face count is checked against the same 3% density tolerance; this reuses density calibration, not fitted geometry. New density reports record `maxEdgeMm`. The preview runner can resume completed reconstruction/binding and preserves incomplete stage folders. Reported worker-attempt seconds exclude earlier completed preprocessing on resumed cases and are not full runtime benchmarks. Dense coats in this set reach roughly 400,000–442,000 triangles at the requested 4x density, so the earlier 2B performance result is not representative of every outfit.
 
-The surface-reference smoothing line was rejected on visual shape preservation
-and reverted in full: capped reference fitting, uncapped fitting, crease
-diagnosis tooling and separated-compression reference construction. The working
-code returned to the state at `7d47acf`, apart from the decision note. That
-rollback still left the optional common-body-field candidate in use for the
-first displacement-smoothing trial. This was too late a baseline: the intended
-input is the original neutral refit at
-`outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/deformation/mesh.npz`.
-The common-body-field candidate is retained as historical experimental work,
-not the input for subsequent smoothing. Existing output meshes,
-comparison renders and per-trial code snapshots remain intact on disk. Git
-history retains the rejected implementation. Lower slope-reference errors and
-absence of detected contacts did not establish acceptable shape preservation.
+The experimental 2B smoothing line has been reverted in full. Tracked code is
+restored to `e70a3bd`, retaining the earlier Etoile clearance fix. This also
+removes the optional common-body field; the working comparison mesh is the
+original `outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/deformation/mesh.npz`.
+All trial output meshes, renders and code snapshots remain intact on disk and
+the rejected implementation remains in Git history. Existing mesh resources
+were not regenerated or overwritten. `smoothing-rollback-review.json` records
+the decision, twelve passing clearance tests and alternatives.
 
-Next options are to regularize the deformation field before applying it to the
-source gear, or use local rigid/affine deformation fits with a smooth blend.
-Both should be evaluated against the original reconstruction's silhouette,
-stocking bulge and panty boundary, with the existing body-field candidate as the
-control. A third option is a scale-selective displacement filter that removes
-short-wavelength transfer variation while retaining broad deformation and source
-detail. None of these alternatives has been applied yet. Avoid generating a
-new target skin surface from body-normal subtraction: that route altered the
-shape the smoothing was meant to preserve.
-
-`field-smoothing-review.json` indexes the subsequent separate displacement-filter
-test. `python try_field_smoothing.py --output <new-folder>` compares the original
-neutral 2B refit with 12 mm and 20 mm source-geodesic local affine
-filtering of its transfer displacement. The source geometry is retained and
-fixed material/open boundaries do not move. Interior mapped positions can move,
-with UV coordinates, topology and weights unchanged. Both candidates and front,
-back and side mapped/geometry-only comparisons are saved under
-`outputs/2b-field-smoothing-v2`. The v1 comparison used the wrong, later
-common-body-field candidate and is superseded. Rear unevenness remains in the
-corrected trial; neither candidate is adopted as a working/default
-mesh. No rejected surface-reference solver is reintroduced.
-
-`surface-fairing-review.json` indexes a separate final-surface averaging trial.
-`python try_surface_fairing.py --output <new-folder>` starts from the original
-neutral 2B refit. The actual source normal maps provide a magnitude of local
-normal variation at a matched spatial scale; their directions never become
-target morph normals. `garment_surface_fairing.py` averages excess high-pass
-final curvature, retaining broad current curvature with positional fidelity and
-source-geodesic broad-patch movement resistance. Clothing and open/material
-boundaries remain exact. Comparison of gentle and stronger averaging is under
-`outputs/2b-surface-fairing-v2`, with original maps on and off in front, back and
-side views. The stronger pass reduces excess-normal-detail RMS by about 12%,
-but the rear fold remains visible. Neither result is adopted. This is a soft,
-scale-dependent smoothness objective; aggregate improvement does not prove
-every edge or silhouette is preserved. Working meshes remain unchanged.
-
-`multiscale-fairing-review.json` records the follow-up iterative experiment.
-`python try_multiscale_fairing.py --output <new-folder>` measures both source
-and trial with normal maps applied, removes a broad normal trend in each patch,
-and compares residual magnitudes at three source-geodesic scales. Source normal
-directions are not target directions. Quadratic continuations of the trial
-surface propose averaging steps; broad patch centres stay referenced to the
-original neutral mesh. The separate result is under
-`outputs/2b-multiscale-fairing-v3`. Only one pass is accepted: aggregate excess
-falls about 9%, but 19 of 173 checked edges near the crease sharpen by over one
-degree, and the maximum increase is 7.52 degrees. Subsequent valid backoffs make
-the actual measured roughness worse; the full next step reverses triangles.
-The fold remains. This exposes the averaging proposal as an inadequate
-surrogate for the smoothness objective; it is not an adopted fix. Working
-meshes, the production pipeline and prior trials remain unchanged.
-
-`strip-fairing-review.json` records the 2–4 cm strip experiment. Run
-`python try_strip_fairing.py --output <new-folder>` for separate 20 mm and 40 mm
-full-length, 10 mm wide strips in six tangent directions. Cubic continuations
-of the trial surface overlap in a coupled solve; normal-mapped source detail
-only supplies scalar activity gates. Garment interfaces and detected source
-compression ridges remain fixed. Broad patch averages, transition blending and
-correction-curvature fairing resist shape damage. The selected review output is
-`outputs/2b-strip-fairing-v4`, with original, 20 mm and 40 mm columns in front,
-back and side mapped/geometry-only views. Broad shape and stocking bulge remain
-visually intact, but the fold remains and some local edges still sharpen.
-Neither candidate is adopted. Earlier strip outputs remain available, including
-the isolated-pin step failure that motivated the smoother transition. The core
-has no garment IDs or anatomical masks; only this 2B skin-domain test has been
-evaluated. Existing meshes and production defaults are unchanged.
+A read-only probe of the original saved stages finds that the marked rear
+edge's geometric turn rises from 3.35 degrees in reconstruction to 9.01 degrees
+in the initial transfer, before cleanup, ending at 8.70 degrees. This is a local
+lead, not a complete diagnosis of the wobble. The next investigation should
+isolate body-anchor displacement and offset rotation. Alternatives to another
+smoothing pass are a temporary coarse gear control surface with dense-detail
+transport, or local shape preservation inside the main constrained refit solve.
+Neither alternative has been implemented or selected yet.
 
