@@ -66,5 +66,14 @@ class SurfaceReferenceTests(unittest.TestCase):
         np.testing.assert_allclose(r['sourceBodyHeightMm'],gear[:,2],atol=1e-10)
         self.assertEqual(report['unreliableSkinFaces'],0)
 
+    def test_correction_tapers_at_unsupported_guide_boundary(self):
+        p,t,a=fixture();ref=reference(p,t);ref['validFace']=p[t].mean(1)[:,0]>8
+        ref['referencePosition']=p+[0,0,1.]
+        raw,_,_=fit(p,p,t,a,ref,maximum_movement=None,transition_radius=0)
+        tapered,data,_=fit(p,p,t,a,ref,maximum_movement=None,transition_radius=6)
+        first=(p[:,0]==10)&(p[:,1]>2)&(p[:,1]<14)
+        self.assertLess(np.linalg.norm(tapered[first]-p[first]),np.linalg.norm(raw[first]-p[first]))
+        np.testing.assert_array_equal(tapered[data['protectedVertex']],p[data['protectedVertex']])
+
 
 if __name__=='__main__':unittest.main()

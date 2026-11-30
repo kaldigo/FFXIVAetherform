@@ -629,3 +629,28 @@ This wider set required `garment_topology.py`: coincident opposing normal domain
 
 An optional outfit config `densityControl` can reuse the measured edge-length threshold of a prior flat density control. The refined face count is checked against the same 3% density tolerance; this reuses density calibration, not fitted geometry. New density reports record `maxEdgeMm`. The preview runner can resume completed reconstruction/binding and preserves incomplete stage folders. Reported worker-attempt seconds exclude earlier completed preprocessing on resumed cases and are not full runtime benchmarks. Dense coats in this set reach roughly 400,000–442,000 triangles at the requested 4x density, so the earlier 2B performance result is not representative of every outfit.
 
+The separate compression-reference trial is indexed in
+`compression-reference-review.json`. `garment_compression_reference.py` measures
+source compression from a nearby physical body surface, independently of the
+UV attachment address. Gear and body normals use the same broad filtering
+support; only shared bends actually present in the gear are removed. A single
+integrated compression-height field supplies both target heights and slopes.
+Unreliable heights that merely compensate for body-only folds are downweighted.
+`garment_body_envelope.py` constructs a broad target reference from sampled AF
+body positions and normals; it never edits the AF body resource. Unsupported
+guides and fixed interfaces receive a smooth transition. The solver uses analysis
+classifications and surface geometry, with no garment IDs or anatomical masks.
+
+Reproduce in a fresh output directory:
+`python try_surface_reference.py --output <new-folder> --unlimited --compare-capped
+outputs/2b-surface-reference-unlimited-v1/authored/mesh.npz --compare-label
+"Previous crease reference"`. The experimental reference constructor defaults
+to `separated`; `--construction legacy` retains the old reference construction.
+This does not adopt the candidate in the production refit pipeline. The selected
+trial is `outputs/2b-compression-reference-v6/index.html`, with front, back and
+side comparisons both with original normal maps and with geometric normals only.
+Previous meshes are retained. A fold remains at the inner rear junction, so this
+is a reviewed improvement rather than a completed custom fit. Candidate bindings
+retain UV correspondence addresses but require downstream position-pin support
+before they can be used as production replay inputs.
+
