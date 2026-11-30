@@ -1,0 +1,164 @@
+{
+  "status": "Experimental body-following movement trial; not promoted",
+  "folder": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\movement-conversion-trial-v1",
+  "runFolder": "outputs\\movement-conversion-v4",
+  "existingInputHashesVerifiedUnchanged": true,
+  "restChecks": [
+    {
+      "candidate": "retained",
+      "restSkinningMaxErrorMm": 3.4172599772577567e-13,
+      "restGeometryTopologyAndUvExact": true
+    },
+    {
+      "candidate": "unchanged",
+      "restSkinningMaxErrorMm": 2.313632330010042e-13,
+      "restGeometryTopologyAndUvExact": true
+    },
+    {
+      "candidate": "direct-af",
+      "restSkinningMaxErrorMm": 2.330753469956438e-13,
+      "restGeometryTopologyAndUvExact": true
+    },
+    {
+      "candidate": "pose-fit",
+      "restSkinningMaxErrorMm": 2.318809162045557e-13,
+      "restGeometryTopologyAndUvExact": true
+    },
+    {
+      "candidate": "converted",
+      "restSkinningMaxErrorMm": 2.318809162045557e-13,
+      "restGeometryTopologyAndUvExact": true
+    }
+  ],
+  "testsPassed": 6,
+  "physicsConstraintsRetargeted": false,
+  "livePhysicsTested": false,
+  "unresolvedMovement": true,
+  "files": [
+    {
+      "path": "analysis-replay.npz",
+      "bytes": 59050,
+      "sha256": "c6a1be3b68e2720b72f77bc5175ef9ae4ec9bdffea84589c36bb095b83ca6ae7"
+    },
+    {
+      "path": "closed-comparison.png",
+      "bytes": 593737,
+      "sha256": "00aa15160f5ef57fb22574059221723c977f67a9d961699c73b5961834b33a4f"
+    },
+    {
+      "path": "closed-reversals.png",
+      "bytes": 275771,
+      "sha256": "57cea936d94f5f84a8a79218f92666f43939baae8ebc3cb99023af6a69c2de4b"
+    },
+    {
+      "path": "code/movement-conversion-notes.md",
+      "bytes": 6820,
+      "sha256": "275f6037b0c4a34f1d82c372ebe62dc8de389fef0f4e287901b30205e212f220"
+    },
+    {
+      "path": "code/movement_conversion.py",
+      "bytes": 11723,
+      "sha256": "2e531b4925cd5f1839a95cf630da6d7d6b861a15122025e685c12dc4db371a6e"
+    },
+    {
+      "path": "code/render_movement_trial.py",
+      "bytes": 4429,
+      "sha256": "1f92ff288ebf54fc9117740f15d355eaf42802094997537d1985428fd4aa6f7e"
+    },
+    {
+      "path": "code/test_movement_conversion.py",
+      "bytes": 3269,
+      "sha256": "c59994bf89d494acb2760812baf1115d7e138cbb768c77ea9ad92aca90e4d642"
+    },
+    {
+      "path": "code/trial_movement_conversion.py",
+      "bytes": 10874,
+      "sha256": "b22277c463c52153c1863fa38b05db702f9865a949332fc8646b7ec62cd93513"
+    },
+    {
+      "path": "converted-errors.npz",
+      "bytes": 462943,
+      "sha256": "8b3ffdc95814df9f0d4d4c2bbba58ae7597ed09d871cdbb35c851f68aa489771"
+    },
+    {
+      "path": "converted.npz",
+      "bytes": 816304,
+      "sha256": "193c4aab4fcaeaf7fe4c2a62b3812808e30f530d9bc8c7a591555788af2a0617"
+    },
+    {
+      "path": "direct-af-errors.npz",
+      "bytes": 463456,
+      "sha256": "0c5a3470c71d333ce75239c11a24e3755c751cefe28ebceb20b9eec0d9d2b9a6"
+    },
+    {
+      "path": "direct-af.npz",
+      "bytes": 823708,
+      "sha256": "8b29e7aade9cd7a9dfd6cd4cbcacea20342ed9aa898105b67ca1d9d7f2022077"
+    },
+    {
+      "path": "movement-joins.npz",
+      "bytes": 14406,
+      "sha256": "367649e460436ed861b48f8f0af6841538e64c72b00a6c72aaea3749391e2119"
+    },
+    {
+      "path": "pose-fit-errors.npz",
+      "bytes": 462756,
+      "sha256": "df63a6befb895e9cb14f5c937e066d36820f13228b535755d3b8f9de957835bd"
+    },
+    {
+      "path": "pose-fit.npz",
+      "bytes": 816256,
+      "sha256": "5231d774c9597df0144f42ead096ee08a5cb52ca3e0c0a216436ede1ee9df57c"
+    },
+    {
+      "path": "pose-targets.npz",
+      "bytes": 1462100,
+      "sha256": "4328ba935723e537095f4c5317c8f2805489fd9b4cb2ea69ecb20f844fe897b7"
+    },
+    {
+      "path": "report.json",
+      "bytes": 66561,
+      "sha256": "b8bb108279e78604c8daf9490e63e2c5fbc14e9d2070261ed18a48db26788e0c"
+    },
+    {
+      "path": "rest-comparison.png",
+      "bytes": 328779,
+      "sha256": "9693030c0228403d23b684158cb5c63c43543a16e6773e5832b640583cb55478"
+    },
+    {
+      "path": "rest-reversals.png",
+      "bytes": 129362,
+      "sha256": "fe9fc852f1eaf04313a6e864985b518a9f39ee95fd60a94a8611b51d7815a5d3"
+    },
+    {
+      "path": "retained-errors.npz",
+      "bytes": 467322,
+      "sha256": "9e13c7e423f4554be68a93dacb311514179e0fbd5742247a6327c4ec2bb3795e"
+    },
+    {
+      "path": "retained.npz",
+      "bytes": 819123,
+      "sha256": "cea909de99c3dca32008440c4c3ea631782fe7504d0cb9c2ec1e1809deba9d71"
+    },
+    {
+      "path": "spread-comparison.png",
+      "bytes": 771972,
+      "sha256": "64c655f0cfee78bc316cce28ac4719328f15e4136447bc6bcf522b4d96fcabcd"
+    },
+    {
+      "path": "spread-reversals.png",
+      "bytes": 318563,
+      "sha256": "9ef76775c5ab32f8d2ffa3493f62745a2b1169cd0ad2d2e62c830248edd71810"
+    },
+    {
+      "path": "unchanged-errors.npz",
+      "bytes": 464189,
+      "sha256": "bebd7128b69931f1c28a4672d2617876df7880ae7b6e3201d72bb958e9743401"
+    },
+    {
+      "path": "unchanged.npz",
+      "bytes": 807207,
+      "sha256": "c5f22ddbb3931734021c579019eea4ce66fc5c19dc6d6943ace58514da8bafbd"
+    }
+  ]
+}
