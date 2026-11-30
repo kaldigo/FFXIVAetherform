@@ -1,0 +1,378 @@
+{
+  "schema": 1,
+  "status": "Read-only closeups and surface-facing review complete",
+  "folder": "outputs\\remaining-clips-closeups-v2",
+  "cases": [
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast's Cyclas",
+      "depthMm": 0.19051863033647676,
+      "samplesOver01Mm": 5,
+      "worstClothFace": 154881,
+      "worstSourceClothFace": 2803,
+      "worstSkinFace": 202447,
+      "clothPointMm": [
+        112.88928852351877,
+        1285.8896075719629,
+        -66.70372624895116
+      ],
+      "skinFootMm": [
+        112.94499677775836,
+        1285.7899474642245,
+        -66.85624445062047
+      ],
+      "clothNormal": [
+        0.27343725720964107,
+        0.5896449057269038,
+        0.7599677305780683
+      ],
+      "skinNormal": [
+        0.2924031846186675,
+        -0.523099014319226,
+        -0.8005421905453303
+      ],
+      "clothDotSkinAtWorst": -0.8368749759633337,
+      "clothDotSkinRange": [
+        -0.8368749759633337,
+        -0.7273787796837528
+      ],
+      "originalSourceClothNormal": [
+        0.27159857107646246,
+        0.5871507407461025,
+        0.7625537514369245
+      ],
+      "originalSourceSkinNormal": [
+        0.35199860502453856,
+        -0.4878234538493676,
+        -0.7988274281315414
+      ],
+      "originalClothDotSkin": -0.7999724362078227,
+      "nativeOriginalClothNormal": [
+        0.27189212058450485,
+        0.5871413671213136,
+        0.7624563527041899
+      ],
+      "nativeOriginalClothDotSkin": -0.7369514606811658,
+      "currentClothDotCarriedSourceNormal": 0.9999824682856555,
+      "inputHashes": {
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\reconstruction\\normal-map-reference.npz": "acbb4c8ed3785e84754772635aebfe353d9dc09f70c2c98d281120a008ab6110",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\deformation\\mesh.npz": "d73a08262d61b5fffb90ab545616e04ca7ae55f4d90b660591901e44a086a82d",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\analysis.json": "6bdcb25b499349d6a2746ae781095b37727cf61fc2f11e167cdf62a87122d269",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\bindings\\bindings.npz": "c37824c33be483d4fcbef339fcde4bbf9945ce25d4b435ae2a67625039863f8e"
+      },
+      "samplesScope": "Same seven-point sampling and flagged source-face union as the ten-piece audit. Orientation is geometric winding, not texture shading.",
+      "normalDirectionOcclusion": {
+        "clothNormal": {
+          "blocked": true,
+          "face": 203516,
+          "distanceMm": 112.54093171824236,
+          "hitSkin": true,
+          "sourceFace": 3720,
+          "blockerNormalDotRay": 0.9797688755628449
+        },
+        "skinNormal": {
+          "blocked": true,
+          "face": 164147,
+          "distanceMm": 9.507072602202097,
+          "hitSkin": false,
+          "sourceFace": 2956,
+          "blockerNormalDotRay": 0.972393889447683
+        }
+      },
+      "exteriorViewOcclusion": {
+        "Rear armhole": {
+          "blocked": true,
+          "face": 164145,
+          "distanceMm": 9.394764647279043,
+          "hitSkin": false,
+          "sourceFace": 2956,
+          "clothFrontFacing": false,
+          "skinFrontFacing": true,
+          "clothPointRay": {
+            "blocked": true,
+            "face": 202447,
+            "distanceMm": 0.20850991023221196
+          },
+          "visibleAffectedClothPixels": 0,
+          "visibleAssociatedSkinPixels": 0,
+          "peakPixelSourceFace": 2956
+        },
+        "Side / below": {
+          "blocked": true,
+          "face": 164167,
+          "distanceMm": 12.647421835941959,
+          "hitSkin": false,
+          "sourceFace": 2957,
+          "clothFrontFacing": false,
+          "skinFrontFacing": true,
+          "clothPointRay": {
+            "blocked": true,
+            "face": 202447,
+            "distanceMm": 0.31527939628429047
+          },
+          "visibleAffectedClothPixels": 0,
+          "visibleAssociatedSkinPixels": 0,
+          "peakPixelSourceFace": 2957
+        }
+      },
+      "classification": {
+        "surface": "Inward-facing rear armhole return/lining",
+        "visibility": "Covered by the outer garment in the inspected exterior views; source winding was already inward-facing."
+      },
+      "directionScanSummary": {
+        "directionsTested": 110,
+        "clothPointVisibleRays": 0,
+        "skinPointVisibleRays": 0,
+        "skinVisibleAndClothFrontRays": 0
+      }
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls",
+      "depthMm": 3.5309031193082823,
+      "samplesOver01Mm": 134,
+      "worstClothFace": 3925,
+      "worstSourceClothFace": 152,
+      "worstSkinFace": 17043,
+      "clothPointMm": [
+        -15.587044386207978,
+        850.93571839642,
+        16.18963854147199
+      ],
+      "skinFootMm": [
+        -12.556358011933687,
+        852.683017417878,
+        16.668348337007092
+      ],
+      "clothNormal": [
+        0.01692805184713481,
+        -0.999845536822625,
+        0.004726897136328235
+      ],
+      "skinNormal": [
+        0.8583317842116512,
+        0.4948589531961181,
+        0.1355771538780977
+      ],
+      "clothDotSkinAtWorst": -0.47961177150425854,
+      "clothDotSkinRange": [
+        -0.5768840701744661,
+        0.7005558815334141
+      ],
+      "originalSourceClothNormal": [
+        0.01032200672051559,
+        -0.9997855329188303,
+        -0.0179539506368966
+      ],
+      "originalSourceSkinNormal": [
+        0.9818002731919006,
+        0.1304143086179897,
+        0.13805916002931845
+      ],
+      "originalClothDotSkin": -0.12273089736792459,
+      "nativeOriginalClothNormal": [
+        0.27159498930376147,
+        -0.9623845981933951,
+        -0.00721435688245795
+      ],
+      "nativeOriginalClothDotSkin": 0.14111810100856062,
+      "currentClothDotCarriedSourceNormal": 0.9999872173367713,
+      "inputHashes": {
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\run\\reconstruction\\normal-map-reference.npz": "8ce6d77fa15f0bd2c7815796a44f215d32258370d71a8d7d518b805857acb3b1",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz": "b0ed694b436767749009fa3a27968ca1320c47707ed878eb01e376d07ab74444",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\run\\analysis.json": "8814e699ebc7fdf707c18d3603112fb2536eb3cce6da0615bd026cae7923d56a",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\run\\bindings\\bindings.npz": "2cee835e25ac4b49e3c21efbee612e77f66af640ce1c47fd537125de5a041ab9"
+      },
+      "samplesScope": "Same seven-point sampling and flagged source-face union as the ten-piece audit. Orientation is geometric winding, not texture shading.",
+      "normalDirectionOcclusion": {
+        "clothNormal": {
+          "blocked": true,
+          "face": 12361,
+          "distanceMm": 139.823887081267,
+          "hitSkin": true,
+          "sourceFace": 318,
+          "blockerNormalDotRay": 0.1366658549675175
+        },
+        "skinNormal": {
+          "blocked": true,
+          "face": 20755,
+          "distanceMm": 177.02716298609755,
+          "hitSkin": true,
+          "sourceFace": 427,
+          "blockerNormalDotRay": 0.984065488650018
+        }
+      },
+      "exteriorViewOcclusion": {
+        "Front / below": {
+          "blocked": true,
+          "face": 3931,
+          "distanceMm": 3.0853667469275226,
+          "hitSkin": false,
+          "sourceFace": 152,
+          "clothFrontFacing": true,
+          "skinFrontFacing": false,
+          "clothPointRay": {
+            "blocked": true,
+            "face": 17002,
+            "distanceMm": 33.304315165573016
+          },
+          "visibleAffectedClothPixels": 458,
+          "visibleAssociatedSkinPixels": 0,
+          "peakPixelSourceFace": 376
+        },
+        "Underside": {
+          "blocked": true,
+          "face": 3931,
+          "distanceMm": 1.6919768472772099,
+          "hitSkin": false,
+          "sourceFace": 152,
+          "clothFrontFacing": true,
+          "skinFrontFacing": false,
+          "clothPointRay": {
+            "blocked": true,
+            "face": 37850,
+            "distanceMm": 156.05200143390996
+          },
+          "visibleAffectedClothPixels": 0,
+          "visibleAssociatedSkinPixels": 0,
+          "peakPixelSourceFace": 652
+        }
+      },
+      "classification": {
+        "surface": "Downward-facing crotch/leg-opening closure",
+        "visibility": "Reported maximum occluded in the shown whole-mesh exterior views. This is not a claim that every overlap is invisible from every possible view."
+      },
+      "directionScanSummary": {
+        "directionsTested": 91,
+        "clothPointVisibleRays": 0,
+        "skinPointVisibleRays": 0,
+        "skinVisibleAndClothFrontRays": 0
+      }
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "depthMm": 1.4002725229458024,
+      "samplesOver01Mm": 10,
+      "worstClothFace": 59101,
+      "worstSourceClothFace": 773,
+      "worstSkinFace": 125052,
+      "clothPointMm": [
+        -55.82320221556959,
+        1250.8755268107034,
+        -76.19354402872578
+      ],
+      "skinFootMm": [
+        -56.743493115173536,
+        1250.7937388861233,
+        -77.24575053603128
+      ],
+      "clothNormal": [
+        -0.3907297859437123,
+        -0.32458914872667866,
+        -0.8613780348402617
+      ],
+      "skinNormal": [
+        -0.6572227080967786,
+        -0.058408576359151566,
+        -0.7514298038869854
+      ],
+      "clothDotSkinAtWorst": 0.9230204059233302,
+      "clothDotSkinRange": [
+        0.9207909138837214,
+        0.9387687506735714
+      ],
+      "originalSourceClothNormal": [
+        -0.34682897148549335,
+        -0.3523063205886561,
+        -0.8692467549617876
+      ],
+      "originalSourceSkinNormal": [
+        -0.26066229748459835,
+        -0.12733313654894216,
+        -0.9569960496295998
+      ],
+      "originalClothDotSkin": 0.9671312160199792,
+      "nativeOriginalClothNormal": [
+        -0.3060626663083846,
+        -0.2412710382935212,
+        -0.9209310128196186
+      ],
+      "nativeOriginalClothDotSkin": 0.9966954057877279,
+      "currentClothDotCarriedSourceNormal": 0.9998532671307867,
+      "inputHashes": {
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\reconstruction\\normal-map-reference.npz": "eedb42956e4d61c5c3c58f62a92d4845e6e8c9a505637def539ecef95582e68a",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\deformation\\mesh.npz": "8e5721e3af727775bd8add903924a82d48ed767842ff1c9db4501fb489c802ce",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\analysis.json": "79aac735465a64eed0249a2c4d719d003d2189590683ef5da9554c1de71416b5",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\bindings\\bindings.npz": "d007ceb1e73370413326ee4b321369efece99f01a322241d425cdcdaea36b4a7"
+      },
+      "samplesScope": "Same seven-point sampling and flagged source-face union as the ten-piece audit. Orientation is geometric winding, not texture shading.",
+      "normalDirectionOcclusion": {
+        "clothNormal": {
+          "blocked": true,
+          "face": 125052,
+          "distanceMm": 1.5169547844444091,
+          "hitSkin": true,
+          "sourceFace": 2067,
+          "blockerNormalDotRay": 0.9230204059233302
+        },
+        "skinNormal": {
+          "blocked": false
+        }
+      },
+      "exteriorViewOcclusion": {
+        "Rear": {
+          "blocked": false,
+          "clothFrontFacing": true,
+          "skinFrontFacing": true,
+          "clothPointRay": {
+            "blocked": true,
+            "face": 125052,
+            "distanceMm": 1.5576928836745723
+          },
+          "visibleAffectedClothPixels": 1654,
+          "visibleAssociatedSkinPixels": 1421,
+          "peakPixelSourceFace": 2067
+        },
+        "Rear / side": {
+          "blocked": false,
+          "clothFrontFacing": true,
+          "skinFrontFacing": true,
+          "clothPointRay": {
+            "blocked": true,
+            "face": 125052,
+            "distanceMm": 1.4095012376118439
+          },
+          "visibleAffectedClothPixels": 1691,
+          "visibleAssociatedSkinPixels": 1563,
+          "peakPixelSourceFace": 2067
+        }
+      },
+      "classification": {
+        "surface": "Outward-facing rear upper garment edge",
+        "visibility": "Exposed skin at the reported maximum; clear exterior rays and visible in the rear normal-mapped render."
+      },
+      "directionScanSummary": {
+        "directionsTested": 64,
+        "clothPointVisibleRays": 11,
+        "skinPointVisibleRays": 48,
+        "skinVisibleAndClothFrontRays": 46
+      }
+    }
+  ],
+  "workingMeshesAndPreviousReviewArtifactsVerifiedUnchanged": true,
+  "codeHashes": {
+    "inspect_remaining_clips.py": "e760bbdd9bf3a309e3eb48d4ca356974a6bfb7d7b689acdd488581b4203808cd"
+  },
+  "artifacts": {
+    "outputs\\remaining-clips-closeups-v2\\report.json": "570addda047e0f41474b6f2d708dc157ff51c1b9a1632c04f998cffae4e3b5a9",
+    "outputs\\remaining-clips-closeups-v1\\direction-scan.json": "56ca56d4bba8d392b92263c0671013a891e64fe5c26ee559a0a943b947e60aeb",
+    "outputs\\remaining-clips-closeups-v2\\c0201e0773_top-closeups.png": "966fd0f6ef3550fcc952212f342aa28fe474d2a52373e5f8e81ca3453c961e9e",
+    "outputs\\remaining-clips-closeups-v2\\c0201e0289_dwn-closeups.png": "0967b8655ca8dff250e599235a77cc14ee3c93fe259e112edecd459ac96234a4",
+    "outputs\\remaining-clips-closeups-v2\\c0201e0038_top-closeups.png": "ebcb3cf7bf44c9ab0d65ef0b6c5b23dd8e990378aefc5db8a1687f9cdd11276a",
+    "outputs\\remaining-clips-closeups-v2\\c0201e0773_top-samples.npz": "0133a1ca1f3ccf6d07aa9f0a31b2487d033c676a40f8c0a59c57f18f90b4adf9",
+    "outputs\\remaining-clips-closeups-v2\\c0201e0289_dwn-samples.npz": "5c0505bd473467a036491ab44e68eef6baf721691b69185f592a99d2a4bfa82c",
+    "outputs\\remaining-clips-closeups-v2\\c0201e0038_top-samples.npz": "923fa920f792ca876e7501baa70362da0fc1f5ed5c4698cd4acd40e74d2db373"
+  },
+  "scope": "The quoted three maxima are inspected; this does not certify all affected samples from all views or dynamic poses. Ray tests use two-sided geometry; exterior raster views cull backfaces and retain the full garment. Actual game material alpha and PBR lighting are outside this diagnostic."
+}

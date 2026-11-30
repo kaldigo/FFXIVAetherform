@@ -735,3 +735,25 @@ fresh original/reconstruction/refit comparisons with the original normal maps
 applied throughout. These remain shape previews under the established review
 policy, not a claim of global collision freedom or custom-fit acceptance.
 
+`remaining-clips-facing-review.json` qualifies the three residual depth maxima
+using winding, original-source orientation, full-garment depth buffers and
+geometric occlusion rays. The closeups are under
+`outputs/remaining-clips-closeups-v2`; `inspect_remaining_clips.py --output
+<new-folder>` reproduces them without changing any fit. Exterior panels keep the
+whole mesh for depth testing; the isolated two-sided panels are labelled
+cutaways. Circles mark the cloth samples; cyan crosses mark their paired skin
+points. Material normal maps remain on in the original and AF exterior panels.
+
+Holy Rainbow's 1.400 mm maximum is outward-facing and exposed at the rear upper
+edge. The skin point is unobstructed from the inspected rear directions and
+shows through over the cloth. Hesychast's 0.191 mm maximum is inward-facing
+armhole return/lining, already inward-facing in the native source, covered by
+outer cloth (about 9.5 mm along the nearby skin normal); it is not an exposed
+outer-surface clip in the inspected views. Cotton's 3.531 mm maximum lies on a
+downward-facing crotch/leg-opening closure. Both the cloth sample and paired
+skin point are occluded in the shown full-mesh views. This does not establish
+that every Cotton overlap is invisible from every possible camera or pose.
+Consequently the residual depth table must not be read as three equivalent
+visible outer-surface clipping defects. No solver or fit was changed by this
+read-only review.
+
