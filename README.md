@@ -2,6 +2,24 @@
 
 Working area for custom refit authoring using paired AF body surfaces, garment retopology and constrained deformation.
 
+## Saved static refit stage
+
+The user accepted saving the current static refit stage on 30 November 2026.
+`static-refit-stage.json` indexes the versioned checkpoint at
+`../AF Refit Resources/static-refit-stage-v1`. It freezes the source checkout,
+all ten retained gear references/fits with their individual run provenance,
+bindings, analysis, construction policies, body-correspondence resources and
+review renders. Every copied resource has a verified SHA-256 hash. Four fits
+have the latest contact-contour rerun; the other six retain the earlier full-set
+baseline. They are not represented as a fresh ten-outfit run.
+
+The minor resting Cotton overlap is left unchanged. Pose-induced crotch
+reversals are recorded for later movement work and are excluded from current
+static-shape acceptance. Geometry and weights remain unchanged. The marked
+front seam is original normal-map detail. Future work starts from this
+checkpoint; deferred work is not reopened automatically. The next stage's
+scope is to be supplied by the user.
+
 General garment reconstruction now defaults to **neutral texture-normal input**:
 authored geometry normals drive the curved surface, while the original material
 normal maps remain available for final shading. Configuration may explicitly use
