@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "status": "Read-only 2B mixed-anchor boundary diagnosis complete; no mesh, binding or production solver changed",
+  "coverageCorrection": "The measured gap is only in the simplified native source-UV mask, not in the full saved UV evidence. Subsequent direct lookup confirms Viera legs covers vertex 1441's exact UV in both registered and boundary-conforming donors. The generic binder had omitted donor source lookup. Of 1529 non-native-UV skin vertices, 1359 have usable donor source evidence. See correspondence-transition-review.json; the earlier diagnosis must not be read as proof that this area lacked donor coverage.",
   "script": "diagnose_2b_anchor_boundary.py",
   "gallery": "outputs/2b-anchor-boundary-v1/index.html",
   "uvCoverage": "outputs/2b-anchor-boundary-v1/uv-coverage.png",

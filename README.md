@@ -589,3 +589,31 @@ confidence-aware correspondence transition with the source offsets and
 rotations included. All existing meshes, binding resources and production
 code remain unchanged.
 
+Correction to the native-only boundary audit: **the marked area does have donor
+UV coverage**. Viera legs covers vertex 1441's exact UV in both registered and
+boundary-conforming donor data. The generic binder did not consult the donor
+source lookup and therefore treated available evidence as missing. The source
+UV mask in the simplified atlas must not be treated as the complete native,
+donor and wrapped correspondence resource. `correspondence-transition-review.json`
+records this implementation error and the separate corrected-data experiment.
+
+`garment_donor_evidence.py` reuses the saved donor lookup and regional priority,
+retaining native observations. It recovers 1,359 additional skin observations
+for 2B, bringing native-plus-donor coverage to 4,470 of 4,640 skin vertices.
+`python try_correspondence_transition.py --mode direct-donor --output <new-folder>`
+tests exact donor source points with the paired AF UV target and body rotation.
+All original native source/target anchors, frames and UV corners remain fixed.
+The existing displacement extension runs only on genuinely unobserved gear.
+`--mode continued` retains an experimental coordinate-continuation comparison;
+it is not the default data-restoration test and is not adopted.
+
+The direct-donor result under `outputs/2b-correspondence-transition-v6` is
+**rejected**: the marked initial turn worsens to 36.30 degrees, 18 faces reverse
+against the old initial transfer, and downstream clearance stops. The plots
+therefore show an initial-transfer diagnostic, not a successful final refit.
+Restoring omitted UV evidence does not by itself establish that source-donor
+and target sampling are paired correctly. Original accepted meshes and source
+resources remain intact; no production default has been changed. Both trial
+and control use an explicitly recorded, scoped positive-fixed-join compatibility
+rule from reconstruction; overlaps and movable clearances remain enforced.
+

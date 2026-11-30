@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "status": "Donor omission confirmed and corrected in separate trial; refit candidate fails shape/clearance checks and is rejected; working mesh unchanged",
+  "coverageCorrection": "The earlier source-gap diagnosis checked only native source UVs. It did not check the full saved donor lookup. Viera legs covers the exact marked UV, both in registered donor triangles and boundary-conforming donor lookup. The generic binder's native-only source validity path omitted that evidence. This was an implementation/data-handoff error, not absence of the UV work already completed.",
+  "resourcesUsed": [
+    "outputs/generic-body-atlas-v1/atlas.npz",
+    "outputs/fixed-corner-wrap-v1/mapping.npz",
+    "outputs/donor-lookup-v1/boundary-donors.npz",
+    "outputs/uv-boundary-alignment-v1/registered-donors.npz",
+    "outputs/constrained-donor-map-v5/report.json"
+  ],
+  "markedCoverage": {
+    "vertex": 1441,
+    "uv": [0.775146484375, 0.51806640625],
+    "donor": "viera_legs",
+    "registeredCoverage": true,
+    "boundaryConformingCoverage": true,
+    "sourceFace": 90477,
+    "sourcePoint": [11.733326841763049, 861.983750932168, -39.4048914192698]
+  },
+  "restoredSourceEvidence": {
+    "nativeSkinVertices": 3111,
+    "donorSkinVertices": 1359,
+    "vieraDonorVertices": 1343,
+    "lunarDonorVertices": 16,
+    "totalUvObservedSkinVertices": 4470,
+    "totalSkinVertices": 4640,
+    "remainingUnobservedOrConflictingVertices": 170
+  },
+  "trial": {
+    "folder": "outputs/2b-correspondence-transition-v6",
+    "gallery": "outputs/2b-correspondence-transition-v6/index.html",
+    "mappedInitialComparison": "outputs/2b-correspondence-transition-v6/initial-comparison-mapped.png",
+    "geometricInitialComparison": "outputs/2b-correspondence-transition-v6/initial-comparison-geometry.png",
+    "report": "outputs/2b-correspondence-transition-v6/report.json",
+    "donorEvidence": "outputs/2b-correspondence-transition-v6/donor-source-evidence.npz",
+    "candidateBindings": "outputs/2b-correspondence-transition-v6/candidate-bindings.npz",
+    "method": "Reuse the existing regional donor priority and boundary-conforming donor lookup. Do not overwrite native source anchors or project donors back onto native coverage. Donor-covered vertices receive their exact saved donor source samples, AF UV target addresses and rotations at those addresses; source offsets are recomputed from original gear geometry. Original displacement extension is recomputed only on remaining unobserved gear. No surface smoothing or guessed continuation is used for donor-covered points.",
+    "nativeSourceTargetRotationChangeMaximumMm": 0,
+    "donorSourceSampleResidualMm": 0,
+    "oldInitialMarkedTurnDegrees": 9.009564784302265,
+    "candidateInitialMarkedTurnDegrees": 36.304558844820626,
+    "newReversedTriangles": 18,
+    "skinClothContactPairs": 1,
+    "maximumInitialChangeMm": 8.045891344155047,
+    "downstreamStatus": "Stopped: Transfer clearance conflicts with fixed attachments",
+    "accepted": false
+  },
+  "experimentalContinuation": "garment_correspondence_transition.py also tests paired coordinate continuation with confidence, calibrated source/target samples and rotations derived from the pair. v1/v2 omitted direct donor source data and are superseded; v3 uses soft donor samples; v4 uses exact donor source observations. Those trials also fail to resolve the crease and are not adopted. The final v6 direct-data ablation isolates restoring omitted donor evidence without that additional continuation solver. v5 stopped at an export-UV indexing error; v6 corrects it.",
+  "pipelineComparisonPolicy": "Both control and candidate use the same existing bounded shape-preview stages. A scoped wrapper calls reconstruction_layers.fixed_join_clearance for fully immutable, positively separated joins, preserving that existing compatible rest spacing. Movable witnesses and nonpositive gaps retain clearance enforcement. The wrapper is restored after each run and makes no production changes. Even with this compatibility rule, the final donor-aware candidate is rejected by clearance; no full final candidate is presented as valid.",
+  "validation": "Seven tests cover coherent rigid transfer, paired offset/trace consistency, exact donor sample replay at the marked UV, preservation of all original native bindings/UV corners and source/code hashes, and explicit recognition of the failed result. Tests validate data handling and preservation, not visual fit success.",
+  "preservation": "All original mesh, body-map, donor, analysis, binding and final working resources are hash-verified unchanged. Trusted native source anchors, targets, rotations and UV corners remain exact. No production binder/solver default changed. Diagnostic candidates are separate outputs and must not be used as accepted fits.",
+  "nextStep": "Do not attribute the area to missing UV data again. Verify the source-donor/AF-target pairing and registration at identical UV locations before choosing a new deformation or smoothing method. Restoring coverage is necessary but this direct-data test demonstrates that it is not sufficient for a valid refit.",
+  "command": "python try_correspondence_transition.py --mode direct-donor --output <new-folder>"
+}
