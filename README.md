@@ -2,6 +2,13 @@
 
 Working area for custom refit authoring using paired AF body surfaces, garment retopology and constrained deformation.
 
+General garment reconstruction now defaults to **neutral texture-normal input**:
+authored geometry normals drive the curved surface, while the original material
+normal maps remain available for final shading. Configuration may explicitly use
+`reconstructionNormalInput: "full"` (or `garment_pipeline.py reconstruct
+--normal-input full`) to replay the preceding texture-baked method. This changes
+the garment reconstruction default, not the saved static body references.
+
 The [AF fitting chest preparation](af-fitting-chest.md) starts the Small / Medium B fitting copy by continuing breast curvature through the nipple region. The user-accepted v2 breast revision is retained in [af-fitting-mesh-chest-v2.json](af-fitting-mesh-chest-v2.json).
 
 The [genital fitting-envelope pass](af-fitting-genital.md) unfolds connected inward detail while keeping all AF vertex/face identities, UVs, weights and point addresses. The accepted [broad-curve revision](af-fitting-broad-curve.md) replaces the remaining shelves with gradual curvature through the fitting region, allowing hidden original skin to clip. It retains the removal of 30 original local self-intersection pairs. [af-fitting-mesh.json](af-fitting-mesh.json) identifies the accepted combined fitting mesh: breast v2, genital v6 and [gradual rear turn v3](af-fitting-rear-cleft.md). The rear-to-under curve follows AF's surrounding slopes, with the upper cleft and front preserved. `review_af_fitting_body.py` renders the full selected body and front-to-rear junction views.
@@ -413,6 +420,23 @@ gallery and marks rejected attempts without substituting historical refits.
 `review_current_outfits.py` is archived and refuses new CLI runs: it reused
 partial reconstruction stages and supported only a selected policy list.
 The latest full run is indexed in `general-analysis-ten-review.json`.
+
+The neutral-default rerun is indexed in `neutral-ten-review.json`. It is prepared
+with `review_latest_ten.py --output <new-folder> --initialize --analysis-batch
+outputs/ten-current-general-analysis-v4`, then run without `--initialize`.
+The ten saved analyses and construction policies are reused exactly; later
+geometry stages are recomputed. `render_garment_materials.py` shows original,
+neutral reconstruction and AF refit with full original normal textures and
+strengths. It rebuilds UV tangent frames on each surface, transporting the stored
+source frame only where UV triangles are collapsed. Retained source UVs are used
+for comparable skin normal sampling. This is matched diagnostic lighting, not
+the game PBR renderer.
+
+`rerender_garment_batch.py` can regenerate only material views after the geometry
+and audit stages have completed. It archives the original render attempts, saves
+a separate render-code snapshot and verifies that the mesh/reference/analysis
+hashes do not change. The neutral ten-piece run uses this path for the corrected
+collapsed-UV tangent calibration; its original geometry-code snapshot is retained.
 
 The subsequent `reconstruction-texture-input-trial.json` compares the retained
 full-map result with separate neutral-input and filtered-input reconstructions

@@ -1,0 +1,1253 @@
+{
+  "schema": 1,
+  "status": "10 of 10 complete neutral reconstruction and AF refit comparisons",
+  "folder": "outputs\\ten-neutral-mapped-v1",
+  "generalReconstructionDefault": "neutral",
+  "originalNormalMapsAppliedToAllThreeColumns": true,
+  "sourceAnalysisBatch": "outputs/ten-current-general-analysis-v4",
+  "densityFactor": 4,
+  "geometryAccepted": false,
+  "reused": [
+    "Native density preparation",
+    "Byte-identical saved garment analyses",
+    "Unchanged saved construction policies and constraints"
+  ],
+  "fresh": [
+    "Neutral reconstruction and source-layer clearance",
+    "Body and UV bindings",
+    "Offset-preserving AF reshape",
+    "Surface postprocess",
+    "All saved support routing",
+    "Geometry/contact audit",
+    "Normal-mapped original/reconstruction/refit renders"
+  ],
+  "validation": {
+    "engineAndPriorRegressionTestsPassed": 120,
+    "neutralBatchTestsPassed": 8,
+    "totalTestsPassed": 128,
+    "savedAnalysisAndPoliciesUnchanged": true,
+    "hardControlMaximumDriftMm": 0.0,
+    "uvAttachmentMaximumDriftMm": 0.0,
+    "payloadAndClothingUvUnchanged": true,
+    "allExplicitHangingFacesRouted": true,
+    "acceptedTwoPieceNeutralGeometryReproducedExactly": true
+  },
+  "renderCorrection": "Initial Lunar rendering exposed normalization of zero UV derivatives before the validity mask. Final calibration excludes undefined derivative samples first; collapsed-UV faces still receive normal maps through transported stored source frames. All ten were rerendered using the corrected common renderer. Initial attempts and geometry-code hashes are preserved, with separate final render-code hashes. Geometry was hash-verified unchanged for rerendering.",
+  "remainingScope": "Existing constraints only. Some localized refit contacts, correction-orientation warnings and rigid-assembly curvature changes remain; this run does not certify custom-fit or game/physics acceptance. Matched diagnostic lighting with retained source UVs for normal sampling, including skin, is not the game PBR renderer.",
+  "timingScope": "Recorded compute includes initial render attempts plus final rerenders. Stage timings separate the initial and final renders. Concurrent offline comparisons are not runtime-solver benchmarks.",
+  "artifacts": {
+    "index.html": {
+      "path": "outputs\\ten-neutral-mapped-v1\\index.html",
+      "sha256": "27c1ad631a015164f166702aa6735fce4f0dd0f92d49868cec1fa003ee07ff16"
+    },
+    "cases.json": {
+      "path": "outputs\\ten-neutral-mapped-v1\\cases.json",
+      "sha256": "377359e76571e826214daafc29cb8fcf295f0afd7f13569ea3486d61b05451ab"
+    },
+    "batch-report.json": {
+      "path": "outputs\\ten-neutral-mapped-v1\\batch-report.json",
+      "sha256": "6d6e55d9d2622c523e928d5f5c7c525612d5699d4eb2a492ff09e543c7eafda9"
+    },
+    "contact-sheet-1.png": {
+      "path": "outputs\\ten-neutral-mapped-v1\\contact-sheet-1.png",
+      "sha256": "10b9fb2a2ba7e3f649a7ef96629eecf98f48d0dde578fafd86b7adf0a3b99cb5"
+    },
+    "contact-sheet-2.png": {
+      "path": "outputs\\ten-neutral-mapped-v1\\contact-sheet-2.png",
+      "sha256": "fafe52982e8dd63b3d84bf8c9c7fe1ca620707c247dcdc5b900c47171af4e417"
+    },
+    "contact-lineage-review.json": {
+      "path": "outputs\\ten-neutral-mapped-v1\\contact-lineage-review.json",
+      "sha256": "716b0a0dafed0edf9ce2fbc65be941f12905b0e528b563eea105bb69c65a3b12"
+    },
+    "render-version.json": {
+      "path": "outputs\\ten-neutral-mapped-v1\\render-version.json",
+      "sha256": "524d9a576a247d0c5d94e0092a36b838e40c21fceec1826b44d7916533ebb123"
+    },
+    "engine-tests-final.log": {
+      "path": "outputs\\ten-neutral-mapped-v1\\engine-tests-final.log",
+      "sha256": "8f060650ec4857e624e98a7a6ebfa7cd7c632c29b8de15b310a11d77b7e06b73"
+    },
+    "batch-tests.log": {
+      "path": "outputs\\ten-neutral-mapped-v1\\batch-tests.log",
+      "sha256": "5ca0832534a6044b98ddc9086fa3faac3350cd3f5b8f7b65e44e4d617d854029"
+    }
+  },
+  "geometryRunCodeHashes": {
+    "review_latest_ten.py": "dbdca8075cf088089a53b654a1f8a24edef4f6e70335903794a0e0f2cc924fcb",
+    "garment_analysis.py": "305391eea5297628e6585be441f3ab19ef7000b82e6c3b76270a233098b46c3a",
+    "garment_construction_controls.py": "1a42ff5de5657af1c56d92b1da31ed32692102cf602fb4e3781d4f2c2fda2f36",
+    "garment_automatic_construction.py": "3cd98183625075e7abc3eba827e0c57a4ef16646e6d57a0a7d8594447b7a4524",
+    "garment_free_rims.py": "16ac83384cb50d9eb91c118cd3384a68ba2fa145190694d570ac4028c78628dc",
+    "garment_pipeline.py": "81285ee155021b724111643a50f7ebe5f074d06c20f8abfff91524f30f8d8e00",
+    "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+    "garment_topology.py": "7ebccfebff18f92180bb8be59295f756a584c22568353b0a2178c8135b9f022e",
+    "garment_binding.py": "1d46995a976179be193ac2f76c9d844ae6d775aef49fbcdae3f9894e22fd0ee4",
+    "garment_deformation.py": "ea043404ef5eede4d0d61763150bdbe967f5dc089b034539f468bd8206380828",
+    "supported_panel_guide.py": "65dff164af6b8a483701cc01861c11298c88cf08d1daa55ef339513c293a7380",
+    "transfer_support_analysis.py": "c868b361d0bf368bb48df2478ca4a3726d56f20131116e3fd9386dbb63f463cd",
+    "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+    "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+    "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+    "reconstruction_layers.py": "f05567fea89a8e4ff45ce8779f0703430bf45a5f2ea6fc393f850510b1b11a74",
+    "reconstruction_layer_vector.py": "e79ece92f59f0e5d5a71fc409bcb1714ec2856443045af245cf9f1b59ab77dc2",
+    "reconstruction_boundary_curves.py": "72cf15c11c46755622f3031238069283d4b4cb06122a8179522d18f271528a41",
+    "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+    "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+    "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+    "review_current_outfits.py": "e08afca28c0f9d688419e1f87e810ed9cf2f715c4b9c461645900c1a7ac966eb",
+    "render_garment_materials.py": "4ed11bf7cc78085ec711a7c4dd71ff04098bc04bfcc909d2e3503ff4a22187de",
+    "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+    "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+    "run_garment_pipeline.py": "ed0bfe67b54384eba5c046840edbba94b7203fe285d6774c34f0e290160aafa7"
+  },
+  "finalRenderCodeHashes": {
+    "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+    "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+    "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+    "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+    "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+    "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+    "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+    "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+    "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+    "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+  },
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0649_dwn\\run\\analysis.json",
+      "analysisSha256": "6628b7e66dad204895ebd1023a09ddd7b081a5ab036c4b03121b356100708f2a",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0649_dwn\\run\\automatic-construction\\policy.json",
+        "sha256": "6dc8fe12911e89d65036e065cd499c44e382cc0514bcdfe98ea40a3ef9f8d4c7"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.014243399986298755,
+        "fresh-reconstruction": 6.510944699999527,
+        "fresh-bindings": 8.249258200012264,
+        "fresh-refit": 1.568367700005183,
+        "fresh-postprocess": 1.7618086000002222,
+        "current-support-routing": 1.4121032999973977,
+        "geometry-review": 0.3485136999952374,
+        "fresh-render": 15.665337300000829,
+        "initial-render": 16.19275220000418
+      },
+      "totalRecordedComputeSeconds": 51.87508319999324,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 249
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 564,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 1.3222317587491261e-06
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ],
+          "2": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 0,
+          "refit": 0
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\reconstruction\\normal-map-reference.npz": "10fdb7b1ff99fcd1edd1597107fc5c68dd59507688debba9d82f1f6412193dd4",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\deformation\\mesh.npz": "d36265264c5524f35b4bfefb49d2f0ddcbaabdc29e7c3523e2bca58c7d5a7277",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\config.json": "761e6b77c1e90689a5baac711fa3a991387eb4a5321e3f99dfeb46c0f678e5e5"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\render-history\\initial"
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e6043_top\\run\\analysis.json",
+      "analysisSha256": "f24d936693e84d74db85f53f737b3e3924495159774700ffed25a7de6ffd99e2",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e6043_top\\run\\automatic-construction\\policy.json",
+        "sha256": "b0bc9dac0e9c7854528a42a86d7507b0887d1d8819c3c2555c55441d0fcd44a9"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.02330430000438355,
+        "fresh-reconstruction": 134.27993399999104,
+        "fresh-bindings": 44.74362970000948,
+        "fresh-refit": 36.089952399997856,
+        "fresh-postprocess": 24.77491619999637,
+        "current-support-routing": 24.718765099998564,
+        "geometry-review": 2.1222329000011086,
+        "fresh-render": 90.36637420000625,
+        "initial-render": 88.81409900001017
+      },
+      "totalRecordedComputeSeconds": 447.6814158000052,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 601
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 18323,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 8.116098353538881e-05
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 103,
+          "newNativeContactPairs": 4,
+          "newNativeClothFaces": 4,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 95,
+          "newNativeContactPairs": 33,
+          "newNativeClothFaces": 24,
+          "nativeClothFacesOutsideOriginalContacts": 18
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 5824,
+          "interiorFootSamples": 4084,
+          "interiorSamplesBehindSkinOver01Mm": 80,
+          "maximumInteriorSampleDepthMm": 0.5765649525342648,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 0,
+          "refit": 0
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\run\\reconstruction\\normal-map-reference.npz": "47a752116de34e594e68daec61b2bccf6ab9d32bfa30f1f65439f3c3d969c3e6",
+          "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\run\\deformation\\mesh.npz": "76bf1af71b491b15661d28417e2253e73e136dc3af1ae0b85311054d267f9834",
+          "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\config.json": "ff4ca56619cfc4c0e0c5df353dfd1cf4b9ad30cd401e9e3983a8d4193f0a87f5"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e6043_top\\render-history\\initial"
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0773_top\\run\\analysis.json",
+      "analysisSha256": "6bdcb25b499349d6a2746ae781095b37727cf61fc2f11e167cdf62a87122d269",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0773_top\\run\\automatic-construction\\policy.json",
+        "sha256": "a7bd49fe8141f23a59381ebc6d321d6cb4f170925c76652f939e1b1ceaced3ef"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.03374499999335967,
+        "fresh-reconstruction": 88.3206582999992,
+        "fresh-bindings": 32.302904399999534,
+        "fresh-refit": 10.484866500002681,
+        "fresh-postprocess": 11.220094200005406,
+        "current-support-routing": 11.514620500005549,
+        "geometry-review": 1.2580305999872508,
+        "fresh-render": 68.89491010000347,
+        "initial-render": 67.32084010000108
+      },
+      "totalRecordedComputeSeconds": 292.51477290000184,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 825
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 11414,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 5.013317489865887e-06
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 117,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 57,
+          "newNativeContactPairs": 21,
+          "newNativeClothFaces": 14,
+          "nativeClothFacesOutsideOriginalContacts": 10
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 2660,
+          "interiorFootSamples": 1569,
+          "interiorSamplesBehindSkinOver01Mm": 85,
+          "maximumInteriorSampleDepthMm": 2.58895241538614,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 0,
+          "refit": 0
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\run\\reconstruction\\normal-map-reference.npz": "acbb4c8ed3785e84754772635aebfe353d9dc09f70c2c98d281120a008ab6110",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\run\\deformation\\mesh.npz": "87367cfca01c655325cea7d2a0ea4687a6556395962cf490def174edb5b488f8",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\config.json": "2a4d10bee80dd67fe53f628857ef08d8330497f005e56f034a432c020fbdbcb6"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0773_top\\render-history\\initial"
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0769_dwn\\run\\analysis.json",
+      "analysisSha256": "cfb38d2ff226dda00b498e42e2b0ceb98defd53921ba88b320dfabdcfea0ec44",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0769_dwn\\run\\automatic-construction\\policy.json",
+        "sha256": "6e8e3f02c40909767c402ca678555e9962b0798f30b36174e386668434f7149b"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.0305439999938244,
+        "fresh-reconstruction": 57.7663074000011,
+        "fresh-bindings": 17.002357999997912,
+        "fresh-refit": 6.752876900005504,
+        "fresh-postprocess": 8.132706800010055,
+        "current-support-routing": 7.838800400000764,
+        "geometry-review": 0.794141699996544,
+        "fresh-render": 62.88528079999378
+      },
+      "totalRecordedComputeSeconds": 162.17336479999358,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 443
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 8824,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 5.939831475387791e-05
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 34,
+          "newNativeContactPairs": 1,
+          "newNativeClothFaces": 1,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 42,
+          "newNativeContactPairs": 8,
+          "newNativeClothFaces": 4,
+          "nativeClothFacesOutsideOriginalContacts": 4
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 2688,
+          "interiorFootSamples": 2410,
+          "interiorSamplesBehindSkinOver01Mm": 92,
+          "maximumInteriorSampleDepthMm": 1.2167093669105973,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 216,
+          "refit": 216
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\run\\reconstruction\\normal-map-reference.npz": "6726f66137413be6d702e5e61f2fd8bc571e1e2de26642b5f8cb618cd3754941",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\run\\deformation\\mesh.npz": "1ac5b12270f1145b643cb291fd0bebff2cc5141dc76a8054495f35e1e99722c5",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\config.json": "5f3267b8a6b1557ec34fd44bec89cee960a7c1b63bca1df83484edd8bc523138"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0769_dwn\\render-history\\initial"
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0694_top\\run\\analysis.json",
+      "analysisSha256": "a1a1d11b34ada150762b819acd18684ff8adc45b8114a3233de7290265b22393",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0694_top\\run\\automatic-construction\\policy.json",
+        "sha256": "14509a8103c36afd879807bd99d81b5ddbbe87b6a65f646c3db25dda6ec63af8"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.03422639999189414,
+        "fresh-reconstruction": 117.22591029999603,
+        "fresh-bindings": 40.03910629999882,
+        "fresh-refit": 11.375983799996902,
+        "fresh-postprocess": 12.428723500008346,
+        "current-support-routing": 29.648033199991914,
+        "geometry-review": 2.103316199994879,
+        "fresh-render": 74.25598800000444,
+        "initial-render": 75.86507210000127
+      },
+      "totalRecordedComputeSeconds": 364.012584600001,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 518
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 82398,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 8.64424480858661e-05
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 162,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 164,
+          "newNativeContactPairs": 132,
+          "newNativeClothFaces": 58,
+          "nativeClothFacesOutsideOriginalContacts": 58
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 22176,
+          "interiorFootSamples": 19204,
+          "interiorSamplesBehindSkinOver01Mm": 3298,
+          "maximumInteriorSampleDepthMm": 2.168767685566308,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 0,
+          "refit": 0
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\run\\reconstruction\\normal-map-reference.npz": "7ff5c070f4ee17352587d411b2e86addbcbd6eb189ce04c796577a1fbda01cf5",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\run\\deformation\\mesh.npz": "987020d8e688af73fa4743651311b166801d720e93a8f5a712880dfdd934b7c4",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\config.json": "581147aedcfe4c5c7a05642c7298c3a6a197a9674570aae25211b5b45922044f"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0694_top\\render-history\\initial"
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e6063_top\\run\\analysis.json",
+      "analysisSha256": "000cbdebbb500df069ca7265c57f6c94ac142164fa9db75b9f80630f5dcc9d4d",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e6063_top\\run\\automatic-construction\\policy.json",
+        "sha256": "43a2dbcec262d2864023ac17816763586453e596203dbde31333cefed735980a"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.019382800004677847,
+        "fresh-reconstruction": 46.563183799997205,
+        "fresh-bindings": 17.707711399998516,
+        "fresh-refit": 5.462351399997715,
+        "fresh-postprocess": 6.154931099998066,
+        "current-support-routing": 4.59940999999526,
+        "geometry-review": 0.8360017999948468,
+        "fresh-render": 44.969465600006515,
+        "initial-render": 47.31046219999553
+      },
+      "totalRecordedComputeSeconds": 174.08318950000103,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 470
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 13296,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 7.63551186810929e-06
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 150,
+          "newNativeContactPairs": 4,
+          "newNativeClothFaces": 2,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 84,
+          "newNativeContactPairs": 8,
+          "newNativeClothFaces": 8,
+          "nativeClothFacesOutsideOriginalContacts": 2
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 378,
+          "interiorFootSamples": 337,
+          "interiorSamplesBehindSkinOver01Mm": 5,
+          "maximumInteriorSampleDepthMm": 0.25910645860365444,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 0,
+          "refit": 0
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\run\\reconstruction\\normal-map-reference.npz": "8662a99936273a15aa09fa8db4a0f4c0d79f4c4f5f98dba219fa12537f975e6b",
+          "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\run\\deformation\\mesh.npz": "b8fad4cea7f3c5797fee1229fd08a75e6fa91b8669d9c238df0c292349a0161c",
+          "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\config.json": "350ea5c6113349a85f2646562e6dbfcfcd9756693bcc567b334e66e8508c87cf"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e6063_top\\render-history\\initial"
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0818_top\\run\\analysis.json",
+      "analysisSha256": "f2f76ded1c2df0c1a23bf9231eac9c3efbfbbb0882efb119c10ee79d37ebff59",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0818_top\\run\\automatic-construction\\policy.json",
+        "sha256": "c3b3b345df5925d56ec8533cf2b33ce835ad4ab0cdb68f090cfb4ee6e10b7ec3"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.025324700007331558,
+        "fresh-reconstruction": 120.42326689999027,
+        "fresh-bindings": 48.14911399999983,
+        "fresh-refit": 20.58239300000423,
+        "fresh-postprocess": 23.872971699995105,
+        "current-support-routing": 21.788215599997784,
+        "geometry-review": 2.002749399995082,
+        "fresh-render": 93.75936589999765,
+        "initial-render": 101.08726909999677
+      },
+      "totalRecordedComputeSeconds": 433.39662139999564,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 911
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 5099,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 3.279318894477967e-05
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 88,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 40,
+          "newNativeContactPairs": 16,
+          "newNativeClothFaces": 12,
+          "nativeClothFacesOutsideOriginalContacts": 2
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 896,
+          "interiorFootSamples": 720,
+          "interiorSamplesBehindSkinOver01Mm": 0,
+          "maximumInteriorSampleDepthMm": 0.006348973709367666,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 0,
+          "refit": 0
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\run\\reconstruction\\normal-map-reference.npz": "d160be769e96abfc702b76f4a3ebd396b755b17e89f4b3f46f4757f67d91bb0b",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\run\\deformation\\mesh.npz": "6d98a7e4226c9133154fa837120a25d4023b022328ab9b8a8d1b9e8abbedc015",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\config.json": "244a9d393913012940fc4e9552268da900801d33abbd39a4329a9e3d2003d633"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0818_top\\render-history\\initial"
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0289_dwn\\run\\analysis.json",
+      "analysisSha256": "8814e699ebc7fdf707c18d3603112fb2536eb3cce6da0615bd026cae7923d56a",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0289_dwn\\run\\automatic-construction\\policy.json",
+        "sha256": "731497c23ffe3c1fdd16a7596d53fd66182262d0a9ca237dc0b475f6a8b1b6b3"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.012807599996449426,
+        "fresh-reconstruction": 23.206213800003752,
+        "fresh-bindings": 20.73659069999121,
+        "fresh-refit": 1.7070301000057952,
+        "fresh-postprocess": 1.4363278999953764,
+        "current-support-routing": 1.4482955999992555,
+        "geometry-review": 0.35660400000051595,
+        "fresh-render": 16.71009980000963,
+        "initial-render": 15.963044599993736
+      },
+      "totalRecordedComputeSeconds": 81.70000130000699,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 56
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 11520,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 7.495514670718961e-05
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 56,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 44,
+          "newNativeContactPairs": 20,
+          "newNativeClothFaces": 12,
+          "nativeClothFacesOutsideOriginalContacts": 12
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 1946,
+          "interiorFootSamples": 1465,
+          "interiorSamplesBehindSkinOver01Mm": 409,
+          "maximumInteriorSampleDepthMm": 4.218492148121449,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 9,
+          "refit": 9
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\run\\reconstruction\\normal-map-reference.npz": "61a118452bd13d9634a35d271692e095dfe3885e4b1b2d581e751c2120bfcdb7",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz": "fcd074d47dfd9200bbf1aeef1d23f63142ad5614ccb4a24dbd8dac1231c2006d",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\config.json": "280cd3145f46caf4bd8c5f76764b063d1deb5b4a51ed1b725d491bf0a8cd6b58"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0289_dwn\\render-history\\initial"
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0956_dwn\\run\\analysis.json",
+      "analysisSha256": "b8d1292b1276f027ec33fe0a5537f735ee8301e1e19a24e71ccff8b816865787",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0956_dwn\\run\\automatic-construction\\policy.json",
+        "sha256": "f1d4c8a0d37079469f3ec8293a1cbe34cd5b7f97f6c695b6ac029cc18f2ceb3f"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.02281320000474807,
+        "fresh-reconstruction": 8.823300800009747,
+        "fresh-bindings": 4.9626089999947,
+        "fresh-refit": 2.713109099990106,
+        "fresh-postprocess": 3.141726000001654,
+        "current-support-routing": 2.5278605000057723,
+        "geometry-review": 0.11913789999380242,
+        "fresh-render": 16.615494999990915,
+        "initial-render": 23.07340629999817
+      },
+      "totalRecordedComputeSeconds": 62.15353640000103,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 878
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 0,
+        "method": "normal-height clearance",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 0
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 0,
+          "newNativeContactPairs": 0,
+          "newNativeClothFaces": 0,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 0,
+          "refit": 0
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\run\\reconstruction\\normal-map-reference.npz": "9152b4591171c7690a3e534c49305f58f57906865d9395219a7c191a27a74f5a",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\run\\deformation\\mesh.npz": "757c12e98e46cb707ca2d1411f58ae690f300796f535aa74e001c7df67705846",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\config.json": "8bbbda77c4d90ae2cfd94c1013c1301e33c4be48cfee65772f797cf72b3f9ca5"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0956_dwn\\render-history\\initial"
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "sourceAnalysis": "outputs\\ten-current-general-analysis-v4\\c0201e0038_top\\run\\analysis.json",
+      "analysisSha256": "79aac735465a64eed0249a2c4d719d003d2189590683ef5da9554c1de71416b5",
+      "constructionPolicy": {
+        "path": "outputs\\ten-current-general-analysis-v4\\c0201e0038_top\\run\\automatic-construction\\policy.json",
+        "sha256": "6571dc36f18cdc2c478876a4417f88e1b73d873206a37a17172112b6365b4817"
+      },
+      "normalInput": {
+        "reconstructionNormalInput": "neutral",
+        "sourceMaterialNormalStrengths": [
+          1.0,
+          1.0
+        ],
+        "textureNormalInfluence": 0.0,
+        "authoredGeometryNormalsRetained": true
+      },
+      "reference": "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\run\\reconstruction\\normal-map-reference.npz",
+      "finalMesh": "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\run\\deformation\\mesh.npz",
+      "comparison": "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\shape-comparison.png",
+      "run": "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\run\\run.json",
+      "stageSeconds": {
+        "saved-analysis-and-constraints": 0.01878739999665413,
+        "fresh-reconstruction": 496.9717795000033,
+        "fresh-bindings": 22.59832840001036,
+        "fresh-refit": 5.796358599996893,
+        "fresh-postprocess": 5.652910100005101,
+        "current-support-routing": 5.196696700004395,
+        "geometry-review": 1.4451399999961723,
+        "fresh-render": 49.81802710000193,
+        "initial-render": 47.586261899996316
+      },
+      "totalRecordedComputeSeconds": 635.5588155000005,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 565
+      },
+      "uvAttachmentDriftMm": 0.0,
+      "sourceLayer": {
+        "constraints": 90487,
+        "method": "vector-clearance-with-orientation",
+        "reversedAgainstCandidate": 0,
+        "maximumClearanceDeficitMm": 1.6323960913722235e-05
+      },
+      "contacts": {
+        "reconstruction": {
+          "nativeContactPairs": 215,
+          "newNativeContactPairs": 9,
+          "newNativeClothFaces": 4,
+          "nativeClothFacesOutsideOriginalContacts": 0
+        },
+        "currentRefit": {
+          "nativeContactPairs": 163,
+          "newNativeContactPairs": 22,
+          "newNativeClothFaces": 18,
+          "nativeClothFacesOutsideOriginalContacts": 11
+        },
+        "newRefitRegionDepthSamples": {
+          "samples": 3766,
+          "interiorFootSamples": 671,
+          "interiorSamplesBehindSkinOver01Mm": 96,
+          "maximumInteriorSampleDepthMm": 1.3554518766058798,
+          "note": "Corners, edge midpoints and face centres on new native cloth contact regions. Only nearest points inside skin triangles contribute to signed depths; boundary-edge projections are excluded."
+        }
+      },
+      "render": {
+        "allColumnsNormalMapped": true,
+        "sourceNormalMapStrengths": [
+          1.0,
+          1.0
+        ],
+        "axisSigns": {
+          "0": [
+            1.0,
+            -1.0
+          ],
+          "1": [
+            1.0,
+            -1.0
+          ]
+        },
+        "collapsedUvFrameFallbackFaces": {
+          "reconstruction": 27,
+          "refit": 27
+        },
+        "scope": "Original material normal textures, unchanged strengths, matched diagnostic lighting. Geometry normals and UV tangent frames rebuilt on each current mesh. Collapsed UV faces transport stored source tangents. Retained source UVs are used for comparable normal sampling, including skin; this is not the game PBR renderer.",
+        "inputHashes": {
+          "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\run\\reconstruction\\normal-map-reference.npz": "02610b29ccdff2fb84b2ecdca60fefac4929c42fa096fb1f93d8177bbff2a1cf",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\run\\deformation\\mesh.npz": "6dee3f19ce88deb85e55ad2526b317842e1ac51b988055fd2f8e4b16c3eceaab",
+          "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\config.json": "a0e7a02a189b6c346b0edb4301f84e5ee4604785bf59b49dcdb282a669b025e8"
+        },
+        "renderCodeHashes": {
+          "rerender_garment_batch.py": "30122392562a12ddbbfd53d82471f5f2b0baeb36ed59024f50899fd1ccee1119",
+          "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+          "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+          "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+          "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+          "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+          "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+          "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+          "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+          "render_af_comparison.py": "2115217e91a36c6f89805c09e2cb624f8c709a77b286b0102f6b37e2c68aaf59"
+        }
+      },
+      "renderAttemptHistory": "outputs\\ten-neutral-mapped-v1\\c0201e0038_top\\render-history\\initial"
+    }
+  ]
+}

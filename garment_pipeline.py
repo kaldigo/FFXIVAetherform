@@ -53,14 +53,23 @@ def export(folder,mesh,name='garment.obj'):
     t=mesh['triangles'];write_obj(folder/name,mesh['position'],t,normals(mesh['position'],t)[t],mesh['uv'],mesh['group'])
 
 
-def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=64.,layer_separation=None):
+def reconstruction_field(source,snapshot,assets,mode='neutral'):
+    """Keep authored curvature; texture normals belong to final shading by default."""
+    if mode not in ('neutral','full'):raise ValueError('Unknown reconstruction normal input: '+str(mode))
+    field=GearNormalField(source,snapshot,assets);strength=list(field.strength)
+    if mode=='neutral':field.strength=[0. for _ in strength]
+    field.settings=dict(getattr(field,'settings',{}),reconstructionNormalInput=mode,sourceMaterialNormalStrengths=strength,textureNormalInfluence=0. if mode=='neutral' else 1.,authoredGeometryNormalsRetained=True)
+    return field
+
+
+def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=64.,layer_separation=None,normal_input='neutral'):
     out=Path(output)
     if out.exists():raise ValueError('Use a new reconstruction output directory')
     out.mkdir(parents=True);source=dict(np.load(source_path));control=np.load(control_path);analysis=read_analysis(analysis_path)
     validate_analysis_mesh(control,analysis)
     if digest(source_path) not in analysis['inputHashes'].values():raise ValueError('Source differs from garment analysis')
     v,t=weld_garment(source);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t)
-    field=GearNormalField(source,snapshot,assets)
+    field=reconstruction_field(source,snapshot,assets,normal_input)
     if analysis.get('reconstructionBoundaryCurves'):
         from reconstruction_boundary_curves import apply_boundary_curves,apply_detected_boundary_curves
         boundary_solver=apply_detected_boundary_curves if analysis.get('freeRimAnalysis') else apply_boundary_curves
@@ -150,7 +159,7 @@ def postprocess(mesh_path,reference_path,binding_path,analysis_path,output,radiu
 def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='stage',required=True)
     a=sub.add_parser('analyze');a.add_argument('--source',required=True);a.add_argument('--control',required=True);a.add_argument('--materials',required=True);a.add_argument('--roles');a.add_argument('--profile-radius-mm',type=float);a.add_argument('--output',required=True)
-    r=sub.add_parser('reconstruct');r.add_argument('--source',required=True);r.add_argument('--control',required=True);r.add_argument('--analysis',required=True);r.add_argument('--snapshot',required=True);r.add_argument('--assets',required=True);r.add_argument('--output',required=True)
+    r=sub.add_parser('reconstruct');r.add_argument('--source',required=True);r.add_argument('--control',required=True);r.add_argument('--analysis',required=True);r.add_argument('--snapshot',required=True);r.add_argument('--assets',required=True);r.add_argument('--output',required=True);r.add_argument('--normal-input',choices=['neutral','full'],default='neutral')
     f=sub.add_parser('refit');f.add_argument('--source',required=True);f.add_argument('--bindings',required=True);f.add_argument('--analysis',required=True);f.add_argument('--mapped-uv');f.add_argument('--output',required=True)
     p=sub.add_parser('postprocess');p.add_argument('--mesh',required=True);p.add_argument('--reference',required=True);p.add_argument('--bindings',required=True);p.add_argument('--analysis',required=True);p.add_argument('--output',required=True)
     args=parser.parse_args()
@@ -158,7 +167,7 @@ def main():
         if Path(args.output).exists():raise ValueError('Use a new analysis output file')
         result=analyze(np.load(args.source),np.load(args.control),json.loads(Path(args.materials).read_text()),None if args.roles is None else json.loads(Path(args.roles).read_text()),args.profile_radius_mm)
         save_analysis(args.output,result,args.source,args.control);print(json.dumps(result['summary'],indent=2))
-    elif args.stage=='reconstruct':reconstruct(args.source,args.control,args.analysis,args.snapshot,args.assets,args.output)
+    elif args.stage=='reconstruct':reconstruct(args.source,args.control,args.analysis,args.snapshot,args.assets,args.output,normal_input=args.normal_input)
     elif args.stage=='refit':print(json.dumps(refit(args.source,args.bindings,args.analysis,args.output,args.mapped_uv)[1],indent=2))
     else:print(json.dumps(postprocess(args.mesh,args.reference,args.bindings,args.analysis,args.output)[1],indent=2))
 
