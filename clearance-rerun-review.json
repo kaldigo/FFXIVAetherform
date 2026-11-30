@@ -1,0 +1,524 @@
+{
+  "schema": 1,
+  "status": "All ten attempted; nine complete, 2B stops at fixed-attachment clearance conflict",
+  "folder": "outputs\\ten-clearance-rerun-v1",
+  "fullGallery": "outputs\\ten-clearance-rerun-v1\\index.html",
+  "normalInput": "neutral",
+  "originalNormalMapsApplied": true,
+  "solverUnchangedDuringRerun": true,
+  "analysisBatch": "outputs/ten-current-general-analysis-v4",
+  "codeHashes": {
+    "review_latest_ten.py": "17e43444cfabd512bb3ff78bddb931fea0f4eecd41d86b652982eb3fe3bff5c0",
+    "garment_analysis.py": "305391eea5297628e6585be441f3ab19ef7000b82e6c3b76270a233098b46c3a",
+    "garment_construction_controls.py": "1a42ff5de5657af1c56d92b1da31ed32692102cf602fb4e3781d4f2c2fda2f36",
+    "garment_automatic_construction.py": "3cd98183625075e7abc3eba827e0c57a4ef16646e6d57a0a7d8594447b7a4524",
+    "garment_free_rims.py": "16ac83384cb50d9eb91c118cd3384a68ba2fa145190694d570ac4028c78628dc",
+    "garment_pipeline.py": "deca543f15a476d79dc932282b44f0040a31d8ed05cfad29048074b47951e83a",
+    "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+    "garment_topology.py": "7ebccfebff18f92180bb8be59295f756a584c22568353b0a2178c8135b9f022e",
+    "garment_binding.py": "83dd4ee4e2ef087e9f1a3e98d94369052480af4ea0546fc5b32da666aefc36a0",
+    "garment_deformation.py": "7f7eeec926326eddf69aa6567b886652bbadf6426227e39e7fe256700618b264",
+    "supported_panel_guide.py": "65dff164af6b8a483701cc01861c11298c88cf08d1daa55ef339513c293a7380",
+    "transfer_support_analysis.py": "c868b361d0bf368bb48df2478ca4a3726d56f20131116e3fd9386dbb63f463cd",
+    "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+    "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+    "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+    "reconstruction_layers.py": "f05567fea89a8e4ff45ce8779f0703430bf45a5f2ea6fc393f850510b1b11a74",
+    "reconstruction_layer_vector.py": "e79ece92f59f0e5d5a71fc409bcb1714ec2856443045af245cf9f1b59ab77dc2",
+    "reconstruction_boundary_curves.py": "72cf15c11c46755622f3031238069283d4b4cb06122a8179522d18f271528a41",
+    "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+    "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+    "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+    "review_current_outfits.py": "e08afca28c0f9d688419e1f87e810ed9cf2f715c4b9c461645900c1a7ac966eb",
+    "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+    "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+    "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+    "run_garment_pipeline.py": "56b6c6c078fc252e2af5613300abe5a8471be91568a9647f41077c28bbd9cd5b",
+    "garment_transfer_clearance.py": "d3b08bc8a31e32f5fe26b71d8883f8c58cbdf8f03b61e5fe723e7e24735c3787"
+  },
+  "reviewCodeHash": "e7638c4fe0c9106b0ae8c1141f36f6793cb5d43f756efee16a7d51e0cb77e014",
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "status": "failed-current-stage",
+      "seconds": 11.90628620001371,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0649_dwn\\shape-comparison.png",
+      "failedStage": "refit",
+      "error": "Transfer clearance conflicts with fixed attachments",
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "status": "current-preview-complete",
+      "seconds": 427.93506810002145,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e6043_top\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 6720,
+          "interiorSamples": 4432,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "previousRefit": {
+          "samples": 6720,
+          "interiorSamples": 4104,
+          "behindOver01Mm": 100,
+          "maximumDepthMm": 0.5765649525342648
+        },
+        "currentRefit": {
+          "samples": 6720,
+          "interiorSamples": 4022,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 4.893252323956432e-05,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 601
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e6043_top\\run\\deformation\\mesh.npz",
+        "sha256": "324c3c8795770fb343f22b46ef28f1157270988daeef5bdfc860cede0e7b9ddd"
+      }
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "status": "current-preview-complete",
+      "seconds": 250.3655710000021,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0773_top\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 3444,
+          "interiorSamples": 1958,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "previousRefit": {
+          "samples": 3444,
+          "interiorSamples": 1578,
+          "behindOver01Mm": 94,
+          "maximumDepthMm": 2.58895241538614
+        },
+        "currentRefit": {
+          "samples": 3444,
+          "interiorSamples": 1471,
+          "behindOver01Mm": 5,
+          "maximumDepthMm": 0.19051863033647676
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 4.716498502421729e-05,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 825
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e0773_top\\run\\deformation\\mesh.npz",
+        "sha256": "d73a08262d61b5fffb90ab545616e04ca7ae55f4d90b660591901e44a086a82d"
+      }
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "status": "current-preview-complete",
+      "seconds": 157.44048369998927,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0769_dwn\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 2688,
+          "interiorSamples": 2522,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "previousRefit": {
+          "samples": 2688,
+          "interiorSamples": 2410,
+          "behindOver01Mm": 92,
+          "maximumDepthMm": 1.2167093669105973
+        },
+        "currentRefit": {
+          "samples": 2688,
+          "interiorSamples": 2386,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 8.407630087248208e-06,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 443
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e0769_dwn\\run\\deformation\\mesh.npz",
+        "sha256": "910ef1fb18af96f49f586863c12001956a518e55a8310b1e7f929db6296363b6"
+      }
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "status": "current-preview-complete",
+      "seconds": 229.87917669999297,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0694_top\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 22176,
+          "interiorSamples": 20174,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "previousRefit": {
+          "samples": 22176,
+          "interiorSamples": 19204,
+          "behindOver01Mm": 3298,
+          "maximumDepthMm": 2.168767685566308
+        },
+        "currentRefit": {
+          "samples": 22176,
+          "interiorSamples": 18519,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 5.366838887965741e-06,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 518
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e0694_top\\run\\deformation\\mesh.npz",
+        "sha256": "8e02e1fa53c3da3cf70985af43c35d33c7aa8b361b2db19e878e4ae9ccc7ac64"
+      }
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "status": "current-preview-complete",
+      "seconds": 101.86305230000289,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e6063_top\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 378,
+          "interiorSamples": 346,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "previousRefit": {
+          "samples": 378,
+          "interiorSamples": 337,
+          "behindOver01Mm": 5,
+          "maximumDepthMm": 0.25910645860365444
+        },
+        "currentRefit": {
+          "samples": 378,
+          "interiorSamples": 324,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 1.0807649736044311e-05,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 470
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e6063_top\\run\\deformation\\mesh.npz",
+        "sha256": "6905ab57da416849aa99c8b0d5f5efe1a1905a6ffaf8722728079cc294cbe8e2"
+      }
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "status": "current-preview-complete",
+      "seconds": 396.1478636000247,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0818_top\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 896,
+          "interiorSamples": 772,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "previousRefit": {
+          "samples": 896,
+          "interiorSamples": 720,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.006348973709367666
+        },
+        "currentRefit": {
+          "samples": 896,
+          "interiorSamples": 684,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 1.2337723171995663e-06,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 911
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e0818_top\\run\\deformation\\mesh.npz",
+        "sha256": "a83408149f2587989379a9fbc4c1bf90c27e486699ee93af93729d34bb5b569f"
+      }
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "status": "current-preview-complete",
+      "seconds": 44.88264659998822,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0289_dwn\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 1946,
+          "interiorSamples": 1274,
+          "behindOver01Mm": 48,
+          "maximumDepthMm": 2.5444804405528525
+        },
+        "previousRefit": {
+          "samples": 1946,
+          "interiorSamples": 1465,
+          "behindOver01Mm": 409,
+          "maximumDepthMm": 4.218492148121449
+        },
+        "currentRefit": {
+          "samples": 1946,
+          "interiorSamples": 1459,
+          "behindOver01Mm": 134,
+          "maximumDepthMm": 3.529802046526107
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 6.930235606095181e-05,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 56
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz",
+        "sha256": "53e5c6595be6018d2c26ef2d4be6382acc8d652ddcf8e646b6312ce1a2b56f74"
+      }
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "status": "current-preview-complete",
+      "seconds": 29.720714399998542,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0956_dwn\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 0,
+          "interiorSamples": 0,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "previousRefit": {
+          "samples": 0,
+          "interiorSamples": 0,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        },
+        "currentRefit": {
+          "samples": 0,
+          "interiorSamples": 0,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.0
+        }
+      },
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 878
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e0956_dwn\\run\\deformation\\mesh.npz",
+        "sha256": "757c12e98e46cb707ca2d1411f58ae690f300796f535aa74e001c7df67705846"
+      }
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "status": "current-preview-complete",
+      "seconds": 563.1726790999819,
+      "comparison": "outputs\\ten-clearance-rerun-v1\\c0201e0038_top\\shape-comparison.png",
+      "sameRegionDepths": {
+        "original": {
+          "samples": 3766,
+          "interiorSamples": 717,
+          "behindOver01Mm": 0,
+          "maximumDepthMm": 0.00015353631103976988
+        },
+        "previousRefit": {
+          "samples": 3766,
+          "interiorSamples": 671,
+          "behindOver01Mm": 96,
+          "maximumDepthMm": 1.3554518766058798
+        },
+        "currentRefit": {
+          "samples": 3766,
+          "interiorSamples": 646,
+          "behindOver01Mm": 10,
+          "maximumDepthMm": 1.400269729520845
+        }
+      },
+      "maximumFinalClearanceDeficitMm": 5.041516455062123e-05,
+      "preservation": {
+        "hardControlMaximumMovementMm": 0.0,
+        "payloadUnchanged": {
+          "triangles": true,
+          "weights": true,
+          "boneNames": true,
+          "sourceFace": true,
+          "sourceBarycentric": true
+        },
+        "clothingUvUnchanged": true,
+        "releasedNativeClothVertices": 565
+      },
+      "uvAttachmentMaximumDriftMm": 0.0,
+      "inputPreservationVerified": true,
+      "normalMappedRenderVerified": true,
+      "neutralReconstructionMatchesPreviousExactly": true,
+      "savedAnalysisReusedExactly": true,
+      "savedInputsUnchanged": true,
+      "finalMesh": {
+        "path": "outputs\\ten-clearance-rerun-v1\\c0201e0038_top\\run\\deformation\\mesh.npz",
+        "sha256": "278e37b710dab1a07a9a00c81fc537baf829589078c828470a50e7a8644f4df5"
+      }
+    }
+  ],
+  "etoileAcceptedClearanceResultReproducedExactly": true,
+  "workingMeshesUnchanged": true,
+  "scope": "Unchanged current solver with saved analysis and constraints, neutral reconstruction, original normal maps. Old and new flagged native regions are sampled on the same source faces in original, old refit and fresh refit. Signed interior-foot samples are localized measurements, not exhaustive collision certification. Failed cases are explicit; no old render is substituted.",
+  "previewPolicy": "Same prior bounded shape-preview correction policy; production acceptance guards unchanged. Source clearance rules are not relaxed. No experimental 2B source rebase, donor continuation or smoothing enabled.",
+  "orchestration": "Independent case workers. The initial sequential dispatcher stopped at the already-owned Hesychast run directory after completing Ao Dai; the owning worker completed Hesychast and the remaining assigned cases. Existing-directory protection prevented duplicate geometry execution. The duplicate dispatcher truncated the Hesychast text log header, but run-stage manifests, frozen code hashes, result meshes and audits remain intact.",
+  "artifacts": {
+    "outputs\\ten-clearance-rerun-v1\\index.html": "37e504ef1d5d51b4afed9950301e50757d1eed517299add8ac3a048bbd64cd88",
+    "outputs\\ten-clearance-rerun-v1\\clearance-comparison.json": "6d49248f20928e7850cdeccc402b4bd9fe55c4bdfa3c9cb49044c237b7c2ca8c",
+    "outputs\\ten-clearance-rerun-v1\\contact-lineage-review.json": "dec8b610d591bd7b5f4b167ad8962f14f56a5b19eed8fb38fe4cdf6f0954dac0",
+    "outputs\\ten-clearance-rerun-v1\\contact-sheet-1.png": "c1513f53aeb374726260346bac07c902fa87d2833c486f6f65461489e3ba330d",
+    "outputs\\ten-clearance-rerun-v1\\contact-sheet-2.png": "e4ba57d73b7b53eacc0e5fae823b5877a2ce14cd2abcc7dc08debd1442eae1cd",
+    "outputs\\ten-clearance-rerun-v1\\c0201e6043_top\\shape-comparison.png": "fc301c9dbcd438dcdc77bee350082eb9a671b71e1f648a5db6f0d26bd6b67ffa",
+    "outputs\\ten-clearance-rerun-v1\\c0201e0773_top\\shape-comparison.png": "32bb133c92a71840c351033fa94da81f5387ae54374f5769c11320b3aeb115c3",
+    "outputs\\ten-clearance-rerun-v1\\c0201e0769_dwn\\shape-comparison.png": "f1187831c91b40733d35efea5c23450734bebc7e53ed8fa10ccdb5ff8f0b2f48",
+    "outputs\\ten-clearance-rerun-v1\\c0201e0694_top\\shape-comparison.png": "02c23396b2b6441508730b4fc787424df709094f404c01dc8c00d672b13685a9",
+    "outputs\\ten-clearance-rerun-v1\\c0201e6063_top\\shape-comparison.png": "d1d30897e29dadbe291d7064ac4ae3d5d17f863760da31c7023939565c532f27",
+    "outputs\\ten-clearance-rerun-v1\\c0201e0818_top\\shape-comparison.png": "ec90f7b5c60bc40490c96f1654e6fe3711127b187dddfc1bf258d90eceb2ecf5",
+    "outputs\\ten-clearance-rerun-v1\\c0201e0289_dwn\\shape-comparison.png": "b38f3552dd3a0727d15905fac1e50b82722e8a4e971b13c82160ca093e2ed0e5",
+    "outputs\\ten-clearance-rerun-v1\\c0201e0956_dwn\\shape-comparison.png": "e24d53975f2476dee4d479566b5cfec06321cfd5d4882963c992e5a5f81c5fbb",
+    "outputs\\ten-clearance-rerun-v1\\c0201e0038_top\\shape-comparison.png": "36edf32fdd0271d645666d16ef79c7ebd418442105a4dc29545795b8c320f21c"
+  }
+}

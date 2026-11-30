@@ -665,3 +665,34 @@ separate defect cannot explain a fold whose four vertices are already pinned.
 The diagnostic reproduces the saved initial transfer, records input hashes,
 and verifies that every original mesh, atlas and mapping remains unchanged.
 
+The subsequent decision is to stop the 2B crease-repair experiments and retain
+the accepted working mesh as a custom-refit reference. None of the experimental
+smoothing, correspondence or source-rebasing probes is promoted to the general
+solver. The fresh ten-piece clearance rerun is separate from that deferred work.
+
+The completed rerun is indexed in `clearance-rerun-review.json`, with the local
+gallery at `outputs/ten-clearance-rerun-v1/index.html`. All ten use the unchanged
+current solver, saved garment analyses and constraints, fresh neutral
+reconstruction and original normal maps. Nine finish; 2B stops at refit because
+clearance conflicts with fixed attachments. Its older mesh is not substituted
+for a fresh result or changed. The same bounded shape-preview correction policy
+as the prior batch is retained; this is not a game/physics acceptance run.
+
+Across the union of old and new flagged source regions, final sampled depths
+are: Cotton 3.530 mm (previous 4.218, original vanilla 2.544), Holy Rainbow
+1.400 mm (previous 1.355), and Hesychast 0.191 mm (previous 2.589). Ao Dai,
+Lunar Envoy, Etoile, Scorpion and Credendum measure zero in the reviewed regions;
+Mistwake has no contact flags and therefore no flagged-region depth samples.
+Holy Rainbow's samples deeper than 0.1 mm decrease from 96 to 10 even though
+its peak depth slightly increases. Passing the finite source-clearance witnesses
+does not imply that all other surface samples are clear.
+
+`review_clearance_rerun.py <batch-folder>` performs native-contact lineage review,
+compares the same source faces on original/previous/fresh meshes, verifies input
+hashes and preservation, and creates the gallery and two contact sheets. All nine
+completed cases preserve topology, weights, bone names, source lineage, clothing
+UVs, reconstruction hard controls and downstream UV attachments. Their source
+reconstructions exactly reproduce the previous neutral geometry. Etoile's final
+positions also exactly reproduce the accepted constrained-transfer replay.
+Working meshes, body atlases and mapping resources remain unchanged.
+
