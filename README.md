@@ -757,3 +757,31 @@ Consequently the residual depth table must not be read as three equivalent
 visible outer-surface clipping defects. No solver or fit was changed by this
 read-only review.
 
+The subsequent boundary audit (`contact-boundary-review.json`, reproduced by
+`diagnose_contact_boundaries.py --output <new-folder>`) confirms two general
+issues in Holy Rainbow, Hesychast and Etoile. Near-coincident source open
+skin/clothing boundaries follow independent refit fields. Holy Rainbow's
+reviewed source pair is within 0.000368 mm, yet separates by 3.186 mm after refit;
+Hesychast's pair starts within 0.002544 mm and separates by 3.179 mm. Separation
+is already present in the initial transfer. These are contour mismatches, not
+the shared-vertex clearance bug fixed earlier. Candidate pairs are diagnostic
+evidence, not a rule to weld all coincident sheets.
+
+The openings do receive density subdivision. The sampled 44.3 mm Holy Rainbow
+edge has nine refined points per side, and the 24.37 mm Hesychast edge has five.
+Those points remain on straight protected source spans (source chord deviations
+below 0.0001 mm). In the Holy Rainbow refit the skin span bends 4.429 mm from its
+endpoint chord while the matching clothing span bends only 0.340 mm. The free
+rim classifier explicitly excludes the source skin-contact neighbourhood and
+skin boundaries; smooth closed rims also lack a periodic policy. Thus increasing
+density does not reconstruct the outline curvature at these interfaces.
+
+The proposed next change is an explicit contact-contour category in garment
+analysis: reconstruct curved interface outlines from source normal/tangent
+evidence and neighbouring outline anchors, then keep the skin cutout matched to
+the garment contour with a local transition into the body surface. Boundary
+position constraints need to be distinguished from fixed interior UV-backed
+body positions; UV coordinates, separate normal domains and skinning payloads
+can remain intact. This audit makes no fit or production-solver changes and
+does not claim that this contour-coupling solution is already implemented.
+

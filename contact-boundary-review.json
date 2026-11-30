@@ -1,0 +1,475 @@
+{
+  "schema": 1,
+  "status": "Read-only boundary mismatch and density diagnosis complete; contact-contour correction not implemented",
+  "folder": "outputs\\contact-boundary-diagnosis-v1",
+  "cases": [
+    {
+      "model": "c0201e0038_top",
+      "inputHashes": {
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\reconstruction\\normal-map-reference.npz": "eedb42956e4d61c5c3c58f62a92d4845e6e8c9a505637def539ecef95582e68a",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\deformation\\mesh.npz": "8e5721e3af727775bd8add903924a82d48ed767842ff1c9db4501fb489c802ce",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\bindings\\bindings.npz": "d007ceb1e73370413326ee4b321369efece99f01a322241d425cdcdaea36b4a7",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\analysis.json": "79aac735465a64eed0249a2c4d719d003d2189590683ef5da9554c1de71416b5"
+      },
+      "sourceMatchingToleranceMm": 0.01,
+      "skinBoundaryEdges": 66,
+      "clothBoundaryEdges": 616,
+      "nearCoincidentBoundaryPairs": 24,
+      "ambiguousSkinEdges": [],
+      "largestFinalCandidateGapMm": 7.910431499601379,
+      "freeRimDeferredReasons": {
+        "source skin contact neighborhood": 94,
+        "skin or unknown material": 66,
+        "boundary copies are not opposing sheets": 66,
+        "explicit attachment or support": 31,
+        "no unique opposing-sheet outline": 43,
+        "smooth closed rim needs periodic policy": 2
+      },
+      "curvedBoundaryDefinitions": 14,
+      "examples": [
+        {
+          "skinNativeEdge": [
+            277,
+            347
+          ],
+          "clothNativeEdge": [
+            277,
+            348
+          ],
+          "skinNativeFace": 2067,
+          "clothNativeFace": 773,
+          "sourceEndpointGapMm": 0.0003675221200600831,
+          "nativeLengthMm": 44.30204745960412,
+          "skinRefinedPoints": 9,
+          "clothRefinedPoints": 9,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 9,
+          "clothUvBackedPoints": 1,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 0.0003675221200600831,
+              "skinChordDeviationMm": 2.8974480102306188e-05,
+              "clothChordDeviationMm": 2.317958407616061e-05
+            },
+            "initial": {
+              "maximumPairGapMm": 3.210002239320157,
+              "skinChordDeviationMm": 4.428845166019942,
+              "clothChordDeviationMm": 0.8238420448045932
+            },
+            "final": {
+              "maximumPairGapMm": 3.186382671134673,
+              "skinChordDeviationMm": 4.428845166019942,
+              "clothChordDeviationMm": 0.33955360007095825
+            }
+          },
+          "currentMidpointMm": [
+            -71.4417895107049,
+            1257.9300971843127,
+            -71.95918343355783
+          ]
+        },
+        {
+          "skinNativeEdge": [
+            347,
+            476
+          ],
+          "clothNativeEdge": [
+            348,
+            476
+          ],
+          "skinNativeFace": 2069,
+          "clothNativeFace": 774,
+          "sourceEndpointGapMm": 0.0003675221200600831,
+          "nativeLengthMm": 51.82719302462684,
+          "skinRefinedPoints": 9,
+          "clothRefinedPoints": 9,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 8,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 0.0003675221200600831,
+              "skinChordDeviationMm": 1.3907750655128837e-05,
+              "clothChordDeviationMm": 6.953875327120329e-06
+            },
+            "initial": {
+              "maximumPairGapMm": 2.1593585993694933,
+              "skinChordDeviationMm": 1.468835754959427,
+              "clothChordDeviationMm": 0.5117351430575028
+            },
+            "final": {
+              "maximumPairGapMm": 2.531081249161549,
+              "skinChordDeviationMm": 1.4071583492179829,
+              "clothChordDeviationMm": 0.5068494723968037
+            }
+          },
+          "currentMidpointMm": [
+            -27.633875499808838,
+            1247.636710720635,
+            -77.41740339750264
+          ]
+        },
+        {
+          "skinNativeEdge": [
+            277,
+            1129
+          ],
+          "clothNativeEdge": [
+            1146,
+            236
+          ],
+          "skinNativeFace": 1938,
+          "clothNativeFace": 1667,
+          "sourceEndpointGapMm": 0.0,
+          "nativeLengthMm": 30.948017092663235,
+          "skinRefinedPoints": 9,
+          "clothRefinedPoints": 9,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 9,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 5.21540641784668e-05,
+              "skinChordDeviationMm": 2.8974480102306188e-05,
+              "clothChordDeviationMm": 2.317958407616061e-05
+            },
+            "initial": {
+              "maximumPairGapMm": 2.7862919426937482,
+              "skinChordDeviationMm": 0.32315235774763046,
+              "clothChordDeviationMm": 0.15282458259350773
+            },
+            "final": {
+              "maximumPairGapMm": 3.044503328364057,
+              "skinChordDeviationMm": 0.32315235774763046,
+              "clothChordDeviationMm": 0.09633504727685131
+            }
+          },
+          "currentMidpointMm": [
+            -104.02568694909695,
+            1274.9256812918672,
+            -65.52303506958272
+          ]
+        }
+      ],
+      "interpretation": "Edges have additional density samples, but contact-boundary PN controls remain straight and protected. Source-contour copies follow independent refit fields. Candidate pairing is diagnostic, not adopted coupling data; ambiguities must be handled by explicit interface analysis."
+    },
+    {
+      "model": "c0201e0773_top",
+      "inputHashes": {
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\reconstruction\\normal-map-reference.npz": "acbb4c8ed3785e84754772635aebfe353d9dc09f70c2c98d281120a008ab6110",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\deformation\\mesh.npz": "d73a08262d61b5fffb90ab545616e04ca7ae55f4d90b660591901e44a086a82d",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\bindings\\bindings.npz": "c37824c33be483d4fcbef339fcde4bbf9945ce25d4b435ae2a67625039863f8e",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\analysis.json": "6bdcb25b499349d6a2746ae781095b37727cf61fc2f11e167cdf62a87122d269"
+      },
+      "sourceMatchingToleranceMm": 0.01,
+      "skinBoundaryEdges": 56,
+      "clothBoundaryEdges": 1984,
+      "nearCoincidentBoundaryPairs": 30,
+      "ambiguousSkinEdges": [],
+      "largestFinalCandidateGapMm": 4.614343602709779,
+      "freeRimDeferredReasons": {
+        "explicit attachment or support": 69,
+        "source skin contact neighborhood": 48,
+        "no unique opposing-sheet outline": 69,
+        "boundary copies are not opposing sheets": 96,
+        "skin or unknown material": 56,
+        "smooth closed rim needs periodic policy": 1
+      },
+      "curvedBoundaryDefinitions": 131,
+      "examples": [
+        {
+          "skinNativeEdge": [
+            1532,
+            1569
+          ],
+          "clothNativeEdge": [
+            1531,
+            1568
+          ],
+          "skinNativeFace": 3693,
+          "clothNativeFace": 2803,
+          "sourceEndpointGapMm": 0.002543751407087449,
+          "nativeLengthMm": 24.370864705987668,
+          "skinRefinedPoints": 5,
+          "clothRefinedPoints": 5,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 5,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 0.002543751407087449,
+              "skinChordDeviationMm": 0.0,
+              "clothChordDeviationMm": 0.0
+            },
+            "initial": {
+              "maximumPairGapMm": 3.3595417761655213,
+              "skinChordDeviationMm": 1.5860906467275422,
+              "clothChordDeviationMm": 0.4295494658299417
+            },
+            "final": {
+              "maximumPairGapMm": 3.1788791885473704,
+              "skinChordDeviationMm": 1.5860906467275422,
+              "clothChordDeviationMm": 0.6752895654179725
+            }
+          },
+          "currentMidpointMm": [
+            114.2522907704999,
+            1280.7139848588074,
+            -62.07243363422009
+          ]
+        },
+        {
+          "skinNativeEdge": [
+            1532,
+            1548
+          ],
+          "clothNativeEdge": [
+            1531,
+            1547
+          ],
+          "skinNativeFace": 3695,
+          "clothNativeFace": 2804,
+          "sourceEndpointGapMm": 0.0026609422904303338,
+          "nativeLengthMm": 19.54314803268947,
+          "skinRefinedPoints": 5,
+          "clothRefinedPoints": 5,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 5,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 0.0026609422904303338,
+              "skinChordDeviationMm": 0.0,
+              "clothChordDeviationMm": 0.0
+            },
+            "initial": {
+              "maximumPairGapMm": 3.3595417761655213,
+              "skinChordDeviationMm": 0.9670943489425774,
+              "clothChordDeviationMm": 0.23213002351324036
+            },
+            "final": {
+              "maximumPairGapMm": 3.1788791885473704,
+              "skinChordDeviationMm": 0.9670943489425774,
+              "clothChordDeviationMm": 0.31439665016547036
+            }
+          },
+          "currentMidpointMm": [
+            109.84498239622178,
+            1300.4262913587484,
+            -71.41033625378961
+          ]
+        },
+        {
+          "skinNativeEdge": [
+            1550,
+            1569
+          ],
+          "clothNativeEdge": [
+            1549,
+            1568
+          ],
+          "skinNativeFace": 3610,
+          "clothNativeFace": 2800,
+          "sourceEndpointGapMm": 0.002543751407087449,
+          "nativeLengthMm": 44.645271193786414,
+          "skinRefinedPoints": 9,
+          "clothRefinedPoints": 9,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 9,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 0.002543751407087449,
+              "skinChordDeviationMm": 0.0,
+              "clothChordDeviationMm": 0.0
+            },
+            "initial": {
+              "maximumPairGapMm": 2.836971714840074,
+              "skinChordDeviationMm": 1.5792824980553648,
+              "clothChordDeviationMm": 0.9459750356456798
+            },
+            "final": {
+              "maximumPairGapMm": 2.5032798997044274,
+              "skinChordDeviationMm": 1.5792824980553648,
+              "clothChordDeviationMm": 1.110880105738423
+            }
+          },
+          "currentMidpointMm": [
+            118.52326450429501,
+            1269.1579766481937,
+            -30.256513241444818
+          ]
+        }
+      ],
+      "interpretation": "Edges have additional density samples, but contact-boundary PN controls remain straight and protected. Source-contour copies follow independent refit fields. Candidate pairing is diagnostic, not adopted coupling data; ambiguities must be handled by explicit interface analysis."
+    },
+    {
+      "model": "c0201e0694_top",
+      "inputHashes": {
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0694_top\\run\\reconstruction\\normal-map-reference.npz": "3a819be3798e4999bd8c56544be6336367bc8ce8fad5981d1489beef3d86f242",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0694_top\\run\\deformation\\mesh.npz": "10a0c076d404fcb7f10164b28770959e1dca073b760a43a97865d754ecb95cc1",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0694_top\\run\\bindings\\bindings.npz": "77e1b871fc16c953eb04a7e6f8d7c6f1a1f138314e5f73a56ae461cf3880b6e8",
+        "outputs\\ten-shared-join-rerun-v1\\c0201e0694_top\\run\\analysis.json": "a1a1d11b34ada150762b819acd18684ff8adc45b8114a3233de7290265b22393"
+      },
+      "sourceMatchingToleranceMm": 0.01,
+      "skinBoundaryEdges": 48,
+      "clothBoundaryEdges": 1146,
+      "nearCoincidentBoundaryPairs": 32,
+      "ambiguousSkinEdges": [],
+      "largestFinalCandidateGapMm": 5.09025290828836,
+      "freeRimDeferredReasons": {
+        "skin or unknown material": 48,
+        "explicit attachment or support": 36,
+        "boundary copies are not opposing sheets": 23,
+        "no unique opposing-sheet outline": 198,
+        "source skin contact neighborhood": 112
+      },
+      "curvedBoundaryDefinitions": 60,
+      "examples": [
+        {
+          "skinNativeEdge": [
+            913,
+            947
+          ],
+          "clothNativeEdge": [
+            1806,
+            1825
+          ],
+          "skinNativeFace": 230,
+          "clothNativeFace": 620,
+          "sourceEndpointGapMm": 0.0,
+          "nativeLengthMm": 37.77972612695452,
+          "skinRefinedPoints": 9,
+          "clothRefinedPoints": 9,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 9,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 0.0,
+              "skinChordDeviationMm": 0.0,
+              "clothChordDeviationMm": 0.0
+            },
+            "initial": {
+              "maximumPairGapMm": 4.896874465255514,
+              "skinChordDeviationMm": 1.1362906025664636,
+              "clothChordDeviationMm": 0.6844013963913227
+            },
+            "final": {
+              "maximumPairGapMm": 5.09025290828836,
+              "skinChordDeviationMm": 1.1362906025664636,
+              "clothChordDeviationMm": 0.6265225491863263
+            }
+          },
+          "currentMidpointMm": [
+            68.13608261269755,
+            1266.8858494763156,
+            -75.67906099468438
+          ]
+        },
+        {
+          "skinNativeEdge": [
+            947,
+            1001
+          ],
+          "clothNativeEdge": [
+            1825,
+            1849
+          ],
+          "skinNativeFace": 231,
+          "clothNativeFace": 618,
+          "sourceEndpointGapMm": 0.0,
+          "nativeLengthMm": 48.61930914704702,
+          "skinRefinedPoints": 9,
+          "clothRefinedPoints": 9,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 4,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 0.0,
+              "skinChordDeviationMm": 0.0,
+              "clothChordDeviationMm": 0.0
+            },
+            "initial": {
+              "maximumPairGapMm": 4.896874465255514,
+              "skinChordDeviationMm": 4.454793804355931,
+              "clothChordDeviationMm": 0.8443087920815591
+            },
+            "final": {
+              "maximumPairGapMm": 5.09025290828836,
+              "skinChordDeviationMm": 4.349249157679609,
+              "clothChordDeviationMm": 0.7314514763755671
+            }
+          },
+          "currentMidpointMm": [
+            87.4153145516624,
+            1231.3362313461812,
+            -55.279680742474234
+          ]
+        },
+        {
+          "skinNativeEdge": [
+            382,
+            436
+          ],
+          "clothNativeEdge": [
+            1525,
+            1549
+          ],
+          "skinNativeFace": 302,
+          "clothNativeFace": 915,
+          "sourceEndpointGapMm": 0.0,
+          "nativeLengthMm": 48.61930742643295,
+          "skinRefinedPoints": 9,
+          "clothRefinedPoints": 9,
+          "skinAllReconstructionHard": true,
+          "clothAllReconstructionHard": true,
+          "skinUvBackedPoints": 4,
+          "clothUvBackedPoints": 0,
+          "phases": {
+            "source": {
+              "maximumPairGapMm": 6.51925802230835e-06,
+              "skinChordDeviationMm": 3.725290298461914e-06,
+              "clothChordDeviationMm": 2.7939677238464355e-06
+            },
+            "initial": {
+              "maximumPairGapMm": 4.8940874142208735,
+              "skinChordDeviationMm": 4.45275602879327,
+              "clothChordDeviationMm": 0.839442923977242
+            },
+            "final": {
+              "maximumPairGapMm": 5.086726450941158,
+              "skinChordDeviationMm": 4.347321879366249,
+              "clothChordDeviationMm": 0.7235592925197617
+            }
+          },
+          "currentMidpointMm": [
+            -87.40876633173599,
+            1231.335817680848,
+            -55.275688887292034
+          ]
+        }
+      ],
+      "interpretation": "Edges have additional density samples, but contact-boundary PN controls remain straight and protected. Source-contour copies follow independent refit fields. Candidate pairing is diagnostic, not adopted coupling data; ambiguities must be handled by explicit interface analysis."
+    }
+  ],
+  "sourceMatchingToleranceMm": 0.01,
+  "workingMeshesVerifiedUnchanged": true,
+  "codeHash": "4321dc3fa6b2c0fec66ef62bbae741ec782758c8b431a4f9cc067ee02ff35ed1",
+  "artifactHashes": {
+    "outputs\\contact-boundary-diagnosis-v1\\c0201e0038_top.json": "f59ea1cb7e110abb365287c5310499a28e072b40bc4bf90501c10821f572f92b",
+    "outputs\\contact-boundary-diagnosis-v1\\c0201e0694_top.json": "bd11da670d59e17f6cb9c3a642623e4f28805583f86c94b6b1dca1ba30cb54b9",
+    "outputs\\contact-boundary-diagnosis-v1\\c0201e0773_top.json": "5fd25e012080288d521f80db5b1aa0740e02698010ea2322d7fb462dc18ba7e7",
+    "outputs\\contact-boundary-diagnosis-v1\\report.json": "f0098adf1be3fc63dc058a73be95f3e5c495b705c9c2ef3ac8b20650e9373858"
+  },
+  "nextChange": "Explicit source interface-contour analysis and reconstruction, garment-driven skin-boundary positions with a local body transition; preserve UV coordinate payloads and interior body anchors. Do not treat source coincidence alone as permission to weld arbitrary sheets."
+}
