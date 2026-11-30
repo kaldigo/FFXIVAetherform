@@ -6,6 +6,25 @@ from reconstruction_layers import gaps
 
 
 class TransferClearanceTests(unittest.TestCase):
+    def test_contact_without_a_releasable_skin_band_remains_a_noop(self):
+        from garment_transfer_clearance import enforce_contact
+        p,t,_,skin,_,direction,w=fixture()
+        result,report=enforce_contact(p,t,p,w,direction,np.ones(len(p),bool),np.zeros(len(p),bool),[],np.flatnonzero(skin))
+        np.testing.assert_array_equal(result,p)
+        self.assertEqual(report['jointContactControls']['releasedSkinTransitionVertices'],0)
+
+    def test_joint_contact_controls_keep_cloth_and_outside_skin_exact(self):
+        from garment_transfer_clearance import enforce_contact
+        p,t,_,skin,_,direction,w=fixture();inside=np.array([6,7,8,11,12,13,16,17,18])
+        q=p.copy();q[inside+25,2]-=.2;before=q.copy();original_budget=w['sourceGapMm'].copy()
+        contact=np.zeros(len(p),bool);contact[inside+25]=True
+        result,report=enforce_contact(p,t,q,w,direction,np.ones(len(p),bool),contact,inside,np.flatnonzero(skin))
+        np.testing.assert_array_equal(result[25:],q[25:])
+        np.testing.assert_array_equal(result[np.setdiff1d(np.arange(25),inside)],q[np.setdiff1d(np.arange(25),inside)])
+        np.testing.assert_array_equal(q,before);np.testing.assert_array_equal(w['sourceGapMm'],original_budget)
+        self.assertLess((w['sourceGapMm']-gaps(result,t,w)).max(),2e-4)
+        self.assertEqual(report['jointContactControls']['fixedOutsideTransitionMovementMm'],0.)
+
     def test_smoothed_cloth_recovers_clearance_without_moving_skin(self):
         p,t,_,skin,_,direction,w=fixture();q=p.copy();q[25:,2]-=1.5
         fixed=np.r_[np.ones(25,bool),np.zeros(25,bool)]

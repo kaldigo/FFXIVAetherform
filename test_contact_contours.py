@@ -30,6 +30,17 @@ def fixture():
 
 
 class ContactContourTests(unittest.TestCase):
+    def test_refit_does_not_redraw_an_already_fitted_primary_clothing_edge(self):
+        source,mesh,analysis,v,t=fixture();policy=detect(source,mesh,analysis)
+        s=dict(source,**mesh);p=mesh['position'].copy();s['position']=p
+        q=p.copy();pair=policy['pairs'][0];ci=np.array(pair['clothVertex']);u=np.array(pair['clothParameter'])
+        q[ci,1]+=.4*np.sin(np.pi*u)
+        q[np.unique(mesh['triangles'][analysis['skinFace']]),1]+=.5
+        before=q.copy();R=np.tile(np.eye(3),(len(q),1,1))
+        result,_,_,_=conform(s,q,R,policy)
+        np.testing.assert_array_equal(result[ci],before[ci])
+        np.testing.assert_array_equal(q,before)
+
     def test_density_samples_follow_a_periodic_source_curve_and_native_anchors_stay_exact(self):
         source,mesh,a,v,t=fixture();policy=detect(source,mesh,a)
         self.assertEqual(len(policy['pairs']),8);self.assertEqual(len(policy['curves']),1)

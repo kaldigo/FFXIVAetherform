@@ -14,6 +14,10 @@ class VectorLayerTests(unittest.TestCase):
         self.assertGreaterEqual(gaps(result,t,w).min(),1.-2e-4)
         self.assertGreater(r['orientationConstrainedFaces'],0)
         self.assertGreater(r['minimumProjectedAreaRatio'],.05)
+        self.assertTrue(any(x['acceptedFraction']<1 for x in r['lineSearchHistory']))
+        self.assertTrue(all(x['minimumAreaRatio']>.05 for x in r['lineSearchHistory']))
+        deficit=[x['maximumClearanceDeficitMm'] for x in r['lineSearchHistory']]
+        self.assertTrue(all(b<=a+1e-8 for a,b in zip(deficit,deficit[1:])))
 
     def test_local_vector_basis_has_no_fixed_degrees_of_freedom(self):
         p,t,q,skin,fixed,d,w=fixture()

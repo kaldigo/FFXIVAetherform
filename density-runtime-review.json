@@ -481,5 +481,13 @@
     "outputs\\adaptive-density-ten-v1\\review\\c0201e0956_dwn\\report.json": "119bffd237527885dc99f4dae9588e74d3e0aacc851f932bb478d75d0fc6a3b9",
     "outputs\\adaptive-density-ten-v1\\review\\c0201e6043_top\\report.json": "6282b505b4bafc7210c4a17d19bb7eab9001075e2eab4ea2997e4dca0a73f6ee",
     "outputs\\adaptive-density-ten-v1\\review\\c0201e6063_top\\report.json": "90f0cef403b5bd37d7614c150e9a5ff9709b7269f521d689a8143a5ccadaa1b5"
+  },
+  "repairVerification": {
+    "manifest": "adaptive-repair-results.json",
+    "finalResources": "outputs\\adaptive-density-repaired-final-v1\\static-meshes.json",
+    "gallery": "outputs\\adaptive-density-repaired-final-v1\\index.html",
+    "completedStaticFits": 10,
+    "originalMeasurementsRetained": true,
+    "finalTwoReductionsCheckedSeparately": true
   }
 }

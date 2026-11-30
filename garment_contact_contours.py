@@ -104,7 +104,7 @@ def detect(source,mesh,analysis,tolerance=.01,corner_degrees=75.):
     for rim in rims:rim['skipFaceEdges']=skip
     native=native_vertex_ids(t,mesh,len(v))
     return dict(version=1,pairs=pairs,curves=curves,rimCurves=rims,sourceToleranceMm=tolerance,cornerDegrees=corner_degrees,
-                nativeVertex=native.tolist(),deferredPairs=deferred,rimAnalysis=rim_report,transitionWidthMm=20.)
+                nativeVertex=native.tolist(),skinNativeFaces=np.flatnonzero(skin).tolist(),deferredPairs=deferred,rimAnalysis=rim_report,transitionWidthMm=20.)
 
 
 def policy_for(source,mesh,analysis):
@@ -213,23 +213,27 @@ def conform(source,q,rotation,policy):
     if not policy.get('pairs'):
         return q.copy(),np.zeros(len(q),bool),np.zeros(len(q),bool),dict(curves=0,maximumMovementMm=0.)
     t=source['triangles'];p=source['position'];native=np.asarray(policy['nativeVertex']);proposals={};primary=set()
+    # Reconstruction already rounds the garment outline from its normal field.
+    # Its complete refitted edge is authoritative here; rebuilding it from only
+    # native knots can roll a thin return inside out after adaptive refinement.
     for curve in policy['curves']:
-        masters=native[np.asarray(curve['masterNative'])];primary.update(map(int,masters));points=q[masters]
-        ns=[[rotation[masters[i]]@source['sourceNormal'][f,k] for f,k in row] for i,row in enumerate(curve['addresses'])]
-        a,b=controls(points,ns,curve['closed'],curve['corners']);n=len(points)
+        masters=native[np.asarray(curve['masterNative'])];primary.update(map(int,masters));count=len(masters)
         for segment,pi in enumerate(curve['pairs']):
             pair=policy['pairs'][pi];rev=pair['skinEdge'][0]!=curve['skinNodes'][segment]
-            for key,param in [('skinVertex','skinParameter'),('clothVertex','clothParameter')]:
-                ids=np.asarray(pair[key]);u=np.asarray(pair[param]);u=1-u if rev else u
-                target=bezier(points[segment],points[(segment+1)%n],a[segment],b[segment],u)
-                # Preserve micrometre source alias offsets, not the unrelated
-                # target body projection of an artificial skin cutout edge.
-                edge=pair['skinEdge'] if key=='skinVertex' else pair['clothEdge']
-                edge=edge[::-1] if rev else edge
-                da=p[native[edge[0]]]-p[masters[segment]]
-                db=p[native[edge[1]]]-p[masters[(segment+1)%n]]
-                source_offset=((1-u)**2*(1+2*u))[:,None]*da+(u*u*(3-2*u))[:,None]*db
-                target+=np.einsum('nij,nj->ni',rotation[ids],source_offset)
+            ci=np.asarray(pair['clothVertex'],int);cu=np.asarray(pair['clothParameter']);cu=1-cu if rev else cu
+            order=np.argsort(cu);ci,cu=ci[order],cu[order]
+            ma,mb=masters[segment],masters[(segment+1)%count]
+            h0=((1-cu)**2*(1+2*cu))[:,None];h1=(cu*cu*(3-2*cu))[:,None]
+            canonical=q[ci]+h0*(q[ma]-q[ci[0]])+h1*(q[mb]-q[ci[-1]])
+            edge=np.asarray(pair['clothEdge']);edge=edge[::-1] if rev else edge
+            if np.array_equal(native[edge],[ma,mb]):primary.update(map(int,ci))
+            for key,param in [('clothVertex','clothParameter'),('skinVertex','skinParameter')]:
+                ids=np.asarray(pair[key],int);u=np.asarray(pair[param]);u=1-u if rev else u
+                target=np.stack([np.interp(u,cu,canonical[:,k]) for k in range(3)],axis=1)
+                edge=np.asarray(pair['clothEdge'] if key=='clothVertex' else pair['skinEdge']);edge=edge[::-1] if rev else edge
+                da=p[native[edge[0]]]-p[ma];db=p[native[edge[1]]]-p[mb]
+                offset=((1-u)**2*(1+2*u))[:,None]*da+(u*u*(3-2*u))[:,None]*db
+                target+=np.einsum('nij,nj->ni',rotation[ids],offset)
                 for vertex,value in zip(ids,target):proposals.setdefault(int(vertex),[]).append(value)
     target=q.copy();boundary=np.array(sorted(proposals),int)
     for vertex,values in proposals.items():
@@ -246,6 +250,14 @@ def conform(source,q,rotation,policy):
     graph=coo_matrix((np.r_[length,length],(np.r_[edges[:,0],edges[:,1]],np.r_[edges[:,1],edges[:,0]])),shape=(len(p),len(p))).tocsr()
     distance=dijkstra(graph,directed=False,indices=boundary,min_only=True,limit=60.)
     known_delta=np.zeros_like(q);known_delta[boundary]=target[boundary]-q[boundary]
+    if 'skinNativeFaces' in policy:
+        skin_native=np.asarray(policy['skinNativeFaces'],int)
+    else:
+        # Compatibility with saved analyses: shader/material roles are native
+        # domains, independent of the current refinement's vertex count.
+        skin_material=np.unique(source['sourceMaterial'][[x['skinFace'] for x in policy['pairs']]])
+        skin_native=np.flatnonzero(np.isin(source['sourceMaterial'],skin_material))
+    cloth_vertices=np.unique(t[~np.isin(source['sourceFace'],skin_native)])
     initial_cross=np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]])
     attempts=[]
     for width in [policy.get('transitionWidthMm',20.),30.,40.,60.]:
@@ -260,6 +272,9 @@ def conform(source,q,rotation,policy):
     else:raise ValueError('Contact contour transition folds geometry: '+str(attempts))
     fixed=np.zeros(len(p),bool);fixed[boundary]=True
     changed=np.linalg.norm(delta,axis=1)>1e-8
+    skin_vertices=np.unique(t[np.isin(source['sourceFace'],skin_native)])
+    skin_transition=np.setdiff1d(skin_vertices[distance[skin_vertices]<width],cloth_vertices)
     return result,fixed,changed,dict(curves=len(policy['curves']),boundaryVertices=len(boundary),transitionVertices=int(changed.sum()),
                                    maximumMovementMm=float(np.linalg.norm(delta,axis=1).max()),maximumBoundaryErrorMm=float(np.linalg.norm(result[boundary]-target[boundary],axis=1).max()),
-                                   primaryGarmentAnchorMovementMm=0.,transitionWidthMm=width,attempts=attempts)
+                                   primaryGarmentAnchorMovementMm=0.,garmentSurfaceMovementMm=float(np.linalg.norm(result[cloth_vertices]-q[cloth_vertices],axis=1).max()) if len(cloth_vertices) else 0.,
+                                   contourAuthority='Refitted primary garment edge; source-aligned aliases and skin follow',skinTransitionVertices=skin_transition.tolist(),transitionWidthMm=width,attempts=attempts)

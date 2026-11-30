@@ -148,3 +148,77 @@ The first bounded general repair to integrate is reduction's local protection
 and retry ordering, followed by actual-area step control and consistent joint
 contact/clearance handling. Each still needs full pipeline and quality checks
 before any result is promoted.
+
+## Shared adaptive pipeline repairs under validation
+
+The production repairs address the seven static failures as shared mechanisms:
+
+- Clearance now accepts steps against actual signed triangle areas, retaining
+  progress and warm-starting the quadratic subproblems. The original gap budget,
+  fixed controls and inner convergence tolerance remain in force.
+- Reduction catches lost protected vertices and undefined/cancelled triangle
+  fans before normals are constructed. It protects the local source neighbourhood
+  and retries the same backend/target. Retained positions, UVs and complete bone
+  weight lanes are unchanged.
+- Contact conformation uses the complete reconstructed/refitted primary garment
+  edge rather than redrawing it from sparse native knots. Source-aligned copies
+  and skin follow that edge, including shared master junctions.
+- Contact and clearance are solved together. Only skin-exclusive vertices inside
+  the existing analyzed edge-transition band may yield. Clothing controls and
+  body attachments outside that band remain fixed; clearance is not rebudgeted.
+
+No sampler changes, global density ceiling or garment-name exceptions were added.
+The accepted fitting body and resource atlas are unchanged. These changes do not
+reopen the deferred 2B shape repair or the rejected crotch movement experiment.
+
+Fresh verification is `outputs/adaptive-density-ten-v3`. Its code snapshot is
+frozen throughout timing. Both earlier attempted studies remain intact; v2 was
+explicitly stopped to fix an empty-transition indexing case before the final run.
+Original uniform/adaptive timing records are never overwritten. Detailed results
+and invariant checks follow below when the ten-case verification completes.
+
+### Repair verification results
+
+All ten fresh adaptive attempts in `outputs/adaptive-density-ten-v3` completed
+static export (previously three). The shared solver fixes did not change the
+adaptive sample positions, triangles or native barycentric lineage. The accepted
+AF reference SHA-256 is unchanged. The final invariant audit passes all ten:
+complete primary clothing edges remain fixed during contact fitting and later
+stages; trusted UV attachments outside the declared skin-edge adjustment remain
+within 1e-7 mm; retained positions, UVs and full weight lanes are exact; normals
+are finite; no collapsed triangles or new reduction-orientation flags are present;
+and final high-resolution clearance deficits remain within the existing tolerance.
+These finite witnesses do not certify global collision freedom or animation.
+
+The audit exposed another general stopping-rule weakness: the benchmark and
+standalone reduction driver stopped after three passes even with pending error
+refinement. 2B ended at 1.1784 mm sampled error and Holy Rainbow at 1.0109 mm.
+A fourth pass on each unchanged fitted input reaches 0.9903 and 0.9823 mm.
+Both drivers now allow up to ten local refinement passes and explicitly reject
+an exhausted/failed quality result. No tolerance was increased. Their corrected
+reductions and reports are in `outputs/adaptive-reduction-quality-v1`; the final
+static resource manifest, independent audit and mapped gallery are in
+`outputs/adaptive-density-repaired-final-v1`. Original timed exports are retained.
+Movement targets were regenerated for the two changed reduced topologies and
+their conversions were rerun separately. Both returned weighted candidates
+(2B 29.56 s; Holy Rainbow 140.36 s, saved-stage correctness checks). The new
+outputs and input hashes are in `outputs/adaptive-repaired-movement-v1`.
+
+The original v3 measured static endpoints average 192.485 s, median 135.672 s,
+range 64.770–509.474 s. These measurements PRECEDE the extra reduction pass on
+two cases and are not final cold-endpoint timings for those two corrected
+resources. The saved-stage verification reran their complete reduction loops in
+17.75 s (2B) and 54.13 s (Holy Rainbow), with rendering running separately; these
+are correctness checks, not fresh full-process benchmarks and must not be added
+naively to v3 totals. The two earlier uniform measurements remain 58.464 s mean
+2x and 118.381 s mean 4x. They used the earlier shared solver build; this is not
+a controlled density-only speed comparison. Reconstruction and repeated
+reduction are still major runtime costs (Lunar ~356 s static, Holy Rainbow ~509 s
+before the fourth reduction pass). No runtime replacement is promoted.
+
+V3 movement conversion returned four candidates; the same six pre-existing
+weight/mass/slot validation failures remain separate. No native game-model
+writer or physics acceptance is claimed. The deferred 2B shape issue and rejected
+crotch-bridge experiment were not reopened. 86 focused and adjacent regression
+tests pass on the final source, including rejection of exhausted reduction
+quality. Accepted meshes, resources and original benchmarks remain intact.

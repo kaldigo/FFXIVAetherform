@@ -64,7 +64,54 @@ def prepare_vertices(high,mesh,attachments=None,analysis=None,extra_locked=()):
     report=dict(**feature_report,inputAttributeVertices=len(first),inputGeometryVertices=len(p),uvDeduplicationTolerance=1e-7,fullWeightLanes=w.shape[1],weightMetricLanes=movement.shape[1],movementDataRetargeted=False)
     return dict(position=p[v],triangles=tri,uv=uv,shadingUv=suv,weights=w,normal=n,originalVertex=v,originalCorner=first,material=material[first//3],part=part[first//3],group=mesh['group'][first//3],component=component[v],domain=domain,locks=locked[v].astype(np.uint8),attributes=attr,attributeWeights=attribute_weights),report
 
+class LocalReductionFailure(ValueError):
+    def __init__(self,reason,vertices):
+        super().__init__(reason)
+        self.vertices=np.unique(np.asarray(vertices,int))
+
+
+def invalid_normal_vertices(position,triangles):
+    """Locate bad triangle fans before normal normalization can abort recovery."""
+    q=position[triangles];cross=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]);length=np.linalg.norm(cross,axis=1)
+    bad=set(triangles[length<1e-12].ravel().tolist());face=cross/np.maximum(length[:,None],1e-300)
+    total=np.zeros_like(position)
+    for k in range(3):
+        a=q[:,(k+1)%3]-q[:,k];b=q[:,(k+2)%3]-q[:,k];la=np.linalg.norm(a,axis=1);lb=np.linalg.norm(b,axis=1)
+        bad.update(triangles[(la<1e-12)|(lb<1e-12)].ravel().tolist())
+        angle=np.arccos(np.clip(np.sum((a/np.maximum(la[:,None],1e-300))*(b/np.maximum(lb[:,None],1e-300)),axis=1),-1,1))
+        np.add.at(total,triangles[:,k],face*angle[:,None])
+    bad.update(np.flatnonzero(np.linalg.norm(total,axis=1)<1e-12).tolist())
+    return np.array(sorted(bad),int)
+
+
 def simplify(high,mesh,af,density_groups,work,attachments=None,error_mm=1.25,analysis=None,extra_locked=()):
+    """Retain local feature fans when backend position locks are insufficient."""
+    work=Path(work);extra=np.asarray(extra_locked,int);history=[];seeds=np.array([],int)
+    for attempt in range(10):
+        folder=work if attempt==0 else work/('retry-'+str(attempt+1))
+        try:
+            reduced,report=_simplify_once(high,mesh,af,density_groups,folder,attachments,error_mm,analysis,extra)
+            report['localTopologyRepairs']=history
+            return reduced,report
+        except LocalReductionFailure as error:
+            seeds=np.union1d(seeds,error.vertices)
+            ring=np.unique(mesh['triangles'][np.isin(mesh['triangles'],seeds).any(1)])
+            # An adjacent collapse can otherwise destroy the newly retained
+            # fan from its far side on the next pass.
+            ring=np.unique(mesh['triangles'][np.isin(mesh['triangles'],ring).any(1)])
+            update=np.union1d(extra,ring)
+            if np.array_equal(extra,update):
+                seeds=ring
+                ring=np.unique(mesh['triangles'][np.isin(mesh['triangles'],seeds).any(1)])
+                update=np.union1d(extra,ring)
+            history.append(dict(attempt=attempt+1,reason=str(error),failedGeometryVertices=error.vertices.tolist(),protectedVertices=len(update)))
+            (work/'local-topology-recovery.json').write_text(json.dumps(history,indent=2)+'\n')
+            if np.array_equal(extra,update):raise
+            extra=update
+    raise ValueError('Local reduction topology recovery exhausted: '+str(history))
+
+
+def _simplify_once(high,mesh,af,density_groups,work,attachments=None,error_mm=1.25,analysis=None,extra_locked=()):
     work=Path(work);work.mkdir(parents=True,exist_ok=False);data,features=prepare_vertices(high,mesh,attachments,analysis,extra_locked)
     sel=np.ones(len(af['triangles']),bool) if density_groups is None else np.isin(af['group'],density_groups)
     if not sel.any():raise ValueError('Missing AF density region')
@@ -76,19 +123,26 @@ def simplify(high,mesh,af,density_groups,work,attachments=None,error_mm=1.25,ana
     if np.any(np.ptp(data['domain'][indices],axis=1)):raise ValueError('Simplifier crossed a material, part or disconnected surface domain')
     corner=data['originalCorner'][kept];vertex=data['originalVertex'][kept];q=data['position'][kept]
     used=np.zeros(len(data['position']),bool);used[kept]=True
-    if np.any((data['locks']!=0)&~used):raise ValueError('Simplifier removed a locked feature vertex')
+    geom,canonical=np.unique(vertex,return_inverse=True)
+    missing=data['originalVertex'][(data['locks']!=0)&~used]
+    bad_normals=geom[invalid_normal_vertices(mesh['position'][geom],canonical[tri])]
+    if len(missing) or len(bad_normals):
+        raise LocalReductionFailure('Reduced fan loses protected vertices or has undefined normals',np.union1d(missing,bad_normals))
     out=dict(position=q,triangles=tri,uv=data['uv'][kept][tri],weights=data['weights'][kept][tri],boneNames=mesh['boneNames'],group=data['group'][indices[:,0]],material=data['material'][indices[:,0]],sourcePart=data['part'][indices[:,0]],surfaceComponent=data['component'][indices[:,0]],shadingSourceUv=data['shadingUv'][kept][tri],sourceHighVertex=vertex,sourceHighCorner=corner,lockedVertex=data['locks'][kept].astype(bool))
     out['cornerNativeFace']=high['sourceFace'][corner[tri]//3];out['cornerNativeBarycentric']=high['sourceBarycentric'][corner[tri]//3,corner[tri]%3]
     # Rebuild smooth geometry normals across UV copies, retaining source sheet domains.
-    geom,canonical=np.unique(vertex,return_inverse=True);out['normal']=normals(mesh['position'][geom],canonical[tri])[canonical[tri]]
+    out['normal']=normals(mesh['position'][geom],canonical[tri])[canonical[tri]]
     low_area=float(areas(q[tri]).sum());before=mesh['position'][mesh['triangles']];all_n=normals(mesh['position'],mesh['triangles']);high_n=all_n[vertex];qn=unit(np.cross(q[tri[:,1]]-q[tri[:,0]],q[tri[:,2]]-q[tri[:,0]]));guide=unit(high_n[tri].sum(1));flags=np.flatnonzero(np.sum(qn*guide,axis=1)<=0)
     high_fn=unit(np.cross(before[:,1]-before[:,0],before[:,2]-before[:,0]));baseline_flags=int((np.sum(high_fn*unit(all_n[mesh['triangles']].sum(1)),axis=1)<=0).sum())
     report=dict(features=features,backend=json.loads((work/'backend-report.json').read_text()),highVertices=len(mesh['position']),highTriangles=len(mesh['triangles']),reducedVertices=len(q),reducedTriangles=len(tri),targetTriangles=target,afMeanTriangleAreaMm2=mean,measuredAFDensityFactor=len(tri)/low_area*mean,triangleReductionFraction=1-len(tri)/len(mesh['triangles']),surfaceAreaRatio=low_area/high_area,retainedPositionMaximumErrorMm=float(np.linalg.norm(q-mesh['position'][vertex],axis=1).max()),retainedUvMaximumError=float(abs(out['uv']-mesh['uv'].reshape(-1,2)[corner][tri]).max()),retainedWeightMaximumError=float(abs(out['weights']-mesh['weights'].reshape(-1,mesh['weights'].shape[-1])[corner][tri]).max()),lockedVerticesRetained=True,minimumTriangleAreaMm2=float(areas(q[tri]).min()),orientationFlagFaces=flags.tolist(),highOrientationFlagsAgainstSmoothNormals=baseline_flags,orientationFlagInterpretation='Face normal versus interpolated smooth normals; includes sharp returns and existing folds. Counts are not a proof of new inverted topology.',movementDataRetargeted=False,normalMapsBakedIntoGeometry=False)
     def keys(triangles):
         n=len(mesh['position']);e=np.sort(triangles.astype(np.int64),axis=1);return (e[:,0]*n+e[:,1])*n+e[:,2]
     old_keys=keys(mesh['triangles']);new_keys=keys(vertex[tri]);baseline_mask=np.sum(high_fn*unit(all_n[mesh['triangles']].sum(1)),axis=1)<=0
-    if not np.isin(old_keys[baseline_mask],new_keys).all():raise ValueError('An existing flagged return triangle was altered instead of preserved')
+    missing_returns=baseline_mask&~np.isin(old_keys,new_keys)
+    if missing_returns.any():raise LocalReductionFailure('An existing flagged return triangle was altered instead of preserved',mesh['triangles'][missing_returns])
     report['novelOrientationFlagFaces']=flags[~np.isin(new_keys[flags],old_keys)].tolist();report['existingOrientationTrianglesRetained']=True
+    if report['novelOrientationFlagFaces']:
+        raise LocalReductionFailure('Reduced fan introduces a new orientation return',vertex[tri[np.asarray(report['novelOrientationFlagFaces'],int)]])
     report['orientationFlagInterpretation']='Face normal versus interpolated smooth normals. Existing flagged source triangles remain unchanged; novel locations trigger local quality protection.'
     return out,report
 
@@ -135,6 +189,13 @@ def geometry_audit(high,mesh,reduced,max_faces=6000):
         bad_high.extend(hs[np.any(hdist.reshape(-1,len(bary))>1.,axis=1)].tolist());bad_low.extend(ls[ldist>1.].tolist())
         regions.append(dict(material=int(key[0]),sourcePart=int(key[1]),component=int(key[2]),highToReducedMm=stats(hdist),reducedToHighMm=stats(ldist)))
     return dict(highToReducedMm=stats(np.concatenate(all_high)),reducedToHighMm=stats(np.concatenate(all_low)),highFacesAboveOneMm=bad_high,reducedFacesAboveOneMm=bad_low,regions=regions,sampling='Four deterministic interior samples on up to 6000 distributed high faces, plus up to 6000 reduced face centres; every material/part/connected-sheet domain included. Exact nearest-triangle distances within each domain; sampled rather than an exhaustive Hausdorff bound.')
+
+def require_reduction_quality(audit,reduction):
+    """An exhausted refinement budget must not silently publish an unchecked fit."""
+    error=max(audit['highToReducedMm']['maximum'],audit['reducedToHighMm']['maximum'])
+    if error>1. or reduction['novelOrientationFlagFaces']:
+        raise ValueError('Reduction quality did not converge: '+str(dict(maximumSampledErrorMm=error,novelOrientationFlags=len(reduction['novelOrientationFlagFaces']))))
+
 
 def refinement_locks(high,mesh,reduced,audit,reduction,previous=()):
     """Keep a local dense ring at actual error/novel-orientation locations."""

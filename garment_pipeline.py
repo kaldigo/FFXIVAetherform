@@ -141,7 +141,14 @@ def refit(source_path,binding_path,analysis_path,output,uv_path=None,extension_r
     result,history=safe_correction(constrained_initial,t,correction,max_move=5.)
     contact_before=result.copy()
     result,contact_fixed,contact_changed,contact_report=conform(g,result,R,contact)
-    if clearance is not None:result,clearance_report['afterCurves']=enforce(p,t,result,w,direction,clearance_fixed|contact_fixed)
+    if clearance is not None:
+        from garment_transfer_clearance import enforce_contact
+        contour_target=result.copy()
+        result,clearance_report['afterCurves']=enforce_contact(p,t,result,w,direction,clearance_fixed|contact_fixed,
+            contact_fixed,contact_report.get('skinTransitionVertices',[]),analysis['skinFace'])
+        contour_adjustment=np.linalg.norm(result-contour_target,axis=1)
+        contact_report['clearanceFeasibilityCorrectionMm']=stats(contour_adjustment[contact_fixed])
+        contact_changed|=np.linalg.norm(result-contact_before,axis=1)>1e-8
     effective=a['effectiveTargetAnchor']+(result-initial);unadjusted=fixed&~contact_changed;effective[unadjusted]=a['effectiveTargetAnchor'][unadjusted]
     mesh={k:g[k] for k in ['triangles','uv','weights','boneNames','group','sourceFace','sourceBarycentric']};mesh['position']=result
     if uv_path is not None:

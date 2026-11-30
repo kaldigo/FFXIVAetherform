@@ -34,7 +34,7 @@ def new_case(output,model,skip_movement=False):
     import run_garment_pipeline as pipeline
     import garment_pipeline as stages
     from review_garment_batch import proposed_correction
-    from garment_simplification import simplify,movement_targets,geometry_audit,refinement_locks
+    from garment_simplification import simplify,movement_targets,geometry_audit,refinement_locks,require_reduction_quality
     from reference_surface import write_obj
     from garment_analysis import digest
     from trial_movement_conversion import run as movement
@@ -60,12 +60,13 @@ def new_case(output,model,skip_movement=False):
         manifest=pipeline.run(folder/'config.json');geom=folder/'geometry';cfg=manifest['config'];result['finalHighMesh']=manifest['finalMesh']
         high=dict(np.load(geom/'reconstruction/normal-map-reference.npz'));mesh=dict(np.load(manifest['finalMesh']));binding=np.load(geom/'bindings/bindings.npz');attachments=np.load(geom/'refit/attachments.npz');analysis=json.loads((geom/'analysis.json').read_text());af=np.load(cfg.get('finalDensityReference',cfg['densityReference']));atlas=np.load(cfg['bodyAtlas'])
         reduced_folder=folder/'reduction';reduced_folder.mkdir();extra=np.array([],int);history=[]
-        for attempt in range(3):
+        for attempt in range(10):
             low,rr=timed('reduce-'+str(attempt+1),simplify,high,mesh,af,cfg.get('densityGroups'),reduced_folder/('backend-'+str(attempt+1)),attachments,analysis=analysis,extra_locked=extra)
             audit=timed('reduction-check-'+str(attempt+1),geometry_audit,high,mesh,low)
             update=refinement_locks(high,mesh,low,audit,rr,extra);history.append(dict(passNumber=attempt+1,highToLowMaximumMm=audit['highToReducedMm']['maximum'],lowToHighMaximumMm=audit['reducedToHighMm']['maximum'],novelOrientationFlags=len(rr['novelOrientationFlagFaces'])))
             if np.array_equal(extra,update):break
             extra=update
+        require_reduction_quality(audit,rr)
         targets=timed('af-movement-targets',movement_targets,low,binding,af,atlas['bodyTriangles']);np.savez_compressed(reduced_folder/'mesh.npz',**low);np.savez_compressed(reduced_folder/'movement-targets.npz',**targets)
         timed('obj-export',write_obj,reduced_folder/'AF-density.obj',low['position'],low['triangles'],low['normal'],low['uv'],low['group'])
         result.update(reduction=rr,reductionAudit=audit,reductionHistory=history,staticMesh=str(reduced_folder/'mesh.npz'),staticWallSeconds=time.perf_counter()-start,staticPeakWorkingSetBytes=psutil.Process().memory_info().peak_wset)

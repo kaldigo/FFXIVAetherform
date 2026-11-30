@@ -2,7 +2,7 @@
 import argparse,json,shutil,time,traceback
 from pathlib import Path
 import numpy as np
-from garment_simplification import simplify,movement_targets,geometry_audit,refinement_locks
+from garment_simplification import simplify,movement_targets,geometry_audit,refinement_locks,require_reduction_quality
 from garment_analysis import digest
 from reference_surface import areas,write_obj
 from clean_reference import normals
@@ -29,7 +29,7 @@ def run_case(root,case,manifest):
         assert all(digest(p)==h for p,h in manifest['codeHashes'].items()),'Frozen code changed'
         source=dict(np.load(paths[0]));high=dict(np.load(paths[1]));mesh=dict(np.load(paths[2]));binding=dict(np.load(paths[3]));cfg=json.loads(paths[4].read_text());af=dict(np.load(paths[5]));atlas=np.load(paths[6]);attachments=dict(np.load(paths[7]))
         analysis=json.loads(paths[8].read_text());extra=np.array([],int);history=[]
-        for step in range(3):
+        for step in range(10):
             reduced,reduction=simplify(high,mesh,af,cfg.get('densityGroups'),out/('backend-'+str(step+1)),attachments,analysis=analysis,extra_locked=extra)
             audit=geometry_audit(high,mesh,reduced)
             history.append(dict(passNumber=step+1,additionalLockedVertices=len(extra),highToLowMaximumMm=audit['highToReducedMm']['maximum'],lowToHighMaximumMm=audit['reducedToHighMm']['maximum'],novelOrientationFlags=len(reduction['novelOrientationFlagFaces'])))
@@ -37,6 +37,7 @@ def run_case(root,case,manifest):
             update=refinement_locks(high,mesh,reduced,audit,reduction,extra)
             if np.array_equal(update,extra):break
             extra=update
+        require_reduction_quality(audit,reduction)
         targets=movement_targets(reduced,binding,af,atlas['bodyTriangles'])
         np.savez_compressed(out/'mesh.npz',**reduced);np.savez_compressed(out/'movement-targets.npz',**targets)
         write_obj(out/'AF-density.obj',reduced['position'],reduced['triangles'],reduced['normal'],reduced['uv'],reduced['group'])

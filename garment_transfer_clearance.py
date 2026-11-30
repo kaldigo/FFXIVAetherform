@@ -78,6 +78,27 @@ def enforce(source,triangles,candidate,w,direction,fixed,radius=18.,tolerance=1e
     return result,dict(report,iterations=it,primalResidualMm=primal,dualResidual=dual,maximumMovementMm=float(np.linalg.norm(result-candidate,axis=1).max()),maximumDeficitAfterMm=float(max(0,remaining.max())))
 
 
+def enforce_contact(source,triangles,candidate,w,direction,fixed,contact_fixed,skin_transition,skin_faces):
+    """Resolve contour targets and clearance before skin targets become hard.
+
+    Clothing controls stay exact. Only analysis-selected skin in the existing
+    edge transition may yield; body attachments outside that band stay fixed.
+    Original clearance requirements are retained, including positive thickness.
+    """
+    skin=np.unique(triangles[np.asarray(skin_faces,int)])
+    cloth_mask=np.ones(len(triangles),bool);cloth_mask[np.asarray(skin_faces,int)]=False
+    cloth=np.unique(triangles[cloth_mask]);release=np.intersect1d(np.setdiff1d(skin,cloth),np.asarray(skin_transition,int))
+    joint=fixed.copy();joint[release]=False
+    joint[np.intersect1d(np.flatnonzero(contact_fixed),cloth)]=True
+    result,report=enforce(source,triangles,candidate,w,direction,joint)
+    movement=np.linalg.norm(result-candidate,axis=1)
+    report['jointContactControls']=dict(releasedSkinTransitionVertices=len(release),
+        maximumSkinTargetCorrectionMm=float(movement[release].max()) if len(release) else 0.,
+        fixedOutsideTransitionMovementMm=float(movement[joint].max()) if joint.any() else 0.,
+        originalClearanceBudgetRetained=True)
+    return result,report
+
+
 def pack(prepared):
     if prepared is None:return {}
     w,direction,fixed=prepared

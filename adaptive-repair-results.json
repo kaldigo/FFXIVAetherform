@@ -1,0 +1,555 @@
+{
+  "schema": 1,
+  "status": "static-repair-verification-complete",
+  "productionPromoted": false,
+  "originalDiagnosis": "adaptive-failure-diagnosis.json",
+  "previousCompletedStaticFits": 3,
+  "completedStaticFits": 10,
+  "finalResources": "outputs\\adaptive-density-repaired-final-v1\\static-meshes.json",
+  "gallery": "outputs\\adaptive-density-repaired-final-v1\\index.html",
+  "invariants": "outputs\\adaptive-density-repaired-final-v1\\repair-invariants.json",
+  "tests": {
+    "passed": 86,
+    "log": "outputs\\adaptive-density-repaired-final-v1\\regression-tests.log"
+  },
+  "frozenFreshStudy": {
+    "folder": "outputs/adaptive-density-ten-v3",
+    "summarySha256": "427d8546f0b28e003ed33deb32fb8966470c2705df2efde884b1fab3a18c29d1",
+    "staticSeconds": {
+      "count": 10,
+      "mean": 192.48455559999857,
+      "median": 135.67161975000636,
+      "minimum": 64.77023669998744,
+      "maximum": 509.47424420001335
+    },
+    "movementCandidates": 4,
+    "caveat": "Measured static endpoints precede fourth reduction passes on 2B and Holy Rainbow. Not final cold-endpoint timings for those two corrected resources. Original uniform timings use an earlier shared solver build."
+  },
+  "supplementalReductionVerification": {
+    "folder": "outputs/adaptive-reduction-quality-v1",
+    "cases": [
+      "c0201e0649_dwn",
+      "c0201e0038_top"
+    ],
+    "refinementPasses": 4,
+    "scope": "Saved unchanged fitted inputs; not a fresh full-process benchmark."
+  },
+  "fixes": [
+    "Accept clearance steps against actual triangle areas and warm-start changing subproblems.",
+    "Recover local feature fans before reduction retention/normal guards abort.",
+    "Preserve complete fitted primary garment contours and coherent source aliases.",
+    "Solve analyzed skin-transition targets together with original clearance; retain clothing and outside attachments.",
+    "Continue reduction refinement beyond three passes and reject exhausted quality results."
+  ],
+  "finalCases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reduction-quality-v1\\c0201e0649_dwn\\mesh.npz",
+      "sha256": "508088cdadf738f89fcda9d9e44b0c13a52bb7b45a2b20008deb0973f385720b",
+      "triangles": 10630,
+      "reductionMaximumSampledErrorMm": 0.9902789720377392,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0649_dwn\\result.json",
+      "reductionCorrectionReport": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reduction-quality-v1\\c0201e0649_dwn\\report.json",
+      "movementStatus": "weighted-mesh-candidate",
+      "movementReport": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0649_dwn\\movement\\report.json",
+      "convertedMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0649_dwn\\movement\\converted.npz"
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e6043_top\\reduction\\mesh.npz",
+      "sha256": "2dde6656e36f9746c984f427313cce769abe3deafb63caa52b5c8e1f15cef0a9",
+      "triangles": 100066,
+      "reductionMaximumSampledErrorMm": 0.43125270689281675,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e6043_top\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "static-mesh-movement-failed"
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0773_top\\reduction\\mesh.npz",
+      "sha256": "a7f76fbb24278b6fa00ed4180061f7d8986607eb7d15da6b87613675946d8f2c",
+      "triangles": 54572,
+      "reductionMaximumSampledErrorMm": 0.9799410591319296,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0773_top\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "static-mesh-movement-failed"
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0769_dwn\\reduction\\mesh.npz",
+      "sha256": "4a182863db829f76b99b4d82b165623ed112e353214fbf1d6ed3967cc3d31b15",
+      "triangles": 65582,
+      "reductionMaximumSampledErrorMm": 0.9908286708522788,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0769_dwn\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "static-mesh-movement-failed"
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0694_top\\reduction\\mesh.npz",
+      "sha256": "5245bff0a684d7eb4ae6c6add95eb9468e543ffd39b7370244bf9f71f67f4a7b",
+      "triangles": 60614,
+      "reductionMaximumSampledErrorMm": 0.8380653789683891,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0694_top\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "static-mesh-movement-failed"
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e6063_top\\reduction\\mesh.npz",
+      "sha256": "3bb2aef4f34309bd23dba5b347734f0ffcde22480126e406c020c28487a82358",
+      "triangles": 30808,
+      "reductionMaximumSampledErrorMm": 0.6099504729418704,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e6063_top\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "static-mesh-movement-failed"
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0818_top\\reduction\\mesh.npz",
+      "sha256": "d7d238b1f59a2bb3edfbb7134634d2f6260bf907dfec023aff17a0810b32042a",
+      "triangles": 111206,
+      "reductionMaximumSampledErrorMm": 0.6115375295861123,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0818_top\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "static-mesh-movement-failed"
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0289_dwn\\reduction\\mesh.npz",
+      "sha256": "b9466e2911db5d2a70ddcbced70e1d8fdf707cf1a92cdd87356d91758e249ffc",
+      "triangles": 14706,
+      "reductionMaximumSampledErrorMm": 0.9977900420667379,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0289_dwn\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "weighted-mesh-candidate"
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0956_dwn\\reduction\\mesh.npz",
+      "sha256": "d26e757677a4bcd0bea1431b0d2d39bd844ce07854d7818760e752425c0f9fba",
+      "triangles": 29936,
+      "reductionMaximumSampledErrorMm": 0.9701011763419098,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0956_dwn\\result.json",
+      "reductionCorrectionReport": null,
+      "movementStatus": "weighted-mesh-candidate"
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reduction-quality-v1\\c0201e0038_top\\mesh.npz",
+      "sha256": "49639548f67830bc889af93036d9902e61c6c5e83ddd28fa2f3c891bca0d209e",
+      "triangles": 32336,
+      "reductionMaximumSampledErrorMm": 0.9823180965967897,
+      "novelOrientationFlags": 0,
+      "sourceResult": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-density-ten-v3\\new\\c0201e0038_top\\result.json",
+      "reductionCorrectionReport": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-reduction-quality-v1\\c0201e0038_top\\report.json",
+      "movementStatus": "weighted-mesh-candidate",
+      "movementReport": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0038_top\\movement\\report.json",
+      "convertedMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0038_top\\movement\\converted.npz"
+    }
+  ],
+  "validation": {
+    "allPassed": true,
+    "acceptedAfReferenceUnchanged": true,
+    "cases": [
+      {
+        "model": "c0201e0649_dwn",
+        "name": "No.2 Type B Leggings",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 9.690519297385536e-09,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.005400869334742138,
+        "sampledReductionMaximumErrorMm": 0.9902789720377392,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 8.306315514516882e-06,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 2475,
+          "maximumSkinTargetCorrectionMm": 0.5691336407853235,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 444,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        }
+      },
+      {
+        "model": "c0201e6043_top",
+        "name": "Ao Dai",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.025670475415000088,
+        "sampledReductionMaximumErrorMm": 0.43125270689281675,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 3.279046689108611e-05,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 829,
+          "maximumSkinTargetCorrectionMm": 0.4915323028117059,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 181,
+          "median": 0.0,
+          "p95": 0.26984322693490115,
+          "maximum": 0.3345326980526451
+        }
+      },
+      {
+        "model": "c0201e0773_top",
+        "name": "Hesychast\u2019s Cyclas",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 1.8452240915987235e-07,
+        "sampledReductionMaximumErrorMm": 0.9799410591319296,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 1.053865699329748e-05,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 1669,
+          "maximumSkinTargetCorrectionMm": 0.8096427622892911,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 438,
+          "median": 0.0,
+          "p95": 0.24311350843465543,
+          "maximum": 0.73728749277946
+        }
+      },
+      {
+        "model": "c0201e0769_dwn",
+        "name": "Lunar Envoy\u2019s Trousers of Fending",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 5.31588051879529e-07,
+        "sampledReductionMaximumErrorMm": 0.9908286708522788,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 5.662239703774219e-07,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 0,
+          "maximumSkinTargetCorrectionMm": 0.0,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 0,
+          "median": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        }
+      },
+      {
+        "model": "c0201e0694_top",
+        "name": "\u00c9toile Longcoat",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 2.9452097668078334e-06,
+        "sampledReductionMaximumErrorMm": 0.8380653789683891,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 2.1191098657169505e-05,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 954,
+          "maximumSkinTargetCorrectionMm": 0.2960710732233219,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 382,
+          "median": 0.0,
+          "p95": 0.18544904934893328,
+          "maximum": 0.2960710732233219
+        }
+      },
+      {
+        "model": "c0201e6063_top",
+        "name": "Scorpion Harness",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 7.740407402755627e-09,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.0012168245391334675,
+        "sampledReductionMaximumErrorMm": 0.6099504729418704,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 5.9646156780779336e-05,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 1050,
+          "maximumSkinTargetCorrectionMm": 0.3920626948368386,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 336,
+          "median": 0.0,
+          "p95": 0.12222557974701961,
+          "maximum": 0.3920626948368386
+        }
+      },
+      {
+        "model": "c0201e0818_top",
+        "name": "Augmented Credendum Cuirass of Maiming",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.00023064941918704004,
+        "sampledReductionMaximumErrorMm": 0.6115375295861123,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 6.306457349225525e-06,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 433,
+          "maximumSkinTargetCorrectionMm": 0.44297882762164265,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 104,
+          "median": 0.0,
+          "p95": 0.2563609534843582,
+          "maximum": 0.3986535917746398
+        }
+      },
+      {
+        "model": "c0201e0289_dwn",
+        "name": "Cotton Smalls / shared Valerian model",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.010584953672559976,
+        "sampledReductionMaximumErrorMm": 0.9977900420667379,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 5.4782930023478116e-05,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 786,
+          "maximumSkinTargetCorrectionMm": 2.336774319045404,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 230,
+          "median": 0.0,
+          "p95": 0.4883473964568379,
+          "maximum": 2.336774319045404
+        }
+      },
+      {
+        "model": "c0201e0956_dwn",
+        "name": "Mistwake Kecks of Aiming",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.00013142016262967938,
+        "sampledReductionMaximumErrorMm": 0.9701011763419098,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": null,
+        "sourceLayerFixedDriftMm": null,
+        "finalHighClearanceDeficitMm": 0.0,
+        "jointContactControls": null,
+        "contourFeasibilityCorrectionMm": null
+      },
+      {
+        "model": "c0201e0038_top",
+        "name": "Holy Rainbow Coatee",
+        "status": "passed",
+        "adaptiveSamplingExactlyUnchanged": true,
+        "nativeBonePayloadUnchanged": true,
+        "primaryGarmentRefitDriftMm": 0.0,
+        "primaryGarmentDownstreamDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "retainedPositionErrorMm": 0.0,
+        "retainedUvError": 0.0,
+        "retainedFullWeightError": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.0040788106374507116,
+        "sampledReductionMaximumErrorMm": 0.9823180965967897,
+        "novelReductionOrientationFlags": 0,
+        "sourceLayerAreaRatio": 0.10868114883905623,
+        "sourceLayerFixedDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 1.572357665666213e-05,
+        "jointContactControls": {
+          "releasedSkinTransitionVertices": 1461,
+          "maximumSkinTargetCorrectionMm": 2.279316825561298,
+          "fixedOutsideTransitionMovementMm": 0.0,
+          "originalClearanceBudgetRetained": true
+        },
+        "contourFeasibilityCorrectionMm": {
+          "count": 419,
+          "median": 0.0,
+          "p95": 0.6427241919821212,
+          "maximum": 2.279316825561298
+        }
+      }
+    ],
+    "scope": "Independent static payload/control/sampling invariants and recorded full reduction audits. Does not certify global collision freedom or game animation/physics."
+  },
+  "codeHashes": {
+    "reconstruction_layer_vector.py": "110e20e8d8f3321852da796b3d1e3b836a1cc183197656d32c3641bd3e3d1bf6",
+    "garment_simplification.py": "014b562d46da5a078feddb537e76f60cc675c18b33f49b9913924b5456eaec46",
+    "garment_contact_contours.py": "493980989ebb41eacedfc39aa37e9f2da8ca0821d7a635eef33c919dca4c2c8f",
+    "garment_transfer_clearance.py": "53e32c4b9f7e9b866e2ff630d34988018ce9d2b682063aa4a2e268711e66e289",
+    "garment_pipeline.py": "096b03f29780b3c707d78d69dad8a344eb1f4769d6973a1581c48e020828a7e4",
+    "benchmark_refit_replacement.py": "cd1bc5c620adb5614fdecd58d3a2330dbd0980db83a91e1ea45ae8c27559f345",
+    "reduce_fitted_garments.py": "a4943557227089a2e1ca5f8584a17ea2477f323fd9094fddabbae4edb5910452",
+    "test_reconstruction_layer_vector.py": "aaa898aafd58d70c37d1df6b0b57731048d92b4ce5bd37db18f5cec2b38aa6b5",
+    "test_garment_simplification.py": "d1299290340b6a3dfdbe81a06e97790a92e86fb2f272fe55befb4bea5221e769",
+    "test_contact_contours.py": "09e4f4d7fc75c6beaf0f36b4b30f1128d32aca00084e14468f53c10d24ebfdd1",
+    "test_garment_transfer_clearance.py": "aea2552c59f80714da94db84287b4bb98a588e63ba6f3c8dd222b3371bee35a4",
+    "audit_adaptive_repair_results.py": "46454f149856b7058f943f93b241cbc8f0d4f9462c6b63a8649c36f0ab75b6bf",
+    "verify_adaptive_reductions.py": "687b554643174f729d8f0ffee08bbebb4acec7a62fa56e7f791e59f32d7302c3",
+    "finalize_adaptive_repairs.py": "e708c941e503f44d6227a1b2fc797608616472fd8ad6bfb214b58afe37464deb",
+    "verify_repaired_movement.py": "325e596f857bcb44dd2d3c77dfa604e1bfc8b08178cca10d2700bd641aa914fa"
+  },
+  "artifactHashes": {
+    "outputs\\adaptive-density-repaired-final-v1\\static-meshes.json": "3c4b5f0f9f02d17f63a1acf5c78738924d72de73c2399cf00c96cba20707d868",
+    "outputs\\adaptive-density-repaired-final-v1\\repair-invariants.json": "3020cbec00f1fa94961ea10788afffda5ea724f08abef2af54fe54330e594cdb",
+    "outputs\\adaptive-density-repaired-final-v1\\regression-tests.log": "51ad76317a789a08d38417395d08153694ad7ec8829ad7062ade7cb4e5403311",
+    "outputs\\adaptive-density-repaired-final-v1\\index.html": "3ff954aeda4e1338d6be29983515f5e4a824a195747522023b8e5d49c4ec5b88",
+    "outputs\\adaptive-density-repaired-final-v1\\overview-1.png": "718c9b73b6c6e3c937afec7279d93b90954d9391c841600c02e2c6e89ad173be",
+    "outputs\\adaptive-density-repaired-final-v1\\overview-2.png": "dc693bb34052c19c22edcd6924fb8c8c73a694c9f6b157774adbcf11c0546605",
+    "outputs/adaptive-repaired-movement-v1/summary.json": "3df2b79a28bc989a8e15cb38ac6237cf45e8cad7725b593507d2bb130b58bdca"
+  },
+  "remainingMovementFailures": [
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "error": "Invalid authored own-bone mass"
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "error": "Invalid authored own-bone mass"
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "error": "\nNot equal to tolerance rtol=1e-07, atol=1e-12\n\nMismatched elements: 30 / 1034836 (0.0029%)\nMax absolute difference among violations: 0.00392157\nMax relative difference among violations: 0.02\n ACTUAL: array([[0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.2     , 0.      , 0.8     ],...\n DESIRED: array([[0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.2     , 0.      , 0.8     ],..."
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "error": "Invalid authored own-bone mass"
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "error": "No output slots remain for body mass"
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "error": "Invalid authored own-bone mass"
+    }
+  ],
+  "scope": "All seven diagnosed adaptive STATIC failures repaired generally. Adaptive sampling unchanged. Deferred 2B shape work and rejected crotch bridge untouched. Finite clearance witnesses and sampled shape checks do not certify global collision freedom, live animation or PHYB simulation. No native game-model writer; no runtime promotion.",
+  "correctedTopologyMovementRechecks": [
+    {
+      "model": "c0201e0649_dwn",
+      "scope": "Saved corrected reduction, separate movement correctness check; not fresh end-to-end timing.",
+      "status": "weighted-mesh-candidate",
+      "finalMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0649_dwn\\movement\\converted.npz",
+      "report": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0649_dwn\\movement\\report.json",
+      "seconds": 29.5629815000284
+    },
+    {
+      "model": "c0201e0038_top",
+      "scope": "Saved corrected reduction, separate movement correctness check; not fresh end-to-end timing.",
+      "status": "weighted-mesh-candidate",
+      "finalMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0038_top\\movement\\converted.npz",
+      "report": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\adaptive-repaired-movement-v1\\c0201e0038_top\\movement\\report.json",
+      "seconds": 140.35675030000857
+    }
+  ],
+  "finalMovementCandidates": 4
+}

@@ -18,6 +18,21 @@ def fixture():
     return h,m,af
 
 class SimplificationTests(unittest.TestCase):
+    def test_exhausted_refinement_cannot_publish_failed_quality(self):
+        from garment_simplification import require_reduction_quality
+        audit=dict(highToReducedMm=dict(maximum=1.01),reducedToHighMm=dict(maximum=.8))
+        with self.assertRaisesRegex(ValueError,'Reduction quality did not converge'):require_reduction_quality(audit,dict(novelOrientationFlagFaces=[]))
+        audit['highToReducedMm']['maximum']=.99
+        with self.assertRaisesRegex(ValueError,'Reduction quality did not converge'):require_reduction_quality(audit,dict(novelOrientationFlagFaces=[2]))
+        require_reduction_quality(audit,dict(novelOrientationFlagFaces=[]))
+
+    def test_cancelling_fan_is_detected_but_separate_two_sided_sheets_are_valid(self):
+        from garment_simplification import invalid_normal_vertices
+        p=np.array([[0.,0,0],[1,0,0],[0,1,0]])
+        np.testing.assert_array_equal(invalid_normal_vertices(p,np.array([[0,1,2],[0,2,1]])),[0,1,2])
+        p=np.r_[p,p]
+        self.assertEqual(len(invalid_normal_vertices(p,np.array([[0,1,2],[3,5,4]]))),0)
+
     def test_corner_uv_seams_are_distinct_attribute_vertices(self):
         h,m,af=fixture();data,report=prepare_vertices(h,m)
         self.assertGreater(len(data['position']),len(m['position']))
