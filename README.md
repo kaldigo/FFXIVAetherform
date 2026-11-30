@@ -696,3 +696,42 @@ reconstructions exactly reproduce the previous neutral geometry. Etoile's final
 positions also exactly reproduce the accepted constrained-transfer replay.
 Working meshes, body atlases and mapping resources remain unchanged.
 
+The 2B stop in that rerun was subsequently traced to 18 false clearance
+constraints. Every offending clothing sample lies on an edge shared with skin.
+The join remains closed; projecting from another nearby skin point to that edge
+measures curved-surface separation, not clothing thickness. The shared witness
+builder now excludes samples on true shared skin/cloth vertices or edges in both
+reconstruction and transfer. Identity, not coincident position, establishes a
+join. Interior samples and independent layers retain their clearance rules;
+the fixed-attachment and overlap guards remain active. No anatomy or garment IDs
+enter this fix. `test_shared_join_clearance.py` covers curved joined surfaces,
+coincident independent domains, genuine layer spacing and face interiors whose
+corners lie on a join. The broader related regression run passes 96 tests.
+
+`outputs/ten-shared-join-rerun-v1` is the fresh ten-piece rerun of this correction.
+Its analyses and construction policies are reused unchanged; reconstruction,
+bindings, refit, cleanup, support routing and normal-mapped renders are new.
+The source reconstructions may change because false join witnesses are removed
+there too. `review_clearance_rerun.py <new-batch> --compare-batch <prior-batch>`
+also samples the union of all flagged source regions on the pre-fix batch for a
+direct comparison. The previously accepted meshes remain separate resources.
+
+All ten outfits in that rerun now complete, including 2B. The saved review is
+`shared-join-clearance-review.json`. Audits find zero retained shared-join layer
+witnesses, valid residuals for all remaining clearance constraints, unchanged
+saved analyses/inputs and preserved topology, weights, source lineage, clothing
+UVs and protected controls. Source and final geometry can differ from the last
+batch because artificial join-thickness constraints are removed during
+reconstruction too (maximum reconstruction change across the set: 3.634 mm).
+The earlier accepted meshes and review artifacts are hash-verified unchanged.
+The independent 2B crease remains deferred; this run enables no experimental
+smoothing or correspondence changes.
+
+The residual same-region depth samples remain essentially unchanged: Cotton
+3.531 mm, Holy Rainbow 1.400 mm, Hesychast 0.191 mm. Ao Dai, Lunar Envoy, Etoile,
+Scorpion and Credendum measure zero in the reviewed regions; 2B and Mistwake
+have no skin/clothing contact flags. The gallery and two contact sheets show
+fresh original/reconstruction/refit comparisons with the original normal maps
+applied throughout. These remain shape previews under the established review
+policy, not a claim of global collision freedom or custom-fit acceptance.
+

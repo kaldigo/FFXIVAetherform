@@ -26,9 +26,35 @@ def samples(triangles):
     return np.r_[vf,ef,np.arange(count)],np.r_[vb,eb,np.full((count,3),1/3)]
 
 
+def shared_join_samples(triangles, skin_face):
+    """Classify points on topological skin/cloth joins, using identity only.
+
+    A shared vertex/edge is a zero-thickness attachment, not a layer sample.
+    Distinct sheets with coincident positions must remain distinct. Faces whose
+    corners happen to be seam vertices still have ordinary interior samples.
+    """
+    triangles=np.asarray(triangles);skin=np.asarray(skin_face,bool)
+    size=int(triangles.max())+1
+    shared_vertex=np.zeros(size,bool)
+    shared_vertex[np.intersect1d(triangles[skin],triangles[~skin])]=True
+    def edge_keys(t):
+        edges=np.sort(t[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),axis=1)
+        return edges[:,0].astype(np.int64)*size+edges[:,1]
+    shared_edge=np.intersect1d(edge_keys(triangles[skin]),edge_keys(triangles[~skin]))
+    def on_join(faces,bary):
+        vertex=triangles[faces];active=abs(bary)>1e-12;count=active.sum(1)
+        lo=np.min(np.where(active,vertex,size),axis=1)
+        hi=np.max(np.where(active,vertex,-1),axis=1)
+        corner=(count==1)&shared_vertex[np.minimum(lo,size-1)]
+        edge=(count==2)&np.isin(lo.astype(np.int64)*size+hi,shared_edge)
+        return corner|edge
+    return on_join
+
+
 def witnesses(flat, triangles, skin_face, gap_limit):
     """Bidirectional source sampling; never rebind the layer addresses to refit geometry."""
     skin=np.asarray(skin_face,bool)
+    on_join=shared_join_samples(triangles,skin)
     side_vertices=[];side_normals=[]
     for mask in [skin,~skin]:
         vertices,inverse=np.unique(triangles[mask],return_inverse=True)
@@ -57,10 +83,14 @@ def witnesses(flat, triangles, skin_face, gap_limit):
         n=unit(np.einsum('ni,nij->nj',sb,side_normals[0][triangles[sf]]))
         delta=np.einsum('ni,nij->nj',cb,flat[triangles[cf]])-np.einsum('ni,nij->nj',sb,flat[triangles[sf]])
         gap=np.sum(delta*n,axis=1)
+        # A nearby point-to-join projection measures curvature along a joined
+        # surface. It must not impose artificial thickness at the attachment.
+        join=on_join(sf,sb)|on_join(cf,cb)
         # Sideways nearest-edge relationships do not establish layer ordering.
-        keep=(distance<=gap_limit)&(gap>1e-5)&(gap>=.5*distance)
+        keep=(distance<=gap_limit)&(gap>1e-5)&(gap>=.5*distance)&~join
         records.append(dict(skinFace=sf[keep],skinBary=sb[keep],clothFace=cf[keep],clothBary=cb[keep],normal=n[keep],sourceGapMm=gap[keep]))
         print('source layer witnesses', 'skin-to-cloth' if reverse else 'cloth-to-skin',int(keep.sum()),flush=True)
+        print('shared-join comparisons excluded',int(join.sum()),flush=True)
     return {key:np.concatenate([r[key] for r in records]) for key in records[0]}
 
 

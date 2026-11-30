@@ -12,7 +12,7 @@ from review_contact_lineage import run as lineage_review
 from compare_af_bases import closest_surface
 from reconstruct_normal_map import geometric
 from garment_transfer_clearance import unpack
-from reconstruction_layers import gaps
+from reconstruction_layers import gaps,shared_join_samples
 
 
 def sample_depth(position, triangles, skin, faces):
@@ -30,12 +30,15 @@ def sample_depth(position, triangles, skin, faces):
                 maximumDepthMm=float(max(0, -gap[inside].min())) if inside.any() else 0.)
 
 
-def run(root):
+def run(root, compare_batch=None):
     root = Path(root)
     manifest = json.loads((root/'cases.json').read_text())
     old_root = Path('outputs/ten-neutral-mapped-v1')
     old_rows = {row['model']: row for row in json.loads((old_root/'contact-lineage-review.json').read_text())}
     new_rows = {row['model']: row for row in lineage_review(root)}
+    compare_root = Path(compare_batch) if compare_batch else None
+    compare_rows = ({row['model']: row for row in json.loads((compare_root/'contact-lineage-review.json').read_text())}
+                    if compare_root else {})
     rows = []
     for case in manifest['cases']:
         folder = Path(case['folder'])
@@ -54,7 +57,8 @@ def run(root):
         a = json.loads((folder/'run/analysis.json').read_text())
         skin = np.asarray(a['skinFace'], int)
         native = sorted(set(old_rows[case['model']]['currentRefit']['nativeClothFacesOutsideOriginalContacts']) |
-                        set(new_rows[case['model']]['currentRefit']['nativeClothFacesOutsideOriginalContacts']))
+                        set(new_rows[case['model']]['currentRefit']['nativeClothFacesOutsideOriginalContacts']) |
+                        set(compare_rows.get(case['model'],{}).get('currentRefit',{}).get('nativeClothFacesOutsideOriginalContacts',[])))
         faces = np.flatnonzero(np.isin(s['sourceFace'], native))
         old_result = json.loads((old_root/case['model']/'result.json').read_text())
         old_mesh = np.load(old_result['finalMesh'])
@@ -63,12 +67,23 @@ def run(root):
         row['sameRegionDepths'] = {name: sample_depth(position, s['triangles'], skin, faces)
                                   for name, position in [('original', np.load(folder/'run/prepared/control.npz')['position']),
                                                          ('previousRefit', old_mesh['position']), ('currentRefit', final['position'])]}
+        if compare_root:
+            previous = json.loads((compare_root/case['model']/'result.json').read_text())
+            row['comparisonBatchStatus'] = previous['status']
+            if previous['status']=='current-preview-complete':
+                previous_mesh=np.load(previous['finalMesh'])
+                np.testing.assert_array_equal(previous_mesh['triangles'],s['triangles'])
+                row['sameRegionDepths']['beforeJoinFix']=sample_depth(previous_mesh['position'],s['triangles'],skin,faces)
         row['contactLineage'] = new_rows[case['model']]
         attachment = np.load(folder/'run/refit/attachments.npz')
         prepared = unpack(attachment)
         if prepared is not None:
             w, _, fixed = prepared
             row['maximumFinalClearanceDeficitMm'] = float(max(0, (w['sourceGapMm']-gaps(final['position'], s['triangles'], w)).max()))
+            skin_mask=np.zeros(len(s['triangles']),bool);skin_mask[skin]=True
+            on_join=shared_join_samples(s['triangles'],skin_mask)
+            row['retainedSharedJoinWitnesses']=int((on_join(w['skinFace'],w['skinBary'])|
+                                                   on_join(w['clothFace'],w['clothBary'])).sum())
         row['preservation'] = result['preservation']
         row['uvAttachmentMaximumDriftMm'] = result['geometryReview']['uvAttachmentMaximumDriftMm']
         assert all(result['preservation']['payloadUnchanged'].values())
@@ -85,7 +100,9 @@ def run(root):
         rows.append(row)
     report = dict(cases=rows, complete=sum(row['status'] == 'current-preview-complete' for row in rows),
                   failed=sum(row['status'] != 'current-preview-complete' for row in rows),
-                  scope='Unchanged current solver with saved analysis and constraints, neutral reconstruction, original normal maps. Old and new flagged native regions are sampled on the same source faces in original, old refit and fresh refit. Signed interior-foot samples are localized measurements, not exhaustive collision certification. Failed cases are explicit; no old render is substituted.')
+                  originalRefitBaseline=str(old_root),
+                  comparisonBatch=str(compare_root) if compare_root else None,
+                  scope='Frozen solver for this batch with saved analysis and constraints, neutral reconstruction, original normal maps. The union of flagged native regions in the original baseline, optional comparison batch and fresh batch is sampled on the same source faces. Signed interior-foot samples are localized measurements, not exhaustive collision certification. Failed cases are explicit; no old render is substituted.')
     (root/'clearance-comparison.json').write_text(json.dumps(report, indent=2)+'\n')
     font = ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 21)
     cards = []
@@ -108,8 +125,10 @@ def run(root):
         title = html.escape(row['name'])
         if row['status'] == 'current-preview-complete':
             depths = row['sameRegionDepths']
-            text = ('Same-region maximum sampled depth: original %.3f mm; previous %.3f mm; fresh %.3f mm.' %
+            text = ('Same-region maximum sampled depth: original %.3f mm; original refit baseline %.3f mm; fresh %.3f mm.' %
                     tuple(depths[key]['maximumDepthMm'] for key in ['original', 'previousRefit', 'currentRefit']))
+            if 'beforeJoinFix' in depths:
+                text += ' Before the shared-join fix: %.3f mm.' % depths['beforeJoinFix']['maximumDepthMm']
             picture = f'<img src="{row["model"]}/shape-comparison.png">'
         else:
             text = 'STOPPED at '+str(row['failedStage'])+': '+row['error']
@@ -123,4 +142,6 @@ def run(root):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root')
-    run(parser.parse_args().root)
+    parser.add_argument('--compare-batch')
+    args=parser.parse_args()
+    run(args.root,args.compare_batch)
