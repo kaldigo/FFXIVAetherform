@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "status": "Trial completed; measurement detects more crease detail, but quadratic averaging is insufficient and is not adopted",
+  "baseline": "outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/deformation/mesh.npz",
+  "gallery": "outputs/2b-multiscale-fairing-v3/index.html",
+  "mappedComparison": "outputs/2b-multiscale-fairing-v3/comparison-mapped.png",
+  "geometryComparison": "outputs/2b-multiscale-fairing-v3/comparison-geometry.png",
+  "solver": "garment_multiscale_fairing.py",
+  "runner": "try_multiscale_fairing.py",
+  "method": [
+    "Use original source geometry with its actual normal map as reference, and reevaluate each final candidate with the same map in its updated material frame. Aggregate skin-corner samples consistently.",
+    "Fit and subtract each patch's broad linear normal trend in a geometry-defined tangent chart at 16, 28 and 44 mm source-geodesic radii. Weighted residual magnitudes supply local budgets; source normal directions never become morph targets.",
+    "Measure final mapped-normal residuals against those budgets plus a 0.25 degree small-angle tolerance. Fit quadratic continuations of the trial surface itself, with less central weight, to propose averaging where excess exists.",
+    "Smooth proposed normal-height corrections, preserving clothing and open/material interfaces exactly. Broad 72 mm patch-average movement is resisted relative to the immutable original neutral refit and limited to 0.25 mm.",
+    "Reevaluate candidate mapped normals after every step. Accept only decreasing aggregate excess with controlled maximum excess and valid orientation; record rejected steps and remaining excess. No garment IDs or anatomical boxes enter the solver."
+  ],
+  "result": {
+    "acceptedIterations": 1,
+    "stoppedAtIteration": 2,
+    "excessRmsBefore": 0.037816883125964575,
+    "excessRmsAfter": 0.03438460766351619,
+    "remainingExcessVertices": 3701,
+    "freeVertices": 4324,
+    "maximumMovementMm": 1.497275827703803,
+    "p95FreeMovementMm": 0.15507860523551667,
+    "broadPatchAverageMovementMaximumMm": 0.011982216065595975,
+    "newSkinClothContactPairs": 0,
+    "newReversedTriangles": 0,
+    "markedRegionEdgeCount": 173,
+    "markedRegionEdgeTurnP95BeforeDegrees": 38.03217757664094,
+    "markedRegionEdgeTurnP95AfterDegrees": 32.166091509443156,
+    "markedRegionMaximumEdgeTurnIncreaseDegrees": 7.523292524742178,
+    "markedRegionEdgesWorsenedOverOneDegree": 19
+  },
+  "assessment": "The revised measurement flags excess around parts of the previously accepted crease. One pass reduces aggregate excess RMS by about 9 percent, but individual nearby edges sharpen, up to 7.52 degrees, and the visible fold remains. The next full step reverses triangles; every orientation-valid tested backoff increases measured excess. The broad movement limit is not what stops these valid backoffs. This is a failed attempt to reach source smoothness, not an accepted smoothing fix.",
+  "validation": "Six targeted tests cover matching-reference no-op, invariance to source-normal direction rotation, ripple reduction, fixed interfaces, broad movement, unchanged resources/code snapshots and payload, and explicit reporting of unmet local budgets. These checks do not establish visual shape quality. Front/back/side mapped and geometric-normal renders inspected.",
+  "preservation": "Original working mesh, bodies, bindings, maps, UVs, topology and weights remain unchanged. Candidate and diagnostics are separate outputs. The production pipeline does not use this solver.",
+  "attempts": "v1 stopped after a reference-direction invariance failure; v2 corrected the chart and ran the trial; v3 retains the same resulting geometry with full rejected-step diagnostics.",
+  "limits": "Residual magnitude is a scale-dependent normal-vector statistic, not an exact angular bound or semantic classification. Quadratic surface averaging is only a surrogate for the mapped-normal objective, and is demonstrably not a reliable descent direction here. Broad patch centres do not certify silhouette or volume preservation. Corner sampling can miss subtriangle texture detail. Finite contact checking is not global collision or animation validation.",
+  "command": "python try_multiscale_fairing.py --output <new-folder>"
+}

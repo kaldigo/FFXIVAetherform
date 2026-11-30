@@ -626,3 +626,18 @@ but the rear fold remains visible. Neither result is adopted. This is a soft,
 scale-dependent smoothness objective; aggregate improvement does not prove
 every edge or silhouette is preserved. Working meshes remain unchanged.
 
+`multiscale-fairing-review.json` records the follow-up iterative experiment.
+`python try_multiscale_fairing.py --output <new-folder>` measures both source
+and trial with normal maps applied, removes a broad normal trend in each patch,
+and compares residual magnitudes at three source-geodesic scales. Source normal
+directions are not target directions. Quadratic continuations of the trial
+surface propose averaging steps; broad patch centres stay referenced to the
+original neutral mesh. The separate result is under
+`outputs/2b-multiscale-fairing-v3`. Only one pass is accepted: aggregate excess
+falls about 9%, but 19 of 173 checked edges near the crease sharpen by over one
+degree, and the maximum increase is 7.52 degrees. Subsequent valid backoffs make
+the actual measured roughness worse; the full next step reverses triangles.
+The fold remains. This exposes the averaging proposal as an inadequate
+surrogate for the smoothness objective; it is not an adopted fix. Working
+meshes, the production pipeline and prior trials remain unchanged.
+
