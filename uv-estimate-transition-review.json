@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "status": "Read-only audit supports investigating the underlying UV/source-map estimate transition; no mesh or mapping correction adopted",
+  "script": "diagnose_uv_estimate_transition.py",
+  "gallery": "outputs/2b-uv-estimate-transition-v2/index.html",
+  "addressDiagram": "outputs/2b-uv-estimate-transition-v2/same-triangle-addresses.png",
+  "coverageDiagram": "outputs/2b-uv-estimate-transition-v2/two-coverage-levels.png",
+  "report": "outputs/2b-uv-estimate-transition-v2/report.json",
+  "distinction": "There are two different estimate boundaries: remaining unobserved/conflicting gear vertices, and estimated corners of the underlying AF-to-vanilla source correspondence. Native/donor gear UV coverage does not imply that its AF chart interpolation is entirely observed.",
+  "gearLevel": {
+    "unobservedOrConflictingVertices": 170,
+    "boundaryEdges": 294,
+    "markedFacesFullyUvObservedAfterDonorRestoration": true,
+    "markedDonorVertexTouchesEstimateBoundary": true,
+    "estimatedOnlyPositionProbe": "Restoring only the remaining estimated gear vertices to old initial positions does not change the exact marked edge: both adjacent triangles have only UV-observed vertices in the donor-aware trial. This does not rule out effects elsewhere in the broader fold."
+  },
+  "underlyingMap": {
+    "markedDonorVertex": 1441,
+    "uvBodyFace": 14066,
+    "sourceMapVertices": [7160, 7161, 7162],
+    "sourceMapRoles": ["estimated/wrapped", "donor guided", "native"],
+    "uvSelectedBary": [0.3370272100620151, 0.3641770728237914, 0.2987957171141935],
+    "donorGeometricBaryOnSameTriangle": [0.709134460821901, 0.2802119572406507, 0.010653581937448213],
+    "donorDistanceToSameSourceTriangleMm": 0.04032345271212608,
+    "uvSelectedVsDonorSourcePointMm": 2.4740925315275786,
+    "afTargetAddressDifferenceMm": 5.146014752695877,
+    "originalNativeUvPinsUsingEstimatedMapCorners": 36,
+    "neighbourNativeVertex": 3709,
+    "neighbourEstimatedCornerBaryWeight": 0.19165580232660623,
+    "originalFallbackAt1441": "Original geometric fallback used face 18045, whose source corners are native/donor without estimates. The donor-aware UV lookup instead uses mixed-confidence face 14066. The neighbouring original native-UV pin 3709 already samples estimated-corner face 18206. These distinct paths must not be conflated."
+  },
+  "finding": "The donor-supported physical source point already fits the same wrapped source triangle very closely, but its UV address picks a different position inside that triangle. The target-side difference is about 5.15 mm. This is evidence of a parameterization/source-pairing mismatch at a mixed observed/estimated map transition, rather than proof that the area lacks donor coverage. Source-side UV validity alone overstates pair confidence for 36 existing pins.",
+  "nextInvestigation": "Audit and repair the UV/source correspondence across the estimated map corner and its observed boundary. Keep fully observed native/donor constraints fixed and identify mixed-confidence target samples explicitly. Validate source-point/UV agreement before refitting gear. Do not smooth the finished gear or release all source-native pins indiscriminately.",
+  "validation": "Three tests verify source/code hashes, the distinction between gear coverage and source-map provenance, unchanged marked-edge result under an estimated-gear-only probe, and reproduction of the same-triangle source/target discrepancy. Both figures visually inspected.",
+  "limits": "The 5.15 mm difference compares two addresses, not a proven corrected target. Closest geometric projection is a diagnostic and has not been adopted as a replacement UV map. Provenance weights are barycentric corner weights, not error probabilities or target-deformation percentages. The measurement is local and partly follows the rejected donor-aware trial; it does not establish the sole cause of every original fold. All original meshes, maps and bindings remain unchanged."
+}

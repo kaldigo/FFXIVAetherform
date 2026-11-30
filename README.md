@@ -617,3 +617,20 @@ resources remain intact; no production default has been changed. Both trial
 and control use an explicitly recorded, scoped positive-fixed-join compatibility
 rule from reconstruction; overlaps and movable clearances remain enforced.
 
+`uv-estimate-transition-review.json` separates the remaining estimated gear
+vertices from estimates inside the underlying AF correspondence map. Run
+`python diagnose_uv_estimate_transition.py --output <new-folder>` for the
+read-only audit and figures (`outputs/2b-uv-estimate-transition-v2`). The marked
+faces are fully UV-observed after donor restoration, but their AF chart samples
+include an estimated source-map corner. At donor vertex 1441 the physical donor
+point fits the same wrapped triangle within 0.040 mm, whereas UV lookup selects
+a source point 2.474 mm away. Evaluating the two addresses on AF gives positions
+5.146 mm apart. This points to a source-pairing/parameterization inconsistency
+at the observed-to-estimated map transition, not missing donor coverage.
+
+Thirty-six source-native UV pins also sample estimated source-map corners;
+one is adjacent native vertex 3709. Source-native validity alone therefore does
+not establish fully observed source-to-target pair confidence. The geometric
+comparison is a diagnostic, not a proven corrected map. No native anchors,
+estimated corners, UVs or working meshes have been changed by this audit.
+
