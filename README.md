@@ -459,6 +459,18 @@ yet been rerun. Run `review_transfer_clearance.py --output <new-folder>` to
 replay Étoile, and the `test_garment_transfer_clearance` and
 `test_transfer_clearance_results` modules for the new constraints and saved trial.
 
+`2b-transfer-variation-review.json` indexes the subsequent conservative 2B
+experiment. `garment_transfer_variation.py` restricts an additional source-relative
+curvature correction to free skin normals, with exact UV/profile/feature pins,
+source-detail resistance and an 8 mm geodesic taper. Clothing never moves.
+`try_2b_transfer_variation.py` tests the exact saved neutral 2B result and writes
+mapped, geometry-only and movement comparisons under
+`outputs/2b-transfer-variation-v1/`. Maximum movement is 0.0395 mm; the curvature
+energy reduction is only about 0.062%, with no meaningful visible improvement.
+3,658 of 4,640 skin vertices remain protected. Four solver tests pass, payload
+and UVs remain identical, and no new skin/clothing contacts appear. The pass is
+not adopted into the shared pipeline; retain the previous working 2B result.
+
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed

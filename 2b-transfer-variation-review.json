@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "status": "Separate trial complete; no meaningful visual improvement; not adopted as default",
+  "gallery": "outputs/2b-transfer-variation-v1/index.html",
+  "report": "outputs/2b-transfer-variation-v1/report.json",
+  "solver": "garment_transfer_variation.py",
+  "runner": "try_2b_transfer_variation.py",
+  "baseline": "outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/deformation/mesh.npz",
+  "method": "Normal-only correction of excess curvature relative to carried source curvature and the saved broad transfer field. Hard UV, profile and feature pins remain fixed. Clothing is excluded. An 8 mm geodesic taper and source-curvature-dependent mobility resist changes near attachments and source compression detail. A 0.25 mm movement cap, energy descent and triangle orientation checks bound the separate trial.",
+  "measurements": {
+    "maximumMovementMm": 0.03946443094803685,
+    "p95FreeMovementMm": 0.01899981035364114,
+    "skinVertices": 4640,
+    "fixedSkinVertices": 3658,
+    "freeSkinVertices": 982,
+    "curvatureEnergyBefore": 210.0344715019419,
+    "curvatureEnergyAfter": 209.90490138236845,
+    "maximumUvAttachmentChangeMm": 0,
+    "maximumClothingChangeMm": 0,
+    "newSkinClothContactPairs": 0
+  },
+  "assessment": "Mapped and geometry-only comparisons show no meaningful visible improvement. The conservative pass respects the requested shape protections but has very little authority over the already cleaned, heavily pinned surface. Do not strengthen it by releasing mapped targets or smoothing away source stocking compression. Keep the previous working 2B result.",
+  "validation": "Four solver tests pass: source-only curvature is an exact no-op, added curvature decreases within the movement cap, normal-only motion preserves pins and clothing, invalid lengths are rejected. Saved input files are hash-verified unchanged; payload and UV arrays remain identical. Same original normal maps and strengths in before/after renders.",
+  "scope": "This is a separate postprocess of the exact saved 2B result just reviewed, not a fresh reconstruction or an adoption into the shared pipeline. No current meshes, body resources, bindings or defaults are changed."
+}
