@@ -634,3 +634,34 @@ not establish fully observed source-to-target pair confidence. The geometric
 comparison is a diagnostic, not a proven corrected map. No native anchors,
 estimated corners, UVs or working meshes have been changed by this audit.
 
+The causal follow-up (`diagnose_source_rebase.py --output <new-folder>`, results
+in `outputs/2b-source-frame-diagnosis-v2`) corrects the earlier focus on the
+adjacent 9-degree boundary edge. Scanning every edge in the same 25 mm region
+finds the largest added fold at edge 305–3709, faces 1712/1925. **All four
+vertices are native-UV-pinned.** Its geometric turn rises from 0.90 degrees in
+the source to 56.59 degrees in the original initial transfer. Replacing every
+estimated vertex cannot change those two faces at all. This explains why
+estimated-region continuation and smoothing left the principal crease intact.
+
+The binder obtains source anchors from native vanilla UV triangles, but the AF
+target address and rotation come from the wrapped AF source map. At the four
+principal-fold vertices those source representations differ by 0.80–3.59 mm.
+Using the paired wrapped-source coordinates only in the anchor-displacement
+term reduces the principal turn to 11.76 degrees; changing only the offset term
+worsens it to 63.10 degrees. Rebasing both gives 14.57 degrees. Target addresses,
+target positions, rotations, source geometry, UV mask and topology stay
+unchanged in these isolated probes. The principal artifact is therefore already
+encoded in hard-pinned anchor displacements; it cannot be attributed solely to
+the gear's UV/estimated boundary or repaired by a smoother that preserves those
+positions.
+
+This establishes a source-pairing contribution, **not an approved fix**. Rebasing
+changes source attachment endpoints and the full-skin p95 turn slightly worsens;
+it is inappropriate to silently substitute this result for the working fit.
+The paired source map must be validated before hard attachments are formed.
+An independent perfect-rigid-input control also proves the current displacement
+interpolator is not rotation invariant (3.95 mm error at 10 degrees), but that
+separate defect cannot explain a fold whose four vertices are already pinned.
+The diagnostic reproduces the saved initial transfer, records input hashes,
+and verifies that every original mesh, atlas and mapping remains unchanged.
+

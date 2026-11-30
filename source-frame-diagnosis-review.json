@@ -1,0 +1,362 @@
+{
+  "inputHashes": {
+    "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\reconstruction\\normal-map-reference.npz": "10fdb7b1ff99fcd1edd1597107fc5c68dd59507688debba9d82f1f6412193dd4",
+    "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\bindings\\bindings.npz": "f3a9f993225c4c31b2fad1febb1ef0d68e7ce687cb788fdd06c5ec26866a81bf",
+    "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\analysis.json": "6628b7e66dad204895ebd1023a09ddd7b081a5ab036c4b03121b356100708f2a",
+    "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\refit\\attachments.npz": "72f3421fc4f8debca1898c00a4b731e3d1341c110d7fe0f5fa8a927d2d6dbf36",
+    "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\run\\deformation\\mesh.npz": "d36265264c5524f35b4bfefb49d2f0ddcbaabdc29e7c3523e2bca58c7d5a7277",
+    "outputs\\generic-body-atlas-v1\\atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+    "outputs\\ten-neutral-mapped-v1\\c0201e0649_dwn\\config.json": "761e6b77c1e90689a5baac711fa3a991387eb4a5321e3f99dfeb46c0f678e5e5"
+  },
+  "measurements": {
+    "source": {
+      "markedTurnDegrees": 3.352639329608895,
+      "principalFoldTurnDegrees": 0.8967846508016163,
+      "localP95TurnDegrees": 23.22390944470271,
+      "localMaxTurnDegrees": 49.0560207363128,
+      "allSkinP95TurnDegrees": 7.506559398660119,
+      "reversedSkinFacesAgainstSource": 0,
+      "maximumChangeFromOriginalMm": 35.02179183996935,
+      "maximumChangeAtNativeUvVertexMm": 35.02179183996935
+    },
+    "original": {
+      "markedTurnDegrees": 9.009564784302265,
+      "principalFoldTurnDegrees": 56.59460957207093,
+      "localP95TurnDegrees": 37.601327152053166,
+      "localMaxTurnDegrees": 56.59460957207093,
+      "allSkinP95TurnDegrees": 11.062805762233902,
+      "reversedSkinFacesAgainstSource": 0,
+      "maximumChangeFromOriginalMm": 0.0,
+      "maximumChangeAtNativeUvVertexMm": 0.0
+    },
+    "anchorRebased": {
+      "markedTurnDegrees": 4.380287961716622,
+      "principalFoldTurnDegrees": 11.763642606982604,
+      "localP95TurnDegrees": 28.133058011581905,
+      "localMaxTurnDegrees": 47.71545127141251,
+      "allSkinP95TurnDegrees": 11.50566858952203,
+      "reversedSkinFacesAgainstSource": 0,
+      "maximumChangeFromOriginalMm": 3.810725317769107,
+      "maximumChangeAtNativeUvVertexMm": 3.810725317769107
+    },
+    "offsetRebased": {
+      "markedTurnDegrees": 9.079368085780281,
+      "principalFoldTurnDegrees": 63.09968260526617,
+      "localP95TurnDegrees": 39.07029624550164,
+      "localMaxTurnDegrees": 63.09968260526617,
+      "allSkinP95TurnDegrees": 11.09640122198903,
+      "reversedSkinFacesAgainstSource": 0,
+      "maximumChangeFromOriginalMm": 0.3395249156906017,
+      "maximumChangeAtNativeUvVertexMm": 0.3395249156906017
+    },
+    "bothRebased": {
+      "markedTurnDegrees": 4.328220734460079,
+      "principalFoldTurnDegrees": 14.570720180225752,
+      "localP95TurnDegrees": 28.051852791773186,
+      "localMaxTurnDegrees": 47.7556217617644,
+      "allSkinP95TurnDegrees": 11.480720732915504,
+      "reversedSkinFacesAgainstSource": 0,
+      "maximumChangeFromOriginalMm": 3.810725317769085,
+      "maximumChangeAtNativeUvVertexMm": 3.810725317769085
+    }
+  },
+  "markedVertexRecords": {
+    "305": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        18.661558651003226,
+        855.5465808022703,
+        -30.763691647855996
+      ],
+      "mappedSource": [
+        19.26620646127457,
+        854.5999674933555,
+        -30.77230437249635
+      ],
+      "mismatchMm": 1.1232764174976497,
+      "anchorOnlyChangeMm": [
+        -0.6046478102713451,
+        0.9466133089148343,
+        0.00861272464035423
+      ],
+      "offsetOnlyChangeMm": [
+        0.014029418602776511,
+        0.005129343169600453,
+        0.07568288457195486
+      ]
+    },
+    "1398": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        12.384763195091377,
+        859.5303821662706,
+        -21.75711122749483
+      ],
+      "mappedSource": [
+        13.460871850853675,
+        858.2629762938669,
+        -23.99441407634255
+      ],
+      "mismatchMm": 2.7874453397101577,
+      "anchorOnlyChangeMm": [
+        -1.0761086557622974,
+        1.2674058724036286,
+        2.2373028488477225
+      ],
+      "offsetOnlyChangeMm": [
+        0.09252173365163885,
+        -0.11442136940365377,
+        0.10214901523639819
+      ]
+    },
+    "1441": {
+      "nativeUv": false,
+      "sourceAnchor": [
+        15.856563052816803,
+        861.6139133456497,
+        -47.92631669821962
+      ],
+      "mappedSource": [
+        15.893744629710751,
+        861.6964985781635,
+        -47.90302300668653
+      ],
+      "mismatchMm": 0.0935167704474263,
+      "anchorOnlyChangeMm": [
+        -0.22059740955063295,
+        0.22214175576782846,
+        1.219588493226893
+      ],
+      "offsetOnlyChangeMm": [
+        -0.007296857780437746,
+        0.006064361354898282,
+        -0.0068992129465518005
+      ]
+    },
+    "1452": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        21.004987274303893,
+        856.8551534081412,
+        -42.04066158043492
+      ],
+      "mappedSource": [
+        20.28572940993475,
+        857.5772976797889,
+        -42.494147626695195
+      ],
+      "mismatchMm": 1.115559867816719,
+      "anchorOnlyChangeMm": [
+        0.7192578643691441,
+        -0.7221442716477213,
+        0.45348604626027367
+      ],
+      "offsetOnlyChangeMm": [
+        -0.013059603279212517,
+        -0.07404421586435406,
+        -0.11905858466352193
+      ]
+    },
+    "1453": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        25.226865560184457,
+        851.5947521429807,
+        -39.767541438948065
+      ],
+      "mappedSource": [
+        25.427221805435522,
+        851.7574652672356,
+        -39.56993403155515
+      ],
+      "mismatchMm": 0.32506441403580016,
+      "anchorOnlyChangeMm": [
+        -0.200356245251065,
+        -0.1627131242548785,
+        -0.1976074073929155
+      ],
+      "offsetOnlyChangeMm": [
+        -0.013298494752334272,
+        0.010926773572041137,
+        0.005307045737236671
+      ]
+    },
+    "3708": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        14.679691363761945,
+        859.7876160123665,
+        -35.08624080119357
+      ],
+      "mappedSource": [
+        16.372904481267987,
+        858.5691631766986,
+        -38.011486419554856
+      ],
+      "mismatchMm": 3.5928623549732044,
+      "anchorOnlyChangeMm": [
+        -1.6932131175060423,
+        1.2184528356679039,
+        2.925245618361288
+      ],
+      "offsetOnlyChangeMm": [
+        0.19910608341235614,
+        -0.2065504619183165,
+        0.18157875042033478
+      ]
+    },
+    "3709": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        19.75002783277025,
+        856.1828112291493,
+        -36.43176323263643
+      ],
+      "mappedSource": [
+        19.57772306507991,
+        855.892157964859,
+        -38.16399139186172
+      ],
+      "mismatchMm": 1.7648746835468008,
+      "anchorOnlyChangeMm": [
+        0.17230476769034198,
+        0.29065326429019933,
+        1.7322281592252935
+      ],
+      "offsetOnlyChangeMm": [
+        0.10134430681167061,
+        -0.13542669193058984,
+        0.00437874617445666
+      ]
+    },
+    "3710": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        22.365175234069238,
+        852.1513011364946,
+        -34.89285451848284
+      ],
+      "mappedSource": [
+        22.23141161973625,
+        852.784757320753,
+        -35.368503963040496
+      ],
+      "mismatchMm": 0.8033690534260496,
+      "anchorOnlyChangeMm": [
+        0.1337636143329881,
+        -0.6334561842584208,
+        0.47564944455765357
+      ],
+      "offsetOnlyChangeMm": [
+        0.01646728025067845,
+        -0.023907740679090295,
+        -0.03895139726867325
+      ]
+    },
+    "3816": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        22.135902534199,
+        858.0744210260659,
+        -47.71960548227594
+      ],
+      "mappedSource": [
+        21.573404033823664,
+        858.7208255699411,
+        -48.21334248016982
+      ],
+      "mismatchMm": 0.9889487450602509,
+      "anchorOnlyChangeMm": [
+        0.5624985003753373,
+        -0.6464045438751782,
+        0.49373699789388326
+      ],
+      "offsetOnlyChangeMm": [
+        -0.012973288594172683,
+        -0.08497861203711876,
+        -0.11807712351164423
+      ]
+    },
+    "6390": {
+      "nativeUv": true,
+      "sourceAnchor": [
+        14.832350890047998,
+        858.1102104634397,
+        -26.803026816897162
+      ],
+      "mappedSource": [
+        16.170489764477537,
+        856.6798205453009,
+        -27.237631333980353
+      ],
+      "mismatchMm": 2.0063678754011365,
+      "anchorOnlyChangeMm": [
+        -1.3381388744295393,
+        1.4303899181387578,
+        0.4346045170831907
+      ],
+      "offsetOnlyChangeMm": [
+        0.04242563826806567,
+        -0.0074290638494560746,
+        0.1326887653007035
+      ]
+    }
+  },
+  "rigidControl": [
+    {
+      "rotationDegrees": 0.0,
+      "maximumPositionErrorMm": 5.684352728092187e-14,
+      "markedTurnDegrees": 3.352639329608895
+    },
+    {
+      "rotationDegrees": 5.0,
+      "maximumPositionErrorMm": 1.9754111533716283,
+      "markedTurnDegrees": 7.692588588975019
+    },
+    {
+      "rotationDegrees": 10.0,
+      "maximumPositionErrorMm": 3.947061999337774,
+      "markedTurnDegrees": 12.582529539092713
+    },
+    {
+      "rotationDegrees": 20.0,
+      "maximumPositionErrorMm": 7.864084473559421,
+      "markedTurnDegrees": 24.144777097205704
+    }
+  ],
+  "localEdges": 173,
+  "principalFold": {
+    "edge": [
+      305,
+      3709
+    ],
+    "faces": [
+      1712,
+      1925
+    ],
+    "vertices": [
+      305,
+      3708,
+      3709,
+      3710
+    ],
+    "allNativeUvPinned": true,
+    "selection": "Maximum increase from source turn across every edge in the original 25 mm diagnostic region.",
+    "resettingEveryEstimatedVertexChangesTheseFacesMm": 0.0
+  },
+  "operation": "Only substitute paired wrapped-source positions for native source positions; target addresses, targets, rotations, UV masks, topology and source gear unchanged.",
+  "conclusion": "The principal fold is already in hard UV-backed initial positions, not a face crossing the gear UV/estimated boundary. Mixed source frames in the anchor displacement measurably amplify it. Resetting all estimated vertices cannot change these fully pinned faces. This is not proof that all remaining waviness has this cause.",
+  "limitations": [
+    "Diagnostic changes source endpoints of native attachments; it is not an accepted fit.",
+    "Full-body skin p95 turn is slightly worse; no general production fix is adopted.",
+    "Working meshes, atlas and mappings are unchanged."
+  ],
+  "inputHashesUnchanged": true,
+  "localReport": "outputs\\2b-source-frame-diagnosis-v2\\report.json",
+  "reproduce": "python diagnose_source_rebase.py --output <new-folder>",
+  "figures": [
+    "outputs/2b-source-frame-diagnosis-v2/crease-geometry.png",
+    "outputs/2b-source-frame-diagnosis-v2/crease-mapped.png",
+    "outputs/2b-source-frame-diagnosis-v2/full-mapped.png"
+  ]
+}
