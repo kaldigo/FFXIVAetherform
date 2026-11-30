@@ -597,3 +597,14 @@ detail. None of these alternatives has been applied yet. Avoid generating a
 new target skin surface from body-normal subtraction: that route altered the
 shape the smoothing was meant to preserve.
 
+`field-smoothing-review.json` indexes the subsequent separate displacement-filter
+test. `python try_field_smoothing.py --output <new-folder>` compares the restored
+2B body-field candidate with 12 mm and 20 mm source-geodesic local affine
+filtering of its transfer displacement. The source geometry is retained and
+fixed material/open boundaries do not move. Interior mapped positions can move,
+with UV coordinates, topology and weights unchanged. Both candidates and front,
+back and side mapped/geometry-only comparisons are saved under
+`outputs/2b-field-smoothing-v1`. The larger radius modestly softens the ripples,
+but rear unevenness remains; neither candidate is adopted as a working/default
+mesh. No rejected surface-reference solver is reintroduced.
+

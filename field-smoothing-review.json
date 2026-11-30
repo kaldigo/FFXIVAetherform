@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "status": "Separate deformation-field smoothing trial complete on 2B; existing meshes and production defaults unchanged",
+  "baseline": "outputs/2b-body-field-v6/mls/deformation/mesh.npz",
+  "source": "outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/reconstruction/normal-map-reference.npz",
+  "gallery": "outputs/2b-field-smoothing-v1/index.html",
+  "mappedComparison": "outputs/2b-field-smoothing-v1/comparison-mapped.png",
+  "geometryComparison": "outputs/2b-field-smoothing-v1/comparison-geometry.png",
+  "solver": "garment_field_smoothing.py",
+  "runner": "try_field_smoothing.py",
+  "method": "One weighted local affine regression of current-minus-source displacement using source-geodesic neighbourhoods. Add the filtered displacement back to the unchanged source geometry. Clothing, open edges and shared material boundaries remain fixed; a 6 mm smoothstep taper blends correction near these boundaries. No target body-normal or compression-height reference is constructed. Core solver uses domain classifications rather than garment identity.",
+  "trials": {
+    "radius-12": {"maximumMovementMm": 0.8986237250943007, "p95FreeMovementMm": 0.15086786973779034},
+    "radius-20": {"maximumMovementMm": 2.0364276400860017, "p95FreeMovementMm": 0.4043578837488918}
+  },
+  "assessment": "20 mm gives a somewhat softer small-ripple appearance than 12 mm. The rear unevenness remains visible. Neither candidate is adopted as the working mesh. Fixed boundaries retain their exact shape; unchanged source geometry in the formula is not proof that every interior feature retains its exact final shape.",
+  "validation": "Three synthetic solver tests check affine-transfer reproduction, ripple attenuation with exact pins, and disconnected-sheet/source-shape preservation. Two saved-result tests verify input/code hashes, unchanged mesh payload and exact protected vertices. Both trials accept full correction and report zero new skin/clothing contacts or reversed triangles. Front/back/side inspected with unchanged normal maps and with geometric normals only.",
+  "limits": "Interior mapped positions can move; UV coordinates remain unchanged. This is an exported mesh postprocess candidate, not a production binding replay or global collision/animation certificate. Filtering is geometric, not semantic feature detection. Only 2B has been evaluated.",
+  "command": "python try_field_smoothing.py --output <new-folder>"
+}
