@@ -541,6 +541,21 @@ Run `try_surface_reference.py --output <new-folder> --unlimited
 --compare-capped outputs/2b-surface-reference-v3/authored/mesh.npz` to reproduce.
 Eleven reference-fit tests pass; previous runs and defaults remain unchanged.
 
+`reference-crease-diagnosis.json` records the user's subsequent marked inner-
+seat crease. `diagnose_reference_crease.py` picks the visible source-addressed
+region from the saved render and compares before-fit, capped, uncapped and
+desired-slope fields. At the localized edge the geometry turns 1.95 degrees
+before fitting, 13.30 with the cap and 14.32 without it. The target reference
+already changes 12.29 degrees, although source gear smooth normals change only
+2.43 degrees. The source-body normals change 8.61 degrees versus 0.96 on the
+target body; source-body subtraction creates most of the excess, and stretch
+amplifies it. The identified triangles are valid and entirely free, so their
+kink is not caused by fixed controls. This is a reference-construction defect,
+not a demonstration that removing the movement bound is inherently wrong.
+The proposed next step is a compatible broad-body baseline that distinguishes
+garment compression from source-body fold compensation. No repair or local
+smoothing was applied during this diagnosis; all previous fits remain intact.
+
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed

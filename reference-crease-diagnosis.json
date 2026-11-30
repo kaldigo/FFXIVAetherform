@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "status": "Read-only diagnosis complete; no repair applied",
+  "script": "diagnose_reference_crease.py",
+  "report": "outputs/2b-reference-crease-diagnosis-v1/report.json",
+  "comparison": "outputs/2b-reference-crease-diagnosis-v1/local-stage-comparison.png",
+  "geometryAndReferenceComparison": "outputs/2b-reference-crease-diagnosis-v1/crease-geometry-reference.png",
+  "finding": "The marked crease is geometric and appears in both reference-fit versions. The uncapped solve strengthens it slightly. The desired slope reference itself contains the kink; this is not introduced solely by removing the 2 mm bound or by the final texture shading.",
+  "localizedEdgeExample": {
+    "edgeVertices": [1452, 3709],
+    "adjacentRefinedFaces": [1713, 1927],
+    "sourceNativeFaces": [65, 84],
+    "geometricDihedralBeforeReferenceFitDegrees": 1.9541584514257118,
+    "geometricDihedralCappedDegrees": 13.301883471822157,
+    "geometricDihedralUncappedDegrees": 14.3191074587135,
+    "desiredReferenceDirectionChangeDegrees": 12.28559185069317,
+    "sourceGearSmoothNormalChangeDegrees": 2.426417244731635,
+    "sourceBodySmoothNormalChangeDegrees": 8.606788134071001,
+    "targetBodySmoothNormalChangeDegrees": 0.95695506743329,
+    "rotatedSourceGearNormalChangeDegrees": 2.750169125118422,
+    "referenceWithoutTangentialStretchDegrees": 9.508292283815665,
+    "fixedVerticesInAdjacentTriangles": false,
+    "bothReferenceFacesValid": true
+  },
+  "interpretation": "The relative-normal construction subtracts a much sharper source-body bend than is present in the source gear, then adds that residual to a much smoother target body. That difference becomes a false crease in the target reference. Tangential stretch amplifies it. At the localized example all triangle vertices are free and both reference faces pass validity checks, so the feature is not explained by a hard pin or an invalid-reference boundary there.",
+  "nextDirection": "Correct reference construction using compatible broad source/target body baselines and distinguish true garment compression from compensation for a source-body fold. This remains a proposed general correction, not a validated replacement or a local smoothing patch.",
+  "scope": "Selection follows the user's marked ellipse in the saved rear-view raster. The region also contains other protected/invalid faces; the cause above is localized to the identified crease edge. Adjacent-face normal changes are an edge diagnostic, not a signed physical fold depth. Existing geometry, textures, constraints and references remain unchanged."
+}
