@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "status": "Shared constrained transfer implemented; Etoile replay complete",
+  "gallery": "outputs/etoile-constrained-transfer-v2/index.html",
+  "comparison": "outputs/etoile-constrained-transfer-v2/sleeve-mapped.png",
+  "result": "outputs/etoile-constrained-transfer-v2/result.json",
+  "geometryAudit": "outputs/etoile-constrained-transfer-v2/geometry-audit.json",
+  "generalModule": "garment_transfer_clearance.py",
+  "behavior": [
+    "Analysis-classified skin and source geometry establish bidirectional skin/clothing clearance witnesses. Source addresses remain fixed throughout the refit.",
+    "Witness normals follow the body rotation. Positive source spacing is capped by positive raw target spacing, allowing legitimate shape-dependent thickness reduction without accepting raw overlaps.",
+    "The existing smoothed transfer is retained. A constrained quadratic correction uses the same 18 mm smoothing scale, keeps skin and UV attachments fixed, and prevents clothing from averaging through skin.",
+    "Constraints are re-enforced after curve fitting, cleanup and support routing. Cleanup protects all associated skin vertices, including those without UV coverage. Later phases retain their explicit controls and report conflicts rather than silently relaxing them.",
+    "No garment names, anatomical boxes or selected Etoile vertices enter the shared solver. Diagnostic crops remain outfit-specific review data."
+  ],
+  "measurements": {
+    "clearanceWitnesses": 84763,
+    "previousMaximumSampledInteriorDepthMm": 2.168767685566308,
+    "currentMaximumSampledInteriorDepthMm": 0,
+    "previousNativeContactPairsOutsideOriginal": 132,
+    "currentNativeContactPairsOutsideOriginal": 0,
+    "newReversedTrianglesAgainstPrevious": 0,
+    "maximumMainClearanceCorrectionMm": 2.7386417513936445,
+    "finalMaximumWitnessClearanceDeficitMm": 0.000005366838887965741,
+    "maximumUvAttachmentChangeMm": 0,
+    "maximumSkinChangeAgainstPreviousMm": 0.046566323929935344
+  },
+  "preservation": "Topology, UVs, weights, bone names and source lineage unchanged. Old files hash-verified unchanged. Skin is unchanged after the constrained refit through cleanup and supports; the small difference versus the old final mesh removes the old cleanup's non-UV skin movement.",
+  "attempts": "v1 stopped at cleanup because non-UV skin was still movable there. That attempt remains intact. v2 protects the full skin layer and completes. A targeted support-stage metadata replay includes the final clearance correction in movement reports and verifies identical final mesh arrays.",
+  "validation": "44 targeted solver, pipeline and saved-result regression tests passed. Same mapped and geometry-only crop comparisons; full original/reconstruction/refit gallery.",
+  "limits": "Finite source witnesses and skin/clothing crossing checks do not certify global self-collision freedom. Original contacts remain. Existing shape-preview cleanup flags remain distinct from this fix; the trial is not an accepted custom fit. Other outfits have not been rerun with this constraint yet."
+}

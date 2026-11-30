@@ -15,6 +15,9 @@ from review_current_outfits import audit
 CODE=['review_latest_ten.py','garment_analysis.py','garment_construction_controls.py','garment_automatic_construction.py','garment_free_rims.py','garment_pipeline.py','garment_geometry.py','garment_topology.py','garment_binding.py','garment_deformation.py','supported_panel_guide.py','transfer_support_analysis.py','reference_surface.py','reconstruct_normal_map.py','reconstruct_gear_normals.py','reconstruction_layers.py','reconstruction_layer_vector.py','reconstruction_boundary_curves.py','normal_field.py','clean_reference.py','review_garment_batch.py','review_current_outfits.py','render_garment_materials.py','compare_rebuilt_material_normals.py','surface_diagnostics.py','run_garment_pipeline.py']
 
 
+CODE.append('garment_transfer_clearance.py')
+
+
 def construction_source(case):
     source_hash=str(np.load(Path(case['folder'])/'run/prepared/source-reference.npz')['sourceModelHash']);preferred=Path(case['parents']).parent/'summary.json'
     candidates=([preferred] if preferred.exists() else [])+list(Path('../.work').glob('*/compiled/'+case['model']+'/summary.json'))

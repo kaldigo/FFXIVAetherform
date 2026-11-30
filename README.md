@@ -433,6 +433,32 @@ surface-evaluation contribution remains under investigation. These reports
 distinguish inherited signed-depth samples from new contact and do not claim
 an exhaustive collision check or classify all curvature change as unwanted.
 
+`etoile-transfer-clearance-review.json` indexes the implemented general remedy.
+`garment_transfer_clearance.py` derives source-addressed layer constraints from
+the analysis skin classification and geometry. It retains the smoothed transfer
+and minimizes a correction with the same 18 mm smoothing energy, with skin and
+UV attachments fixed. Clearance follows body-rotated source normals and is
+checked again after curves, cleanup and support routing. Cleanup now also
+protects non-UV skin participating in the layer relationship. Normal-only
+correction gains local tangential freedom if required to prevent face reversals;
+incompatible hard controls are reported rather than weakened. No garment IDs
+or anatomical masks enter the shared solver.
+
+The separate Étoile replay reuses the saved reconstruction, bindings, analysis
+and support policy. Sampled penetration falls from 2.169 mm to zero, and all
+132 native skin/clothing contact pairs introduced beyond the original disappear.
+No triangles reverse relative to the previous final mesh. UV attachments,
+topology, clothing/skin UVs, weights and lineage remain unchanged. Original
+contacts and existing shape-preview limitations remain distinct. The full
+gallery is `outputs/etoile-constrained-transfer-v2/index.html`; mapped and
+geometry-only sleeve comparisons include the unsmoothed diagnostic. Its first
+attempt, which exposed movable non-UV skin in cleanup, is retained separately.
+The reporting-only support replay verifies identical geometry while recording
+the final clearance correction in movement statistics. Other outfits have not
+yet been rerun. Run `review_transfer_clearance.py --output <new-folder>` to
+replay Étoile, and the `test_garment_transfer_clearance` and
+`test_transfer_clearance_results` modules for the new constraints and saved trial.
+
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed

@@ -115,6 +115,13 @@ def run(reference_path, mesh_path, attachments_path, analysis_path, policy_path,
         raise ValueError('Attachment vertex count differs')
     position, masks, report = route(source['position'], mesh['triangles'], mesh['position'],
                                    uv, operations['operations'], operations['sourceRegion'], policy)
+    from garment_transfer_clearance import unpack,enforce
+    clearance=unpack(attachments)
+    if clearance is not None:
+        w,direction,fixed=clearance
+        position,report['transferClearance']=enforce(source['position'],mesh['triangles'],position,w,direction,fixed|masks['fixedVertex'])
+        masks['movementMm']=np.linalg.norm(position-mesh['position'],axis=1)
+        report['movementMm']=stats(masks['movementMm'])
     paths = [reference_path, mesh_path, attachments_path, analysis_path, policy_path]
     report.update(inputHashes={str(p):digest(p) for p in paths}, sourceAnalysis=replay)
     out.mkdir(parents=True)

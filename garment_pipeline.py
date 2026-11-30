@@ -120,12 +120,18 @@ def refit(source_path,binding_path,analysis_path,output,uv_path=None,extension_r
     if R.shape!=(len(p),3,3) or fixed.shape!=(len(p),):raise ValueError('Binding shape differs from mesh')
     if not np.allclose(R@R.transpose(0,2,1),np.eye(3),atol=1e-8) or not np.allclose(np.linalg.det(R),1.,atol=1e-8):raise ValueError('Binding rotations must be proper rotations')
     offset=p-a['sourceAnchor'];carried=np.einsum('nij,nj->ni',R,offset);initial=a['effectiveTargetAnchor']+carried
+    from garment_transfer_clearance import prepare,enforce,pack
+    clearance=prepare(p,t,analysis,a);clearance_report={};constrained_initial=initial
+    if clearance is not None:
+        w,direction,clearance_fixed=clearance
+        constrained_initial,clearance_report['initial']=enforce(p,t,initial,w,direction,clearance_fixed)
     curves=[x for x in analysis['curves'] if x['shapeConstraint']]
-    edge,target,reports=curve_fit(p,initial,R,curves,fixed)
+    edge,target,reports=curve_fit(p,constrained_initial,R,curves,fixed)
     known=fixed.copy();known[edge]=True;free=np.flatnonzero(~known);pins=np.flatnonzero(known);L,mass=operator(p,t);Q=diags(mass)+extension_radius**2*L
-    correction=np.zeros_like(p);correction[edge]=target[edge]-initial[edge];correction[fixed]=0
+    correction=np.zeros_like(p);correction[edge]=target[edge]-constrained_initial[edge];correction[fixed]=0
     if len(free):correction[free]=spsolve(Q[free][:,free].tocsc(),-Q[free][:,pins]@correction[pins])
-    result,history=safe_correction(initial,t,correction,max_move=5.)
+    result,history=safe_correction(constrained_initial,t,correction,max_move=5.)
+    if clearance is not None:result,clearance_report['afterCurves']=enforce(p,t,result,w,direction,clearance_fixed)
     effective=a['effectiveTargetAnchor']+(result-initial);effective[fixed]=a['effectiveTargetAnchor'][fixed]
     mesh={k:g[k] for k in ['triangles','uv','weights','boneNames','group','sourceFace','sourceBarycentric']};mesh['position']=result
     if uv_path is not None:
@@ -133,8 +139,9 @@ def refit(source_path,binding_path,analysis_path,output,uv_path=None,extension_r
         if uv.shape!=g['uv'].shape:raise ValueError('Mapped UV shape differs')
         mesh['uv']=uv
     export(out,mesh)
-    np.savez_compressed(out/'attachments.npz',sourceAnchor=a['sourceAnchor'],effectiveTargetAnchor=effective,previousEffectiveTargetAnchor=a['effectiveTargetAnchor'],sourceOffset=offset,transportedOffset=carried,bodyRotation=R,uvBackedVertex=fixed,edgeVertex=edge,initialBodyRotationPosition=initial)
+    np.savez_compressed(out/'attachments.npz',sourceAnchor=a['sourceAnchor'],effectiveTargetAnchor=effective,previousEffectiveTargetAnchor=a['effectiveTargetAnchor'],sourceOffset=offset,transportedOffset=carried,bodyRotation=R,uvBackedVertex=fixed,edgeVertex=edge,initialBodyRotationPosition=initial,constrainedBodyRotationPosition=constrained_initial,**pack(clearance))
     report=dict(inputHashes={str(x):digest(x) for x in [source_path,binding_path,analysis_path]+([] if uv_path is None else [uv_path])},featureCurves=reports,uvPositionErrorMm=stats(np.linalg.norm(result[fixed]-initial[fixed],axis=1)),offsetLengthErrorMm=stats(abs(np.linalg.norm(result-effective,axis=1)-np.linalg.norm(offset,axis=1))),lineSearch=history,movementFromInitialMm=stats(np.linalg.norm(result-initial,axis=1)))
+    report['transferClearance']=clearance_report
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');return mesh,report
 
 
@@ -145,14 +152,25 @@ def postprocess(mesh_path,reference_path,binding_path,analysis_path,output,radiu
     validate_analysis_mesh(g,analysis)
     p=s['position'];q=g['position'];t=g['triangles'];pin=a['uvBackedVertex'].astype(bool).copy()
     pin[np.asarray(analysis['reconstructionProtectedVertices'],int)]=True;pin[np.asarray(analysis['featureVertices'],int)]=True
+    from garment_transfer_clearance import unpack,enforce
+    clearance=unpack(a)
+    if clearance is not None:pin|=clearance[2]
     L,mass,expected,low,excess,Q,rhs=curvature_system(p,t,q,a['bodyRotation'],radius,fidelity)
     free=np.flatnonzero(~pin);c=np.zeros_like(q)
     if len(free):c[free]=spsolve(Q[free][:,free].tocsc(),rhs[free])
-    result,history=safe_correction(q,t,c,max_move);movement=np.linalg.norm(result-q,axis=1)
+    result,history=safe_correction(q,t,c,max_move)
+    clearance_report={}
+    if clearance is not None:
+        w,direction,clearance_fixed=clearance
+        # Cleanup's explicit feature controls remain immutable too. A conflict
+        # is reported rather than weakening either attachment or clearance.
+        result,clearance_report=enforce(p,t,result,w,direction,clearance_fixed|pin)
+    movement=np.linalg.norm(result-q,axis=1)
     energy=lambda v:float(np.sum(mass[:,None]*((L@v-expected)/mass[:,None]-low)**2))
     g['position']=result;export(out,g)
     np.savez_compressed(out/'postprocess.npz',before=q,displacement=result-q,movementMm=movement,protectedVertex=pin,uvBackedVertex=a['uvBackedVertex'],sourceExcessCurvature=excess,lowFrequencyMorphCurvature=low)
     report=dict(inputHashes={str(x):digest(x) for x in [mesh_path,reference_path,binding_path,analysis_path]},protectedVertices=int(pin.sum()),protectedMovementMm=stats(movement[pin]),movementAllMm=stats(movement),movementFreeMm=stats(movement[free]),excessCurvatureEnergyBefore=energy(q),excessCurvatureEnergyAfter=energy(result),lineSearch=history,minimumTriangleAreaMm2=float(areas(result[t]).min()),note='Free vertices may change offset lengths; protected features remain exact. Review any analysis warnings before production use.')
+    report['transferClearance']=clearance_report
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');return g,report
 
 
