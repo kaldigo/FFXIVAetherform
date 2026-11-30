@@ -1,0 +1,1306 @@
+{
+  "schema": 1,
+  "status": "User-approved static refit stage checkpoint",
+  "date": "2026-11-30",
+  "sourceCommit": "b576e7d5f2b4517108e1dbd6ae30be195993a92b",
+  "branch": "refit-tool",
+  "folder": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1",
+  "stage": "General static garment reconstruction and AF shape transfer",
+  "scope": "Four latest contact-contour fits plus six preserved full-set baseline fits, with explicit provenance. This is a stage checkpoint, not a claim that all ten were rerun on the latest solver or that movement is validated.",
+  "stageDecisions": {
+    "minorCottonRestOverlap": "Leave unchanged for now; low-priority localized overlap, peak sampled signed depth about 3.52 mm is occluded in reviewed resting views and is not a visible protrusion measurement.",
+    "poseReversals": "Movement follow-up only; six crotch triangles reverse after spread-leg posing, with zero in rest/closed poses. Do not repair geometry or weights at this stage.",
+    "markedFrontSeam": "Original normal-map detail, retained.",
+    "nextStage": "Awaiting user scope; do not resume deferred work automatically."
+  },
+  "validation": {
+    "staticSolverTestsPassed": 103,
+    "motionInvariantTestsPassed": 6,
+    "copiedResourceHashesVerified": true
+  },
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "batch": "outputs\\ten-shared-join-rerun-v1",
+      "latestContactSolverRun": false,
+      "checkpointMesh": "gear/c0201e0649_dwn/af-refit.npz",
+      "checkpointObj": "gear/c0201e0649_dwn/AF-refit.obj"
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "batch": "outputs\\ten-shared-join-rerun-v1",
+      "latestContactSolverRun": false,
+      "checkpointMesh": "gear/c0201e6043_top/af-refit.npz",
+      "checkpointObj": "gear/c0201e6043_top/AF-refit.obj"
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "batch": "outputs\\contact-contours-three-v4",
+      "latestContactSolverRun": true,
+      "checkpointMesh": "gear/c0201e0773_top/af-refit.npz",
+      "checkpointObj": "gear/c0201e0773_top/AF-refit.obj"
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "batch": "outputs\\ten-shared-join-rerun-v1",
+      "latestContactSolverRun": false,
+      "checkpointMesh": "gear/c0201e0769_dwn/af-refit.npz",
+      "checkpointObj": "gear/c0201e0769_dwn/AF-refit.obj"
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "batch": "outputs\\contact-contours-three-v4",
+      "latestContactSolverRun": true,
+      "checkpointMesh": "gear/c0201e0694_top/af-refit.npz",
+      "checkpointObj": "gear/c0201e0694_top/AF-refit.obj"
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "batch": "outputs\\ten-shared-join-rerun-v1",
+      "latestContactSolverRun": false,
+      "checkpointMesh": "gear/c0201e6063_top/af-refit.npz",
+      "checkpointObj": "gear/c0201e6063_top/AF-refit.obj"
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "batch": "outputs\\ten-shared-join-rerun-v1",
+      "latestContactSolverRun": false,
+      "checkpointMesh": "gear/c0201e0818_top/af-refit.npz",
+      "checkpointObj": "gear/c0201e0818_top/AF-refit.obj"
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "batch": "outputs\\cotton-contact-pose-v1",
+      "latestContactSolverRun": true,
+      "checkpointMesh": "gear/c0201e0289_dwn/af-refit.npz",
+      "checkpointObj": "gear/c0201e0289_dwn/AF-refit.obj"
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "batch": "outputs\\ten-shared-join-rerun-v1",
+      "latestContactSolverRun": false,
+      "checkpointMesh": "gear/c0201e0956_dwn/af-refit.npz",
+      "checkpointObj": "gear/c0201e0956_dwn/AF-refit.obj"
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "batch": "outputs\\contact-contours-three-v4",
+      "latestContactSolverRun": true,
+      "checkpointMesh": "gear/c0201e0038_top/af-refit.npz",
+      "checkpointObj": "gear/c0201e0038_top/AF-refit.obj"
+    }
+  ],
+  "files": {
+    "gear/c0201e0649_dwn/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\prepared\\source-reference.npz",
+      "sha256": "bfe61d742c794ad1d33d24aca44c4ef78979c567e512f9521e5245a2148d9709",
+      "bytes": 42599
+    },
+    "gear/c0201e0649_dwn/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\prepared\\control.npz",
+      "sha256": "8270052c63efd98f8799651c082dd3cef06ed34f8fefb0d0acc4ddecd3eeafe3",
+      "bytes": 627296
+    },
+    "gear/c0201e0649_dwn/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "e3826a3ebfa56e41ba2581c960b6d82b468e075dbbda582da56d2f512e4383c7",
+      "bytes": 4189194
+    },
+    "gear/c0201e0649_dwn/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\deformation\\mesh.npz",
+      "sha256": "932df62cb6266f4fdebf2839e3f0a03c7ef188d312eaee0857f8bfd52ca51fd3",
+      "bytes": 1327984
+    },
+    "gear/c0201e0649_dwn/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\bindings\\bindings.npz",
+      "sha256": "8c88654583318252095c77ce36cc963d6cad786e531f2f0dcc31290e8a14c6f9",
+      "bytes": 4007504
+    },
+    "gear/c0201e0649_dwn/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\refit\\attachments.npz",
+      "sha256": "c9e30f11b238e455901bab5b14d1dab48e9d68db427dc3cd0726287e00e3aac9",
+      "bytes": 5070638
+    },
+    "gear/c0201e0649_dwn/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\analysis.json",
+      "sha256": "6628b7e66dad204895ebd1023a09ddd7b081a5ab036c4b03121b356100708f2a",
+      "bytes": 193368
+    },
+    "gear/c0201e0649_dwn/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\config.json",
+      "sha256": "2e910f62b0c74776d84d8527bce8284d0ec1df43e254852dc4eeadbe24f67dd1",
+      "bytes": 1012
+    },
+    "gear/c0201e0649_dwn/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\result.json",
+      "sha256": "231499ca3bbafad45653c1c6f8c7bae59c6954fcb49f11621f2e28fb7da2dd95",
+      "bytes": 1986
+    },
+    "gear/c0201e0649_dwn/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\run.json",
+      "sha256": "fe76a94a85c84bafc4572d8e2cfaff8cb5b2682ff9102b7625a4ca146d3a45dd",
+      "bytes": 4372
+    },
+    "gear/c0201e0649_dwn/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0649_dwn\\run\\automatic-construction\\policy.json",
+      "sha256": "6dc8fe12911e89d65036e065cd499c44e382cc0514bcdfe98ea40a3ef9f8d4c7",
+      "bytes": 570
+    },
+    "gear/c0201e0649_dwn/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\shape-comparison.png",
+      "sha256": "0465f4bb4e6b981c60b49b4ca516efda7f5137b07eb119f2e51824d3152ba192",
+      "bytes": 226080
+    },
+    "gear/c0201e0649_dwn/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\deformation\\garment.obj",
+      "sha256": "d26d84e7fc9d32959bd9804306b5cb0659a382f4f6ec477f1c1475406ca55c50",
+      "bytes": 11486489
+    },
+    "gear/c0201e0649_dwn/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "43b34bbadd2020369cf5a482a0c5736d6b2793ba6ed53ab4e41c052edd1d9d31",
+      "bytes": 3786
+    },
+    "gear/c0201e0649_dwn/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\refit\\report.json",
+      "sha256": "0ba906673bc63914b2bc8e4bbebe8cf5579ecff373411e0e56beb5a57e8c973a",
+      "bytes": 3648
+    },
+    "gear/c0201e0649_dwn/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\postprocess\\report.json",
+      "sha256": "a96eb820d8ebeb2ae2c427d1af0bb89097e45aeb38c0512829b0f94b04442bb1",
+      "bytes": 2000
+    },
+    "gear/c0201e0649_dwn/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\deformation\\report.json",
+      "sha256": "2d50057c11dc49cce792469224f3f53a9179e0c82c627de4bae943748e733e2c",
+      "bytes": 2964
+    },
+    "gear/c0201e6043_top/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\prepared\\source-reference.npz",
+      "sha256": "ed033bd20ead140946e98b8e409b736bdca517ce498c9bcc7ecba2faec42786c",
+      "bytes": 88972
+    },
+    "gear/c0201e6043_top/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\prepared\\control.npz",
+      "sha256": "796046abdbdbabf683d0b39cc47f739dc5eef1c9492c706e59536024f401f053",
+      "bytes": 7209610
+    },
+    "gear/c0201e6043_top/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "17b5e1105812d241107d971e99adb1fa34d796e73f03e8d9f7baf73398ae5b49",
+      "bytes": 47724795
+    },
+    "gear/c0201e6043_top/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\deformation\\mesh.npz",
+      "sha256": "4d9eb4738b0a7be6829e37df88b8013b5b42855ac4f03ba83a242885b24b2564",
+      "bytes": 18672649
+    },
+    "gear/c0201e6043_top/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\bindings\\bindings.npz",
+      "sha256": "d56675decdf0d0e5732460aff57ef8cbf8a0d299244cc1ad55ba7bc49219faf8",
+      "bytes": 34824022
+    },
+    "gear/c0201e6043_top/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\refit\\attachments.npz",
+      "sha256": "dbbd9db990cc1ed25c3ef27d267b8e3aaa2d84b510052a7e4c1f26a08a1869f4",
+      "bytes": 49064024
+    },
+    "gear/c0201e6043_top/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\analysis.json",
+      "sha256": "f24d936693e84d74db85f53f737b3e3924495159774700ffed25a7de6ffd99e2",
+      "bytes": 457648
+    },
+    "gear/c0201e6043_top/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\config.json",
+      "sha256": "a5b0118db3d3a1923500be9a770ed5cf3be2da1c2e5ae8aa5e8ff68636db3099",
+      "bytes": 1011
+    },
+    "gear/c0201e6043_top/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\result.json",
+      "sha256": "318ff198aa0d409af54d912aa537914fc3f1e3ae88572428d16530aa56cf4933",
+      "bytes": 1992
+    },
+    "gear/c0201e6043_top/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\run.json",
+      "sha256": "fe0b7e4f90afc83719d1e57d93b0c2d8cbe2f395cea4e204f7e6bc310bf62713",
+      "bytes": 4369
+    },
+    "gear/c0201e6043_top/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e6043_top\\run\\automatic-construction\\policy.json",
+      "sha256": "b0bc9dac0e9c7854528a42a86d7507b0887d1d8819c3c2555c55441d0fcd44a9",
+      "bytes": 1072
+    },
+    "gear/c0201e6043_top/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\shape-comparison.png",
+      "sha256": "e8631c12e1d3a560e58faa1d78e136db5cfd5af9234ffacc36e4c3a38da3e7b2",
+      "bytes": 402251
+    },
+    "gear/c0201e6043_top/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\deformation\\garment.obj",
+      "sha256": "24b5e1008d4145e25e1f32c08da2791f972ce01cc5894047634b157372788e18",
+      "bytes": 118193161
+    },
+    "gear/c0201e6043_top/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "06f7016ef02187d045020387eabc4e64d8ed28cce6f5311e90fe4b56fb62eae1",
+      "bytes": 3733
+    },
+    "gear/c0201e6043_top/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\refit\\report.json",
+      "sha256": "a77f9dac2a5989c566f100ec9ceb25991ded091a25fe6486c62e0d5c14f17eb5",
+      "bytes": 8552
+    },
+    "gear/c0201e6043_top/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\postprocess\\report.json",
+      "sha256": "aa54dfb69d6fc5b2b701f8205a555604e2001a07307a75cb807c79218112b7f9",
+      "bytes": 2009
+    },
+    "gear/c0201e6043_top/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\deformation\\report.json",
+      "sha256": "744f0e3a1b4c7e0bdd8e8276810a448297a11baa13f91ff79cee7b0daa13ad72",
+      "bytes": 12813
+    },
+    "gear/c0201e0773_top/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\prepared\\source-reference.npz",
+      "sha256": "3ef1b5d0ec645366d54806480dfe051c703701e0320e5f9cd592b7f3aac744b2",
+      "bytes": 232051
+    },
+    "gear/c0201e0773_top/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\prepared\\control.npz",
+      "sha256": "63cb19160580e6e50d7d48d5d55b91526c933c2b814a29b7b380fed4f687755a",
+      "bytes": 3754303
+    },
+    "gear/c0201e0773_top/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "af2cc002259da02dc5ec2a84bc8a4e8d78d804abac67949e81d72f79c8b82cfe",
+      "bytes": 26517379
+    },
+    "gear/c0201e0773_top/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\deformation\\mesh.npz",
+      "sha256": "d1fd77a8d2d4755fc81d2b106cbdd3820183af7d7e2a084b2c960aeaa4195be6",
+      "bytes": 10081421
+    },
+    "gear/c0201e0773_top/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\bindings\\bindings.npz",
+      "sha256": "ba21cd9eda3aae5fa8449da48c2c7f36575f0029cf5205aab885a9c5b6f46231",
+      "bytes": 21915720
+    },
+    "gear/c0201e0773_top/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\refit\\attachments.npz",
+      "sha256": "89db44f4d1b188d9e80bc3d5a7df023f0d5b5b71f919643abaf95731cccf41c9",
+      "bytes": 32001494
+    },
+    "gear/c0201e0773_top/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\analysis.json",
+      "sha256": "6bdcb25b499349d6a2746ae781095b37727cf61fc2f11e167cdf62a87122d269",
+      "bytes": 1161554
+    },
+    "gear/c0201e0773_top/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\config.json",
+      "sha256": "c14a9702de2e4bf9ac1202261a998077cc02e9ff0c907101e9662dc5b34f5f49",
+      "bytes": 1012
+    },
+    "gear/c0201e0773_top/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\result.json",
+      "sha256": "c5bdc8d2ffd119be05cd42b3bce49355a197da68d98670c588a8bbb41d4a6e74",
+      "bytes": 2011
+    },
+    "gear/c0201e0773_top/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\run.json",
+      "sha256": "859a52aaa3c96a576cdb723ed2cbe94e978b061fc60fe22b1eee51b841283ed1",
+      "bytes": 4476
+    },
+    "gear/c0201e0773_top/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0773_top\\run\\automatic-construction\\policy.json",
+      "sha256": "a7bd49fe8141f23a59381ebc6d321d6cb4f170925c76652f939e1b1ceaced3ef",
+      "bytes": 2524
+    },
+    "gear/c0201e0773_top/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\shape-comparison.png",
+      "sha256": "142b3370044bdc7d982f8c01e686be95734efd8dfd0612445ed30c250464351e",
+      "bytes": 473464
+    },
+    "gear/c0201e0773_top/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\deformation\\garment.obj",
+      "sha256": "ba390e7a1904b4f51ccc6a3658c38ef7ed6d12bf2648ddfe62919e7325c30958",
+      "bytes": 64952345
+    },
+    "gear/c0201e0773_top/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "774bd041e033ec97b75c6a3b70ca2db9b6dff84fb5c84b995ea8adbf7d694cdc",
+      "bytes": 3724
+    },
+    "gear/c0201e0773_top/contact-reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\reconstruction\\contact-boundary-reconstruction-report.json",
+      "sha256": "59b9af9da8e02b4f1faa4d402142a9751b1c79f665b43f4a3e962a761acc2524",
+      "bytes": 25370
+    },
+    "gear/c0201e0773_top/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\refit\\report.json",
+      "sha256": "b149f72a51a7efd7f8ae61bd84f2824ad875b2909372d2c3118666f5c6f52ade",
+      "bytes": 44606
+    },
+    "gear/c0201e0773_top/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\postprocess\\report.json",
+      "sha256": "c006e3a70b52978057669e3b282210e52855632cd3ba54bf421d1c2a94369c75",
+      "bytes": 2013
+    },
+    "gear/c0201e0773_top/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0773_top\\run\\deformation\\report.json",
+      "sha256": "fcadd9f31e366935febdf2336e614c1291b15eb2972b1fef97668d948553937f",
+      "bytes": 20061
+    },
+    "gear/c0201e0769_dwn/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\prepared\\source-reference.npz",
+      "sha256": "904f249cd4af5beb47963deb30c80b0b7c65361b7c235f1b94f21ec2c2bf8494",
+      "bytes": 57725
+    },
+    "gear/c0201e0769_dwn/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\prepared\\control.npz",
+      "sha256": "10f8b828f69df53a2e89058696c85d45308aba5436d5ed68e201a42d90782cff",
+      "bytes": 2667711
+    },
+    "gear/c0201e0769_dwn/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "6726f66137413be6d702e5e61f2fd8bc571e1e2de26642b5f8cb618cd3754941",
+      "bytes": 18600923
+    },
+    "gear/c0201e0769_dwn/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\deformation\\mesh.npz",
+      "sha256": "910ef1fb18af96f49f586863c12001956a518e55a8310b1e7f929db6296363b6",
+      "bytes": 7195153
+    },
+    "gear/c0201e0769_dwn/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\bindings\\bindings.npz",
+      "sha256": "2499502bc5f63c1df46886f1ddd10566bb3902e78cf626281f5396e0257f46a3",
+      "bytes": 15530739
+    },
+    "gear/c0201e0769_dwn/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\refit\\attachments.npz",
+      "sha256": "dffd151fe595061bdea336555542582fc4d065b3b83dc4e3a680ee6aa61bf86d",
+      "bytes": 21252385
+    },
+    "gear/c0201e0769_dwn/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\analysis.json",
+      "sha256": "cfb38d2ff226dda00b498e42e2b0ceb98defd53921ba88b320dfabdcfea0ec44",
+      "bytes": 241449
+    },
+    "gear/c0201e0769_dwn/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\config.json",
+      "sha256": "a91881811d229b7196a195fe7bac852768422c97fbf2dae3cb4bb1b24f90393f",
+      "bytes": 1012
+    },
+    "gear/c0201e0769_dwn/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\result.json",
+      "sha256": "7eec8dcade054e25258b1a325ae2068bcfe5824713bdc0a48b3b97e9063ac2b6",
+      "bytes": 2019
+    },
+    "gear/c0201e0769_dwn/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\run.json",
+      "sha256": "52e4236aa01ab3dc775f9e2b05df86cad17442ce8deb1e2130e3d0a8da1da0b9",
+      "bytes": 4369
+    },
+    "gear/c0201e0769_dwn/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0769_dwn\\run\\automatic-construction\\policy.json",
+      "sha256": "6e8e3f02c40909767c402ca678555e9962b0798f30b36174e386668434f7149b",
+      "bytes": 893
+    },
+    "gear/c0201e0769_dwn/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\shape-comparison.png",
+      "sha256": "f1187831c91b40733d35efea5c23450734bebc7e53ed8fa10ccdb5ff8f0b2f48",
+      "bytes": 455241
+    },
+    "gear/c0201e0769_dwn/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\deformation\\garment.obj",
+      "sha256": "36c13c5d11004df818a395458c17b495a456b2d6a979ad84249713176478e6a3",
+      "bytes": 48521256
+    },
+    "gear/c0201e0769_dwn/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "5f4dcf20b8878fed65a7fb6226085b239f6c57ac91d6d88f53ee89d4022923ea",
+      "bytes": 3694
+    },
+    "gear/c0201e0769_dwn/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\refit\\report.json",
+      "sha256": "945e9a5d6d9e0cb1857553cb153446c7a38cfaa711272be5c19fead740440f3a",
+      "bytes": 9112
+    },
+    "gear/c0201e0769_dwn/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\postprocess\\report.json",
+      "sha256": "ebb3a1a31c3b16b918b4c2992436092f5453e0ce09f781258cf43013c24c7bb8",
+      "bytes": 2003
+    },
+    "gear/c0201e0769_dwn/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\deformation\\report.json",
+      "sha256": "56937dc3209da38084bb494b59f596c06d61e26c4e71fb3fba708ee3941166b7",
+      "bytes": 4973
+    },
+    "gear/c0201e0694_top/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\prepared\\source-reference.npz",
+      "sha256": "7d1fb5651a50db44eac29f8af440b94319d6c857762356abe3dae74c002e21e7",
+      "bytes": 134302
+    },
+    "gear/c0201e0694_top/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\prepared\\control.npz",
+      "sha256": "8316556850de84b1d4b4c9198a35f61ef05d248d3a4a1a10c5b156cb05d923ef",
+      "bytes": 4024090
+    },
+    "gear/c0201e0694_top/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "8f4f69b0ff3ca8da99d50687a398dc71c97593e10d0af7088a9c7a1d5c39802b",
+      "bytes": 27872785
+    },
+    "gear/c0201e0694_top/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\deformation\\mesh.npz",
+      "sha256": "25d53a076e2f5f9ae4e147d4d83ccd4ef624a87a181151f61f6edc8d5ea81597",
+      "bytes": 10740842
+    },
+    "gear/c0201e0694_top/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\bindings\\bindings.npz",
+      "sha256": "65f5670dfb1044e3f14e3828caeee7c6753cbce554029988d7c792f6fe357771",
+      "bytes": 23283909
+    },
+    "gear/c0201e0694_top/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\refit\\attachments.npz",
+      "sha256": "d39ea000805548953ba22700b53cf73c9176fdb4961ff42a5c86a711b97dcfc1",
+      "bytes": 39194388
+    },
+    "gear/c0201e0694_top/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\analysis.json",
+      "sha256": "a1a1d11b34ada150762b819acd18684ff8adc45b8114a3233de7290265b22393",
+      "bytes": 1009070
+    },
+    "gear/c0201e0694_top/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\config.json",
+      "sha256": "ddb2e27678d63b1f186a4bd59f7f30eb59600fdfa1b28fc50ee7a3170704f7e8",
+      "bytes": 919
+    },
+    "gear/c0201e0694_top/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\result.json",
+      "sha256": "8ff88a2942b1533525db5f68da2916917db5a651710faae0e3a690e66a279abd",
+      "bytes": 2006
+    },
+    "gear/c0201e0694_top/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\run.json",
+      "sha256": "6abdca499b559726b095b21053348fd025343165898a3d269520add532a3d00b",
+      "bytes": 4473
+    },
+    "gear/c0201e0694_top/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0694_top\\run\\automatic-construction\\policy.json",
+      "sha256": "14509a8103c36afd879807bd99d81b5ddbbe87b6a65f646c3db25dda6ec63af8",
+      "bytes": 1357
+    },
+    "gear/c0201e0694_top/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\shape-comparison.png",
+      "sha256": "539abad08bf80103af2f5a7e41557b6e8032e30279466d50397bb32f2669d75b",
+      "bytes": 469191
+    },
+    "gear/c0201e0694_top/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\deformation\\garment.obj",
+      "sha256": "0bccbf1c7942750385461909b9a42d67ca15575cf0ec45c94c898de537bf1bdc",
+      "bytes": 72420964
+    },
+    "gear/c0201e0694_top/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "98a33c7f60ae74ca75912399ade208fc9fe282f28f57b307e2789b8373b06d4b",
+      "bytes": 3752
+    },
+    "gear/c0201e0694_top/contact-reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\reconstruction\\contact-boundary-reconstruction-report.json",
+      "sha256": "31676b781ac0d29adf1d88b81820f4a410cae257d3bba1558dd84cb6334b839e",
+      "bytes": 60312
+    },
+    "gear/c0201e0694_top/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\refit\\report.json",
+      "sha256": "3777c5031d98180852a0859def25efbae701a213a90a0180ded2e73cfe6ac89a",
+      "bytes": 23591
+    },
+    "gear/c0201e0694_top/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\postprocess\\report.json",
+      "sha256": "6277644b370eb29075d4122456dabd32b74863c300ff5f5eb64427ff9b66d509",
+      "bytes": 2008
+    },
+    "gear/c0201e0694_top/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0694_top\\run\\deformation\\report.json",
+      "sha256": "d44115d4ad01d908d74393bf78ce6cd77faf822dbdff576a1770af0d53671072",
+      "bytes": 14582
+    },
+    "gear/c0201e6063_top/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\prepared\\source-reference.npz",
+      "sha256": "caf2da6a9e9facbf30e96df3a34a40add8cc018ffeef0317f7f89e91595bc526",
+      "bytes": 76844
+    },
+    "gear/c0201e6063_top/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\prepared\\control.npz",
+      "sha256": "3acabf3b6d2de7ba81a5c8d436afe62c3b7ccf67824437fc6b5186fae07de144",
+      "bytes": 1971423
+    },
+    "gear/c0201e6063_top/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "fe33625aea5da1c54f1712fd25e9a788630a034392c0fee14bccff8ec40c73fc",
+      "bytes": 13272549
+    },
+    "gear/c0201e6063_top/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\deformation\\mesh.npz",
+      "sha256": "d7f2d9047bfe74ba8ed35e747c5559524db11351e6479e38c894812c07855876",
+      "bytes": 4590129
+    },
+    "gear/c0201e6063_top/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\bindings\\bindings.npz",
+      "sha256": "cf3e2db107f48bf65b37f0eef46cc601e7716297f6d28dfd032f33aef3de509a",
+      "bytes": 12127863
+    },
+    "gear/c0201e6063_top/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\refit\\attachments.npz",
+      "sha256": "133a1551a50af0fd957891e8fe47a7096509505c535826048be2e6436c8f8467",
+      "bytes": 16580726
+    },
+    "gear/c0201e6063_top/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\analysis.json",
+      "sha256": "000cbdebbb500df069ca7265c57f6c94ac142164fa9db75b9f80630f5dcc9d4d",
+      "bytes": 462006
+    },
+    "gear/c0201e6063_top/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\config.json",
+      "sha256": "6f733b65e8023400a93fa79f227770e539788ef99b2acc437883c67ff2a79df0",
+      "bytes": 1011
+    },
+    "gear/c0201e6063_top/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\result.json",
+      "sha256": "196b5408586828d4b0249948aace931679a7e243a726a7576f72accf3ffa2895",
+      "bytes": 2000
+    },
+    "gear/c0201e6063_top/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\run.json",
+      "sha256": "20cf2cc34706e8e3dca49f70cd4798c6000c2a66a2c4c9b6959e87ef48316a91",
+      "bytes": 4369
+    },
+    "gear/c0201e6063_top/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e6063_top\\run\\automatic-construction\\policy.json",
+      "sha256": "43a2dbcec262d2864023ac17816763586453e596203dbde31333cefed735980a",
+      "bytes": 3957
+    },
+    "gear/c0201e6063_top/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\shape-comparison.png",
+      "sha256": "57726dcd15e5bf2d43c8197b7bce503d62df338580adc5bd3836c757565dfcea",
+      "bytes": 554542
+    },
+    "gear/c0201e6063_top/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\deformation\\garment.obj",
+      "sha256": "e2b3e0feb9328c68191b7ebea020b59f4c70a28ebffba19f9ed8a6b4ef9fcdd8",
+      "bytes": 35735144
+    },
+    "gear/c0201e6063_top/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "18d853a065fa6d0f98601dc13ce430c91b662d43169a25956d50b7becdcae86d",
+      "bytes": 3742
+    },
+    "gear/c0201e6063_top/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\refit\\report.json",
+      "sha256": "892702a3cfa8edc9f23f486e5ce5e5139467a10d59686997120c682377f9596b",
+      "bytes": 13064
+    },
+    "gear/c0201e6063_top/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\postprocess\\report.json",
+      "sha256": "ceee86e6cacc1fb8aa64112d22e9e209fa1147121f2f2009cf32215b126ccbf9",
+      "bytes": 2003
+    },
+    "gear/c0201e6063_top/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\deformation\\report.json",
+      "sha256": "4cd2a3991cf0ffce294dd9b6310a556e9e9dc71e04ed8e0dc3f9fc1e79de1252",
+      "bytes": 2980
+    },
+    "gear/c0201e0818_top/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\prepared\\source-reference.npz",
+      "sha256": "e1949933aef803a76f01ca120d8f3c51786ed6bf5b6e38b56a1fc9c245937556",
+      "bytes": 146806
+    },
+    "gear/c0201e0818_top/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\prepared\\control.npz",
+      "sha256": "6d71383528d1a3b0dd61d4e6a20286a2c37a60e0cf669073d0dc1ce5dc85fac3",
+      "bytes": 7725685
+    },
+    "gear/c0201e0818_top/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "19ca607bc325e385d5285fe9ef48dfa5f57492b3c438e2dc12c3dc860b55f451",
+      "bytes": 52934507
+    },
+    "gear/c0201e0818_top/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\deformation\\mesh.npz",
+      "sha256": "14c5f890037c5ee3bd72fdf545fc9895d7c059f7f8faeeb459796081398101b0",
+      "bytes": 20777313
+    },
+    "gear/c0201e0818_top/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\bindings\\bindings.npz",
+      "sha256": "1a44b967e81f70fbac87fa9dac8fae830e2050686d65cd7ad49884244ca72afb",
+      "bytes": 41225996
+    },
+    "gear/c0201e0818_top/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\refit\\attachments.npz",
+      "sha256": "ab596c1b93974ca078165140cd7cb0c9846b9292ce1cf712f3f5ca1a0ca2f23e",
+      "bytes": 55480665
+    },
+    "gear/c0201e0818_top/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\analysis.json",
+      "sha256": "f2f76ded1c2df0c1a23bf9231eac9c3efbfbbb0882efb119c10ee79d37ebff59",
+      "bytes": 792088
+    },
+    "gear/c0201e0818_top/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\config.json",
+      "sha256": "f15b938c9d022538e3ae999b210df3dc274c196804de1a45ee7ea80de0252def",
+      "bytes": 918
+    },
+    "gear/c0201e0818_top/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\result.json",
+      "sha256": "6d84506ea2a883c9ee4a7c5916ca59123e73ab8822e6a2d728a32aeb3582e4cb",
+      "bytes": 2017
+    },
+    "gear/c0201e0818_top/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\run.json",
+      "sha256": "eef38764919a472fde167a13d7526158c543cb465ee5c26cd697f2f2a82c9a11",
+      "bytes": 4369
+    },
+    "gear/c0201e0818_top/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0818_top\\run\\automatic-construction\\policy.json",
+      "sha256": "c3b3b345df5925d56ec8533cf2b33ce835ad4ab0cdb68f090cfb4ee6e10b7ec3",
+      "bytes": 4185
+    },
+    "gear/c0201e0818_top/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\shape-comparison.png",
+      "sha256": "ec90f7b5c60bc40490c96f1654e6fe3711127b187dddfc1bf258d90eceb2ecf5",
+      "bytes": 503475
+    },
+    "gear/c0201e0818_top/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\deformation\\garment.obj",
+      "sha256": "0f92fa096031bad5dccf0b5e1816b02994dd7938554d9f4a27b71c298f549f45",
+      "bytes": 131236863
+    },
+    "gear/c0201e0818_top/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "09f9ce823261e52845780769fdd54e37b2cbe3e9859eb61c308f205392d460a6",
+      "bytes": 3702
+    },
+    "gear/c0201e0818_top/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\refit\\report.json",
+      "sha256": "87ea95f5e9bae12ccd7061c38922a78a14dfbf72d8407820bac76fceb692f0f1",
+      "bytes": 23040
+    },
+    "gear/c0201e0818_top/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\postprocess\\report.json",
+      "sha256": "91667fc0e82ddec5fe390543701fbef1cdfc91bd06399b296362056f795eacda",
+      "bytes": 2013
+    },
+    "gear/c0201e0818_top/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\deformation\\report.json",
+      "sha256": "0a718c1b69843c04cda30ba5c564fee9cca348a5659f76cd9000a935feb677a1",
+      "bytes": 17351
+    },
+    "gear/c0201e0289_dwn/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\prepared\\source-reference.npz",
+      "sha256": "d9d6a3172bb735903bdebf7399986c7571d33fa3ee274a2e811460c15d5a61da",
+      "bytes": 30059
+    },
+    "gear/c0201e0289_dwn/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\prepared\\control.npz",
+      "sha256": "47a949653dc940c01d474c8d280d0de6b6b39b8a2a05590144ca2368b9b9132c",
+      "bytes": 671103
+    },
+    "gear/c0201e0289_dwn/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "812c52a376d1fec2f716deaaa56ca81c83ca3d726cd0e7467db3fdde64484633",
+      "bytes": 4405882
+    },
+    "gear/c0201e0289_dwn/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz",
+      "sha256": "b8bf4c9a0776f3fcae2f6f928c4acbef0c4c3b3aec34cd57995c39293d7036fa",
+      "bytes": 1595897
+    },
+    "gear/c0201e0289_dwn/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\bindings\\bindings.npz",
+      "sha256": "cf62eaaba3c6e048af8c6e2fa4faf11adc6016b544a56088c899e203dfa8f2b8",
+      "bytes": 4226151
+    },
+    "gear/c0201e0289_dwn/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\refit\\attachments.npz",
+      "sha256": "e91ee07c2f7ecf5a07002f374499fa25d39c8fb56c7258780b7d4f7e7774ffc1",
+      "bytes": 6881595
+    },
+    "gear/c0201e0289_dwn/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\analysis.json",
+      "sha256": "8814e699ebc7fdf707c18d3603112fb2536eb3cce6da0615bd026cae7923d56a",
+      "bytes": 532933
+    },
+    "gear/c0201e0289_dwn/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\config.json",
+      "sha256": "a09c99015456c64cc3153d2ee7830abb8574db46c236da21424b6561399705d4",
+      "bytes": 917
+    },
+    "gear/c0201e0289_dwn/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\result.json",
+      "sha256": "865dd260ece8ef2cc0037ffa882aa59a57b23118a801d1c628c4ed8ace8fa368",
+      "bytes": 2006
+    },
+    "gear/c0201e0289_dwn/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\run.json",
+      "sha256": "76315e90d5ca5f3aa392d50b1015db76bea22368a14fc59d4e8427b6a793cf5e",
+      "bytes": 4473
+    },
+    "gear/c0201e0289_dwn/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0289_dwn\\run\\automatic-construction\\policy.json",
+      "sha256": "731497c23ffe3c1fdd16a7596d53fd66182262d0a9ca237dc0b475f6a8b1b6b3",
+      "bytes": 908
+    },
+    "gear/c0201e0289_dwn/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\shape-comparison.png",
+      "sha256": "f58e8e1d646157e734619939f137b44a52086f19fbb4e97707ce9e67abe1b94c",
+      "bytes": 247476
+    },
+    "gear/c0201e0289_dwn/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\deformation\\garment.obj",
+      "sha256": "7b89b7f969b69bd23a2096c58aa320ebef101266378838a179409ddfa642e09d",
+      "bytes": 12741011
+    },
+    "gear/c0201e0289_dwn/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "05b19f4cf2a9c1eef0b4b27d36463234bb35906898d95e18d49101fb308d0d77",
+      "bytes": 3750
+    },
+    "gear/c0201e0289_dwn/contact-reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\reconstruction\\contact-boundary-reconstruction-report.json",
+      "sha256": "aa16245ad8e3bffb8cdf69fbcc928a9692cd941e07ec8ab2f32c6ea4bbbe7548",
+      "bytes": 47076
+    },
+    "gear/c0201e0289_dwn/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\refit\\report.json",
+      "sha256": "bc2bd80fab91f79d204f0042d19ef2e86ca8af17c522425fd27b8b5a2e66dad9",
+      "bytes": 10719
+    },
+    "gear/c0201e0289_dwn/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\postprocess\\report.json",
+      "sha256": "3afcb6fa56181945e489192fc28d802265cd99a0a830b1c9f245d19a9d6b953b",
+      "bytes": 1979
+    },
+    "gear/c0201e0289_dwn/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\deformation\\report.json",
+      "sha256": "83c2097553b81c9abd519f830611be0cdf55df4c535fe8108e533bf014861c68",
+      "bytes": 5016
+    },
+    "gear/c0201e0956_dwn/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\prepared\\source-reference.npz",
+      "sha256": "6deef05ffcf0b06be1583615394b17238a0543f2dff262268c8675c368f32121",
+      "bytes": 91892
+    },
+    "gear/c0201e0956_dwn/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\prepared\\control.npz",
+      "sha256": "c3dd2e5f9c8a65b543b42442b3a68c5e7f81eb0c6f6205a763445c8b0688734d",
+      "bytes": 938553
+    },
+    "gear/c0201e0956_dwn/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "9152b4591171c7690a3e534c49305f58f57906865d9395219a7c191a27a74f5a",
+      "bytes": 6354021
+    },
+    "gear/c0201e0956_dwn/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\deformation\\mesh.npz",
+      "sha256": "757c12e98e46cb707ca2d1411f58ae690f300796f535aa74e001c7df67705846",
+      "bytes": 1954080
+    },
+    "gear/c0201e0956_dwn/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\bindings\\bindings.npz",
+      "sha256": "95d82c2d67383b88d5fd551532f377c2f1305052bc5c7225d6ffe7b3eae8d8e6",
+      "bytes": 5842578
+    },
+    "gear/c0201e0956_dwn/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\refit\\attachments.npz",
+      "sha256": "bf0a27f555a132372dcb02e6b406c99a63e334caa495b7ea6b629bd68cef3692",
+      "bytes": 7017843
+    },
+    "gear/c0201e0956_dwn/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\analysis.json",
+      "sha256": "b8d1292b1276f027ec33fe0a5537f735ee8301e1e19a24e71ccff8b816865787",
+      "bytes": 236132
+    },
+    "gear/c0201e0956_dwn/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\config.json",
+      "sha256": "ba90283c4fa504fd0a8d5da6261cf1aa143fa06c060cf3945f44796a39473bc5",
+      "bytes": 919
+    },
+    "gear/c0201e0956_dwn/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\result.json",
+      "sha256": "c7d37d7e7babc516c72ad174a0a272de9d010534965a5ca104bd91a633125373",
+      "bytes": 1995
+    },
+    "gear/c0201e0956_dwn/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\run.json",
+      "sha256": "6ff1a8ac4da7d9d64cb936cfe8403d38418e8c0c36adc598ed77765e1cac0c30",
+      "bytes": 4371
+    },
+    "gear/c0201e0956_dwn/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0956_dwn\\run\\automatic-construction\\policy.json",
+      "sha256": "f1d4c8a0d37079469f3ec8293a1cbe34cd5b7f97f6c695b6ac029cc18f2ceb3f",
+      "bytes": 1541
+    },
+    "gear/c0201e0956_dwn/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\shape-comparison.png",
+      "sha256": "e24d53975f2476dee4d479566b5cfec06321cfd5d4882963c992e5a5f81c5fbb",
+      "bytes": 336131
+    },
+    "gear/c0201e0956_dwn/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\deformation\\garment.obj",
+      "sha256": "741d2fc61fe441c141107c8f74406c2a86b8b9930901107570256bccc6f942fc",
+      "bytes": 17849019
+    },
+    "gear/c0201e0956_dwn/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "132831d6ae5b49552321b39bc1721ef0e77d5f3b2e1a17c9b5ef978ab96217f8",
+      "bytes": 1718
+    },
+    "gear/c0201e0956_dwn/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\refit\\report.json",
+      "sha256": "78740f8d9fae3616214d2d1a0ba1e038bf01a57878fa93279f0b9bbfb7c4d217",
+      "bytes": 20500
+    },
+    "gear/c0201e0956_dwn/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\postprocess\\report.json",
+      "sha256": "f6c2c026b17b9555d9f520b513906862234716ff83f14dc6bdd5dda883a750e3",
+      "bytes": 1673
+    },
+    "gear/c0201e0956_dwn/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\deformation\\report.json",
+      "sha256": "490c54af25f9d438ef10c72a2470b225fa7bdf68f051854fc59ff03b44777767",
+      "bytes": 10659
+    },
+    "gear/c0201e0038_top/source-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\prepared\\source-reference.npz",
+      "sha256": "e762430c632536aee41f23be2f9c0590d1147988eb3648445b16bf42214641fb",
+      "bytes": 93306
+    },
+    "gear/c0201e0038_top/density-control.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\prepared\\control.npz",
+      "sha256": "57265b6db496007ad063ef7d5b919ac6e84663f6dbdab34b312bcd9c65f2d016",
+      "bytes": 2027060
+    },
+    "gear/c0201e0038_top/vanilla-reconstruction.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\reconstruction\\normal-map-reference.npz",
+      "sha256": "2f0dc98141268e0b065be8b354dd56cf4ca69b45552e326d8182d4cd3e0691f2",
+      "bytes": 13951786
+    },
+    "gear/c0201e0038_top/af-refit.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\deformation\\mesh.npz",
+      "sha256": "81df7749f5b7e0b0c4ee2e2b944e638016baeddc5d88917383b1b94d6ce0dbaf",
+      "bytes": 5081375
+    },
+    "gear/c0201e0038_top/bindings.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\bindings\\bindings.npz",
+      "sha256": "d7fcd7a511c6a8084f8ea27795c4014301d72709e2bde51b135f073143494a4f",
+      "bytes": 13121108
+    },
+    "gear/c0201e0038_top/attachments.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\refit\\attachments.npz",
+      "sha256": "bbae536bd3c69318ad64904424cfebdb1b7e03e71b7b034143a333969005b77e",
+      "bytes": 24146385
+    },
+    "gear/c0201e0038_top/analysis.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\analysis.json",
+      "sha256": "79aac735465a64eed0249a2c4d719d003d2189590683ef5da9554c1de71416b5",
+      "bytes": 693320
+    },
+    "gear/c0201e0038_top/config-original.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\config.json",
+      "sha256": "bd73869f9c5e15453ab7e6b5fffcfff6c7433b777a74c5dde493307037147936",
+      "bytes": 889
+    },
+    "gear/c0201e0038_top/result.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\result.json",
+      "sha256": "c41eaf49d36ee0d9eb3cded6b545f56329de1d1f7e53e0e002250de8da7c4a43",
+      "bytes": 2011
+    },
+    "gear/c0201e0038_top/run.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\run.json",
+      "sha256": "c081376580d2a4251dd1b4cd1b7a6d0fe3040904cae53175ba3df3527f93ca53",
+      "bytes": 4472
+    },
+    "gear/c0201e0038_top/construction-policy.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\ten-current-general-analysis-v4\\c0201e0038_top\\run\\automatic-construction\\policy.json",
+      "sha256": "6571dc36f18cdc2c478876a4417f88e1b73d873206a37a17172112b6365b4817",
+      "bytes": 1338
+    },
+    "gear/c0201e0038_top/comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\shape-comparison.png",
+      "sha256": "1364badf02bc9569b1f15e417d84ce99e23e473cfa4bdca7f3f5a4c690d05df0",
+      "bytes": 589073
+    },
+    "gear/c0201e0038_top/AF-refit.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\deformation\\garment.obj",
+      "sha256": "b9575ab9acfbc00dab124871129f869e9acd9e637b5465e6d3c79891ac725fc4",
+      "bytes": 38686552
+    },
+    "gear/c0201e0038_top/reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\reconstruction\\normal-map-report.json",
+      "sha256": "68e02d4962bd63dc3424b6a63f9792666fbd2a147453df5e1a8b192eff10612d",
+      "bytes": 4381
+    },
+    "gear/c0201e0038_top/contact-reconstruction-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\reconstruction\\contact-boundary-reconstruction-report.json",
+      "sha256": "c3775ec108761452977f341ef4d725225733f06b92adb492ccb9d9da8095f77e",
+      "bytes": 50192
+    },
+    "gear/c0201e0038_top/refit-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\refit\\report.json",
+      "sha256": "c3772b1ac19a1c63509224abc7e7f7d965cbc04bb90d4b0fccf65d19df844120",
+      "bytes": 20403
+    },
+    "gear/c0201e0038_top/postprocess-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\postprocess\\report.json",
+      "sha256": "bffe647134c3149cd208076bc3f91a8df79bc060c554f4525671b3b82ad756ec",
+      "bytes": 2007
+    },
+    "gear/c0201e0038_top/support-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-three-v4\\c0201e0038_top\\run\\deformation\\report.json",
+      "sha256": "66b944dbb0df5550371166d6b51ff6852b11fbda277719a1f144adf03b89ee2b",
+      "bytes": 11297
+    },
+    "body-correspondence/meshes/AF-Fitting-original-shape.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\meshes\\AF-Fitting-original-shape.obj",
+      "sha256": "baf0ced8846cb97eeeb084afebe276743981efb6b76fff14b0796c488ec18141",
+      "bytes": 6904174
+    },
+    "body-correspondence/meshes/AF-Topology-at-Vanilla-shape.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\meshes\\AF-Topology-at-Vanilla-shape.obj",
+      "sha256": "8cc0f356e9ecdbe17e5d3e0eb609a9867d9cbbea9b3599def73c6ae50b6bbf1f",
+      "bytes": 6906548
+    },
+    "body-correspondence/meshes/Vanilla-Fitting-4x.obj": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\meshes\\Vanilla-Fitting-4x.obj",
+      "sha256": "2b7901fba7b9174799ff450ad74a1082b8823b92e6d0de707b0b723208dc8a6a",
+      "bytes": 28031319
+    },
+    "body-correspondence/references/AF-Fitting-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\references\\AF-Fitting-reference.npz",
+      "sha256": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+      "bytes": 3500312
+    },
+    "body-correspondence/references/Vanilla-4x-reference.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\references\\Vanilla-4x-reference.npz",
+      "sha256": "360a5918dd87d562f9723274760621319e8508b5676edc4e13c9f3dc77285dfc",
+      "bytes": 5370679
+    },
+    "body-correspondence/correspondence/Wrap-mapping-original.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\correspondence\\Wrap-mapping-original.npz",
+      "sha256": "9e138602a97a1de2fc2f81688879bff42415a1eec995c7d8c320a4279e017e11",
+      "bytes": 3927659
+    },
+    "body-correspondence/correspondence/CornerBindings.csv": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\correspondence\\CornerBindings.csv",
+      "sha256": "3457f88b2d1623f797c2ae018c63d99de6ce0527d572379caf5b24cce1aacce9",
+      "bytes": 17674918
+    },
+    "body-correspondence/uv-evidence/Aligned-AF-correspondence-UV.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\uv-evidence\\Aligned-AF-correspondence-UV.npz",
+      "sha256": "a218a71a708c84bf021e961c1dbbdf042d67131c350cee2cb6a6eddd1ff8ae11",
+      "bytes": 914589
+    },
+    "body-correspondence/uv-evidence/Registered-donors.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\uv-evidence\\Registered-donors.npz",
+      "sha256": "27cd300c7f11bf60e9f4b0fa9273475da953630cf8f5c5275ef93e08450939b9",
+      "bytes": 86116
+    },
+    "body-correspondence/uv-evidence/Boundary-conforming-donors.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\uv-evidence\\Boundary-conforming-donors.npz",
+      "sha256": "b04e70f382cb135012618dee74394365f363a0599fe6d06c212cbec5e9058b13",
+      "bytes": 3517872
+    },
+    "body-correspondence/uv-evidence/Original-donor-UV-arrays.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\uv-evidence\\Original-donor-UV-arrays.npz",
+      "sha256": "b819aed2093aace6739d4d245e3416f0cff8d3ed1f4883582e16c55fe0fda8ab",
+      "bytes": 90664
+    },
+    "body-correspondence/legacy-landmarks/AF-Fitting.points.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\legacy-landmarks\\AF-Fitting.points.json",
+      "sha256": "2da405651bd802a1cfbef0f5f036f9c7fbfd533060f28236b5089e8a3d5adfad",
+      "bytes": 80033
+    },
+    "body-correspondence/legacy-landmarks/Vanilla-Fitting.points.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\legacy-landmarks\\Vanilla-Fitting.points.json",
+      "sha256": "c38d84bbf3e0f0fb1df5811b4886e7fdef86513e16007ab14c715d29dc708a7d",
+      "bytes": 80063
+    },
+    "body-correspondence/legacy-landmarks/AF-landmarks.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\legacy-landmarks\\AF-landmarks.npz",
+      "sha256": "244e52e39dbf8cdd0e4e2c11649ae1c087c71b174c4189f089ca1bd434931ade",
+      "bytes": 43112
+    },
+    "body-correspondence/legacy-landmarks/Vanilla-paired-landmarks.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\legacy-landmarks\\Vanilla-paired-landmarks.npz",
+      "sha256": "16090cd07a37952cc744a6736ef186545eb2969e88bde5a3b8fad30f8119a244",
+      "bytes": 104110
+    },
+    "body-correspondence/validation/Wrap-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\validation\\Wrap-report.json",
+      "sha256": "dc950803d712961c9d5d3349ce77beab102cab53bc0306dc7cd6a56d9ab8609d",
+      "bytes": 7009
+    },
+    "body-correspondence/validation/Donor-map-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\validation\\Donor-map-report.json",
+      "sha256": "d425decabb4ca7b8a8fdf8766df1ffadc95cc63a8733a5e74b95bcd75c92f33f",
+      "bytes": 9071
+    },
+    "body-correspondence/validation/Donor-geometry-review.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\validation\\Donor-geometry-review.json",
+      "sha256": "c03f64c471259eb5fbeeb03ff9d012d7a022d41bc3af59dbb350e077849d27a4",
+      "bytes": 2002
+    },
+    "body-correspondence/validation/Seam-contact-audit.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\validation\\Seam-contact-audit.json",
+      "sha256": "1772659111ba9d03debe4e3862ac9e264a428431b1aad4575ac3cf2f948801e0",
+      "bytes": 504719
+    },
+    "body-correspondence/validation/Donor-continuation-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\validation\\Donor-continuation-report.json",
+      "sha256": "6bc2beef5746a369a7f6c42f0af8ecb87e586a1cebf5d73c68aec29ab92018d2",
+      "bytes": 2726
+    },
+    "body-correspondence/validation/UV-alignment-report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\validation\\UV-alignment-report.json",
+      "sha256": "6c3496cc8b2fd019dcd70e30ea0292291cfb0b57e6b5b675254d38bcb1339e36",
+      "bytes": 8546
+    },
+    "body-correspondence/validation/Inclusive-contact-pairs.npy": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\validation\\Inclusive-contact-pairs.npy",
+      "sha256": "e9de22330f590a1efb203d2752deb8a0bc0649cf6219c295be2bf45f120ea727",
+      "bytes": 5584
+    },
+    "body-correspondence/previews/Full-mesh-test-grid.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\previews\\Full-mesh-test-grid.png",
+      "sha256": "ff161b3d0827ceb305d23b896a82bea81be5ed4bd0039c07d6b77318ed1896e5",
+      "bytes": 371216
+    },
+    "body-correspondence/previews/Join-grid-comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\previews\\Join-grid-comparison.png",
+      "sha256": "e1d9ecd8b401dbfda5ccf566c6ba99b5375d0b9254ec40b44507ac38c07f2693",
+      "bytes": 746349
+    },
+    "body-correspondence/previews/Full-mesh-surface.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\previews\\Full-mesh-surface.png",
+      "sha256": "d09fcb16b0341b480998bfa576e36a0a62654e525f15fc97950bad7bf9791e7a",
+      "bytes": 222001
+    },
+    "body-correspondence/previews/Mapping-confidence.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\previews\\Mapping-confidence.png",
+      "sha256": "32f678ba3ff18e3bd27480a70377573ecf476ecc2f5296a778042710e45a91ec",
+      "bytes": 479307
+    },
+    "body-correspondence/previews/Donor-boundary-repair.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\previews\\Donor-boundary-repair.png",
+      "sha256": "c89c5e53286d154f4fed2ea476ae154d34c6ed793db8076b285ac778812cceae",
+      "bytes": 148887
+    },
+    "body-correspondence/previews/Seam-contact-locations.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\previews\\Seam-contact-locations.png",
+      "sha256": "47c22e698b5c30b27070e36a4c6af92b29b33e0d448632f8365e3d9d4a406ed7",
+      "bytes": 396053
+    },
+    "body-correspondence/previews/UV-boundary-alignment.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\previews\\UV-boundary-alignment.png",
+      "sha256": "f4350de6881fb51e9dad9591cb22f5f2d832c988aabca7de6b5c7e81f136f2ae",
+      "bytes": 75415
+    },
+    "body-correspondence/provenance/af-fitting-mesh.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\provenance\\af-fitting-mesh.json",
+      "sha256": "2ae355144517f786722905cc84fa095574fcad8082093e76c213b1d2682c06fe",
+      "bytes": 1581
+    },
+    "body-correspondence/provenance/fixed-corner-wrap-candidate.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\provenance\\fixed-corner-wrap-candidate.json",
+      "sha256": "b85bb98a27dd14ff6df618668aa89d96d04614dc7467bcf4186fa6f77e61fd29",
+      "bytes": 2615
+    },
+    "body-correspondence/provenance/constrained-donor-mapping-candidate.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\provenance\\constrained-donor-mapping-candidate.json",
+      "sha256": "c7cd23e844b72f0f470c43f2e0bf5e87936fd486e52cacef23dd0ad429c30528",
+      "bytes": 4439
+    },
+    "body-correspondence/provenance/lower-intersection-audit.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\provenance\\lower-intersection-audit.json",
+      "sha256": "64349186579e9e015858584901522f2b21c2e0f24d70987f9cd2745c3220a207",
+      "bytes": 1551
+    },
+    "body-correspondence/provenance/summer-outfit-uv-donors.md": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\provenance\\summer-outfit-uv-donors.md",
+      "sha256": "a499e8d412c3ae94bfa69e2e055d080f2d90b19d37d850454e6c9d42ff3a2564",
+      "bytes": 51444
+    },
+    "body-correspondence/correspondence/Body-Correspondence.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\correspondence\\Body-Correspondence.npz",
+      "sha256": "23a39492480cf185c65f4ceb7d1710179f355ebbbf685ef70585520e620356e9",
+      "bytes": 7582893
+    },
+    "body-correspondence/provenance/Repository-source.zip": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\provenance\\Repository-source.zip",
+      "sha256": "e39384b4c1a8b780dc7bbc8214d707f1d631e4dc3925fd05f118ff7087faf626",
+      "bytes": 463916
+    },
+    "body-correspondence/README.md": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\README.md",
+      "sha256": "4b4c245f65ca1cf1c14794b91ca41963eae0ac762e204482529fd6b97e69f38f",
+      "bytes": 4458
+    },
+    "body-correspondence/manifest.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\body-correspondence-v1\\manifest.json",
+      "sha256": "3227f2be5cc8b2813c668f7201743b1ffd16d53ac3c00d576418c3b9ef36f292",
+      "bytes": 11052
+    },
+    "body-correspondence/Body-atlas.npz": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\generic-body-atlas-v1\\atlas.npz",
+      "sha256": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+      "bytes": 4304576
+    },
+    "reviews/README.md": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\README.md",
+      "sha256": "7d6dc6ac3d3a5099ee777111611a00773165cf4d772ed126040393ed21fa6426",
+      "bytes": 74586
+    },
+    "reviews/contact-contour-implementation-review.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\contact-contour-implementation-review.json",
+      "sha256": "a429e56e9f35d2347c024d49315bc73bfdb8007d29a0e01cd103483499b1c8d9",
+      "bytes": 26731
+    },
+    "reviews/cotton-pose-review.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\cotton-pose-review.json",
+      "sha256": "18ec10cb7d44cc3e2578979afeef5364486d603542bd967c0a993ffe3ba26e60",
+      "bytes": 18325
+    },
+    "reviews/shared-join-clearance-review.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\shared-join-clearance-review.json",
+      "sha256": "3c5f36a0acb1fd9ad890b788729c93808ec1517e7a22d75afe0e6b04543cc6af",
+      "bytes": 26983
+    },
+    "reviews/body-resources-v1.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\body-resources-v1.json",
+      "sha256": "7cb334a33a5418d00b1d0fdc98fd99376d0a3cce259454f092a56183dec15572",
+      "bytes": 894
+    },
+    "previews/contact-contours-closeups-v4/c0201e0038_top-closeups.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-closeups-v4\\c0201e0038_top-closeups.png",
+      "sha256": "156df6b84950b704e19f7fab3ba8409650a01b5bd4e723da5258c216cf2ee79f",
+      "bytes": 632334
+    },
+    "previews/contact-contours-closeups-v4/c0201e0038_top.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-closeups-v4\\c0201e0038_top.json",
+      "sha256": "2a8373c72492ccc4ddb30dd77ed27a33e024213d4afc683a99c07182957e7b41",
+      "bytes": 3351
+    },
+    "previews/contact-contours-closeups-v4/c0201e0694_top-closeups.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-closeups-v4\\c0201e0694_top-closeups.png",
+      "sha256": "1bc7e3a6bfb47ceba46093ff022dfed1119af023868f1c34fdab303ffe854632",
+      "bytes": 373750
+    },
+    "previews/contact-contours-closeups-v4/c0201e0694_top.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-closeups-v4\\c0201e0694_top.json",
+      "sha256": "3f4e07e9ba642928b87babaf041d06c3007bba46f461d6eecd41a7a78486058c",
+      "bytes": 3291
+    },
+    "previews/contact-contours-closeups-v4/c0201e0773_top-closeups.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-closeups-v4\\c0201e0773_top-closeups.png",
+      "sha256": "990fc04037de421730a3e8d73571a85164fb02500bac64479bd9f15e3f4859af",
+      "bytes": 626833
+    },
+    "previews/contact-contours-closeups-v4/c0201e0773_top.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-closeups-v4\\c0201e0773_top.json",
+      "sha256": "38777126a355abe4c6a2b1b4c18c47a69d4ab4743a525eda501b0794a346e342",
+      "bytes": 3128
+    },
+    "previews/contact-contours-closeups-v4/report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\contact-contours-closeups-v4\\report.json",
+      "sha256": "3a854c1676452f86e6dcd6560bd1c3bc45e4b2fe5f282041bbad2ead03976a2b",
+      "bytes": 11629
+    },
+    "previews/cotton-closed-spread-v1/closed-comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\closed-comparison.png",
+      "sha256": "ebd0b56950ad0f5c1499f3f1264900860b09b5aa440d441d60e32c1a4b83b47e",
+      "bytes": 845298
+    },
+    "previews/cotton-closed-spread-v1/crotch-geometry.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\crotch-geometry.png",
+      "sha256": "775fc7037cd0cab4ca001d2e8b9a9cd418a16e8b0d2afdd6cae68aaf7737db8e",
+      "bytes": 340394
+    },
+    "previews/cotton-closed-spread-v1/legs-overview.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\legs-overview.png",
+      "sha256": "d1596e4988029f8e06fa69d3cc535679af2bc1178eb95cf23c7021b0484902f9",
+      "bytes": 434073
+    },
+    "previews/cotton-closed-spread-v1/marked-patches.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\marked-patches.json",
+      "sha256": "131d9245efbed3ce9c71e844aab74fb736e96849848063041f4f9337922ae405",
+      "bytes": 830
+    },
+    "previews/cotton-closed-spread-v1/marked-seam-on-off.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\marked-seam-on-off.png",
+      "sha256": "5194b3aa76e704eed6a329e297993ba9e49e8ac9f384db9e4aed93423b4e44de",
+      "bytes": 444487
+    },
+    "previews/cotton-closed-spread-v1/neutral-comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\neutral-comparison.png",
+      "sha256": "5098782c702933f6e2f951f21035432fd0f308d3e99eac0354c4eedd3e0780a6",
+      "bytes": 872540
+    },
+    "previews/cotton-closed-spread-v1/previous-reconstruction-pose-check.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\previous-reconstruction-pose-check.json",
+      "sha256": "ce10357a3f154cb19d14d56951060fb09940d36b5c274a1da802e269c027a3b5",
+      "bytes": 243
+    },
+    "previews/cotton-closed-spread-v1/report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\report.json",
+      "sha256": "ea8161374cd134f36b7d6769d6737fad29d58783fb1428bef1148b3b600310f8",
+      "bytes": 24315
+    },
+    "previews/cotton-closed-spread-v1/spread-comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-closed-spread-v1\\spread-comparison.png",
+      "sha256": "1381139a8995e797488e02ef9e1a3de4b3c060a4c446f3c8b896c4983a929013",
+      "bytes": 973769
+    },
+    "previews/cotton-crotch-detail-v1/closed-detail.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-crotch-detail-v1\\closed-detail.png",
+      "sha256": "1204c9071858d3f0a1484d88e2df8224331b6b5ebf41204a2c97f884669ef605",
+      "bytes": 685041
+    },
+    "previews/cotton-crotch-detail-v1/report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-crotch-detail-v1\\report.json",
+      "sha256": "a559c86e33c3e4fa0bc3b7a7bb7ead5258f0eefcee17d0aa8dba4568c1e3bc8b",
+      "bytes": 22935
+    },
+    "previews/cotton-crotch-detail-v1/spread-detail.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-crotch-detail-v1\\spread-detail.png",
+      "sha256": "3ef318a82140b3cf925d1ae356b4f32e83627d50266f6219f433893277dc1e6a",
+      "bytes": 753496
+    },
+    "previews/cotton-reversed-triangles-v1/highlighted-comparison.png": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-reversed-triangles-v1\\highlighted-comparison.png",
+      "sha256": "fb46e545e0f9474ceb2e77809d689cb4d774ff0ce9d818cc23e47aa3dfe8a1d3",
+      "bytes": 796391
+    },
+    "previews/cotton-reversed-triangles-v1/report.json": {
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\cotton-reversed-triangles-v1\\report.json",
+      "sha256": "a43274a682bd6ddd509cbf0ea2d66c46d566c304d04219e7c904a2720f16b96c",
+      "bytes": 2787
+    },
+    "refit-tool-source.zip": {
+      "source": "git HEAD",
+      "sha256": "06711bd391ce965dac1de0ebdec8d5f163dae9c01e50822a69a1c4f0f404508f",
+      "bytes": 945627
+    }
+  },
+  "limitations": "Geometry, bindings, body correspondence and review resources are copied. Original game snapshots, decoded material assets and Python dependencies remain external source inputs referenced by configs; this is not a portable clean-room rerun environment."
+}
