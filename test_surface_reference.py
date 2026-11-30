@@ -38,6 +38,14 @@ class SurfaceReferenceTests(unittest.TestCase):
         self.assertEqual(report['optimizer']['method'],'bounded-normal-height')
         self.assertEqual(report['acceptedFraction'],1.)
 
+    def test_movement_limit_can_be_removed_without_releasing_joins(self):
+        p,t,a=fixture();q=p.copy();q[40,2]=3
+        result,data,report=fit(p,q,t,a,reference(p,t),maximum_movement=None)
+        self.assertIsNone(report['movementCapMm'])
+        self.assertEqual(report['optimizer']['method'],'unconstrained')
+        self.assertGreater(report['maximumMovementMm'],2.)
+        np.testing.assert_array_equal(result[data['protectedVertex']],q[data['protectedVertex']])
+
     def test_clothing_and_join_vertices_do_not_move(self):
         p,t,a=fixture();a['skinFace']=list(range(len(t)//2));q=p.copy();q[:,2]=.1*np.sin(q[:,0])
         result,_,_=fit(p,q,t,a,reference(p,t))

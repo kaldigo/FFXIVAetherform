@@ -60,7 +60,7 @@ def references(mesh,binding,atlas,analysis,source_mode='authored'):
 
 def fit(source,current,triangles,analysis,reference,position_radius=10.,smooth_weight=.2,maximum_movement=2.):
     """Integrate reference slopes with a normal-only, screened height solve."""
-    if position_radius<=0 or smooth_weight<0 or maximum_movement<=0:raise ValueError('Invalid reference-fit lengths')
+    if position_radius<=0 or smooth_weight<0 or (maximum_movement is not None and maximum_movement<=0):raise ValueError('Invalid reference-fit lengths')
     p=source;q=current;t=triangles;valid=reference['validFace'];n=reference['bodyNormal'];goal=reference['faceGoalNormal']
     skin=np.zeros(len(t),bool);skin[np.asarray(analysis['skinFace'],int)]=True
     fixed=np.ones(len(p),bool);fixed[np.unique(t[skin])]=False;fixed[np.unique(t[~skin])]=True
@@ -84,7 +84,7 @@ def fit(source,current,triangles,analysis,reference,position_radius=10.,smooth_w
     optimizer=dict(method='unconstrained',iterations=0)
     if len(free):
         H=Q[free][:,free].tocsc();r=rhs[free];height[free]=spsolve(H,r)
-        if np.max(abs(height[free]))>maximum_movement:
+        if maximum_movement is not None and np.max(abs(height[free]))>maximum_movement:
             # The movement limit belongs inside the fit. A single difficult
             # source point must not scale down the correction on the whole skin.
             scale=1/np.sqrt(H.diagonal());B=diags(scale)@H@diags(scale);y=r*scale

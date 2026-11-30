@@ -528,6 +528,19 @@ guidance mask for review; they are not production-replay inputs until the new
 position pins are supported downstream. Working meshes and defaults remain
 unchanged, and the two earlier attempts are preserved.
 
+The uncapped follow-up is recorded in the same review index and saved at
+`outputs/2b-surface-reference-unlimited-v1/`. `fit(..., maximum_movement=None)`
+removes only the height-displacement limit; fixed joins and the orientation
+check remain active. The authored-normal fit accepts its full correction,
+moving at most 3.97 mm. Reference slope RMS improves from the capped 4.80 to
+4.62 degrees, and body-relative height RMS from 0.72 to 0.67 mm, with no new
+skin/clothing contacts or reversed triangles. All clothing and joins remain
+exact. Front, back and side renders compare the old shared-body result, the
+previous 2 mm candidate and the uncapped candidate, with normal maps on/off.
+Run `try_surface_reference.py --output <new-folder> --unlimited
+--compare-capped outputs/2b-surface-reference-v3/authored/mesh.npz` to reproduce.
+Eleven reference-fit tests pass; previous runs and defaults remain unchanged.
+
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed
