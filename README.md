@@ -421,6 +421,18 @@ gallery and marks rejected attempts without substituting historical refits.
 partial reconstruction stages and supported only a selected policy list.
 The latest full run is indexed in `general-analysis-ten-review.json`.
 
+The remaining clipping and waviness investigation is indexed in
+`neutral-transfer-diagnosis.json`. `diagnose_neutral_transfer.py --model <model>`
+audits saved stages; `--render` writes matched mapped and geometry-only crops,
+and `--summary` verifies all ten input hashes and builds the local gallery at
+`outputs/neutral-transfer-diagnosis-v1/index.html`. No working fit is changed.
+Étoile's new sleeve contact starts in the initial AF transfer, while 2B's skin
+variation is already visible in its sampled target-anchor surface. Stored AF
+normals match freshly computed normals exactly. The precise correspondence and
+surface-evaluation contribution remains under investigation. These reports
+distinguish inherited signed-depth samples from new contact and do not claim
+an exhaustive collision check or classify all curvature change as unwanted.
+
 The neutral-default rerun is indexed in `neutral-ten-review.json`. It is prepared
 with `review_latest_ten.py --output <new-folder> --initialize --analysis-batch
 outputs/ten-current-general-analysis-v4`, then run without `--initialize`.

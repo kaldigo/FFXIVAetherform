@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "status": "Read-only diagnosis; no corrective fit applied",
+  "sourceBatch": "outputs/ten-neutral-mapped-v1",
+  "gallery": "outputs/neutral-transfer-diagnosis-v1/index.html",
+  "reports": "outputs/neutral-transfer-diagnosis-v1/summary.json",
+  "script": "diagnose_neutral_transfer.py",
+  "findings": [
+    "Etoile sleeve localized signed depth: original 0 mm, neutral 0 mm, initial body transfer 2.152 mm, final 2.169 mm. Offset-length preservation does not enforce inter-layer clearance after body transfer.",
+    "2B lower-seat/thigh waves appear in initial transfer and on the target-anchor surface before adding gear offsets. The underlying fitting body looks smoother; tessellation, correspondence and surface evaluation still need isolation. Stored target normals exactly match fresh geometric normals.",
+    "In the pictured 2B region 2982 of 3822 skin vertices are protected during cleanup; stronger downstream smoothing alone would not address the pinned field.",
+    "Scorpion waist deformation includes a stronger local offset-rotation component. Some scalloping already exists in neutral geometry.",
+    "Cotton signed-depth samples already exist in original geometry; the full final depth must not be classified as wholly new clipping. Credendum's 0.006 mm sampled depth is effectively contact."
+  ],
+  "limits": [
+    "Contact depths sample final-flagged regions on the whole garment and exclude nearest projections onto triangle boundaries. They are not exhaustive collision guarantees.",
+    "Curvature scale separation includes intended anatomy; component magnitudes are not percentages of unwanted waviness.",
+    "Images use fixed source-addressed crops with artificial cut edges. Mapped views retain original texture strength; geometry-only views use fresh smooth normals."
+  ]
+}
