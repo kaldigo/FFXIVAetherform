@@ -4,3 +4,4 @@ inputs/
 .venv/
 **/bin/
 **/obj/
+tools/density-reduction/node_modules/

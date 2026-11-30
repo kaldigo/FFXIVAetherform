@@ -20,6 +20,74 @@ front seam is original normal-map detail. Future work starts from this
 checkpoint; deferred work is not reopened automatically. The next stage's
 scope is to be supplied by the user.
 
+## AF-density reduction
+
+The next stage reduces the completed garment fit to approximately AF surface
+density. `garment_simplification.py` is the garment-independent reducer;
+`reduce_fitted_garments.py` runs it on the saved static-stage resources. Outputs
+are separate candidates under `outputs/af-density-reduction-v5`; the complete
+normal-mapped high/reduced/wireframe gallery is its `index.html`.
+
+The original garment geometry is used explicitly. Native corner identities,
+analyzed construction curves, original UV seams and classified skin/rigid
+profile edges are lifted through the saved face/barycentric lineage. Their
+added samples are protected as well. Open rims, sharp fitted features and
+skin/clothing contact curves are retained. Ordinary interior triangulation
+edges can be removed. The final audit finds zero lost protected segments out
+of 67,059 across the ten pieces.
+
+Reduction uses the pinned MIT-licensed meshoptimizer 1.3.0 JavaScript/WebAssembly
+attribute-aware simplifier. It returns a subset of the original fitted vertices,
+with no position or attribute update. Separate UV, material, part and orientation
+domains remain separate. Full source weights and both final/source-shading UVs
+are copied exactly at retained samples. Normals are recalculated across UV copies
+while keeping the source sheet domains. Original normal maps remain shading
+data; they are not baked back into the mesh. The simplifier retains existing
+flagged return triangles unchanged. Local dense rings are protected if measured
+shape error exceeds 1 mm or a new smooth-normal orientation flag appears.
+
+All ten reduced candidates pass those sampled checks and reach within 1% of
+the selected AF region's triangles per fitted square millimetre. The set falls
+from 1,873,542 to 468,808 triangles, approximately 75% fewer. Sampled 95th
+percentile high-to-reduced distances range from 0.128 to 0.473 mm; the largest
+sampled distance is below 1 mm. This is sampled geometric validation, not an
+exhaustive Hausdorff or self-collision certificate. The high-resolution inputs
+include the static checkpoint's explicit four-latest/six-earlier provenance.
+
+Each output includes `mesh.npz`, `AF-density.obj`, `movement-targets.npz`, its
+report and before/after renders. The NPZ retains source corner addresses and
+high-resolution vertex IDs. Movement targets contain the existing exact AF
+body face/barycentric anchors, AF weights and bone names. They are a guide for
+the later vanilla-to-AF movement conversion; the gear's movement data is not
+converted or adjusted in this stage. The preserved high-resolution checkpoint
+and previously deferred work remain unchanged. The current suite passes 108
+tests, including new original-line, attribute-domain and AF-target invariants.
+
+Setup and reproduction from this checkout (with the existing Python dependencies):
+
+```powershell
+npm ci --prefix tools/density-reduction --ignore-scripts --no-audit --no-fund
+C:/Python310/python.exe reduce_fitted_garments.py --output outputs/<new-version> --initialize
+C:/Python310/python.exe reduce_fitted_garments.py --output outputs/<new-version>
+C:/Python310/python.exe render_density_reduction.py --output outputs/<new-version>
+C:/Python310/python.exe render_density_reduction.py --output outputs/<new-version> --gallery
+C:/Python310/python.exe audit_density_reduction.py --output outputs/<new-version>
+```
+
+The saved candidate bundle is `../AF Refit Resources/af-density-refits-v1`,
+indexed by `af-density-reduction-review.json`. It includes the ten reduced
+OBJs/NPZs, separate AF movement targets, review images and source archive.
+`save_density_resources.py` creates a new version and verifies the original
+high-resolution checkpoint and all copied hashes. High-resolution analysis
+included as provenance keeps its original IDs; use the saved retained-vertex
+and corner-address maps when transferring its classifications to reduced faces.
+
+The reducer API accepts source/reference, fitted mesh, analysis, attachments and
+AF body inputs directly; it contains no outfit IDs or anatomy masks. The batch
+driver is a convenience for the saved ten-piece checkpoint. Meshoptimizer's
+[attribute-aware simplification API](https://github.com/zeux/meshoptimizer/tree/master/js#simplifier)
+supplies the locked-vertex and attribute-domain functionality.
+
 General garment reconstruction now defaults to **neutral texture-normal input**:
 authored geometry normals drive the curved surface, while the original material
 normal maps remain available for final shading. Configuration may explicitly use
