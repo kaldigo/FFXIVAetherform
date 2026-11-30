@@ -35,7 +35,7 @@ def run(config_path):
         a.pop('freeRimAnalysis',None) # Explicit policies must fail rather than defer.
     save_analysis(analysis_path,a,source,control);stage('analyze')
     reconstruct(source,control,analysis_path,c['snapshot'],c['assets'],root/'reconstruction',c.get('skinBendingWeightMm2',64.),c.get('layerSeparation'),c.get('reconstructionNormalInput','neutral'));stage('reconstruct')
-    reference=root/'reconstruction/normal-map-reference.npz';b,report=bind(np.load(reference),read_analysis(analysis_path),np.load(c['bodyAtlas']),c.get('skinUvConvention','identity'),c.get('bodyRegion'))
+    reference=root/'reconstruction/normal-map-reference.npz';b,report=bind(np.load(reference),read_analysis(analysis_path),np.load(c['bodyAtlas']),c.get('skinUvConvention','identity'),c.get('bodyRegion'),c.get('bodyField'))
     folder=root/'bindings';folder.mkdir();np.savez_compressed(folder/'bindings.npz',**b);report['inputHashes']={str(x):digest(x) for x in [reference,analysis_path,c['bodyAtlas']]};(folder/'report.json').write_text(json.dumps(report,indent=2)+'\n');stage('bind')
     refit(reference,folder/'bindings.npz',analysis_path,root/'refit',folder/'bindings.npz');stage('refit')
     postprocess(root/'refit/mesh.npz',reference,root/'refit/attachments.npz',analysis_path,root/'postprocess',c.get('postprocessRadiusMm',12.),c.get('postprocessFidelityMm',5.),c.get('postprocessMaximumMovementMm',2.));stage('postprocess')

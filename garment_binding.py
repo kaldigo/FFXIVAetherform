@@ -37,7 +37,7 @@ def skin_uv(uv,positions,convention):
     result[...,0]=np.where(side[:,None],.5+u/2,.5-u/2);return result
 
 
-def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
+def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None,body_field=None):
     from garment_pipeline import validate_analysis_mesh
     validate_analysis_mesh(mesh,analysis)
     p=mesh['position'];t=mesh['triangles'];sv=atlas['sourcePosition'];st=atlas['sourceTriangles'];bv=atlas['mappedPosition'];bt=atlas['bodyTriangles'];av=atlas['targetPosition']
@@ -74,7 +74,12 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
     field=body_rotations(bv,av,bt);R=project_rotation(np.einsum('ni,nijk->njk',bb,field[bt[bf]]))
     uv=mesh['uv'].copy()
     uv_corners=uv[skinfaces].reshape(-1,2).copy();uv_corners[known]=np.einsum('ni,nij->nj',corner_bb[known],atlas['targetUv'][corner_bf[known]]);uv[skinfaces]=uv_corners.reshape(-1,3,2)
-    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention)
+    result=dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv)
+    report=dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention)
+    if body_field is not None:
+        from garment_body_field import bindings
+        result,report['bodyField']=bindings(mesh,result,atlas,body_field.get('radiusMm',15.),body_field.get('mode','mls'))
+    return result,report
 
 
 if __name__=='__main__':

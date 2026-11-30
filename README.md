@@ -471,6 +471,38 @@ energy reduction is only about 0.062%, with no meaningful visible improvement.
 and UVs remain identical, and no new skin/clothing contacts appear. The pass is
 not adopted into the shared pipeline; retain the previous working 2B result.
 
+`body-field-review.json` indexes the subsequent correction before UV targets
+are locked. `garment_body_field.py` fits a rigid-guided tangent deformation on
+shared body vertices, with topology-based neighbourhoods and density-adaptive
+support. Shared cubic edge controls give adjacent triangles the same edge
+values; no garment-specific masks enter the solver. It transfers displacement
+through the same source/target correspondence surface while retaining source
+gear offsets. The general `bind` API accepts optional `body_field` settings,
+and both the normal pipeline and current batch runner accept the configuration
+`"bodyField": {"mode": "mls", "radiusMm": 15.0}`. Absence preserves the previous
+binding behaviour. `consistent-pn` is an ablation of the source-surface mismatch.
+
+The separate 2B trials compare the saved result, a fresh current-pipeline
+control, consistent-source PN transfer and the common body field. The selected
+v6 field lowers the crop's small-scale added-curvature RMS by 21.8% versus the
+control, with zero skin/clothing contact pairs and no triangles reversed
+against the saved result. All 3,111 UV-backed source offset vectors remain
+unchanged to numerical precision. The corrected UV targets shift by 1.45 mm
+at the 95th percentile, then remain exact through later stages. Topology, UVs,
+weights and correspondence addresses are unchanged. A 296-edge body check
+finds a maximum value difference of 4.1e-15 mm. This is value continuity,
+not a claim that all patch derivatives are identical. The field is optional;
+broader outfit and body-interface validation remains before default adoption.
+Gallery: `outputs/2b-body-field-v6/index.html`. Run
+`try_body_field.py --output <new-folder>` for the saved 2B replay.
+
+The control also exposed an incompatible source-thickness demand at fixed,
+positively separated joins. The shared clearance stage now applies the same
+compatible fixed-join rule used by reconstruction: existing positive spacing
+at wholly immutable joins is retained, while movable layer constraints and
+overlap rejection remain active. Earlier stopped and rejected field trials
+are preserved, including sparse-fit spikes and face-dependent local fits.
+
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed

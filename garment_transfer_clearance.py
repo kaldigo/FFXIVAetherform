@@ -8,7 +8,7 @@ import numpy as np
 from scipy.sparse import coo_matrix,diags
 from clean_reference import normals
 from garment_geometry import operator
-from reconstruction_layers import witnesses,gaps
+from reconstruction_layers import witnesses,gaps,fixed_join_clearance
 from reconstruction_layer_vector import quadratic
 from reference_surface import unit
 
@@ -34,13 +34,24 @@ def prepare(position,triangles,analysis,binding,gap_limit=8.):
     fallback=np.einsum('nij,nj->ni',R,normals(position,triangles))
     direction=np.where((np.linalg.norm(direction,axis=1)>1e-10)[:,None],direction,fallback)
     direction=unit(direction)
+    # A fully fixed curved join can legitimately have smaller positive spacing
+    # after the body morph. Preserve that separated join rather than demanding
+    # source thickness from immutable vertices. Nonpositive gaps still fail.
+    authored=w['authoredSourceGapMm'].copy()
+    initial=binding['effectiveTargetAnchor']+np.einsum('nij,nj->ni',R,position-binding['sourceAnchor'])
+    w,_=fixed_join_clearance(w,initial,triangles,fixed)
+    w['authoredSourceGapMm']=authored
     return w,direction,fixed
 
 
 def enforce(source,triangles,candidate,w,direction,fixed,radius=18.,tolerance=1e-4):
     """Constrain smoothing without changing mapped skin or disabling smoothing."""
+    compatible,join_report=fixed_join_clearance(w,candidate,triangles,fixed,tolerance)
+    # Persist compatible positive join spacing for later phases. This never
+    # accepts a touching/overlapping join or relaxes a movable layer witness.
+    w['sourceGapMm'][:]=compatible['sourceGapMm']
     deficit=w['sourceGapMm']-gaps(candidate,triangles,w)
-    report=dict(constraints=len(deficit),maximumDeficitBeforeMm=float(max(0,deficit.max())),smoothingRadiusMm=radius)
+    report=dict(constraints=len(deficit),maximumDeficitBeforeMm=float(max(0,deficit.max())),smoothingRadiusMm=radius,compatibleFixedJoins=join_report)
     if deficit.max()<=tolerance:
         return candidate.copy(),dict(report,iterations=0,maximumMovementMm=0.,maximumDeficitAfterMm=float(max(0,deficit.max())))
     free=~fixed;vertex=np.c_[triangles[w['clothFace']],triangles[w['skinFace']]]

@@ -16,6 +16,7 @@ CODE=['review_latest_ten.py','garment_analysis.py','garment_construction_control
 
 
 CODE.append('garment_transfer_clearance.py')
+CODE.append('garment_body_field.py')
 
 
 def construction_source(case):
@@ -70,7 +71,7 @@ def run_case(case,hashes):
             if 'reconstructionBoundaryCurves' in c:a['reconstructionBoundaryCurves']=c['reconstructionBoundaryCurves'];a.pop('freeRimAnalysis',None)
             save_analysis(analysis,a,source,control);stage('fresh-analysis',tick)
         current='reconstruction';tick=time.perf_counter();stages.reconstruct(source,control,analysis,c['snapshot'],c['assets'],root/'reconstruction',c.get('skinBendingWeightMm2',64.),c.get('layerSeparation'),c.get('reconstructionNormalInput','neutral'));stage('fresh-reconstruction',tick)
-        ref=root/'reconstruction/normal-map-reference.npz';current='binding';tick=time.perf_counter();b,r=bind(np.load(ref),a,np.load(c['bodyAtlas']),c.get('skinUvConvention','identity'),c.get('bodyRegion'));bindings=root/'bindings';bindings.mkdir();np.savez_compressed(bindings/'bindings.npz',**b);(bindings/'report.json').write_text(json.dumps(r,indent=2)+'\n');del b;gc.collect();stage('fresh-bindings',tick)
+        ref=root/'reconstruction/normal-map-reference.npz';current='binding';tick=time.perf_counter();b,r=bind(np.load(ref),a,np.load(c['bodyAtlas']),c.get('skinUvConvention','identity'),c.get('bodyRegion'),c.get('bodyField'));bindings=root/'bindings';bindings.mkdir();np.savez_compressed(bindings/'bindings.npz',**b);(bindings/'report.json').write_text(json.dumps(r,indent=2)+'\n');del b;gc.collect();stage('fresh-bindings',tick)
         stages.safe_correction=proposed_correction
         current='refit';tick=time.perf_counter();stages.refit(ref,bindings/'bindings.npz',analysis,root/'refit',bindings/'bindings.npz');stage('fresh-refit',tick)
         current='postprocess';tick=time.perf_counter();stages.postprocess(root/'refit/mesh.npz',ref,root/'refit/attachments.npz',analysis,root/'postprocess',c.get('postprocessRadiusMm',12.),c.get('postprocessFidelityMm',5.),c.get('postprocessMaximumMovementMm',2.));stage('fresh-postprocess',tick);final=root/'postprocess/mesh.npz'
