@@ -579,10 +579,13 @@ An optional outfit config `densityControl` can reuse the measured edge-length th
 The surface-reference smoothing line was rejected on visual shape preservation
 and reverted in full: capped reference fitting, uncapped fitting, crease
 diagnosis tooling and separated-compression reference construction. The working
-code returns to the state at `7d47acf`, apart from this decision note. The common
-body-field candidate `outputs/2b-body-field-v6/mls/deformation/mesh.npz` is the
-pre-reference baseline for further smoothing investigation; it remains an
-optional candidate rather than a production default. Existing output meshes,
+code returned to the state at `7d47acf`, apart from the decision note. That
+rollback still left the optional common-body-field candidate in use for the
+first displacement-smoothing trial. This was too late a baseline: the intended
+input is the original neutral refit at
+`outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/deformation/mesh.npz`.
+The common-body-field candidate is retained as historical experimental work,
+not the input for subsequent smoothing. Existing output meshes,
 comparison renders and per-trial code snapshots remain intact on disk. Git
 history retains the rejected implementation. Lower slope-reference errors and
 absence of detected contacts did not establish acceptable shape preservation.
@@ -598,13 +601,14 @@ new target skin surface from body-normal subtraction: that route altered the
 shape the smoothing was meant to preserve.
 
 `field-smoothing-review.json` indexes the subsequent separate displacement-filter
-test. `python try_field_smoothing.py --output <new-folder>` compares the restored
-2B body-field candidate with 12 mm and 20 mm source-geodesic local affine
+test. `python try_field_smoothing.py --output <new-folder>` compares the original
+neutral 2B refit with 12 mm and 20 mm source-geodesic local affine
 filtering of its transfer displacement. The source geometry is retained and
 fixed material/open boundaries do not move. Interior mapped positions can move,
 with UV coordinates, topology and weights unchanged. Both candidates and front,
 back and side mapped/geometry-only comparisons are saved under
-`outputs/2b-field-smoothing-v1`. The larger radius modestly softens the ripples,
-but rear unevenness remains; neither candidate is adopted as a working/default
+`outputs/2b-field-smoothing-v2`. The v1 comparison used the wrong, later
+common-body-field candidate and is superseded. Rear unevenness remains in the
+corrected trial; neither candidate is adopted as a working/default
 mesh. No rejected surface-reference solver is reintroduced.
 

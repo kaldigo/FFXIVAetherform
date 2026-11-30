@@ -1,19 +1,20 @@
 {
   "schema": 1,
   "status": "Separate deformation-field smoothing trial complete on 2B; existing meshes and production defaults unchanged",
-  "baseline": "outputs/2b-body-field-v6/mls/deformation/mesh.npz",
+  "baseline": "outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/deformation/mesh.npz",
+  "supersededTrial": "outputs/2b-field-smoothing-v1 used the later optional common-body-field candidate, which was too late a rollback baseline. v2 uses the original neutral refit. Historical candidates remain unchanged.",
   "source": "outputs/ten-neutral-mapped-v1/c0201e0649_dwn/run/reconstruction/normal-map-reference.npz",
-  "gallery": "outputs/2b-field-smoothing-v1/index.html",
-  "mappedComparison": "outputs/2b-field-smoothing-v1/comparison-mapped.png",
-  "geometryComparison": "outputs/2b-field-smoothing-v1/comparison-geometry.png",
+  "gallery": "outputs/2b-field-smoothing-v2/index.html",
+  "mappedComparison": "outputs/2b-field-smoothing-v2/comparison-mapped.png",
+  "geometryComparison": "outputs/2b-field-smoothing-v2/comparison-geometry.png",
   "solver": "garment_field_smoothing.py",
   "runner": "try_field_smoothing.py",
   "method": "One weighted local affine regression of current-minus-source displacement using source-geodesic neighbourhoods. Add the filtered displacement back to the unchanged source geometry. Clothing, open edges and shared material boundaries remain fixed; a 6 mm smoothstep taper blends correction near these boundaries. No target body-normal or compression-height reference is constructed. Core solver uses domain classifications rather than garment identity.",
   "trials": {
-    "radius-12": {"maximumMovementMm": 0.8986237250943007, "p95FreeMovementMm": 0.15086786973779034},
-    "radius-20": {"maximumMovementMm": 2.0364276400860017, "p95FreeMovementMm": 0.4043578837488918}
+    "radius-12": {"maximumMovementMm": 0.9431398801410981, "p95FreeMovementMm": 0.17008294500013607},
+    "radius-20": {"maximumMovementMm": 1.6321475932668539, "p95FreeMovementMm": 0.5005842654314653}
   },
-  "assessment": "20 mm gives a somewhat softer small-ripple appearance than 12 mm. The rear unevenness remains visible. Neither candidate is adopted as the working mesh. Fixed boundaries retain their exact shape; unchanged source geometry in the formula is not proof that every interior feature retains its exact final shape.",
+  "assessment": "The original neutral mesh already has an under-seat fold, but the later common-body-field candidate sharpens its inner end. v2 corrects the input. The 20 mm filter itself can still sharpen the inner under-seat fold, so changing the baseline does not make this a satisfactory smoothing result. No candidate is adopted as the working mesh. Fixed boundaries retain their exact shape; unchanged source geometry in the formula is not proof that every interior feature retains its exact final shape.",
   "validation": "Three synthetic solver tests check affine-transfer reproduction, ripple attenuation with exact pins, and disconnected-sheet/source-shape preservation. Two saved-result tests verify input/code hashes, unchanged mesh payload and exact protected vertices. Both trials accept full correction and report zero new skin/clothing contacts or reversed triangles. Front/back/side inspected with unchanged normal maps and with geometric normals only.",
   "limits": "Interior mapped positions can move; UV coordinates remain unchanged. This is an exported mesh postprocess candidate, not a production binding replay or global collision/animation certificate. Filtering is geometric, not semantic feature detection. Only 2B has been evaluated.",
   "command": "python try_field_smoothing.py --output <new-folder>"

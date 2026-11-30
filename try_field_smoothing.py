@@ -1,4 +1,4 @@
-"""Separate displacement-filter trials on the pre-reference 2B candidate."""
+"""Separate displacement-filter trials on the original neutral 2B refit."""
 import argparse,json,shutil,time
 from pathlib import Path
 import numpy as np
@@ -42,12 +42,12 @@ def run(output):
     folder=Path(output)
     if folder.exists():raise ValueError('Use a fresh output directory')
     folder.mkdir();root=Path('outputs/ten-neutral-mapped-v1/c0201e0649_dwn');run=root/'run'
-    paths=[run/'reconstruction/normal-map-reference.npz',Path('outputs/2b-body-field-v6/mls/deformation/mesh.npz'),run/'analysis.json',root/'config.json']
+    paths=[run/'reconstruction/normal-map-reference.npz',run/'deformation/mesh.npz',run/'analysis.json',root/'config.json']
     hashes={str(p):digest(p) for p in paths};s=np.load(paths[0]);baseline=np.load(paths[1]);a=read_analysis(paths[2]);cfg=json.loads(paths[3].read_text())
     t=s['triangles'];p=s['position'];q=baseline['position'];skin=np.zeros(len(t),bool);skin[a['skinFace']]=True
     code=folder/'code';code.mkdir()
     for name in ['garment_field_smoothing.py','try_field_smoothing.py']:shutil.copy2(name,code/name)
-    before_pairs=set(map(tuple,contacts(q,t,skin).tolist()));reports={};variants=[q];titles=['Before / restored baseline']
+    before_pairs=set(map(tuple,contacts(q,t,skin).tolist()));reports={};variants=[q];titles=['Before / original neutral refit']
     for radius in [12.,20.]:
         start=time.perf_counter();key=f'radius-{int(radius)}';out=folder/key;out.mkdir()
         v,data,meta=smooth(p,q,t,skin,np.zeros(len(p),bool),radius=radius,taper=6.)
