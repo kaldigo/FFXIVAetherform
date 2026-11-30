@@ -1,0 +1,1022 @@
+{
+  "schema": 1,
+  "status": "All ten AF-density candidates saved for visual review",
+  "date": "2026-11-30",
+  "folder": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\af-density-refits-v1",
+  "runFolder": "outputs\\af-density-reduction-v5",
+  "sourceCommit": "43db9c11a703a27fb768ce13cadbb5011534d7c4",
+  "branch": "refit-tool",
+  "method": "Attribute-aware meshoptimizer 1.3.0; original-line constraints from analysis and face/barycentric lineage, retained full attributes, local sampled quality protection.",
+  "originalStaticCheckpoint": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1",
+  "originalStaticCheckpointVerifiedUnchanged": true,
+  "sourceProvenance": "Four latest contact-contour fits plus six preserved full-set baseline fits, with explicit provenance. This is a stage checkpoint, not a claim that all ten were rerun on the latest solver or that movement is validated.",
+  "highTriangles": 1873542,
+  "reducedTriangles": 468808,
+  "triangleReductionFraction": 0.7497744913111102,
+  "maximumAFDensityFactor": 1.009080057389865,
+  "testsPassed": 108,
+  "protectedOriginalCurveSegments": 50102,
+  "protectedOriginalLineAndProfileSegments": 67059,
+  "lostProtectedSegments": 0,
+  "movementConversionApplied": false,
+  "afMovementTargetsSaved": true,
+  "sourceMovementDataRetained": true,
+  "codeHashes": {
+    "garment_simplification.py": "c4ac2a0b34f12b9f92a7e8a107bd6c2d0e7d1ff44decb1a780ebc8cc7d92deaa",
+    "reduce_fitted_garments.py": "7f4db52b9a4a8286e527bc5dbd4b860df5cadd8dee51d57c2920d27b10e38299",
+    "render_density_reduction.py": "2d1d6100bc5a62dcf99d7c60df96cb5dd400248b81fd1b3d1977b19d866326a0",
+    "audit_density_reduction.py": "2de5def52e40f24ab69f927d8fb14b911d3986160863573dd487561ad5e32cd4",
+    "test_garment_simplification.py": "3cb91c9ba2d1ce7b88a2cdc464d15fb66b7fda49e2bff18d79def3bb4b46ec31",
+    "save_density_resources.py": "52e4365683a5f11edb4e05e9c6ac78ff8b2a7e92b98958d6435253fa06432f6d",
+    "tools/density-reduction/simplify.mjs": "d87baf5dba993a04e87175e140628eef38d58e3d7f30b96f45811e32bd558d90",
+    "tools/density-reduction/package.json": "f16aae6b7d39d4500777090769d7292b47e911c9ac889e68786a40452186e1db",
+    "tools/density-reduction/package-lock.json": "55179c69bc00d559d18c4067826588236d108f61c51a09ec0516b3b3fd24a736"
+  },
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "highTriangles": 40044,
+      "reducedTriangles": 10626,
+      "reducedVertices": 6027,
+      "afDensityFactor": 1.0008902359337553,
+      "triangleReductionFraction": 0.7346418939166917,
+      "highToReducedMm": {
+        "count": 24000,
+        "maximum": 0.9849495799026046,
+        "p95": 0.4134173833918186,
+        "rms": 0.1927496591727558
+      },
+      "reducedToHighMm": {
+        "count": 6000,
+        "maximum": 0.8734180732196835,
+        "p95": 0.42855850928596334,
+        "rms": 0.21081821820427163
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 600,
+        "nativeUvAndProfileEdges": 128,
+        "liftedOriginalLineVertices": 819
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0649_dwn/mesh.npz",
+      "obj": "gear/c0201e0649_dwn/AF-density.obj",
+      "movementTargets": "gear/c0201e0649_dwn/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\source-reference.npz": "bfe61d742c794ad1d33d24aca44c4ef78979c567e512f9521e5245a2148d9709",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\vanilla-reconstruction.npz": "e3826a3ebfa56e41ba2581c960b6d82b468e075dbbda582da56d2f512e4383c7",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\af-refit.npz": "932df62cb6266f4fdebf2839e3f0a03c7ef188d312eaee0857f8bfd52ca51fd3",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\bindings.npz": "8c88654583318252095c77ce36cc963d6cad786e531f2f0dcc31290e8a14c6f9",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\config-original.json": "2e910f62b0c74776d84d8527bce8284d0ec1df43e254852dc4eeadbe24f67dd1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\attachments.npz": "c9e30f11b238e455901bab5b14d1dab48e9d68db427dc3cd0726287e00e3aac9",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\analysis.json": "6628b7e66dad204895ebd1023a09ddd7b081a5ab036c4b03121b356100708f2a"
+      }
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "highTriangles": 399060,
+      "reducedTriangles": 100172,
+      "reducedVertices": 53379,
+      "afDensityFactor": 1.0000554771095567,
+      "triangleReductionFraction": 0.7489801032426202,
+      "highToReducedMm": {
+        "count": 24024,
+        "maximum": 0.5882369839636236,
+        "p95": 0.12823514676953207,
+        "rms": 0.05952806079411147
+      },
+      "reducedToHighMm": {
+        "count": 6006,
+        "maximum": 0.40523610808253474,
+        "p95": 0.14493530492505866,
+        "rms": 0.06397189921136227
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 4662,
+        "nativeUvAndProfileEdges": 136,
+        "liftedOriginalLineVertices": 5584
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e6043_top/mesh.npz",
+      "obj": "gear/c0201e6043_top/AF-density.obj",
+      "movementTargets": "gear/c0201e6043_top/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\source-reference.npz": "ed033bd20ead140946e98b8e409b736bdca517ce498c9bcc7ecba2faec42786c",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\vanilla-reconstruction.npz": "17b5e1105812d241107d971e99adb1fa34d796e73f03e8d9f7baf73398ae5b49",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\af-refit.npz": "4d9eb4738b0a7be6829e37df88b8013b5b42855ac4f03ba83a242885b24b2564",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\bindings.npz": "d56675decdf0d0e5732460aff57ef8cbf8a0d299244cc1ad55ba7bc49219faf8",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\config-original.json": "a5b0118db3d3a1923500be9a770ed5cf3be2da1c2e5ae8aa5e8ff68636db3099",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\attachments.npz": "dbbd9db990cc1ed25c3ef27d267b8e3aaa2d84b510052a7e4c1f26a08a1869f4",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\analysis.json": "f24d936693e84d74db85f53f737b3e3924495159774700ffed25a7de6ffd99e2"
+      }
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "highTriangles": 220776,
+      "reducedTriangles": 54570,
+      "reducedVertices": 35147,
+      "afDensityFactor": 1.000475673667586,
+      "triangleReductionFraction": 0.7528263941732797,
+      "highToReducedMm": {
+        "count": 24280,
+        "maximum": 0.8498261013684765,
+        "p95": 0.24729209664047655,
+        "rms": 0.11418191135757091
+      },
+      "reducedToHighMm": {
+        "count": 6070,
+        "maximum": 0.6797246936731332,
+        "p95": 0.2697958291423794,
+        "rms": 0.12313794956845632
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 10559,
+        "nativeUvAndProfileEdges": 515,
+        "liftedOriginalLineVertices": 13587
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0773_top/mesh.npz",
+      "obj": "gear/c0201e0773_top/AF-density.obj",
+      "movementTargets": "gear/c0201e0773_top/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\source-reference.npz": "3ef1b5d0ec645366d54806480dfe051c703701e0320e5f9cd592b7f3aac744b2",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\vanilla-reconstruction.npz": "af2cc002259da02dc5ec2a84bc8a4e8d78d804abac67949e81d72f79c8b82cfe",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\af-refit.npz": "d1fd77a8d2d4755fc81d2b106cbdd3820183af7d7e2a084b2c960aeaa4195be6",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\bindings.npz": "ba21cd9eda3aae5fa8449da48c2c7f36575f0029cf5205aab885a9c5b6f46231",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\config-original.json": "c14a9702de2e4bf9ac1202261a998077cc02e9ff0c907101e9662dc5b34f5f49",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\attachments.npz": "89db44f4d1b188d9e80bc3d5a7df023f0d5b5b71f919643abaf95731cccf41c9",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\analysis.json": "6bdcb25b499349d6a2746ae781095b37727cf61fc2f11e167cdf62a87122d269"
+      }
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "highTriangles": 165708,
+      "reducedTriangles": 40814,
+      "reducedVertices": 22357,
+      "afDensityFactor": 1.000422265875518,
+      "triangleReductionFraction": 0.7536992782484853,
+      "highToReducedMm": {
+        "count": 24100,
+        "maximum": 0.929105134392217,
+        "p95": 0.27664167653300376,
+        "rms": 0.13012799230994357
+      },
+      "reducedToHighMm": {
+        "count": 6023,
+        "maximum": 0.8680855229310879,
+        "p95": 0.28864769187388395,
+        "rms": 0.1404146030114274
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 2999,
+        "nativeUvAndProfileEdges": 64,
+        "liftedOriginalLineVertices": 3428
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0769_dwn/mesh.npz",
+      "obj": "gear/c0201e0769_dwn/AF-density.obj",
+      "movementTargets": "gear/c0201e0769_dwn/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\source-reference.npz": "904f249cd4af5beb47963deb30c80b0b7c65361b7c235f1b94f21ec2c2bf8494",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\vanilla-reconstruction.npz": "6726f66137413be6d702e5e61f2fd8bc571e1e2de26642b5f8cb618cd3754941",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\af-refit.npz": "910ef1fb18af96f49f586863c12001956a518e55a8310b1e7f929db6296363b6",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\bindings.npz": "2499502bc5f63c1df46886f1ddd10566bb3902e78cf626281f5396e0257f46a3",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\config-original.json": "a91881811d229b7196a195fe7bac852768422c97fbf2dae3cb4bb1b24f90393f",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\attachments.npz": "dffd151fe595061bdea336555542582fc4d065b3b83dc4e3a680ee6aa61bf86d",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\analysis.json": "cfb38d2ff226dda00b498e42e2b0ceb98defd53921ba88b320dfabdcfea0ec44"
+      }
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "highTriangles": 246004,
+      "reducedTriangles": 60642,
+      "reducedVertices": 35715,
+      "afDensityFactor": 1.0002508009441557,
+      "triangleReductionFraction": 0.7534918131412498,
+      "highToReducedMm": {
+        "count": 24016,
+        "maximum": 0.7448558763773396,
+        "p95": 0.19891423960944304,
+        "rms": 0.09085866966270169
+      },
+      "reducedToHighMm": {
+        "count": 6004,
+        "maximum": 0.555476238788368,
+        "p95": 0.22065568458168736,
+        "rms": 0.09863161987320669
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 8845,
+        "nativeUvAndProfileEdges": 340,
+        "liftedOriginalLineVertices": 10692
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0694_top/mesh.npz",
+      "obj": "gear/c0201e0694_top/AF-density.obj",
+      "movementTargets": "gear/c0201e0694_top/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\source-reference.npz": "7d1fb5651a50db44eac29f8af440b94319d6c857762356abe3dae74c002e21e7",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\vanilla-reconstruction.npz": "8f4f69b0ff3ca8da99d50687a398dc71c97593e10d0af7088a9c7a1d5c39802b",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\af-refit.npz": "25d53a076e2f5f9ae4e147d4d83ccd4ef624a87a181151f61f6edc8d5ea81597",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\bindings.npz": "65f5670dfb1044e3f14e3828caeee7c6753cbce554029988d7c792f6fe357771",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\config-original.json": "ddb2e27678d63b1f186a4bd59f7f30eb59600fdfa1b28fc50ee7a3170704f7e8",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\attachments.npz": "d39ea000805548953ba22700b53cf73c9176fdb4961ff42a5c86a711b97dcfc1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\analysis.json": "a1a1d11b34ada150762b819acd18684ff8adc45b8114a3233de7290265b22393"
+      }
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "highTriangles": 122212,
+      "reducedTriangles": 30818,
+      "reducedVertices": 19293,
+      "afDensityFactor": 1.0004393028809344,
+      "triangleReductionFraction": 0.7478316368278074,
+      "highToReducedMm": {
+        "count": 24008,
+        "maximum": 0.6759921719910501,
+        "p95": 0.23945811134747225,
+        "rms": 0.10803508924213676
+      },
+      "reducedToHighMm": {
+        "count": 6002,
+        "maximum": 0.5034639720419265,
+        "p95": 0.24815999002161898,
+        "rms": 0.11184162565348363
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 3368,
+        "nativeUvAndProfileEdges": 404,
+        "liftedOriginalLineVertices": 5769
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e6063_top/mesh.npz",
+      "obj": "gear/c0201e6063_top/AF-density.obj",
+      "movementTargets": "gear/c0201e6063_top/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\source-reference.npz": "caf2da6a9e9facbf30e96df3a34a40add8cc018ffeef0317f7f89e91595bc526",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\vanilla-reconstruction.npz": "fe33625aea5da1c54f1712fd25e9a788630a034392c0fee14bccff8ec40c73fc",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\af-refit.npz": "d7f2d9047bfe74ba8ed35e747c5559524db11351e6479e38c894812c07855876",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\bindings.npz": "cf3e2db107f48bf65b37f0eef46cc601e7716297f6d28dfd032f33aef3de509a",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\config-original.json": "6f733b65e8023400a93fa79f227770e539788ef99b2acc437883c67ff2a79df0",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\attachments.npz": "133a1551a50af0fd957891e8fe47a7096509505c535826048be2e6436c8f8467",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\analysis.json": "000cbdebbb500df069ca7265c57f6c94ac142164fa9db75b9f80630f5dcc9d4d"
+      }
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "highTriangles": 441632,
+      "reducedTriangles": 111254,
+      "reducedVertices": 62491,
+      "afDensityFactor": 1.0001773722436118,
+      "triangleReductionFraction": 0.7480843779436273,
+      "highToReducedMm": {
+        "count": 24184,
+        "maximum": 0.5062500421537838,
+        "p95": 0.1417186288207254,
+        "rms": 0.06536767746242934
+      },
+      "reducedToHighMm": {
+        "count": 6046,
+        "maximum": 0.5163749528976439,
+        "p95": 0.16647289618445496,
+        "rms": 0.07530823635812146
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 10720,
+        "nativeUvAndProfileEdges": 233,
+        "liftedOriginalLineVertices": 12075
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0818_top/mesh.npz",
+      "obj": "gear/c0201e0818_top/AF-density.obj",
+      "movementTargets": "gear/c0201e0818_top/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\source-reference.npz": "e1949933aef803a76f01ca120d8f3c51786ed6bf5b6e38b56a1fc9c245937556",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\vanilla-reconstruction.npz": "19ca607bc325e385d5285fe9ef48dfa5f57492b3c438e2dc12c3dc860b55f451",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\af-refit.npz": "14c5f890037c5ee3bd72fdf545fc9895d7c059f7f8faeeb459796081398101b0",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\bindings.npz": "1a44b967e81f70fbac87fa9dac8fae830e2050686d65cd7ad49884244ca72afb",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\config-original.json": "f15b938c9d022538e3ae999b210df3dc274c196804de1a45ee7ea80de0252def",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\attachments.npz": "ab596c1b93974ca078165140cd7cb0c9846b9292ce1cf712f3f5ca1a0ca2f23e",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\analysis.json": "f2f76ded1c2df0c1a23bf9231eac9c3efbfbbb0882efb119c10ee79d37ebff59"
+      }
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "highTriangles": 44240,
+      "reducedTriangles": 11834,
+      "reducedVertices": 7040,
+      "afDensityFactor": 1.0008687650501025,
+      "triangleReductionFraction": 0.73250452079566,
+      "highToReducedMm": {
+        "count": 24072,
+        "maximum": 0.9648843346078076,
+        "p95": 0.4485707717830753,
+        "rms": 0.2079524501449372
+      },
+      "reducedToHighMm": {
+        "count": 6018,
+        "maximum": 0.9838698415202144,
+        "p95": 0.44742358088950507,
+        "rms": 0.21103855023335427
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 1388,
+        "nativeUvAndProfileEdges": 199,
+        "liftedOriginalLineVertices": 2673
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0289_dwn/mesh.npz",
+      "obj": "gear/c0201e0289_dwn/AF-density.obj",
+      "movementTargets": "gear/c0201e0289_dwn/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\source-reference.npz": "d9d6a3172bb735903bdebf7399986c7571d33fa3ee274a2e811460c15d5a61da",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\vanilla-reconstruction.npz": "812c52a376d1fec2f716deaaa56ca81c83ca3d726cd0e7467db3fdde64484633",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\af-refit.npz": "b8bf4c9a0776f3fcae2f6f928c4acbef0c4c3b3aec34cd57995c39293d7036fa",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\bindings.npz": "cf62eaaba3c6e048af8c6e2fa4faf11adc6016b544a56088c899e203dfa8f2b8",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\config-original.json": "a09c99015456c64cc3153d2ee7830abb8574db46c236da21424b6561399705d4",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\attachments.npz": "e91ee07c2f7ecf5a07002f374499fa25d39c8fb56c7258780b7d4f7e7774ffc1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\analysis.json": "8814e699ebc7fdf707c18d3603112fb2536eb3cce6da0615bd026cae7923d56a"
+      }
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "highTriangles": 61638,
+      "reducedTriangles": 15774,
+      "reducedVertices": 10294,
+      "afDensityFactor": 1.009080057389865,
+      "triangleReductionFraction": 0.7440864401830041,
+      "highToReducedMm": {
+        "count": 24364,
+        "maximum": 0.974388834941536,
+        "p95": 0.47252019018823854,
+        "rms": 0.2207084457396082
+      },
+      "reducedToHighMm": {
+        "count": 6091,
+        "maximum": 0.9138182764843419,
+        "p95": 0.4857687831535744,
+        "rms": 0.23095494776651956
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 2030,
+        "nativeUvAndProfileEdges": 302,
+        "liftedOriginalLineVertices": 3111
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0956_dwn/mesh.npz",
+      "obj": "gear/c0201e0956_dwn/AF-density.obj",
+      "movementTargets": "gear/c0201e0956_dwn/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\source-reference.npz": "6deef05ffcf0b06be1583615394b17238a0543f2dff262268c8675c368f32121",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\vanilla-reconstruction.npz": "9152b4591171c7690a3e534c49305f58f57906865d9395219a7c191a27a74f5a",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\af-refit.npz": "757c12e98e46cb707ca2d1411f58ae690f300796f535aa74e001c7df67705846",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\bindings.npz": "95d82c2d67383b88d5fd551532f377c2f1305052bc5c7225d6ffe7b3eae8d8e6",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\config-original.json": "ba90283c4fa504fd0a8d5da6261cf1aa143fa06c060cf3945f44796a39473bc5",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\attachments.npz": "bf0a27f555a132372dcb02e6b406c99a63e334caa495b7ea6b629bd68cef3692",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\analysis.json": "b8d1292b1276f027ec33fe0a5537f735ee8301e1e19a24e71ccff8b816865787"
+      }
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "highTriangles": 132228,
+      "reducedTriangles": 32304,
+      "reducedVertices": 20342,
+      "afDensityFactor": 1.0004412725771534,
+      "triangleReductionFraction": 0.7556947091387604,
+      "highToReducedMm": {
+        "count": 24072,
+        "maximum": 0.9042995687278031,
+        "p95": 0.30315740991067036,
+        "rms": 0.14011039795372493
+      },
+      "reducedToHighMm": {
+        "count": 6018,
+        "maximum": 0.7052582558645333,
+        "p95": 0.3203704372597565,
+        "rms": 0.1465328912028314
+      },
+      "originalLines": {
+        "analyzedFeatureVertices": 4661,
+        "nativeUvAndProfileEdges": 357,
+        "liftedOriginalLineVertices": 6703
+      },
+      "novelOrientationFlags": 0,
+      "mesh": "gear/c0201e0038_top/mesh.npz",
+      "obj": "gear/c0201e0038_top/AF-density.obj",
+      "movementTargets": "gear/c0201e0038_top/movement-targets.npz",
+      "inputHashes": {
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\source-reference.npz": "e762430c632536aee41f23be2f9c0590d1147988eb3648445b16bf42214641fb",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\vanilla-reconstruction.npz": "2f0dc98141268e0b065be8b354dd56cf4ca69b45552e326d8182d4cd3e0691f2",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\af-refit.npz": "81df7749f5b7e0b0c4ee2e2b944e638016baeddc5d88917383b1b94d6ce0dbaf",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\bindings.npz": "d7fcd7a511c6a8084f8ea27795c4014301d72709e2bde51b135f073143494a4f",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\config-original.json": "bd73869f9c5e15453ab7e6b5fffcfff6c7433b777a74c5dde493307037147936",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\references\\AF-Fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\body-correspondence\\Body-atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\attachments.npz": "bbae536bd3c69318ad64904424cfebdb1b7e03e71b7b034143a333969005b77e",
+        "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\analysis.json": "79aac735465a64eed0249a2c4d719d003d2189590683ef5da9554c1de71416b5"
+      }
+    }
+  ],
+  "independentAudits": [
+    {
+      "model": "c0201e0649_dwn",
+      "protectedOriginalCurveEdges": 600,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 840,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e6043_top",
+      "protectedOriginalCurveEdges": 4668,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 5684,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e0773_top",
+      "protectedOriginalCurveEdges": 10648,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 14386,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "protectedOriginalCurveEdges": 3008,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 3466,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e0694_top",
+      "protectedOriginalCurveEdges": 8888,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 11032,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e6063_top",
+      "protectedOriginalCurveEdges": 3392,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 6072,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e0818_top",
+      "protectedOriginalCurveEdges": 10756,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 12409,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "protectedOriginalCurveEdges": 1396,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 2780,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "protectedOriginalCurveEdges": 2040,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 3270,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    },
+    {
+      "model": "c0201e0038_top",
+      "protectedOriginalCurveEdges": 4706,
+      "missingOriginalCurveEdges": 0,
+      "originalLineAndProfileMeshEdges": 7120,
+      "lostLineAndProfileMeshEdges": 0,
+      "originalLineVerticesRetained": true,
+      "afMovementTargetsVerified": true,
+      "retainedFullUvsWeightsPositionsExact": true,
+      "sourceCornerLineageVerified": true,
+      "inputHashesVerified": true
+    }
+  ],
+  "files": {
+    "gear/c0201e0649_dwn/mesh.npz": {
+      "sha256": "fe88883f2b802b358fa0dacead907947c39ab0868c2f61b48cfe60ab27dfa780",
+      "bytes": 689634,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0649_dwn\\mesh.npz"
+    },
+    "gear/c0201e0649_dwn/AF-density.obj": {
+      "sha256": "64a815f1c809cdaab337f5c48924e807740d9bc6f4773f37fdf283317851023c",
+      "bytes": 3034944,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0649_dwn\\AF-density.obj"
+    },
+    "gear/c0201e0649_dwn/movement-targets.npz": {
+      "sha256": "08f0b628e761cd7f23061166da9bc9aec49a84e3e65f83bfaa443da81f01cd26",
+      "bytes": 376748,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0649_dwn\\movement-targets.npz"
+    },
+    "gear/c0201e0649_dwn/report.json": {
+      "sha256": "f9a5c8842abb2ad7f1c0b1fd4874f1c38ac3e099e5f93b6994ddd445405fa767",
+      "bytes": 7536,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0649_dwn\\report.json"
+    },
+    "gear/c0201e0649_dwn/comparison.png": {
+      "sha256": "b77263d1ae2bc9f372339e8edaa09cf527d32c25e20b9c2231bef342631351b7",
+      "bytes": 306431,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0649_dwn\\comparison.png"
+    },
+    "gear/c0201e0649_dwn/render-report.json": {
+      "sha256": "268094d5a7fce8d75d503c8fe4a1589163b1c31b3b472ff79b2c0b05fb2f0af6",
+      "bytes": 1003,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0649_dwn\\render-report.json"
+    },
+    "gear/c0201e0649_dwn/source-high-resolution-analysis.json": {
+      "sha256": "6628b7e66dad204895ebd1023a09ddd7b081a5ab036c4b03121b356100708f2a",
+      "bytes": 193368,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\analysis.json"
+    },
+    "gear/c0201e0649_dwn/source-construction-policy.json": {
+      "sha256": "6dc8fe12911e89d65036e065cd499c44e382cc0514bcdfe98ea40a3ef9f8d4c7",
+      "bytes": 570,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0649_dwn\\construction-policy.json"
+    },
+    "gear/c0201e6043_top/mesh.npz": {
+      "sha256": "40e4c793ab3def47012687077c1b6dede3a4991c0c0400ab26c16c07e4311fd2",
+      "bytes": 7802520,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6043_top\\mesh.npz"
+    },
+    "gear/c0201e6043_top/AF-density.obj": {
+      "sha256": "ac41950b9cf5f451b609e3ae1d539545b1fc22f81579530064acd5b8afcc903f",
+      "bytes": 29356527,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6043_top\\AF-density.obj"
+    },
+    "gear/c0201e6043_top/movement-targets.npz": {
+      "sha256": "4bb2e131d30724e4e5133876bbabed8deef5b80cb770314bdfa9600e847bebab",
+      "bytes": 3282387,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6043_top\\movement-targets.npz"
+    },
+    "gear/c0201e6043_top/report.json": {
+      "sha256": "eabf84a859a2660711ca5cfd6c53e8aab8f0c38f5881bbe55a1a986c6ecaae58",
+      "bytes": 15651,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6043_top\\report.json"
+    },
+    "gear/c0201e6043_top/comparison.png": {
+      "sha256": "b674884c42dbe31faf1fcfe4566944fd6ac355533744a4ec54bc0285890a0ee8",
+      "bytes": 380584,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6043_top\\comparison.png"
+    },
+    "gear/c0201e6043_top/render-report.json": {
+      "sha256": "1f47a3f9cf2a1bb74431fd80a07294c3c1ce4be236065241f312af28ed4a5967",
+      "bytes": 994,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6043_top\\render-report.json"
+    },
+    "gear/c0201e6043_top/source-high-resolution-analysis.json": {
+      "sha256": "f24d936693e84d74db85f53f737b3e3924495159774700ffed25a7de6ffd99e2",
+      "bytes": 457648,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\analysis.json"
+    },
+    "gear/c0201e6043_top/source-construction-policy.json": {
+      "sha256": "b0bc9dac0e9c7854528a42a86d7507b0887d1d8819c3c2555c55441d0fcd44a9",
+      "bytes": 1072,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6043_top\\construction-policy.json"
+    },
+    "gear/c0201e0773_top/mesh.npz": {
+      "sha256": "db166da3454b553fd199f4bbcddc98a4f53ad6fa1ef31d685277d6b72f6f7694",
+      "bytes": 4310371,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0773_top\\mesh.npz"
+    },
+    "gear/c0201e0773_top/AF-density.obj": {
+      "sha256": "afb9f44897aea67012aee80675545aafd87a651f241cc7c9b1099240bd3f0860",
+      "bytes": 16138348,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0773_top\\AF-density.obj"
+    },
+    "gear/c0201e0773_top/movement-targets.npz": {
+      "sha256": "ef5c4331c4c0a7804af0f195104caf88665ef4b930fafe49ff8b839ff6e36f54",
+      "bytes": 2321394,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0773_top\\movement-targets.npz"
+    },
+    "gear/c0201e0773_top/report.json": {
+      "sha256": "10e078e158eb6814d57fdc7fbc283cb3f52b95890087fc40e66184628afe945b",
+      "bytes": 36151,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0773_top\\report.json"
+    },
+    "gear/c0201e0773_top/comparison.png": {
+      "sha256": "32a341c23c47b00e883854a6feb312590640852577aeb0ae1757d14bf9617bb2",
+      "bytes": 512952,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0773_top\\comparison.png"
+    },
+    "gear/c0201e0773_top/render-report.json": {
+      "sha256": "21efda5d749371d40ca23fbcf06d6caeed6e1afa38ba2785d14f9fe7c4d35a66",
+      "bytes": 994,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0773_top\\render-report.json"
+    },
+    "gear/c0201e0773_top/source-high-resolution-analysis.json": {
+      "sha256": "6bdcb25b499349d6a2746ae781095b37727cf61fc2f11e167cdf62a87122d269",
+      "bytes": 1161554,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\analysis.json"
+    },
+    "gear/c0201e0773_top/source-construction-policy.json": {
+      "sha256": "a7bd49fe8141f23a59381ebc6d321d6cb4f170925c76652f939e1b1ceaced3ef",
+      "bytes": 2524,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0773_top\\construction-policy.json"
+    },
+    "gear/c0201e0769_dwn/mesh.npz": {
+      "sha256": "2f5b68e0bc0c72c016aa259511682d9ec08869af33f2694ed24493749685ffbd",
+      "bytes": 2977631,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0769_dwn\\mesh.npz"
+    },
+    "gear/c0201e0769_dwn/AF-density.obj": {
+      "sha256": "68de232ba33246e6455e6622aafd847ab3bc040096de484a0dd2e844ea371fc8",
+      "bytes": 11814277,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0769_dwn\\AF-density.obj"
+    },
+    "gear/c0201e0769_dwn/movement-targets.npz": {
+      "sha256": "b6a85bd56823c49f9016aefed1c8b61d92f59ff79251b43cee42008383afe26b",
+      "bytes": 1379581,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0769_dwn\\movement-targets.npz"
+    },
+    "gear/c0201e0769_dwn/report.json": {
+      "sha256": "1e8aacfcd5105987a1e98e0ceed81b632ac665d98b9aa479f0a57a757164fd98",
+      "bytes": 13503,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0769_dwn\\report.json"
+    },
+    "gear/c0201e0769_dwn/comparison.png": {
+      "sha256": "9d76a214f0b541dfc39f53b1f8fb6e415310836c5d0b857173f733d1a24ecb3c",
+      "bytes": 556493,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0769_dwn\\comparison.png"
+    },
+    "gear/c0201e0769_dwn/render-report.json": {
+      "sha256": "8faf89c96cf6eca89f2ce4b6412254ec66bf150d2d66acf71358faa17acbdb26",
+      "bytes": 993,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0769_dwn\\render-report.json"
+    },
+    "gear/c0201e0769_dwn/source-high-resolution-analysis.json": {
+      "sha256": "cfb38d2ff226dda00b498e42e2b0ceb98defd53921ba88b320dfabdcfea0ec44",
+      "bytes": 241449,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\analysis.json"
+    },
+    "gear/c0201e0769_dwn/source-construction-policy.json": {
+      "sha256": "6e8e3f02c40909767c402ca678555e9962b0798f30b36174e386668434f7149b",
+      "bytes": 893,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0769_dwn\\construction-policy.json"
+    },
+    "gear/c0201e0694_top/mesh.npz": {
+      "sha256": "8a30217fc64ae5007030cbfa0ac5f9e22820b5fb5fa9a49e5ea6e90ec45e2c50",
+      "bytes": 4582019,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0694_top\\mesh.npz"
+    },
+    "gear/c0201e0694_top/AF-density.obj": {
+      "sha256": "d04c102740c6aa34e70a2b7ccdfec60142402bd86dd9a514e61a2a0b0cfa4130",
+      "bytes": 17821850,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0694_top\\AF-density.obj"
+    },
+    "gear/c0201e0694_top/movement-targets.npz": {
+      "sha256": "f24cd05549a4841a4967f94219a96af17e71dc661d40e923c03f37957be1b738",
+      "bytes": 2457098,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0694_top\\movement-targets.npz"
+    },
+    "gear/c0201e0694_top/report.json": {
+      "sha256": "53fd46e94b5ed7023af8da8fb0e44b95d449195469e569eb5110600ca2141745",
+      "bytes": 20099,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0694_top\\report.json"
+    },
+    "gear/c0201e0694_top/comparison.png": {
+      "sha256": "3568ab6d72cca33bda8ad7d537b76137d5d7101e1f9e89baaa121981358b15e6",
+      "bytes": 512308,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0694_top\\comparison.png"
+    },
+    "gear/c0201e0694_top/render-report.json": {
+      "sha256": "d7072910cb0944d23d522ef137f77b1e22e989916f60c37af104936ceb14ee2e",
+      "bytes": 994,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0694_top\\render-report.json"
+    },
+    "gear/c0201e0694_top/source-high-resolution-analysis.json": {
+      "sha256": "a1a1d11b34ada150762b819acd18684ff8adc45b8114a3233de7290265b22393",
+      "bytes": 1009070,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\analysis.json"
+    },
+    "gear/c0201e0694_top/source-construction-policy.json": {
+      "sha256": "14509a8103c36afd879807bd99d81b5ddbbe87b6a65f646c3db25dda6ec63af8",
+      "bytes": 1357,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0694_top\\construction-policy.json"
+    },
+    "gear/c0201e6063_top/mesh.npz": {
+      "sha256": "35f461d0fcbbc09d7d37fd005e0e852668f24be2e2c10158c2859b72f4f70343",
+      "bytes": 2166862,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6063_top\\mesh.npz"
+    },
+    "gear/c0201e6063_top/AF-density.obj": {
+      "sha256": "bf508fe20f4cca5323b4085758d7f190aef325ec8a8e1e9e09f906105e3568ff",
+      "bytes": 8988718,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6063_top\\AF-density.obj"
+    },
+    "gear/c0201e6063_top/movement-targets.npz": {
+      "sha256": "afe933c6f36470e4c3148f04ae147a60f0393256d8cae795ae5ecce3951a3ec7",
+      "bytes": 1290365,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6063_top\\movement-targets.npz"
+    },
+    "gear/c0201e6063_top/report.json": {
+      "sha256": "315f07328503e90bdcc677975bec7187e4eb4bbfd73c0ce786f4a99c31a4239b",
+      "bytes": 12072,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6063_top\\report.json"
+    },
+    "gear/c0201e6063_top/comparison.png": {
+      "sha256": "919a99fbfe9b56a1431fc226bf0b1a45748c09990bbb8f83a03bff0428fc3e87",
+      "bytes": 599401,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6063_top\\comparison.png"
+    },
+    "gear/c0201e6063_top/render-report.json": {
+      "sha256": "4e5c1eef4b2be71b0eee2f7f2a3c15740c30819ccdd82804b79b05b25be31cf3",
+      "bytes": 994,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e6063_top\\render-report.json"
+    },
+    "gear/c0201e6063_top/source-high-resolution-analysis.json": {
+      "sha256": "000cbdebbb500df069ca7265c57f6c94ac142164fa9db75b9f80630f5dcc9d4d",
+      "bytes": 462006,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\analysis.json"
+    },
+    "gear/c0201e6063_top/source-construction-policy.json": {
+      "sha256": "43a2dbcec262d2864023ac17816763586453e596203dbde31333cefed735980a",
+      "bytes": 3957,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e6063_top\\construction-policy.json"
+    },
+    "gear/c0201e0818_top/mesh.npz": {
+      "sha256": "5fe89728d84f9f8923dca1141e00871b2b157a2ab9fc005df069699a146b190f",
+      "bytes": 8601091,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0818_top\\mesh.npz"
+    },
+    "gear/c0201e0818_top/AF-density.obj": {
+      "sha256": "577db7567a7512f1e732597f34f749eabde51e1824789866c25f3834d7bb1c16",
+      "bytes": 32777144,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0818_top\\AF-density.obj"
+    },
+    "gear/c0201e0818_top/movement-targets.npz": {
+      "sha256": "c93ddb412ab13d1f09b3cdd1e24f4df0f710599267aa09b184bdd47df1b4ba06",
+      "bytes": 4195808,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0818_top\\movement-targets.npz"
+    },
+    "gear/c0201e0818_top/report.json": {
+      "sha256": "328fd945525ff9f57234cd80a25f7dc1f0de8a736622c9beef14466d8ff0589e",
+      "bytes": 27565,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0818_top\\report.json"
+    },
+    "gear/c0201e0818_top/comparison.png": {
+      "sha256": "c2d9f47a8b3ddf5435980c01e78a22c2173fbb26e525c7985b419fe08068c434",
+      "bytes": 489735,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0818_top\\comparison.png"
+    },
+    "gear/c0201e0818_top/render-report.json": {
+      "sha256": "21ff99df6602c2212ab95e815c722a474f1942f75789cb134829b3396aeacf89",
+      "bytes": 994,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0818_top\\render-report.json"
+    },
+    "gear/c0201e0818_top/source-high-resolution-analysis.json": {
+      "sha256": "f2f76ded1c2df0c1a23bf9231eac9c3efbfbbb0882efb119c10ee79d37ebff59",
+      "bytes": 792088,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\analysis.json"
+    },
+    "gear/c0201e0818_top/source-construction-policy.json": {
+      "sha256": "c3b3b345df5925d56ec8533cf2b33ce835ad4ab0cdb68f090cfb4ee6e10b7ec3",
+      "bytes": 4185,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0818_top\\construction-policy.json"
+    },
+    "gear/c0201e0289_dwn/mesh.npz": {
+      "sha256": "fa49246392c377b2e36c61bff690e4209112712fb15a79f675320eda19527f70",
+      "bytes": 816241,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0289_dwn\\mesh.npz"
+    },
+    "gear/c0201e0289_dwn/AF-density.obj": {
+      "sha256": "17b8f4f604431ce7124a64c7a6038666fff39a72911d7922148ceaac4094efc5",
+      "bytes": 3396040,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0289_dwn\\AF-density.obj"
+    },
+    "gear/c0201e0289_dwn/movement-targets.npz": {
+      "sha256": "4c0ef0554e6fa8194d6ec7e022083a392e0c659d1ca618546fdeef1d681adf24",
+      "bytes": 421225,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0289_dwn\\movement-targets.npz"
+    },
+    "gear/c0201e0289_dwn/report.json": {
+      "sha256": "4ac7980fe0503105e4473d16bd1a2fe3d9d74b2e152296a998a9b24df011002a",
+      "bytes": 17632,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0289_dwn\\report.json"
+    },
+    "gear/c0201e0289_dwn/comparison.png": {
+      "sha256": "d6e0a5904851d2de5bb9c1f4bf999cf3a43d9487cbe71c8c0cafa1d3e4400d84",
+      "bytes": 324409,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0289_dwn\\comparison.png"
+    },
+    "gear/c0201e0289_dwn/render-report.json": {
+      "sha256": "0c4cef445b2cdfa028cdc504c24c729d1cb8fd445c1bd2f0ef123650f26adf3a",
+      "bytes": 993,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0289_dwn\\render-report.json"
+    },
+    "gear/c0201e0289_dwn/source-high-resolution-analysis.json": {
+      "sha256": "8814e699ebc7fdf707c18d3603112fb2536eb3cce6da0615bd026cae7923d56a",
+      "bytes": 532933,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\analysis.json"
+    },
+    "gear/c0201e0289_dwn/source-construction-policy.json": {
+      "sha256": "731497c23ffe3c1fdd16a7596d53fd66182262d0a9ca237dc0b475f6a8b1b6b3",
+      "bytes": 908,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0289_dwn\\construction-policy.json"
+    },
+    "gear/c0201e0956_dwn/mesh.npz": {
+      "sha256": "dd3aea5c983311926332cd6bada75316dadfea0f794aea500cbb58f1b4d318c9",
+      "bytes": 1019520,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0956_dwn\\mesh.npz"
+    },
+    "gear/c0201e0956_dwn/AF-density.obj": {
+      "sha256": "1c426a5cdade16fd958a2a7cfe866dee57833d6776a0c3aba863007add6e1ca2",
+      "bytes": 4571879,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0956_dwn\\AF-density.obj"
+    },
+    "gear/c0201e0956_dwn/movement-targets.npz": {
+      "sha256": "acf84486009a594810b13e3a2007b3e7592e875ab497ec2b7a808352cd743d15",
+      "bytes": 552950,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0956_dwn\\movement-targets.npz"
+    },
+    "gear/c0201e0956_dwn/report.json": {
+      "sha256": "806b32e989491cb3bc188c0b0d81c995e51daeccbf6fa56602f5e7db0d61d4a9",
+      "bytes": 43197,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0956_dwn\\report.json"
+    },
+    "gear/c0201e0956_dwn/comparison.png": {
+      "sha256": "72110d3d9ddf5d4d1af0addcbd4b6b928f31e2831bf803f31fb943e6a05c618d",
+      "bytes": 403601,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0956_dwn\\comparison.png"
+    },
+    "gear/c0201e0956_dwn/render-report.json": {
+      "sha256": "4fc56906d3af99640dcbc12a44ce0a16d7d947a6454f36ac22ba60857da5d8ec",
+      "bytes": 984,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0956_dwn\\render-report.json"
+    },
+    "gear/c0201e0956_dwn/source-high-resolution-analysis.json": {
+      "sha256": "b8d1292b1276f027ec33fe0a5537f735ee8301e1e19a24e71ccff8b816865787",
+      "bytes": 236132,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\analysis.json"
+    },
+    "gear/c0201e0956_dwn/source-construction-policy.json": {
+      "sha256": "f1d4c8a0d37079469f3ec8293a1cbe34cd5b7f97f6c695b6ac029cc18f2ceb3f",
+      "bytes": 1541,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0956_dwn\\construction-policy.json"
+    },
+    "gear/c0201e0038_top/mesh.npz": {
+      "sha256": "f69e544446d351d0bf429285619aa6bf103bb9b1b3d71e6eb6d84aa9e56f1b41",
+      "bytes": 2318218,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0038_top\\mesh.npz"
+    },
+    "gear/c0201e0038_top/AF-density.obj": {
+      "sha256": "c19d0f14dc9f21782e3a806b2ef6da20b058eaa386c210704f8dc19803b9d074",
+      "bytes": 9425411,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0038_top\\AF-density.obj"
+    },
+    "gear/c0201e0038_top/movement-targets.npz": {
+      "sha256": "61f9c0a841679dd06727cc36f0ced8d34cb7a429e44fc4ef651bc0de55c3c39a",
+      "bytes": 1408215,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0038_top\\movement-targets.npz"
+    },
+    "gear/c0201e0038_top/report.json": {
+      "sha256": "b35a79ae8f91d02899c2a7b83db935458287402cf8d34b9391b76e9cdcfd7729",
+      "bytes": 17156,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0038_top\\report.json"
+    },
+    "gear/c0201e0038_top/comparison.png": {
+      "sha256": "3ad03d4ff0807dbae5c7acb89abfb7c53155b8d638cd23cffe870c40dcee928c",
+      "bytes": 623513,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0038_top\\comparison.png"
+    },
+    "gear/c0201e0038_top/render-report.json": {
+      "sha256": "b49ca4386af980baf6d650ebddde3c30ccdeaa6cb5103aaecaaa3bfe113213be",
+      "bytes": 994,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\c0201e0038_top\\render-report.json"
+    },
+    "gear/c0201e0038_top/source-high-resolution-analysis.json": {
+      "sha256": "79aac735465a64eed0249a2c4d719d003d2189590683ef5da9554c1de71416b5",
+      "bytes": 693320,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\analysis.json"
+    },
+    "gear/c0201e0038_top/source-construction-policy.json": {
+      "sha256": "6571dc36f18cdc2c478876a4417f88e1b73d873206a37a17172112b6365b4817",
+      "bytes": 1338,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\AF Refit Resources\\static-refit-stage-v1\\gear\\c0201e0038_top\\construction-policy.json"
+    },
+    "cases.json": {
+      "sha256": "3597b1d4425696c72e92d2b15a7f5bb91db7dbe3cc573d16aa7dc751649d67cd",
+      "bytes": 4126,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\cases.json"
+    },
+    "batch-report.json": {
+      "sha256": "1d793b73b2b79f29a1b17ce7594df23c44a2d96bbc1982e1fc786170fc0cc093",
+      "bytes": 224621,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\batch-report.json"
+    },
+    "original-line-and-movement-audit.json": {
+      "sha256": "fb32a551e024761bd70b3438e4d444b218fcef08949d628473c08ff4b613e986",
+      "bytes": 4168,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\original-line-and-movement-audit.json"
+    },
+    "engine-tests.log": {
+      "sha256": "c373e923efa4ec34de751d613f0e33960a663ad3157ed92b492b7b9fc2fddd33",
+      "bytes": 1074,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\engine-tests.log"
+    },
+    "index.html": {
+      "sha256": "db48a064fac05ed588a541c39dd97d515d2dff67646bdc329c29e442944a350d",
+      "bytes": 2296,
+      "source": "Generated gallery with bundle-relative gear paths"
+    },
+    "overview-1.png": {
+      "sha256": "446ca22d51240e35ae1849171ec1a4a5b0eb25d0475f25b1dfbb7f67d0cef1c6",
+      "bytes": 664433,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\overview-1.png"
+    },
+    "overview-2.png": {
+      "sha256": "65eb32c61679e7b6ba735963381c2b673568d2f6eed1b907878b32cf8003c97f",
+      "bytes": 703662,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\overview-2.png"
+    },
+    "rear-side-overview-1.png": {
+      "sha256": "dd41704ac00cf50e803b3f201ececd1d185f96895480b71bd9389d9b22c95c6d",
+      "bytes": 695669,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\rear-side-overview-1.png"
+    },
+    "rear-side-overview-2.png": {
+      "sha256": "406e40164f132ae317e73eb90c62f8f4ea20faea34e8571ed9b6e00fd564abd8",
+      "bytes": 731534,
+      "source": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-density-reduction-v5\\rear-side-overview-2.png"
+    },
+    "refit-tool-source.zip": {
+      "sha256": "28e32c484b8b0cc32faeda5060d7e649819915d2732933bc64b7df941d0a26bd",
+      "bytes": 982490,
+      "source": "git HEAD"
+    }
+  },
+  "scope": "Static simplification candidates with unchanged-strength original normal-map comparisons. Existing source peculiarities and deferred movement/custom-fit work remain unchanged. Shape-error checks are deterministic samples, not a full Hausdorff or collision certificate. Source-high-resolution analysis retains old IDs; use saved sourceHighVertex/sourceHighCorner/cornerNativeFace provenance when transferring its classifications to the new topology."
+}
