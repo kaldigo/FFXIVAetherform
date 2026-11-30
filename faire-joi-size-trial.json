@@ -1,0 +1,278 @@
+{
+  "sizes": [
+    {
+      "size": "Small",
+      "flowers": [
+        {
+          "component": 773,
+          "medianClothGapMm": 3.2847057211418997,
+          "minimumSignedGapMm": 2.0626534593153365,
+          "edgeChangePct": {
+            "minimum": -5.95765266153,
+            "median": -4.865707541393327,
+            "maximum": -3.2287737678441064
+          },
+          "shape": {
+            "rigidResidualRmsMm": 0.615128875170971,
+            "rigidResidualMaximumMm": 0.8335907497759905,
+            "bestUniformScale": 0.9521555146070318,
+            "scaledRigidResidualRmsMm": 0.24838017134459273
+          }
+        },
+        {
+          "component": 775,
+          "medianClothGapMm": 6.9305244239404935,
+          "minimumSignedGapMm": 5.409502729460074,
+          "edgeChangePct": {
+            "minimum": -0.2211677455534189,
+            "median": 1.7448570529983831,
+            "maximum": 4.096086874735061
+          },
+          "shape": {
+            "rigidResidualRmsMm": 0.5207403847689123,
+            "rigidResidualMaximumMm": 0.7819990228319403,
+            "bestUniformScale": 1.0207505559715753,
+            "scaledRigidResidualRmsMm": 0.45999993677454226
+          }
+        },
+        {
+          "component": 774,
+          "medianClothGapMm": 1.2494617110738062,
+          "minimumSignedGapMm": -0.3116109942010654,
+          "edgeChangePct": {
+            "minimum": 0.2430950006089283,
+            "median": 0.797516266519005,
+            "maximum": 4.2071942958804565
+          },
+          "shape": {
+            "rigidResidualRmsMm": 0.4612287799106266,
+            "rigidResidualMaximumMm": 0.5728295550643626,
+            "bestUniformScale": 1.016497968234557,
+            "scaledRigidResidualRmsMm": 0.4184209505762863
+          }
+        }
+      ],
+      "spacing": [
+        {
+          "components": [
+            773,
+            775
+          ],
+          "distanceMm": 72.29881264304375
+        },
+        {
+          "components": [
+            773,
+            774
+          ],
+          "distanceMm": 86.92196724138995
+        },
+        {
+          "components": [
+            775,
+            774
+          ],
+          "distanceMm": 39.49994576837596
+        }
+      ]
+    },
+    {
+      "size": "Medium",
+      "flowers": [
+        {
+          "component": 773,
+          "medianClothGapMm": 4.666943935372672,
+          "minimumSignedGapMm": 3.7836857034443154,
+          "edgeChangePct": {
+            "minimum": -1.4329005871024703,
+            "median": 0.12028071911831528,
+            "maximum": 1.9652585583251447
+          },
+          "shape": {
+            "rigidResidualRmsMm": 0.34362850733835587,
+            "rigidResidualMaximumMm": 0.4427254415487619,
+            "bestUniformScale": 1.0028994275199445,
+            "scaledRigidResidualRmsMm": 0.34193202082041463
+          }
+        },
+        {
+          "component": 775,
+          "medianClothGapMm": 9.22596876601881,
+          "minimumSignedGapMm": 7.25200672118123,
+          "edgeChangePct": {
+            "minimum": 6.560525630222758,
+            "median": 8.354758135968975,
+            "maximum": 10.772197244244497
+          },
+          "shape": {
+            "rigidResidualRmsMm": 1.130895424820205,
+            "rigidResidualMaximumMm": 1.6206412454114394,
+            "bestUniformScale": 1.0831064127796968,
+            "scaledRigidResidualRmsMm": 0.5686830540098602
+          }
+        },
+        {
+          "component": 774,
+          "medianClothGapMm": 0.6683788738181851,
+          "minimumSignedGapMm": -1.425633205369592,
+          "edgeChangePct": {
+            "minimum": -3.0200569925625476,
+            "median": -0.47163387015645153,
+            "maximum": 0.6853523229442438
+          },
+          "shape": {
+            "rigidResidualRmsMm": 0.4927062438528183,
+            "rigidResidualMaximumMm": 0.6239319013361498,
+            "bestUniformScale": 0.9905308236034436,
+            "scaledRigidResidualRmsMm": 0.47995255110742274
+          }
+        }
+      ],
+      "spacing": [
+        {
+          "components": [
+            773,
+            775
+          ],
+          "distanceMm": 86.792267721698
+        },
+        {
+          "components": [
+            773,
+            774
+          ],
+          "distanceMm": 94.45394567990371
+        },
+        {
+          "components": [
+            775,
+            774
+          ],
+          "distanceMm": 39.50661714037555
+        }
+      ]
+    },
+    {
+      "size": "Large",
+      "flowers": [
+        {
+          "component": 773,
+          "medianClothGapMm": 6.037682481988197,
+          "minimumSignedGapMm": 4.980706720733624,
+          "edgeChangePct": {
+            "minimum": -1.037647492556426,
+            "median": 1.4503014095769373,
+            "maximum": 4.248846611600876
+          },
+          "shape": {
+            "rigidResidualRmsMm": 0.4503320074439423,
+            "rigidResidualMaximumMm": 0.5994847306899587,
+            "bestUniformScale": 1.0174249680760865,
+            "scaledRigidResidualRmsMm": 0.40098939562029584
+          }
+        },
+        {
+          "component": 775,
+          "medianClothGapMm": 12.511975052654854,
+          "minimumSignedGapMm": 9.458361719262767,
+          "edgeChangePct": {
+            "minimum": 9.01473849431973,
+            "median": 11.045937625482471,
+            "maximum": 15.653802799648853
+          },
+          "shape": {
+            "rigidResidualRmsMm": 1.5672267149216559,
+            "rigidResidualMaximumMm": 2.266100292299957,
+            "bestUniformScale": 1.1168921535120664,
+            "scaledRigidResidualRmsMm": 0.7522267127715332
+          }
+        },
+        {
+          "component": 774,
+          "medianClothGapMm": 0.6948006593820921,
+          "minimumSignedGapMm": -3.684145975979574,
+          "edgeChangePct": {
+            "minimum": -7.976459213044496,
+            "median": -3.4107748470084354,
+            "maximum": 0.4723590598285199
+          },
+          "shape": {
+            "rigidResidualRmsMm": 0.7906736331859753,
+            "rigidResidualMaximumMm": 1.0276424188950433,
+            "bestUniformScale": 0.9661228598183594,
+            "scaledRigidResidualRmsMm": 0.6829264569275317
+          }
+        }
+      ],
+      "spacing": [
+        {
+          "components": [
+            773,
+            775
+          ],
+          "distanceMm": 91.25639600187662
+        },
+        {
+          "components": [
+            773,
+            774
+          ],
+          "distanceMm": 94.1605987528751
+        },
+        {
+          "components": [
+            775,
+            774
+          ],
+          "distanceMm": 43.00570482701815
+        }
+      ]
+    }
+  ],
+  "reconstructionBitIdentical": true,
+  "legsUnchanged": true,
+  "constructionInputAvailable": false,
+  "movementTested": false,
+  "scope": "Controlled diagnostic of fresh Faire Joi at Small, Medium and Large; no old Faire Joi refit used. Construction/support inputs absent for all sizes. Medium/Large use native AF size displacements plus inherited Small fitting cleanup. No movement testing.",
+  "review": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-sizes-v1\\review\\index.html",
+  "sizeResources": [
+    {
+      "size": "medium",
+      "sourceSnapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_top_02.json",
+      "sourceHash": "bff7d0f2d370dc86fae37010e3c77b7d2ff99f0b7986364d3e7b0d7d9ae2d3d8",
+      "presetAliasErrorMm": 0.0,
+      "sizeMorphMaximumMm": 14.687389735715266,
+      "legsUnchanged": true,
+      "fittingCleanup": "Small fitting cleanup retained as displacement on native size preset; not separately reviewed for this size",
+      "constructionSupportAvailable": false,
+      "body": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-sizes-v1\\medium\\body\\fitting-body.npz",
+      "atlas": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-sizes-v1\\medium\\body\\atlas.npz",
+      "status": "static-density-trial"
+    },
+    {
+      "size": "large",
+      "sourceSnapshot": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_top_03.json",
+      "sourceHash": "1ae01b7a13fa5bf8e5eb56896cdfc0af7c7bdeb56cda28f1075554d80a0463e2",
+      "presetAliasErrorMm": 0.0,
+      "sizeMorphMaximumMm": 26.9043490116549,
+      "legsUnchanged": true,
+      "fittingCleanup": "Small fitting cleanup retained as displacement on native size preset; not separately reviewed for this size",
+      "constructionSupportAvailable": false,
+      "body": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-sizes-v1\\large\\body\\fitting-body.npz",
+      "atlas": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-sizes-v1\\large\\body\\atlas.npz",
+      "status": "static-density-trial"
+    }
+  ],
+  "originalInputsUnchanged": {
+    "outputs\\generic-body-atlas-v1\\atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+    "outputs\\af-rear-cleft-v3\\af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_top_01.json": "357f037f3cc9ec52d87b6794af87fcc877d9d15fa788beae0c2db2fa0395bb23"
+  },
+  "codeHashes": {
+    "render_fresh_gear_trial.py": "cf09953b27a18e7b8d87baf7edde23a6a1eae1313f55f5b0e16f4bd8d32ad102",
+    "inspect_fresh_gear_details.py": "18ef78ed0fbeb08ccb6a446377f3ee9c8714016f7b85a9565826dd31d1e3871c",
+    "trial_fresh_gear_sizes.py": "0f62ae0adbd3072403d9709fa2bf05fa6cf4dbe9f4b35e2326908eb55ce2e288",
+    "review_fresh_gear_sizes.py": "c1d684b682a0380d82b85a46af4824c5b38e37ced908cba14e02c6170a90c733",
+    "tools/ExtractFreshGear/Program.cs": "3a197754a92ce65b13140935cdcba49b5a81d6822f73bce298c7db9fac6b9676"
+  }
+}

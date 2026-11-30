@@ -1,0 +1,1061 @@
+{
+  "item": "Faire Joi",
+  "sourceHash": "793b1bb9ad44d59136e58d6d8303cb843caa0ebdabcf8a56bdf2bb4a6ae3e6b9",
+  "materialVariant": 5,
+  "staticDiagnosticSeconds": 25.5326197000104,
+  "completePipeline": false,
+  "movementTested": false,
+  "missingStage": "Precompiled source construction/support routing",
+  "previousRefitUsed": false,
+  "nativeTriangles": 1784,
+  "visibleNativeTriangles": 1246,
+  "reconstructedTriangles": 15242,
+  "reducedTriangles": 15242,
+  "reducedTrianglesCrossingVariantVisibility": 0,
+  "reductionAudit": {
+    "highToReducedMm": {
+      "count": 24124,
+      "maximum": 4.689077382031792e-13,
+      "p95": 2.3013249603851656e-13,
+      "rms": 9.242529960540965e-14
+    },
+    "reducedToHighMm": {
+      "count": 6031,
+      "maximum": 2.8448896891101935e-13,
+      "p95": 2.3480185464362513e-13,
+      "rms": 1.0752834625248108e-13
+    },
+    "highFacesAboveOneMm": [],
+    "reducedFacesAboveOneMm": [],
+    "regions": [
+      {
+        "material": 0,
+        "sourcePart": 0,
+        "component": 0,
+        "highToReducedMm": {
+          "count": 12536,
+          "maximum": 4.591667681496435e-13,
+          "p95": 2.296181711378604e-13,
+          "rms": 8.906140113535814e-14
+        },
+        "reducedToHighMm": {
+          "count": 3134,
+          "maximum": 2.8448896891101935e-13,
+          "p95": 2.348777472306541e-13,
+          "rms": 1.0585719932496986e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 0,
+        "highToReducedMm": {
+          "count": 3196,
+          "maximum": 4.671117685926949e-13,
+          "p95": 2.2849050627425426e-13,
+          "rms": 8.449715864299264e-14
+        },
+        "reducedToHighMm": {
+          "count": 799,
+          "maximum": 2.5040961569837484e-13,
+          "p95": 2.311394443690276e-13,
+          "rms": 1.0189784251506668e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 1,
+        "highToReducedMm": {
+          "count": 232,
+          "maximum": 2.6912245805608927e-13,
+          "p95": 2.3457897560715785e-13,
+          "rms": 1.0061948961628585e-13
+        },
+        "reducedToHighMm": {
+          "count": 58,
+          "maximum": 2.4325065010975337e-13,
+          "p95": 2.359394325551492e-13,
+          "rms": 1.0461179077693694e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 2,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.2837069025155467e-13,
+          "p95": 5.215715885067634e-14,
+          "rms": 5.1721114964655504e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.308990589380062e-13,
+          "p95": 2.29494329447733e-13,
+          "rms": 8.112423625021244e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 3,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.3013249603851656e-13,
+          "p95": 2.274846706538671e-13,
+          "rms": 7.061273089173592e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.3013249603851656e-13,
+          "p95": 2.298910166565665e-13,
+          "rms": 1.2589964805095275e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 4,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 2.2925320632507895e-13,
+          "rms": 8.611209269944326e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2914314707516465e-13,
+          "p95": 2.0336454302920858e-13,
+          "rms": 1.2188448862395122e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 5,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.3013249603851656e-13,
+          "p95": 1.0283022341433553e-13,
+          "rms": 6.493580486628785e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.3447910280083306e-13,
+          "p95": 2.0744171048779607e-13,
+          "rms": 1.2077920292561525e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 6,
+        "highToReducedMm": {
+          "count": 140,
+          "maximum": 2.4200213553522193e-13,
+          "p95": 2.296491678179809e-13,
+          "rms": 8.185572148675505e-14
+        },
+        "reducedToHighMm": {
+          "count": 35,
+          "maximum": 2.4980402928416293e-13,
+          "p95": 2.409099826917469e-13,
+          "rms": 1.0522614609123604e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 7,
+        "highToReducedMm": {
+          "count": 152,
+          "maximum": 2.308990589380062e-13,
+          "p95": 2.2737367544323206e-13,
+          "rms": 6.097902256712369e-14
+        },
+        "reducedToHighMm": {
+          "count": 38,
+          "maximum": 2.330753469956438e-13,
+          "p95": 2.2845861461161386e-13,
+          "rms": 1.0720907810003855e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 8,
+        "highToReducedMm": {
+          "count": 836,
+          "maximum": 2.5837291894357446e-13,
+          "p95": 2.330753469956438e-13,
+          "rms": 1.0673551269373801e-13
+        },
+        "reducedToHighMm": {
+          "count": 209,
+          "maximum": 2.5217385925522934e-13,
+          "p95": 2.3642868463921987e-13,
+          "rms": 1.1819030882221343e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 9,
+        "highToReducedMm": {
+          "count": 112,
+          "maximum": 2.3864083152242677e-13,
+          "p95": 2.2940182990293325e-13,
+          "rms": 1.0049432821335951e-13
+        },
+        "reducedToHighMm": {
+          "count": 28,
+          "maximum": 2.489499310258663e-13,
+          "p95": 2.3285304827717277e-13,
+          "rms": 1.2858401303016725e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 10,
+        "highToReducedMm": {
+          "count": 720,
+          "maximum": 2.3662246640791854e-13,
+          "p95": 2.285143426874684e-13,
+          "rms": 9.939183709936993e-14
+        },
+        "reducedToHighMm": {
+          "count": 180,
+          "maximum": 2.32315965210316e-13,
+          "p95": 2.278491856230863e-13,
+          "rms": 9.833881382077937e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 11,
+        "highToReducedMm": {
+          "count": 720,
+          "maximum": 2.395119308670697e-13,
+          "p95": 2.2826012588281245e-13,
+          "rms": 9.648397295967218e-14
+        },
+        "reducedToHighMm": {
+          "count": 180,
+          "maximum": 2.474943869436257e-13,
+          "p95": 2.284490784679053e-13,
+          "rms": 9.647542247110236e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 12,
+        "highToReducedMm": {
+          "count": 444,
+          "maximum": 4.655004020764636e-13,
+          "p95": 2.3135939696553123e-13,
+          "rms": 1.0907151455852643e-13
+        },
+        "reducedToHighMm": {
+          "count": 111,
+          "maximum": 2.6174604466282663e-13,
+          "p95": 2.3209767819463056e-13,
+          "rms": 1.0860490488249373e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 13,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.28510546582197e-13,
+          "p95": 2.2803737543696493e-13,
+          "rms": 1.0130377502778179e-13
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2750298399319904e-13,
+          "p95": 1.9911712099608967e-13,
+          "rms": 1.159834536468289e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 14,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2759561173368987e-13,
+          "p95": 2.274291595158465e-13,
+          "rms": 8.10958454644951e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2759561173368987e-13,
+          "p95": 1.961208052327367e-13,
+          "rms": 1.1457501614131615e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 15,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2740142932498854e-13,
+          "p95": 2.273806139136712e-13,
+          "rms": 9.851576379917128e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 5.0242958677880805e-15,
+          "p95": 5.0242958677880805e-15,
+          "rms": 3.972054645195637e-15
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 16,
+        "highToReducedMm": {
+          "count": 56,
+          "maximum": 2.482073352142119e-13,
+          "p95": 2.3152078386329383e-13,
+          "rms": 8.650792184298118e-14
+        },
+        "reducedToHighMm": {
+          "count": 14,
+          "maximum": 2.3447910280083306e-13,
+          "p95": 2.3112257588836805e-13,
+          "rms": 1.3961725665848497e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 17,
+        "highToReducedMm": {
+          "count": 332,
+          "maximum": 2.426955657877553e-13,
+          "p95": 2.291453041033143e-13,
+          "rms": 9.642862188379658e-14
+        },
+        "reducedToHighMm": {
+          "count": 83,
+          "maximum": 2.4132407919910347e-13,
+          "p95": 2.29556567191659e-13,
+          "rms": 1.0330746928451211e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 18,
+        "highToReducedMm": {
+          "count": 20,
+          "maximum": 2.2783853980920295e-13,
+          "p95": 2.2783853980920295e-13,
+          "rms": 7.256416754704761e-14
+        },
+        "reducedToHighMm": {
+          "count": 5,
+          "maximum": 2.278242570928778e-13,
+          "p95": 1.8531072192042797e-13,
+          "rms": 1.0251850147200804e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 19,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2781830569679865e-13,
+          "p95": 8.895674307277485e-14,
+          "rms": 5.962367969566306e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2737541016009064e-13,
+          "p95": 1.9541731563990662e-13,
+          "rms": 1.1392035188951236e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 20,
+        "highToReducedMm": {
+          "count": 112,
+          "maximum": 2.384556437753792e-13,
+          "p95": 2.282803534726022e-13,
+          "rms": 9.824098213740899e-14
+        },
+        "reducedToHighMm": {
+          "count": 28,
+          "maximum": 2.490956510280015e-13,
+          "p95": 2.3043857273589166e-13,
+          "rms": 1.1995295001297894e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 21,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.444927891657081e-13,
+          "p95": 2.3520193802615114e-13,
+          "rms": 1.0344043553701407e-13
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.4001203874568283e-13,
+          "p95": 2.399278793592176e-13,
+          "rms": 1.3101477336654313e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 22,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 1.139086659085919e-13,
+          "p95": 1.0327423553621883e-13,
+          "rms": 5.1758783159291486e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 5.684341886080802e-14,
+          "p95": 5.2580162446247404e-14,
+          "rms": 3.275440170573378e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 23,
+        "highToReducedMm": {
+          "count": 32,
+          "maximum": 2.2751241099549255e-13,
+          "p95": 2.2743610644174925e-13,
+          "rms": 7.016960843235552e-14
+        },
+        "reducedToHighMm": {
+          "count": 8,
+          "maximum": 2.774758085844075e-14,
+          "p95": 2.1552934665438135e-14,
+          "rms": 1.109334490649587e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 24,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.314450494353413e-13,
+          "p95": 1.018059036246488e-13,
+          "rms": 6.362730676049578e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.31335954426011e-13,
+          "p95": 2.308081610346869e-13,
+          "rms": 1.6361779756365215e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 25,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 9.099386826154683e-14,
+          "p95": 8.014431308409214e-14,
+          "rms": 4.6321719119665155e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.0097183471152322e-14,
+          "p95": 1.9214234157759773e-14,
+          "rms": 1.4210854715202004e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 26,
+        "highToReducedMm": {
+          "count": 132,
+          "maximum": 2.597371452343714e-13,
+          "p95": 2.3883546763942473e-13,
+          "rms": 1.196485003425184e-13
+        },
+        "reducedToHighMm": {
+          "count": 33,
+          "maximum": 2.395909646692099e-13,
+          "p95": 2.2947579249954403e-13,
+          "rms": 8.696551464437594e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 27,
+        "highToReducedMm": {
+          "count": 884,
+          "maximum": 4.689077382031792e-13,
+          "p95": 2.382173337059642e-13,
+          "rms": 1.1850385867260495e-13
+        },
+        "reducedToHighMm": {
+          "count": 221,
+          "maximum": 2.6827693443295534e-13,
+          "p95": 2.4568370117671817e-13,
+          "rms": 1.307865680983045e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 28,
+        "highToReducedMm": {
+          "count": 136,
+          "maximum": 2.49399488080602e-13,
+          "p95": 2.3013249603851656e-13,
+          "rms": 1.0084776797373986e-13
+        },
+        "reducedToHighMm": {
+          "count": 34,
+          "maximum": 2.4981034504244176e-13,
+          "p95": 2.4461656869821317e-13,
+          "rms": 1.2672775241084684e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 29,
+        "highToReducedMm": {
+          "count": 232,
+          "maximum": 2.549613579227885e-13,
+          "p95": 2.345799245603063e-13,
+          "rms": 9.929043274719685e-14
+        },
+        "reducedToHighMm": {
+          "count": 58,
+          "maximum": 2.4735569665937936e-13,
+          "p95": 2.4327617977259375e-13,
+          "rms": 1.178480448264165e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 30,
+        "highToReducedMm": {
+          "count": 1132,
+          "maximum": 4.587817686955852e-13,
+          "p95": 2.3533879075442877e-13,
+          "rms": 1.1140854124144949e-13
+        },
+        "reducedToHighMm": {
+          "count": 283,
+          "maximum": 2.7192913538769983e-13,
+          "p95": 2.4116620165382783e-13,
+          "rms": 1.1750600928527043e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 31,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 5.684341886080802e-14,
+          "p95": 4.618527782440651e-14,
+          "rms": 3.019806626980426e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 7.652779469160725e-14,
+          "p95": 7.144351010970706e-14,
+          "rms": 4.871235575195274e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 32,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2872965534503283e-13,
+          "p95": 1.0014675391285158e-13,
+          "rms": 6.252832847199451e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2961087086140034e-13,
+          "p95": 2.294786885339452e-13,
+          "rms": 1.6208708643035255e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 33,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 2.2737367544323206e-13,
+          "rms": 7.069285846645169e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 2.2923119447509606e-13,
+          "rms": 1.2532927477688327e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 34,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.29830646811079e-13,
+          "p95": 2.2925328558047906e-13,
+          "rms": 7.547149769520269e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.29830646811079e-13,
+          "p95": 2.2947883684044986e-13,
+          "rms": 1.4792465044919454e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 35,
+        "highToReducedMm": {
+          "count": 232,
+          "maximum": 2.5431077927142497e-13,
+          "p95": 2.344619336417714e-13,
+          "rms": 9.692936381784665e-14
+        },
+        "reducedToHighMm": {
+          "count": 58,
+          "maximum": 2.6945055626760364e-13,
+          "p95": 2.460844174070317e-13,
+          "rms": 1.2310165109242354e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 36,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.2914314707516465e-13,
+          "p95": 2.2737367544323206e-13,
+          "rms": 6.562769939725211e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 4.0194366942304644e-14,
+          "p95": 4.0194366942304644e-14,
+          "rms": 2.2666725992347878e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 37,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 5.130378982952086e-14,
+          "rms": 5.1830456368395656e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 2.293193052793476e-13,
+          "rms": 1.2607644037926922e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 38,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 5.123796534383003e-14,
+          "p95": 4.478391444516202e-14,
+          "rms": 3.086979062946463e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 5.123796534383003e-14,
+          "p95": 5.0376810661871537e-14,
+          "rms": 3.776586443654626e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 39,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.318809162045557e-13,
+          "p95": 2.2883322791402673e-13,
+          "rms": 8.559293911759041e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.308990589380062e-13,
+          "p95": 2.305736483990602e-13,
+          "rms": 1.6459841715189861e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 40,
+        "highToReducedMm": {
+          "count": 152,
+          "maximum": 2.32315965210316e-13,
+          "p95": 1.3049903488855895e-13,
+          "rms": 5.562369556463173e-14
+        },
+        "reducedToHighMm": {
+          "count": 38,
+          "maximum": 2.330753469956438e-13,
+          "p95": 8.812599449114524e-14,
+          "rms": 5.741320450874958e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 41,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 2.2887614465781126e-13,
+          "rms": 1.1562148299563918e-13
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 4.5531598466568455e-14,
+          "p95": 4.240354938107979e-14,
+          "rms": 2.8128766200042883e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 42,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2740142932498854e-13,
+          "p95": 2.273806139136712e-13,
+          "rms": 8.094492858443585e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2759561173368987e-13,
+          "p95": 1.961208052327367e-13,
+          "rms": 1.1443378446363117e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 43,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.274846706538671e-13,
+          "p95": 2.2742223965720816e-13,
+          "rms": 9.856779853837652e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.274291798198536e-13,
+          "p95": 2.2742501724562385e-13,
+          "rms": 1.6082652567405208e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 44,
+        "highToReducedMm": {
+          "count": 20,
+          "maximum": 2.2737541016009064e-13,
+          "p95": 3.9657078885587925e-14,
+          "rms": 5.320880956582559e-14
+        },
+        "reducedToHighMm": {
+          "count": 5,
+          "maximum": 2.847716647714797e-14,
+          "p95": 2.5787137874065246e-14,
+          "rms": 1.5844714673561878e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 45,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2781830569679865e-13,
+          "p95": 7.82812642979997e-14,
+          "rms": 5.998187315246106e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.291470200298212e-13,
+          "p95": 2.2894771287986784e-13,
+          "rms": 1.6187893101338366e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 46,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.574675893923972e-13,
+          "p95": 2.4155642930434573e-13,
+          "rms": 1.0365912213000543e-13
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.3037916942134693e-13,
+          "p95": 1.2646456776887858e-13,
+          "rms": 6.764988496860663e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 47,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 1.1457157353758233e-13,
+          "p95": 1.139080216756076e-13,
+          "rms": 5.0368409456630393e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 5.728578676879116e-14,
+          "p95": 5.5176012847358176e-14,
+          "rms": 3.6056105887966145e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 48,
+        "highToReducedMm": {
+          "count": 32,
+          "maximum": 2.2806650926133947e-13,
+          "p95": 2.278214665857233e-13,
+          "rms": 1.1408988017780609e-13
+        },
+        "reducedToHighMm": {
+          "count": 8,
+          "maximum": 2.2850882048268774e-13,
+          "p95": 2.28121233577493e-13,
+          "rms": 1.3960514863138222e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 49,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2925328558047906e-13,
+          "p95": 2.282594046290072e-13,
+          "rms": 1.0159456719683253e-13
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 1.9991234203783316e-13,
+          "rms": 1.1707795304462878e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 50,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.278173318171838e-13,
+          "p95": 2.2748458953672e-13,
+          "rms": 8.54868845260339e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2826012588281245e-13,
+          "p95": 1.9878757257462528e-13,
+          "rms": 1.1588601317882371e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 51,
+        "highToReducedMm": {
+          "count": 132,
+          "maximum": 2.601074137262813e-13,
+          "p95": 2.2958338407482174e-13,
+          "rms": 9.156073859823501e-14
+        },
+        "reducedToHighMm": {
+          "count": 33,
+          "maximum": 2.5483137506553955e-13,
+          "p95": 2.365855878556436e-13,
+          "rms": 1.1111724313019566e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 52,
+        "highToReducedMm": {
+          "count": 136,
+          "maximum": 2.545154260415832e-13,
+          "p95": 2.3493608867132604e-13,
+          "rms": 1.1272563435820289e-13
+        },
+        "reducedToHighMm": {
+          "count": 34,
+          "maximum": 2.5460839292419616e-13,
+          "p95": 2.433472848428672e-13,
+          "rms": 1.371381696098661e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 53,
+        "highToReducedMm": {
+          "count": 232,
+          "maximum": 2.478765785342661e-13,
+          "p95": 2.304774493432869e-13,
+          "rms": 8.228301150820645e-14
+        },
+        "reducedToHighMm": {
+          "count": 58,
+          "maximum": 2.49399488080602e-13,
+          "p95": 2.42975259635629e-13,
+          "rms": 1.0011742470546941e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 54,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 8.937026912790994e-14,
+          "rms": 6.173958125892926e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.308990589380062e-13,
+          "p95": 1.983958283045855e-13,
+          "rms": 1.1566797721300553e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 55,
+        "highToReducedMm": {
+          "count": 16,
+          "maximum": 8.038873388460929e-14,
+          "p95": 5.633878121729184e-14,
+          "rms": 3.3826657284205274e-14
+        },
+        "reducedToHighMm": {
+          "count": 4,
+          "maximum": 2.2743611691451335e-13,
+          "p95": 1.9787385922399314e-13,
+          "rms": 1.149050258721701e-13
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 56,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.31335954426011e-13,
+          "p95": 2.278173318171838e-13,
+          "rms": 8.549122693756368e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.2958338407482174e-13,
+          "p95": 2.2817054226871136e-13,
+          "rms": 8.417845737789288e-14
+        }
+      },
+      {
+        "material": 1,
+        "sourcePart": 1,
+        "component": 57,
+        "highToReducedMm": {
+          "count": 68,
+          "maximum": 2.3245175104528345e-13,
+          "p95": 5.890582269060685e-14,
+          "rms": 5.210948518761918e-14
+        },
+        "reducedToHighMm": {
+          "count": 17,
+          "maximum": 2.293908843477926e-13,
+          "p95": 2.281320423233055e-13,
+          "rms": 9.908336478048913e-14
+        }
+      }
+    ],
+    "sampling": "Four deterministic interior samples on up to 6000 distributed high faces, plus up to 6000 reduced face centres; every material/part/connected-sheet domain included. Exact nearest-triangle distances within each domain; sampled rather than an exhaustive Hausdorff bound."
+  },
+  "warnings": [
+    "Nonmanifold native edge (187, 243)",
+    "Nonmanifold native edge (198, 226)",
+    "Nonmanifold native edge (226, 267)",
+    "Nonmanifold native edge (620, 663)",
+    "Nonmanifold native edge (633, 655)",
+    "Nonmanifold native edge (589, 633)",
+    "Nonmanifold native edge (217, 973)",
+    "Nonmanifold native edge (640, 1188)",
+    "Nonmanifold native edge (226, 971)",
+    "Nonmanifold native edge (633, 1191)",
+    "No constructionAnalysis supplied: support-driven routing was not performed"
+  ],
+  "review": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-fresh-v1\\review\\index.html",
+  "config": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-fresh-v1\\new\\c0201e0485_top\\config.json",
+  "mesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\faire-joi-fresh-v1\\new\\c0201e0485_top\\reduction\\AF-density.obj",
+  "normalMapsAppliedInReview": true,
+  "originalAndWorkingMeshesChanged": false,
+  "codeHashes": {
+    "render_fresh_gear_trial.py": "cf09953b27a18e7b8d87baf7edde23a6a1eae1313f55f5b0e16f4bd8d32ad102",
+    "tools\\ExtractFreshGear\\Program.cs": "3a197754a92ce65b13140935cdcba49b5a81d6822f73bce298c7db9fac6b9676"
+  },
+  "detailMeasurements": "outputs/faire-joi-fresh-v1/review/flower-measurements.json",
+  "detailOutcome": "Flower patch clearance changes during reconstruction and transfer; upper patch contracts by 3.2-6.0 percent along its edges. Diagnostic lacks precompiled source construction inputs; not a complete constrained-process result."
+}
