@@ -107,6 +107,8 @@ def summarize():
         cells=''.join('<td>'+('—' if d is None else f'{d:.3f}')+'</td>' for d in depths)
         rows.append('<tr><td>'+html.escape(r['model'])+'</td>'+cells+'</tr>')
     sections=[]
+    if (OUT/'c0201e0694_top/smoothing-ablation-mapped.png').exists():
+        sections.append('<h2>Étoile root cause: independent movement smoothing</h2><p>The sleeve component is separate from the skin and has no UV pins. Its movement is averaged while skin follows exact UV targets. Bypassing only this smoothing removes sampled penetration in the flagged regions; this is a diagnostic, not an accepted fit. <a href="c0201e0694_top/paired-layer-diagnosis.json">Paired-layer report</a></p><img src="c0201e0694_top/smoothing-ablation-mapped.png">')
     for model,(scene,*_) in SCENES.items():
         sections.append(f'<h2>{html.escape(scene)}</h2><p><a href="{model}/{scene}-geometry.png">Geometry only</a> · <a href="{model}/stage-report.json">Stage measurements</a></p><img src="{model}/{scene}-mapped.png">')
     sections.append('<h2>2B attachment-surface diagnostic</h2><p>Same gear skin topology, no gear offsets in the middle column. Different tessellation and interpolation can affect the appearance; this comparison does not by itself measure position error.</p><img src="c0201e0649_dwn/body-anchor-comparison.png">')

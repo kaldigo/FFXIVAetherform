@@ -433,6 +433,17 @@ surface-evaluation contribution remains under investigation. These reports
 distinguish inherited signed-depth samples from new contact and do not claim
 an exhaustive collision check or classify all curvature change as unwanted.
 
+The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
+18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
+and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed
+targets while cloth displacement is independently averaged; at the worst sample
+this introduces 2.276 mm inward relative movement. Bypassing only this smoothing,
+with the same anchors, body rotations and offsets, reduces maximum sampled
+penetration from 2.152 mm to zero in the flagged regions. Removing offset rotation
+instead retains 2.168 mm. The mapped comparison is saved beside
+`paired-layer-diagnosis.json` in the diagnostic output. This is a cause-isolation
+experiment, not an accepted unsmoothed fit or a global collision guarantee.
+
 The neutral-default rerun is indexed in `neutral-ten-review.json`. It is prepared
 with `review_latest_ten.py --output <new-folder> --initialize --analysis-batch
 outputs/ten-current-general-analysis-v4`, then run without `--initialize`.

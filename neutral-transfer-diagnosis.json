@@ -5,6 +5,14 @@
   "gallery": "outputs/neutral-transfer-diagnosis-v1/index.html",
   "reports": "outputs/neutral-transfer-diagnosis-v1/summary.json",
   "script": "diagnose_neutral_transfer.py",
+  "etoileFollowup": {
+    "script": "diagnose_etoile_clearance.py",
+    "report": "outputs/neutral-transfer-diagnosis-v1/c0201e0694_top/paired-layer-diagnosis.json",
+    "comparison": "outputs/neutral-transfer-diagnosis-v1/c0201e0694_top/smoothing-ablation-mapped.png",
+    "cause": "Binding independently smooths clothing displacement over the garment graph at 18 mm scale while UV-backed skin targets remain exact. The worst sleeve component has 2007 vertices and zero UV pins, separate from the skin component. Smoothing shifts the cloth sample inward 2.276 mm relative to skin along the target normal.",
+    "ablation": "Same raw anchors, source offsets and body rotations, bypassing only binding displacement smoothing: maximum sampled signed interior penetration drops from 2.152 mm to zero in the previously flagged regions. Omitting offset rotation instead retains 2.168 mm penetration.",
+    "limits": "Ablations are diagnostic and do not constitute a validated global fit. Existing meshes remain hash-verified unchanged."
+  },
   "findings": [
     "Etoile sleeve localized signed depth: original 0 mm, neutral 0 mm, initial body transfer 2.152 mm, final 2.169 mm. Offset-length preservation does not enforce inter-layer clearance after body transfer.",
     "2B lower-seat/thigh waves appear in initial transfer and on the target-anchor surface before adding gear offsets. The underlying fitting body looks smoother; tessellation, correspondence and surface evaluation still need isolation. Stored target normals exactly match fresh geometric normals.",
