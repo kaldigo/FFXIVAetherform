@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "status": "General body/source reference fit trial complete on 2B; working meshes and defaults unchanged",
+  "solver": "garment_surface_reference.py",
+  "runner": "try_surface_reference.py",
+  "gallery": "outputs/2b-surface-reference-v3/index.html",
+  "comparison": "outputs/2b-surface-reference-v3/before-after-geometry.png",
+  "mappedComparison": "outputs/2b-surface-reference-v3/before-after-mapped.png",
+  "frontAndUnderside": "outputs/2b-surface-reference-v3/front-under-qa.png",
+  "report": "outputs/2b-surface-reference-v3/report.json",
+  "candidate": "outputs/2b-surface-reference-v3/authored/mesh.npz",
+  "method": [
+    "Clean AF body normals establish the broad target slope. Source gear normals relative to the clean vanilla body establish garment-specific compression and bulge slopes.",
+    "Relative slopes transform as covectors through local body tangent stretch, rather than merely rotating source normals. A source height reference preserves the source offset above/below the target body.",
+    "A normal-only bounded quadratic fit integrates those slope and height references. All clothing, material boundaries and open joins remain exact. Interior UV positions may change; their source/body addresses and UVs remain intact.",
+    "The 2 mm movement limit is inside the quadratic solve, so a difficult point does not scale down every correction. Orientation is checked after the bounded solve. Sparse or unreliable source graph slopes are reported rather than forced.",
+    "No garment IDs or anatomical selection boxes enter the solver. The saved 2B analysis supplies skin and join classifications. Source authored normals exclude fine texture relief; original normal maps remain unchanged for rendering."
+  ],
+  "authoredReferenceResult": {
+    "skinFaces": 8964,
+    "guidedFaces": 8906,
+    "unreliableSkinFaces": 58,
+    "freeInteriorSkinVertices": 4318,
+    "normalReferenceRmsBeforeDegrees": 7.275884221780749,
+    "normalReferenceRmsAfterDegrees": 4.8005533139403855,
+    "bodyRelativeHeightRmsBeforeMm": 1.1471726389485206,
+    "bodyRelativeHeightRmsAfterMm": 0.7150350207878988,
+    "maximumMovementMm": 2.0000000000000338,
+    "p95FreeMovementMm": 1.9798505431449713,
+    "verticesAtMovementLimit": 194,
+    "fixedMaximumMovementMm": 0,
+    "maximumClothingChangeMm": 0,
+    "newSkinClothContactPairs": 0,
+    "newReversedTriangles": 0
+  },
+  "assessment": "Authored-source normals give the smoother visual result, while source geometry normals are retained as an ablation. The authored trial improves slope and height agreement and retains the broad crease and stocking edge, but it is not a complete reference match. Some interior targets change by up to 2 mm. The geometric join positions remain fixed; UV positions inside the skin are deliberately not frozen.",
+  "validation": "Eight tests pass: source bulge retained while added ripples decrease; exact-reference no-op; bounded solve; exact clothing/joins; inverse-transpose stretch; saved input/code hashes; unchanged payload and correspondence; improved slope/height metrics and no new contacts/reversals. Front and underside mapped views were also inspected.",
+  "attempts": "v1 tested slope fitting against current positions; v2 added source height fidelity; v3 places the movement bound inside the solve. Earlier trials remain intact.",
+  "limits": "This is a separate source-guided surface-fit candidate, not an adopted pipeline stage or a complete collision certificate. Candidate binding files record target updates and a guidance mask; downstream support for those new position pins is required before replaying them as a production binding. Old meshes, bodies, analyses, textures and bindings are hash-verified unchanged. Only 2B has been evaluated with this method."
+}

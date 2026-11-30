@@ -503,6 +503,31 @@ at wholly immutable joins is retained, while movable layer constraints and
 overlap rejection remain active. Earlier stopped and rejected field trials
 are preserved, including sparse-fit spikes and face-dependent local fits.
 
+`surface-reference-review.json` indexes the subsequent body/source-guided skin
+fit. `garment_surface_reference.py` uses clean AF body normals for broad slopes,
+and the source gear's normals relative to clean vanilla for compression and
+bulge. Relative slopes follow inverse-transpose tangent stretch. Source height
+above/below the body supplies a separate position reference. A bounded normal-
+height quadratic solve integrates both references with exact clothing, material
+boundaries and open joins. Interior UV targets may move before relocking;
+correspondence addresses, topology, weights and UVs do not change. The solver
+contains no garment IDs or anatomical masks. Fine texture normals are not baked
+into this trial; mapped renders keep the original textures and strengths.
+
+The separate 2B trial starts from the prior common-body-field candidate and
+compares geometry-source slopes with authored-source smooth normals. The latter
+is visually smoother. Its reference slope RMS drops from 7.28 to 4.80 degrees,
+and source-relative height RMS from 1.15 to 0.72 mm. Clothing/joins remain exact,
+with no new skin/clothing contacts or reversed triangles. 194 of 4,318 free skin
+vertices reach the 2 mm movement limit, so the result remains a bounded candidate
+rather than a complete reference match. Eight new tests pass, including a known
+bulge/ripple case and tangential stretch. Gallery:
+`outputs/2b-surface-reference-v3/index.html`; source runner:
+`try_surface_reference.py`. Candidate bindings record target updates and a
+guidance mask for review; they are not production-replay inputs until the new
+position pins are supported downstream. Working meshes and defaults remain
+unchanged, and the two earlier attempts are preserved.
+
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed
