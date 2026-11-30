@@ -550,3 +550,23 @@ smoothing pass are a temporary coarse gear control surface with dense-detail
 transport, or local shape preservation inside the main constrained refit solve.
 Neither alternative has been implemented or selected yet.
 
+`initial-transfer-review.json` records the read-only 2B anchor/offset ablation.
+`python diagnose_2b_initial_transfer.py --output <new-folder>` exports source,
+anchor-only, rotation-only and combined diagnostic surfaces. The combined
+variant reproduces the original saved initial transfer exactly, without curve
+fitting, cleanup or a new refit. Front/back/side comparisons with original
+normal maps on and off, cropped rear views and per-vertex contribution fields
+are under `outputs/2b-initial-transfer-v1`. Rotation-only keeps source anchors;
+it is not an AF fit. Diagnostic exports retain source UVs for normal-map
+comparability; the existing fitted UVs and bindings are not modified.
+
+The marked edge turns 3.35 degrees in the source, 10.68 with anchor movement
+alone, 7.16 with offset rotation alone and 9.01 in the combined initial transfer.
+Angles are nonlinear, so those values are not additive contributions. In the
+checked region the larger increase is already present with anchor movement.
+One vertex is interpolated beside three UV-backed vertices and receives a
+4.12 mm anchor-smoothing adjustment. Raw unsmoothed anchors make the marked
+edge worse (31.54 degrees), so this does not justify removing anchor smoothing.
+The next lead is mixed-anchor continuity and source-offset consistency. All
+original resources remain hash-verified unchanged; no new solver is adopted.
+

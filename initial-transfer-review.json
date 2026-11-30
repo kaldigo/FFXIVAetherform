@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "status": "Read-only original 2B initial-transfer decomposition complete; no fit changes adopted",
+  "diagnostic": "diagnose_2b_initial_transfer.py",
+  "gallery": "outputs/2b-initial-transfer-v1/index.html",
+  "mappedComparison": "outputs/2b-initial-transfer-v1/comparison-mapped.png",
+  "geometryComparison": "outputs/2b-initial-transfer-v1/comparison-geometry.png",
+  "markedAreaGeometry": "outputs/2b-initial-transfer-v1/marked-area-geometry.png",
+  "report": "outputs/2b-initial-transfer-v1/report.json",
+  "vectorFields": "outputs/2b-initial-transfer-v1/contributions.npz",
+  "formula": "offset=p-sourceAnchor; anchorDelta=effectiveTargetAnchor-sourceAnchor; rotationDelta=R*offset-offset; combined=p+anchorDelta+rotationDelta",
+  "columns": ["Source reconstruction", "Anchor movement only: target anchors with unrotated source offsets", "Offset rotation only: source anchors retained", "Combined: exact saved initial transfer"],
+  "markedEdge": {
+    "faces": [1713, 1927],
+    "sourceTurnDegrees": 3.352639329608895,
+    "anchorOnlyTurnDegrees": 10.68244054012317,
+    "rotationOnlyTurnDegrees": 7.162287260512047,
+    "combinedTurnDegrees": 9.009564784302265,
+    "rawUnsmoothedAnchorCombinedTurnDegrees": 31.54284084018259,
+    "vertices": [1441, 1452, 1453, 3709],
+    "uvBacked": [false, true, true, true],
+    "anchorSmoothingAdjustmentMm": [4.115128691667627, 0, 0, 0]
+  },
+  "checkedRegion": {
+    "edges": 173,
+    "sourceP95TurnDegrees": 23.22390944470271,
+    "anchorOnlyP95TurnDegrees": 37.30915012896682,
+    "rotationOnlyP95TurnDegrees": 23.272272845492065,
+    "combinedP95TurnDegrees": 37.601327152053166
+  },
+  "findings": "At the marked edge, anchor movement alone creates a larger turn than the combined result: rotation partially counteracts this local anchor-induced kink. The checked region's p95 increase is also mostly present in the anchor-only variant. Rotation can still add distortion elsewhere. One vertex at this exact edge is interpolated, beside three UV-backed vertices, and receives a 4.12 mm anchor smoothing adjustment. The raw-anchor ablation is worse, so removing anchor smoothing globally is not justified. Investigate mixed-anchor continuity and source-offset consistency before changing transport.",
+  "validation": "Three tests pass: exact additive decomposition using effective anchors; coherent rigid-transfer/offset-length preservation; original-input and code-snapshot hashes, unchanged exported payload and exact reproduction of saved initial transfer. Maximum position reproduction error is 0 mm. Front/back/side normal-mapped and geometric-normal comparisons inspected.",
+  "preservation": "Source reconstruction, binding, attachments, final working mesh and config hashes remain unchanged. No production pipeline or solver modifications. Diagnostic variants retain source UVs/topology/weights/groups/lineage; original source UVs are used consistently to compare original normal maps.",
+  "limits": "These are initial-transfer ablations, not accepted refits. Rotation-only remains in source-anchor space. Angles are nonlinear and cannot be added or assigned contribution percentages. Geometric edge turns also reflect intended body-curvature changes; one edge and one region do not isolate every distortion. The mixed UV/interpolated transition is a measured lead, not a completed root-cause proof. Cropped zoom boundaries are diagnostic cuts, not mesh damage.",
+  "command": "python diagnose_2b_initial_transfer.py --output <new-folder>"
+}
