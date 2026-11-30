@@ -1,0 +1,550 @@
+{
+  "schema": 1,
+  "status": "static-quality-review-complete",
+  "productionPromoted": false,
+  "gallery": "outputs\\density-quality-three-v1\\index.html",
+  "sourceReport": "outputs\\density-quality-three-v1\\summary.json",
+  "methods": {
+    "Uniform 2x": {
+      "finalTriangles": 468272,
+      "maximumSampledReductionErrorMm": 0.8876482974511481,
+      "completedStaticMeshes": 10
+    },
+    "Uniform 4x": {
+      "finalTriangles": 468512,
+      "maximumSampledReductionErrorMm": 0.9837361896478858,
+      "completedStaticMeshes": 10
+    },
+    "Adaptive": {
+      "finalTriangles": 510456,
+      "maximumSampledReductionErrorMm": 0.9977900420667379,
+      "completedStaticMeshes": 10
+    }
+  },
+  "cases": [
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 10610,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.8551964169986567,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 10620,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.8761063028092066,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 10630,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9902789720377392,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.20939234721229974,
+          "areaWeightedP95SeparationMm": 0.43292954934850886,
+          "maximumSampledSeparationMm": 0.931263696436663
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.25143215487260695,
+          "areaWeightedP95SeparationMm": 0.4907291715819143,
+          "maximumSampledSeparationMm": 1.7487777980120371
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.2385069558325654,
+          "areaWeightedP95SeparationMm": 0.45094461254886276,
+          "maximumSampledSeparationMm": 1.966542559292311
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0649_dwn\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0649_dwn\\comparison.png"
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 100086,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.4379481807305487,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 100126,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.5421140863433044,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 100066,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.43125270689281675,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.24887062161379866,
+          "areaWeightedP95SeparationMm": 0.4482119574175102,
+          "maximumSampledSeparationMm": 2.05811027579302
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.22156901247594304,
+          "areaWeightedP95SeparationMm": 0.41017194974634824,
+          "maximumSampledSeparationMm": 2.7687245420133126
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.297372793146168,
+          "areaWeightedP95SeparationMm": 0.4709429943879847,
+          "maximumSampledSeparationMm": 3.313638898139257
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e6043_top\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e6043_top\\comparison.png"
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 54476,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.5588039570492018,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 54550,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.5681361765905112,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 54572,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9799410591319296,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.2357404295576403,
+          "areaWeightedP95SeparationMm": 0.4735515428521939,
+          "maximumSampledSeparationMm": 1.9558920326567169
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.2280558786647398,
+          "areaWeightedP95SeparationMm": 0.4728719269832763,
+          "maximumSampledSeparationMm": 2.0452831555126507
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.22484685152129255,
+          "areaWeightedP95SeparationMm": 0.45547283947151623,
+          "maximumSampledSeparationMm": 1.348587620954009
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0773_top\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0773_top\\comparison.png"
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 40784,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.6516721960169366,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 40818,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.7911925076966826,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 65582,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9908286708522788,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.31792986034760784,
+          "areaWeightedP95SeparationMm": 0.6155659896855622,
+          "maximumSampledSeparationMm": 3.3934662755994682
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.3943211446045345,
+          "areaWeightedP95SeparationMm": 0.7349866493116707,
+          "maximumSampledSeparationMm": 3.335731988909988
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.3928899524045008,
+          "areaWeightedP95SeparationMm": 0.7430788850533433,
+          "maximumSampledSeparationMm": 2.790287826631579
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0769_dwn\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0769_dwn\\comparison.png"
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 60560,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.4642652680632901,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 60600,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.6108928804266501,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 60614,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.8380653789683891,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.22416306297656416,
+          "areaWeightedP95SeparationMm": 0.421019033726904,
+          "maximumSampledSeparationMm": 2.630409818017169
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.24073888353925774,
+          "areaWeightedP95SeparationMm": 0.49807063234632104,
+          "maximumSampledSeparationMm": 1.671267229359723
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.23292830283241817,
+          "areaWeightedP95SeparationMm": 0.4314761399764901,
+          "maximumSampledSeparationMm": 2.700812176468283
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0694_top\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0694_top\\comparison.png"
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 30804,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.40279229186350424,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 30822,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.7203158093366181,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 30808,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.6099504729418704,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.20881450159473522,
+          "areaWeightedP95SeparationMm": 0.45647827840146316,
+          "maximumSampledSeparationMm": 1.3006434768763153
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.2969297548635869,
+          "areaWeightedP95SeparationMm": 0.5008588495718518,
+          "maximumSampledSeparationMm": 3.700704408061345
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.302120917140922,
+          "areaWeightedP95SeparationMm": 0.45712522046090076,
+          "maximumSampledSeparationMm": 4.672860779474457
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e6063_top\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e6063_top\\comparison.png"
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 111240,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.5172447035700479,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 111214,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.520637189238667,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 111206,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.6115375295861123,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.7801486211460719,
+          "areaWeightedP95SeparationMm": 1.103939624790872,
+          "maximumSampledSeparationMm": 14.081210995957747
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.6298156371955835,
+          "areaWeightedP95SeparationMm": 0.9425929496153339,
+          "maximumSampledSeparationMm": 12.086382096533152
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.24547290822967488,
+          "areaWeightedP95SeparationMm": 0.5278501598880755,
+          "maximumSampledSeparationMm": 1.8380832279000565
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0818_top\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0818_top\\comparison.png"
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 11818,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.7366263635809754,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 11830,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9837361896478858,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 14706,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9977900420667379,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.24272596148488498,
+          "areaWeightedP95SeparationMm": 0.462083839766577,
+          "maximumSampledSeparationMm": 2.9715474992287625
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.41292327736613055,
+          "areaWeightedP95SeparationMm": 0.5570381119172156,
+          "maximumSampledSeparationMm": 7.035813413019286
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.3911394869651309,
+          "areaWeightedP95SeparationMm": 0.5599848192527308,
+          "maximumSampledSeparationMm": 6.333934129529241
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0289_dwn\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0289_dwn\\comparison.png"
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 15626,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.8876482974511481,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 15636,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9198992443383455,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 29936,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9701011763419098,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.34166216310413505,
+          "areaWeightedP95SeparationMm": 0.6525873535052605,
+          "maximumSampledSeparationMm": 2.456075284570282
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.35745437004689784,
+          "areaWeightedP95SeparationMm": 0.6854199608790145,
+          "maximumSampledSeparationMm": 3.9578765849193926
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.39659835577126273,
+          "areaWeightedP95SeparationMm": 0.7904996682602758,
+          "maximumSampledSeparationMm": 3.3267688476557726
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0956_dwn\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0956_dwn\\comparison.png"
+    },
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "geometry": {
+        "Uniform 2x": {
+          "triangles": 32268,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.41498367962444743,
+          "novelReductionOrientationFlags": 0
+        },
+        "Uniform 4x": {
+          "triangles": 32296,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.8247467533508528,
+          "novelReductionOrientationFlags": 0
+        },
+        "Adaptive": {
+          "triangles": 32336,
+          "collapsedTriangles": 0,
+          "reductionMaximumSampledErrorMm": 0.9823180965967897,
+          "novelReductionOrientationFlags": 0
+        }
+      },
+      "surfaceSeparations": [
+        {
+          "a": "Uniform 2x",
+          "b": "Uniform 4x",
+          "areaWeightedRmsSeparationMm": 0.2664717034597846,
+          "areaWeightedP95SeparationMm": 0.513391989647062,
+          "maximumSampledSeparationMm": 3.298733618354898
+        },
+        {
+          "a": "Uniform 2x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.3826459083959923,
+          "areaWeightedP95SeparationMm": 0.8636671300946718,
+          "maximumSampledSeparationMm": 2.9402391366601806
+        },
+        {
+          "a": "Uniform 4x",
+          "b": "Adaptive",
+          "areaWeightedRmsSeparationMm": 0.34848545128775843,
+          "areaWeightedP95SeparationMm": 0.7437179439547289,
+          "maximumSampledSeparationMm": 2.4468659174884184
+        }
+      ],
+      "report": "outputs\\density-quality-three-v1\\c0201e0038_top\\report.json",
+      "image": "outputs\\density-quality-three-v1\\c0201e0038_top\\comparison.png"
+    }
+  ],
+  "sampledP95SeparationRangeMm": {
+    "Uniform 2x / Uniform 4x": {
+      "minimum": 0.421019033726904,
+      "maximum": 1.103939624790872
+    },
+    "Uniform 2x / Adaptive": {
+      "minimum": 0.41017194974634824,
+      "maximum": 0.9425929496153339
+    },
+    "Uniform 4x / Adaptive": {
+      "minimum": 0.4314761399764901,
+      "maximum": 0.7904996682602758
+    }
+  },
+  "assessment": {
+    "uniform2": "Strong current quality/time baseline: broad shapes and mapped appearance usually very close to uniform4.",
+    "uniform4": "Useful conservative higher-resolution reference; no consistent large visible improvement after final reduction. Credendum differs locally from uniform2.",
+    "adaptive": "Comparable broad shapes; no consistent quality advantage. Cotton shows more fine skin roughness, and Lunar/Cotton/Mistwake retain more triangles."
+  },
+  "allThirtyPassBasicReductionChecks": true,
+  "allMeshInputsUnchanged": true,
+  "limitations": [
+    "Saved uniform and repaired adaptive use different shared solver revisions; not a controlled density-only experiment.",
+    "Surface separation measures disagreement, not error against an authored AF ground truth. Nearest searches may match nearby sheets.",
+    "Normal-mapped static renders and selected texture-free geometry views; no animation/physics comparison or new collision audit.",
+    "The 1 mm reduction check measures fidelity to each method own high fit, not correctness of that fit."
+  ],
+  "artifactHashes": {
+    "outputs\\density-quality-three-v1\\summary.json": "21edfb4641257f5b20edefd2a2ba1c63696f962f10824e4076c0289ff0f35495",
+    "outputs\\density-quality-three-v1\\index.html": "b79ec50c0162bda60ac5a641880d8f16ba9710d490240e9e5fecd61f63ccd894",
+    "outputs\\density-quality-three-v1\\overview-1.png": "1d6a5670048e4d49d205b00cf82a8c96ad3d139a88c5db004a6add1722397aed",
+    "outputs\\density-quality-three-v1\\overview-2.png": "74468495e14a5d2b79f28e290108ccc83ee7739c7962b7068a288ccf3bddb886"
+  },
+  "reviewCodeSha256": "b1d900c95a93385581503d608ee9b6d268bd5048b0218a4fe0526cd6a346d7a2"
+}

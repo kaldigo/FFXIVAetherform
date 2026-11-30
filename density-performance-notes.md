@@ -291,3 +291,43 @@ height line-search progress near active orientation limits and the cost of
 clearance convergence, including work discarded before fallback. Additional
 sampling in curved/contact regions is not itself treated as a failure and no
 density cap, garment-name exception or relaxed protection was introduced.
+
+## Final quality of uniform 2x, uniform 4x and repaired adaptive
+
+`density-quality-comparison.json` records a new matched-camera/light review of
+all ten final reduced meshes from each method. The gallery is
+`outputs/density-quality-three-v1/index.html`. It uses the corrected final
+adaptive reductions, with original normal maps at unchanged strengths. Selected
+Lunar, Cotton and Holy Rainbow views also show fresh smooth geometry normals
+without texture normals. No mesh, fit, solver or movement resource was changed.
+
+Broad shapes and mapped appearance are generally very close. Uniform2x versus
+uniform4x sampled, area-weighted 95th-percentile surface separation is
+0.421–0.653 mm for nine outfits. Credendum is the exception at 1.104 mm, with an
+isolated sampled maximum of 14.081 mm; that is disagreement between fits, not
+proof that either is wrong or that the difference is visible. Adaptive versus
+uniform4x p95 separation is 0.431–0.790 mm across the ten. These finite nearest
+surface samples stay within native material/part domains but may match nearby
+sheets; they are neither exhaustive maxima nor authored-target accuracy scores.
+
+The current practical assessment is uniform2x as the strongest quality/time
+baseline, with uniform4x retained as a conservative higher-resolution reference
+for complex/local differences. Higher working density does not produce a
+consistent large visible improvement after reduction in this set. Adaptive
+broadly matches uniform4x but has no demonstrated consistent visual advantage;
+Cotton's adaptive exposed skin shows more fine surface roughness, visible with
+and without texture normals. Uniform variants also retain some local artifacts.
+This review does not claim that every outfit is ready as a finished custom fit.
+
+All thirty meshes have zero collapsed triangles/new reduction orientation flags
+and at most 1 mm sampled reduction error against their OWN high-resolution fit.
+That checks reduction fidelity, not whether the preceding fit is correct. Final
+triangle totals are 468,272 uniform2x, 468,512 uniform4x and 510,456 adaptive
+(8.95% above uniform4x). Adaptive retains more triangles particularly on Lunar
+(65,582 versus 40,818), Cotton (14,706 versus 11,830) and Mistwake (29,936 versus
+15,636). Extra triangles alone do not establish better fitting quality.
+
+The uniform runs and repaired adaptive use different shared solver revisions.
+This is an assessment of available final results, not a controlled density-only
+quality experiment. All thirty input mesh hashes were checked unchanged. No
+new global collision audit, animation or physics comparison was performed.
