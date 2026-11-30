@@ -834,3 +834,31 @@ are verified unchanged. The full ten-outfit analysis check passes; this change
 reruns complete fits only for these three outfits. The deferred 2B crease work
 remains disabled.
 
+Cotton Smalls has now also had a fresh fit using the contact-contour solver,
+followed by a read-only closed/spread pose comparison against the original
+vanilla mesh and saved AF fit. `cotton-pose-review.json` records the checks.
+`review_cotton_poses.py --output <new-folder>` reproduces neutral, inward-three-
+degree and outward-twenty-degree hip poses on the installed native skeleton,
+retaining every named weight. These are controlled linear-skinning tests, not
+game animation or physics playback. Six motion invariant tests pass; rest
+skinning reproduces the inputs within 3.5e-13 mm. Earlier resources remain intact.
+
+The front centre/gusset V-shaped recess marked in the render is original
+normal-map detail: it is also present on vanilla and disappears when the map is
+disabled. `inspect_cotton_seam.py` produces the matched on/off closeups. This is
+separate from six actual rear-underside cloth triangle reversals in the spread
+pose, on source faces 149 and 220, visible from low rear directions. Those occur
+on the latest vanilla reconstruction and latest AF refit; the original and saved
+AF refit have zero reversed crotch faces. Closed poses have zero there on all
+four inputs. The source of that pose regression remains to be diagnosed; no
+geometry, weight or pose repair was made. `inspect_cotton_crotch.py` records the
+localized crossing and orientation checks. Normal-mapped front/rear/underside,
+full-leg and geometry-only sheets remain under `outputs/cotton-closed-spread-v1`;
+low-rear closeups are under `outputs/cotton-crotch-detail-v1`.
+
+Nearest signed-depth warnings also occur on native vanilla without interior
+crossings. Consequently the earlier 3.53 mm sample must not be treated as proof
+of a visible 3.53 mm clip. The pose review distinguishes sampled depth, actual
+crossing segments, face orientation and exterior occlusion. Crossing pair counts
+depend on density and are not comparable native/dense penetration magnitudes.
+

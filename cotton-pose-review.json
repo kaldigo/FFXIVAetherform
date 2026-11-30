@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "status": "Closed/spread pose inspection complete; marked front seam identified",
+  "scope": "Read-only native-rig linear skinning of original, reconstructed and saved/latest AF Cotton Smalls. Original normal maps at unchanged strengths. Controlled hip adduction/abduction, not native game animation, collision response or live physics. Depth samples are not visibility or penetration-volume measures.",
+  "freshFit": "outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz",
+  "freshFitSeconds": 64.74734090000857,
+  "preservation": {
+    "hardControlMaximumMovementMm": 0.0,
+    "payloadUnchanged": {
+      "triangles": true,
+      "weights": true,
+      "boneNames": true,
+      "sourceFace": true,
+      "sourceBarycentric": true
+    },
+    "clothingUvUnchanged": true,
+    "releasedNativeClothVertices": 56
+  },
+  "restSkinningMaximumErrorMm": 3.4135998288980555e-13,
+  "poses": [
+    {
+      "pose": {
+        "id": "neutral",
+        "rotations": {}
+      },
+      "meshes": [
+        {
+          "label": "Original vanilla",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 2.5444804405528534,
+          "samplesBehindOver01Mm": 2,
+          "interiorCrossingPairs": 0
+        },
+        {
+          "label": "Latest vanilla 4x",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 2.0616357418264735,
+          "samplesBehindOver01Mm": 54,
+          "interiorCrossingPairs": 16
+        },
+        {
+          "label": "Saved AF refit",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 3.5309031193082268,
+          "samplesBehindOver01Mm": 134,
+          "interiorCrossingPairs": 46
+        },
+        {
+          "label": "Latest AF refit",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 3.5217867777605103,
+          "samplesBehindOver01Mm": 153,
+          "interiorCrossingPairs": 50
+        }
+      ]
+    },
+    {
+      "pose": {
+        "id": "closed",
+        "rotations": {
+          "j_asi_a_l": [
+            0,
+            0,
+            -3.0
+          ],
+          "j_asi_a_r": [
+            0,
+            0,
+            3.0
+          ]
+        }
+      },
+      "meshes": [
+        {
+          "label": "Original vanilla",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 2.557876165678705,
+          "samplesBehindOver01Mm": 2,
+          "interiorCrossingPairs": 0
+        },
+        {
+          "label": "Latest vanilla 4x",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 1.311643567615298,
+          "samplesBehindOver01Mm": 60,
+          "interiorCrossingPairs": 16
+        },
+        {
+          "label": "Saved AF refit",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 3.229109058015256,
+          "samplesBehindOver01Mm": 95,
+          "interiorCrossingPairs": 46
+        },
+        {
+          "label": "Latest AF refit",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 2.99365131904102,
+          "samplesBehindOver01Mm": 148,
+          "interiorCrossingPairs": 50
+        }
+      ]
+    },
+    {
+      "pose": {
+        "id": "spread",
+        "rotations": {
+          "j_asi_a_l": [
+            0,
+            0,
+            20.0
+          ],
+          "j_asi_a_r": [
+            0,
+            0,
+            -20.0
+          ]
+        }
+      },
+      "meshes": [
+        {
+          "label": "Original vanilla",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 0.0,
+          "samplesBehindOver01Mm": 0,
+          "interiorCrossingPairs": 0
+        },
+        {
+          "label": "Latest vanilla 4x",
+          "poseFoldedCrotchFaces": 6,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 4.6842000635487855,
+          "samplesBehindOver01Mm": 168,
+          "interiorCrossingPairs": 40
+        },
+        {
+          "label": "Saved AF refit",
+          "poseFoldedCrotchFaces": 0,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 5.9739580504582825,
+          "samplesBehindOver01Mm": 179,
+          "interiorCrossingPairs": 64
+        },
+        {
+          "label": "Latest AF refit",
+          "poseFoldedCrotchFaces": 6,
+          "poseNearCollapsedCrotchFaces": 0,
+          "maximumSampleDepthMm": 5.9764213453612,
+          "samplesBehindOver01Mm": 207,
+          "interiorCrossingPairs": 64
+        }
+      ]
+    }
+  ],
+  "markedPatches": [
+    {
+      "view": "front",
+      "face": 4052,
+      "parent": 157,
+      "sourceBarycentric": [
+        0.5389085774209289,
+        0.03411700813092028,
+        0.4269744144481509
+      ],
+      "posedPointMm": [
+        -1.2857142857142916,
+        867.1428571428572,
+        73.32297539261347
+      ],
+      "sourcePointMm": [
+        -0.9811936507240262,
+        872.9361640845196,
+        66.62663146849883
+      ]
+    },
+    {
+      "view": "underside",
+      "face": 4001,
+      "parent": 154,
+      "sourceBarycentric": [
+        0.039262700795508906,
+        0.9436432043863299,
+        0.017094094818161196
+      ],
+      "posedPointMm": [
+        -0.3571428571428602,
+        848.3555865525274,
+        40.35714285714286
+      ],
+      "sourcePointMm": [
+        -0.29204518842047317,
+        853.6249488354107,
+        35.9242948258778
+      ]
+    }
+  ],
+  "markedFeature": "The front centre seam/gusset V-shaped recess comes from the original normal map. It is present on native vanilla and disappears with the map off. It is separate from rear underside pose reversals.",
+  "poseFinding": "Spread pose produces six reversed cloth triangles on native parent faces 149 and 220 in the latest vanilla reconstruction and latest AF refit; original vanilla and saved AF refit have zero in the crotch region. Closed pose has zero there on all four meshes. Low-rear views expose the affected faces. The cause has not been isolated to rim curvature versus changed skinning response. No repair or accepted-mesh replacement performed.",
+  "interpretation": "Nearest signed-depth warnings also occur on original vanilla without interior crossings; they cannot establish visible clipping by themselves. Crossing pair counts are density-dependent and are not penetration depths or comparable native/dense severity scores.",
+  "testsPassed": 6,
+  "inputHashes": {
+    "outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\reconstruction\\normal-map-reference.npz": "812c52a376d1fec2f716deaaa56ca81c83ca3d726cd0e7467db3fdde64484633",
+    "outputs\\cotton-contact-pose-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz": "b8bf4c9a0776f3fcae2f6f928c4acbef0c4c3b3aec34cd57995c39293d7036fa",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\run\\reconstruction\\normal-map-reference.npz": "8ce6d77fa15f0bd2c7815796a44f215d32258370d71a8d7d518b805857acb3b1",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz": "b0ed694b436767749009fa3a27968ca1320c47707ed878eb01e376d07ab74444",
+    "outputs\\motion-assets\\vanilla-c0201-rig.json": "c07ce5132cd4708437a4898025dd6762adf4c954da1a883f7a01c7046a7ec233"
+  },
+  "previousResourcesVerifiedUnchanged": {
+    "outputs\\ten-clearance-rerun-v1\\c0201e0649_dwn\\fixed-join-conflict-diagnosis.json": "6d3e99936cb9de74d57a63b9c29c52f1d8c91037d5daa61c2eba0eb6b477b36f",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\run\\deformation\\mesh.npz": "932df62cb6266f4fdebf2839e3f0a03c7ef188d312eaee0857f8bfd52ca51fd3",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\run\\deformation\\mesh.npz": "4d9eb4738b0a7be6829e37df88b8013b5b42855ac4f03ba83a242885b24b2564",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\run\\deformation\\mesh.npz": "d73a08262d61b5fffb90ab545616e04ca7ae55f4d90b660591901e44a086a82d",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\run\\deformation\\mesh.npz": "910ef1fb18af96f49f586863c12001956a518e55a8310b1e7f929db6296363b6",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0694_top\\run\\deformation\\mesh.npz": "10a0c076d404fcb7f10164b28770959e1dca073b760a43a97865d754ecb95cc1",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\run\\deformation\\mesh.npz": "d7f2d9047bfe74ba8ed35e747c5559524db11351e6479e38c894812c07855876",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\run\\deformation\\mesh.npz": "14c5f890037c5ee3bd72fdf545fc9895d7c059f7f8faeeb459796081398101b0",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\run\\deformation\\mesh.npz": "b0ed694b436767749009fa3a27968ca1320c47707ed878eb01e376d07ab74444",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\run\\deformation\\mesh.npz": "757c12e98e46cb707ca2d1411f58ae690f300796f535aa74e001c7df67705846",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\run\\deformation\\mesh.npz": "8e5721e3af727775bd8add903924a82d48ed767842ff1c9db4501fb489c802ce",
+    "outputs\\ten-shared-join-rerun-v1\\index.html": "7b36cc04aa68b50cf1953ae6d25c68c965438d92954d63270a117e66ae4a628e",
+    "outputs\\ten-shared-join-rerun-v1\\clearance-comparison.json": "e20684c5ef46341a8825088a3695177668404bdc4ee3a3bdd0b76763262cea2f",
+    "outputs\\ten-shared-join-rerun-v1\\contact-lineage-review.json": "b51ad9db728525430599cff103ba77f9dc11d93738cfab6b7a701a2bcba56e3e",
+    "outputs\\ten-shared-join-rerun-v1\\contact-sheet-1.png": "be72ed72145945342fbc0a69fb02d793f2cf2d327ae4b999f279be393ba1028d",
+    "outputs\\ten-shared-join-rerun-v1\\contact-sheet-2.png": "fa9d89c0fe03448706a35e12e590ceacd4e7c8889424550e774362f1ffc7ad31",
+    "outputs\\ten-shared-join-rerun-v1\\engine-tests.log": "7f15f879d94f15a4941807fdc33dc4ba46be5eb48f662813ad6357b44109f44d",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0649_dwn\\shape-comparison.png": "0465f4bb4e6b981c60b49b4ca516efda7f5137b07eb119f2e51824d3152ba192",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e6043_top\\shape-comparison.png": "e8631c12e1d3a560e58faa1d78e136db5cfd5af9234ffacc36e4c3a38da3e7b2",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0773_top\\shape-comparison.png": "32bb133c92a71840c351033fa94da81f5387ae54374f5769c11320b3aeb115c3",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0769_dwn\\shape-comparison.png": "f1187831c91b40733d35efea5c23450734bebc7e53ed8fa10ccdb5ff8f0b2f48",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0694_top\\shape-comparison.png": "d5e73f75859317415b0e50edbbd532e80b0580154c4015f6d3f8807ad7996d1d",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e6063_top\\shape-comparison.png": "57726dcd15e5bf2d43c8197b7bce503d62df338580adc5bd3836c757565dfcea",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0818_top\\shape-comparison.png": "ec90f7b5c60bc40490c96f1654e6fe3711127b187dddfc1bf258d90eceb2ecf5",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0289_dwn\\shape-comparison.png": "e9420843c4310529b021576c273795c3899976779ddf37753a3f92a9693fd9b1",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0956_dwn\\shape-comparison.png": "e24d53975f2476dee4d479566b5cfec06321cfd5d4882963c992e5a5f81c5fbb",
+    "outputs\\ten-shared-join-rerun-v1\\c0201e0038_top\\shape-comparison.png": "e21efd9cb2c8fc24ea11ac18d7cc02e26d887c3040cbecc282f533606ab48708",
+    "outputs\\bra-postprocess-v5\\body-fit-reference.npz": "360a5918dd87d562f9723274760621319e8508b5676edc4e13c9f3dc77285dfc",
+    "outputs\\af-rear-cleft-v3\\af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+    "outputs\\fixed-corner-wrap-v1\\mapping.npz": "9e138602a97a1de2fc2f81688879bff42415a1eec995c7d8c320a4279e017e11",
+    "outputs\\generic-native-body-uv.npz": "465c1d67f5d5503a7e3ec2b0e09e31ac1d977f77f4a0251b53a8985b298d6609",
+    "outputs/generic-body-atlas-v1/atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1"
+  },
+  "solverCodeHashes": {
+    "review_latest_ten.py": "37456974911f70427ad2f9a5da76e29288120311eb2265d325e99d48e9886c32",
+    "garment_analysis.py": "d417baf10775eeebbd453ec472cf4f3c2cacbca8482b41aea8a07773c4ceaf3a",
+    "garment_construction_controls.py": "1a42ff5de5657af1c56d92b1da31ed32692102cf602fb4e3781d4f2c2fda2f36",
+    "garment_automatic_construction.py": "3cd98183625075e7abc3eba827e0c57a4ef16646e6d57a0a7d8594447b7a4524",
+    "garment_free_rims.py": "e4cfbcbe225fd5599b1f5b06f568005b3491f5857acec8b863162eac5d08a607",
+    "garment_pipeline.py": "5b44446bd8ddbdd8dd369fc158f73258a7f3fd8d282bda4a5843aa28c99edffe",
+    "garment_geometry.py": "39ddbcb5a38f36dba4fe112cc29740d28624afb76cadf920823775569f866bf3",
+    "garment_topology.py": "7ebccfebff18f92180bb8be59295f756a584c22568353b0a2178c8135b9f022e",
+    "garment_binding.py": "83dd4ee4e2ef087e9f1a3e98d94369052480af4ea0546fc5b32da666aefc36a0",
+    "garment_deformation.py": "c109b5306024ab2cdd04565a991d46708c5a6fe90b9728066102e5b7a17e90f3",
+    "supported_panel_guide.py": "65dff164af6b8a483701cc01861c11298c88cf08d1daa55ef339513c293a7380",
+    "transfer_support_analysis.py": "c868b361d0bf368bb48df2478ca4a3726d56f20131116e3fd9386dbb63f463cd",
+    "reference_surface.py": "dd71401c40e956d6c9bdd73f7770d03121311612dcbe3e9ab1382ce5593a56ce",
+    "reconstruct_normal_map.py": "0bcd6027b577366ced5706b37bcaf618dc73b632e25b6dfb9ba22b5733c144b6",
+    "reconstruct_gear_normals.py": "578ba6a9f9d209383eaeffdd70b6c830b1d8bce63e9851f7f6c66a69c53c0831",
+    "reconstruction_layers.py": "9d59e5246f3718b660c0b322a53d8f1b86bcf8e64aadfa48eecf31f48f2bcd38",
+    "reconstruction_layer_vector.py": "e79ece92f59f0e5d5a71fc409bcb1714ec2856443045af245cf9f1b59ab77dc2",
+    "reconstruction_boundary_curves.py": "4561d0c8682ba9b8950024da5412dceff7f5d847c13d678ecaffc67679aade22",
+    "normal_field.py": "d5bfb04b03b9d86668e272189b2465def375646840e0dba404c82a0dbf84b01e",
+    "clean_reference.py": "657c32e019d931716f99ec1dbf2966243a569723a2c0d06aaaa49f1ef869cdb4",
+    "review_garment_batch.py": "cd0a5327e423f80ff8783e56fa0db6db11f76d11f0b18ba80ae824d997630a2e",
+    "review_current_outfits.py": "e08afca28c0f9d688419e1f87e810ed9cf2f715c4b9c461645900c1a7ac966eb",
+    "render_garment_materials.py": "73fdb5dbe3b27507daf7717871e80035608695258fa7f181f2f3c71d498ee794",
+    "compare_rebuilt_material_normals.py": "57f6b261a0291e2e39ea8687b39b4e2592f89527ef5bee83698414a91b7cf383",
+    "surface_diagnostics.py": "b46000d4ee6aa6040728c9e085ac2af4985877e822ab116ead6eca27dac4c273",
+    "run_garment_pipeline.py": "56b6c6c078fc252e2af5613300abe5a8471be91568a9647f41077c28bbd9cd5b",
+    "garment_transfer_clearance.py": "830ddc2b51c1d401ee2bdf49e80fc5b0a94a76c6b001d650e8e2c4b57acbecd8",
+    "garment_contact_contours.py": "53dc331ff98b81292a4c87a9a35ea49aea66de283213d4a0ae07a1c27f4b0b57"
+  },
+  "reviewCodeHashes": {
+    "review_cotton_poses.py": "7f17e665127a82515cb3feaab83a4259694c737fd1b08bef99db5bec5f43369d",
+    "inspect_cotton_crotch.py": "1be34c99a774f218287a6075dbdce0eb14e1f0e51f926081ea786e6000249c79",
+    "inspect_cotton_seam.py": "56e69d5a788cbaeb65c22e5c0949f8a9c92052a71cfbb27c7639e2df285979cf"
+  },
+  "artifacts": {
+    "outputs\\cotton-closed-spread-v1\\report.json": "ea8161374cd134f36b7d6769d6737fad29d58783fb1428bef1148b3b600310f8",
+    "outputs\\cotton-crotch-detail-v1\\report.json": "a559c86e33c3e4fa0bc3b7a7bb7ead5258f0eefcee17d0aa8dba4568c1e3bc8b",
+    "outputs\\cotton-closed-spread-v1\\closed-comparison.png": "ebd0b56950ad0f5c1499f3f1264900860b09b5aa440d441d60e32c1a4b83b47e",
+    "outputs\\cotton-closed-spread-v1\\crotch-geometry.png": "775fc7037cd0cab4ca001d2e8b9a9cd418a16e8b0d2afdd6cae68aaf7737db8e",
+    "outputs\\cotton-closed-spread-v1\\legs-overview.png": "d1596e4988029f8e06fa69d3cc535679af2bc1178eb95cf23c7021b0484902f9",
+    "outputs\\cotton-closed-spread-v1\\marked-seam-on-off.png": "5194b3aa76e704eed6a329e297993ba9e49e8ac9f384db9e4aed93423b4e44de",
+    "outputs\\cotton-closed-spread-v1\\neutral-comparison.png": "5098782c702933f6e2f951f21035432fd0f308d3e99eac0354c4eedd3e0780a6",
+    "outputs\\cotton-closed-spread-v1\\spread-comparison.png": "1381139a8995e797488e02ef9e1a3de4b3c060a4c446f3c8b896c4983a929013",
+    "outputs\\cotton-crotch-detail-v1\\closed-detail.png": "1204c9071858d3f0a1484d88e2df8224331b6b5ebf41204a2c97f884669ef605",
+    "outputs\\cotton-crotch-detail-v1\\spread-detail.png": "3ef318a82140b3cf925d1ae356b4f32e83627d50266f6219f433893277dc1e6a"
+  }
+}
