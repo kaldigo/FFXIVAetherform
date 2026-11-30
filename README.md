@@ -612,3 +612,17 @@ common-body-field candidate and is superseded. Rear unevenness remains in the
 corrected trial; neither candidate is adopted as a working/default
 mesh. No rejected surface-reference solver is reintroduced.
 
+`surface-fairing-review.json` indexes a separate final-surface averaging trial.
+`python try_surface_fairing.py --output <new-folder>` starts from the original
+neutral 2B refit. The actual source normal maps provide a magnitude of local
+normal variation at a matched spatial scale; their directions never become
+target morph normals. `garment_surface_fairing.py` averages excess high-pass
+final curvature, retaining broad current curvature with positional fidelity and
+source-geodesic broad-patch movement resistance. Clothing and open/material
+boundaries remain exact. Comparison of gentle and stronger averaging is under
+`outputs/2b-surface-fairing-v2`, with original maps on and off in front, back and
+side views. The stronger pass reduces excess-normal-detail RMS by about 12%,
+but the rear fold remains visible. Neither result is adopted. This is a soft,
+scale-dependent smoothness objective; aggregate improvement does not prove
+every edge or silhouette is preserved. Working meshes remain unchanged.
+
