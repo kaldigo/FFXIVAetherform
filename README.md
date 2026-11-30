@@ -503,59 +503,6 @@ at wholly immutable joins is retained, while movable layer constraints and
 overlap rejection remain active. Earlier stopped and rejected field trials
 are preserved, including sparse-fit spikes and face-dependent local fits.
 
-`surface-reference-review.json` indexes the subsequent body/source-guided skin
-fit. `garment_surface_reference.py` uses clean AF body normals for broad slopes,
-and the source gear's normals relative to clean vanilla for compression and
-bulge. Relative slopes follow inverse-transpose tangent stretch. Source height
-above/below the body supplies a separate position reference. A bounded normal-
-height quadratic solve integrates both references with exact clothing, material
-boundaries and open joins. Interior UV targets may move before relocking;
-correspondence addresses, topology, weights and UVs do not change. The solver
-contains no garment IDs or anatomical masks. Fine texture normals are not baked
-into this trial; mapped renders keep the original textures and strengths.
-
-The separate 2B trial starts from the prior common-body-field candidate and
-compares geometry-source slopes with authored-source smooth normals. The latter
-is visually smoother. Its reference slope RMS drops from 7.28 to 4.80 degrees,
-and source-relative height RMS from 1.15 to 0.72 mm. Clothing/joins remain exact,
-with no new skin/clothing contacts or reversed triangles. 194 of 4,318 free skin
-vertices reach the 2 mm movement limit, so the result remains a bounded candidate
-rather than a complete reference match. Eight new tests pass, including a known
-bulge/ripple case and tangential stretch. Gallery:
-`outputs/2b-surface-reference-v3/index.html`; source runner:
-`try_surface_reference.py`. Candidate bindings record target updates and a
-guidance mask for review; they are not production-replay inputs until the new
-position pins are supported downstream. Working meshes and defaults remain
-unchanged, and the two earlier attempts are preserved.
-
-The uncapped follow-up is recorded in the same review index and saved at
-`outputs/2b-surface-reference-unlimited-v1/`. `fit(..., maximum_movement=None)`
-removes only the height-displacement limit; fixed joins and the orientation
-check remain active. The authored-normal fit accepts its full correction,
-moving at most 3.97 mm. Reference slope RMS improves from the capped 4.80 to
-4.62 degrees, and body-relative height RMS from 0.72 to 0.67 mm, with no new
-skin/clothing contacts or reversed triangles. All clothing and joins remain
-exact. Front, back and side renders compare the old shared-body result, the
-previous 2 mm candidate and the uncapped candidate, with normal maps on/off.
-Run `try_surface_reference.py --output <new-folder> --unlimited
---compare-capped outputs/2b-surface-reference-v3/authored/mesh.npz` to reproduce.
-Eleven reference-fit tests pass; previous runs and defaults remain unchanged.
-
-`reference-crease-diagnosis.json` records the user's subsequent marked inner-
-seat crease. `diagnose_reference_crease.py` picks the visible source-addressed
-region from the saved render and compares before-fit, capped, uncapped and
-desired-slope fields. At the localized edge the geometry turns 1.95 degrees
-before fitting, 13.30 with the cap and 14.32 without it. The target reference
-already changes 12.29 degrees, although source gear smooth normals change only
-2.43 degrees. The source-body normals change 8.61 degrees versus 0.96 on the
-target body; source-body subtraction creates most of the excess, and stretch
-amplifies it. The identified triangles are valid and entirely free, so their
-kink is not caused by fixed controls. This is a reference-construction defect,
-not a demonstration that removing the movement bound is inherently wrong.
-The proposed next step is a compatible broad-body baseline that distinguishes
-garment compression from source-body fold compensation. No repair or local
-smoothing was applied during this diagnosis; all previous fits remain intact.
-
 The Étoile follow-up `diagnose_etoile_clearance.py` isolates the binding-stage
 18 mm displacement smoothing. The worst sleeve component has 2,007 vertices
 and no UV pins, disconnected from the skin graph. Skin follows exact UV-backed
@@ -629,28 +576,24 @@ This wider set required `garment_topology.py`: coincident opposing normal domain
 
 An optional outfit config `densityControl` can reuse the measured edge-length threshold of a prior flat density control. The refined face count is checked against the same 3% density tolerance; this reuses density calibration, not fitted geometry. New density reports record `maxEdgeMm`. The preview runner can resume completed reconstruction/binding and preserves incomplete stage folders. Reported worker-attempt seconds exclude earlier completed preprocessing on resumed cases and are not full runtime benchmarks. Dense coats in this set reach roughly 400,000–442,000 triangles at the requested 4x density, so the earlier 2B performance result is not representative of every outfit.
 
-The separate compression-reference trial is indexed in
-`compression-reference-review.json`. `garment_compression_reference.py` measures
-source compression from a nearby physical body surface, independently of the
-UV attachment address. Gear and body normals use the same broad filtering
-support; only shared bends actually present in the gear are removed. A single
-integrated compression-height field supplies both target heights and slopes.
-Unreliable heights that merely compensate for body-only folds are downweighted.
-`garment_body_envelope.py` constructs a broad target reference from sampled AF
-body positions and normals; it never edits the AF body resource. Unsupported
-guides and fixed interfaces receive a smooth transition. The solver uses analysis
-classifications and surface geometry, with no garment IDs or anatomical masks.
+The surface-reference smoothing line was rejected on visual shape preservation
+and reverted in full: capped reference fitting, uncapped fitting, crease
+diagnosis tooling and separated-compression reference construction. The working
+code returns to the state at `7d47acf`, apart from this decision note. The common
+body-field candidate `outputs/2b-body-field-v6/mls/deformation/mesh.npz` is the
+pre-reference baseline for further smoothing investigation; it remains an
+optional candidate rather than a production default. Existing output meshes,
+comparison renders and per-trial code snapshots remain intact on disk. Git
+history retains the rejected implementation. Lower slope-reference errors and
+absence of detected contacts did not establish acceptable shape preservation.
 
-Reproduce in a fresh output directory:
-`python try_surface_reference.py --output <new-folder> --unlimited --compare-capped
-outputs/2b-surface-reference-unlimited-v1/authored/mesh.npz --compare-label
-"Previous crease reference"`. The experimental reference constructor defaults
-to `separated`; `--construction legacy` retains the old reference construction.
-This does not adopt the candidate in the production refit pipeline. The selected
-trial is `outputs/2b-compression-reference-v6/index.html`, with front, back and
-side comparisons both with original normal maps and with geometric normals only.
-Previous meshes are retained. A fold remains at the inner rear junction, so this
-is a reviewed improvement rather than a completed custom fit. Candidate bindings
-retain UV correspondence addresses but require downstream position-pin support
-before they can be used as production replay inputs.
+Next options are to regularize the deformation field before applying it to the
+source gear, or use local rigid/affine deformation fits with a smooth blend.
+Both should be evaluated against the original reconstruction's silhouette,
+stocking bulge and panty boundary, with the existing body-field candidate as the
+control. A third option is a scale-selective displacement filter that removes
+short-wavelength transfer variation while retaining broad deformation and source
+detail. None of these alternatives has been applied yet. Avoid generating a
+new target skin surface from body-normal subtraction: that route altered the
+shape the smoothing was meant to preserve.
 
