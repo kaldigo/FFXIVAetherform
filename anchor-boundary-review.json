@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "status": "Read-only 2B mixed-anchor boundary diagnosis complete; no mesh, binding or production solver changed",
+  "script": "diagnose_2b_anchor_boundary.py",
+  "gallery": "outputs/2b-anchor-boundary-v1/index.html",
+  "uvCoverage": "outputs/2b-anchor-boundary-v1/uv-coverage.png",
+  "boundaryCoverage": "outputs/2b-anchor-boundary-v1/boundary-coverage.png",
+  "report": "outputs/2b-anchor-boundary-v1/report.json",
+  "lookupArrays": "outputs/2b-anchor-boundary-v1/lookup-replay.npz",
+  "scope": "Replay the original saved binding's UV lookup and screened interpolation, then trace source-body and wrapped-chart provenance. No replacement fit is generated.",
+  "skinVertexCounts": {
+    "uvBacked": 3111,
+    "sourceUvMissing_wrappedUvPresent": 1504,
+    "bothUvMissing": 17,
+    "conflictingUvCorners": 8
+  },
+  "markedVertex": {
+    "id": 1441,
+    "uv": [0.775146484375, 0.51806640625],
+    "sourceCornerMatches": 0,
+    "wrappedCornerMatches": 8,
+    "ambiguous": false,
+    "nearestValidSourceUvDistance": 0.0026623856252532383,
+    "nearestValidSourceUvDistanceTexelsAt2048": 5.452565760518632,
+    "savedGeometricBodyFace": 18045,
+    "availableWrappedUvBodyFace": 14066,
+    "differenceBetweenSourcePointsMm": 7.100830676320581,
+    "differenceBetweenRawTargetPointsMm": 12.050224671719691,
+    "anchorSmoothingAdjustmentMm": 4.115128691667627,
+    "sourceDataWeightFractionInInterpolationRow": 0.037389366240994676,
+    "neighbourWeightFractionInInterpolationRow": 0.9626106337590054,
+    "interpolationRowResidualMm": 4.711023110936528e-14,
+    "wrappedTriangleProvenance": "One native corner, one donor-guided corner and one estimated/wrapped corner",
+    "touchesOnlySkinFaces": true
+  },
+  "diagnosis": [
+    "The native source UV resource and the wrapped AF aligned chart have different coverage. The binder requires successful UV lookup on both sides. A real source-coverage gap therefore switches a skin vertex to the geometric nearest-surface path even though the wrapped chart has a UV hit.",
+    "UV-backed neighbours and geometric fallback do not necessarily use the same source/body correspondence. At vertex 1441 the source points from the two paths differ by 7.10 mm. That is a disagreement between paths, not proof that either point is the correct physical correspondence.",
+    "The 18 mm screened interpolation smooths displacement values while retaining hard UV values. It does not reconcile source/body addresses, update fallback rotation to a UV-derived correspondence, or constrain cross-boundary derivatives/final curvature. The marked vertex is 96.26 percent neighbour-driven in its interpolation row, so raw fallback fidelity alone is not the explanation.",
+    "The available wrapped UV hit is mixed-confidence, including an estimated corner. prepare_body_atlas.py stores the baked mapped positions and aligned UVs but omits the mapping resource's native/donor/estimated confidence arrays. Blindly treating every wrapped UV hit as native evidence would be unsafe for shape quality.",
+    "A single-point displacement substitution in memory worsens the marked turn from 9.01 to 29.36 degrees. Previous raw-anchor ablation also worsened it. This is a correspondence-transition problem requiring a coherent neighbourhood treatment, not evidence for simply disabling smoothing, increasing UV tolerance or replacing one vertex."
+  ],
+  "nextStep": "Retain mapping confidence and inspect a consistent paired source/target correspondence across this boundary, including offset and rotation transport. Keep trusted native attachments fixed and treat donor/estimated areas explicitly. Evaluate the whole transition before adopting a change.",
+  "validation": "Three saved-diagnostic tests verify all source/code hashes, exact replay of original UV pin mask, source-gap versus wrapped-hit classification, mixed provenance, and reproduction of the actual interpolation equation. UV coverage and original/initial coverage overlays visually inspected. No production changes.",
+  "limits": "This identifies the measured lookup handoff and a missing derivative/parameterization constraint; it is not a complete causal proof of every visible fold. The alternate wrapped point is partly estimated and is not a ground-truth correction. Pixel gap is quoted at an illustrative 2048 texture resolution. Coverage plots use diagnostic colours and no normal map; cut borders are crop artifacts."
+}

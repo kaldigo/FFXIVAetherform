@@ -570,3 +570,22 @@ edge worse (31.54 degrees), so this does not justify removing anchor smoothing.
 The next lead is mixed-anchor continuity and source-offset consistency. All
 original resources remain hash-verified unchanged; no new solver is adopted.
 
+`anchor-boundary-review.json` records the next read-only lookup audit.
+`python diagnose_2b_anchor_boundary.py --output <new-folder>` replays the saved
+UV lookup mask exactly and traces the original screened interpolation row.
+At marked vertex 1441, source UV lookup fails while the wrapped UV chart has a
+hit; the gap is about 5.45 texels at 2048 resolution, not a floating-point seam
+rejection. The geometric fallback and the wrapped UV path select source points
+7.10 mm apart. The latter triangle mixes native, donor and estimated corners;
+the simplified body atlas does not retain those confidence labels.
+
+The interpolated displacement is 96.26% neighbour-driven in that row. It
+reconciles displacement values, not paired source/target coordinates or
+cross-boundary slopes. A single-point UV displacement substitution makes the
+marked turn worse, so the audit does not propose it as a fix. Coverage plots,
+per-corner lookup replay and provenance are under
+`outputs/2b-anchor-boundary-v1`. The next task should examine a consistent,
+confidence-aware correspondence transition with the source offsets and
+rotations included. All existing meshes, binding resources and production
+code remain unchanged.
+
