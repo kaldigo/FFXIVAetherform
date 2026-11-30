@@ -6,6 +6,13 @@ from reconstruction_layers import gaps
 
 
 class TransferClearanceTests(unittest.TestCase):
+    def test_solved_free_layers_can_be_frozen_by_the_next_stage(self):
+        p,t,_,skin,_,direction,w=fixture();q=p.copy();q[25:,2]-=2.
+        result,report=enforce(p,t,q,w,direction,np.zeros(len(p),bool))
+        self.assertLessEqual((w['sourceGapMm']-gaps(result,t,w)).max(),1e-4)
+        frozen,second=enforce(p,t,result,w,direction,np.ones(len(p),bool))
+        np.testing.assert_array_equal(frozen,result);self.assertEqual(second['iterations'],0)
+
     def test_contact_without_a_releasable_skin_band_remains_a_noop(self):
         from garment_transfer_clearance import enforce_contact
         p,t,_,skin,_,direction,w=fixture()

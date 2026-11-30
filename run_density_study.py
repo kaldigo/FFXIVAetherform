@@ -1,18 +1,20 @@
-"""Twenty fresh first-fit runs: all ten outfits at 2x and 4x proxy work density."""
+"""Fresh first-fit runs of all ten outfits at selected proxy work densities."""
 import argparse,json,os,platform,shutil,statistics,subprocess,sys,time
 from pathlib import Path
 
 
-def initialize(root,proxy):
+def initialize(root,proxy,factors=(2,4)):
     import numpy as np,scipy,psutil
     from garment_analysis import digest
     root=Path(root)
     if root.exists():raise FileExistsError(root)
     root.mkdir(parents=True);stage=json.loads(Path('static-refit-stage.json').read_text());proxy=Path(proxy).resolve();report=json.loads((proxy.parent/'report.json').read_text())
     if not report['sampledShapePassed']:raise ValueError('Density proxy did not pass its sampled shape check')
+    factors=list(factors)
+    if not factors or len(set(factors))!=len(factors) or any(f<=0 for f in factors):raise ValueError('Use distinct positive density factors')
     jobs=[];cases=stage['cases']
     for i,case in enumerate(cases):
-        for factor in ([2,4] if i%2==0 else [4,2]):
+        for factor in (factors if i%2==0 else factors[::-1]):
             model=case['model'];folder=root/(str(factor)+'x')/'new'/model;folder.mkdir(parents=True);cfg=json.loads((Path(stage['folder'])/'gear'/model/'config-original.json').read_text());cfg.pop('densityControl',None);cfg.pop('comparisonReference',None);cfg['finalDensityReference']=cfg['densityReference'];cfg['densityReference']=str(proxy);cfg['densityFactor']=float(factor);cfg['output']=str((folder/'geometry').resolve());cfg['reconstructionNormalInput']='neutral'
             (folder/'config.json').write_text(json.dumps(cfg,indent=2)+'\n');snapshot=json.loads(Path(cfg['snapshot']).read_text());assert digest(snapshot['sourcePath'])==snapshot['sha256']
             jobs.append(dict(model=model,name=case['name'],factor=factor,folder=str(folder.resolve()),root=str((root/(str(factor)+'x')).resolve()),nativeModelHash=snapshot['sha256']))
@@ -41,6 +43,8 @@ def batch(root):
         events.append(dict(model=job['model'],factor=job['factor'],processExitCode=p.returncode,processWallSeconds=time.perf_counter()-tick))
         (root/'process-times.json').write_text(json.dumps(dict(batchWallSeconds=time.perf_counter()-start,events=events),indent=2)+'\n');print(job['model'],str(job['factor'])+'x',p.returncode,round(events[-1]['processWallSeconds'],2),flush=True)
         summarize(root)
+        from resume_density_study import prune
+        print('Scratch bytes reclaimed',prune(folder),flush=True)
 
 
 def statistics_(values):
@@ -60,7 +64,7 @@ def summarize(root):
             row.update(finalTriangles=r['reduction']['reducedTriangles'],finalAFDensityFactor=r['reduction']['measuredAFDensityFactor'],reductionMaximumSampledErrorMm=max(r['reductionAudit']['highToReducedMm']['maximum'],r['reductionAudit']['reducedToHighMm']['maximum']),novelReductionOrientationFlags=len(r['reduction']['novelOrientationFlagFaces']))
         rows.append(row)
     groups={}
-    for factor in [2,4]:
+    for factor in sorted(set(j['factor'] for j in manifest['jobs'])):
         selected=[r for r in rows if r['factor']==factor];complete=[r for r in selected if r.get('staticWallSeconds') is not None];stages={}
         for row in complete:
             collapsed={}
@@ -71,12 +75,12 @@ def summarize(root):
                 collapsed[name]=collapsed.get(name,0)+value['wallSeconds']
             for name,value in collapsed.items():stages.setdefault(name,[]).append(value)
         groups[str(factor)+'x']=dict(attempts=len(selected),completedStaticFits=len(complete),completedMovement=sum(r['movementCompleted'] for r in selected),staticSeconds=statistics_([r['staticWallSeconds'] for r in complete]),staticMemoryBytes=statistics_([r['staticPeakWorkingSetBytes'] for r in complete]),stageSeconds={k:statistics_(v) for k,v in stages.items()})
-    result=dict(status='complete' if len(rows)==20 else 'in-progress',completedAttempts=len(rows),groups=groups,rows=rows,scope=manifest['scope'],timingNote='First-use file-based prototype. Static totals end at full-AF-density OBJ export; experimental movement attempts are separate. Failed movement times are not usable-fit generation times. No render or independent audit runs overlap the timed batch.')
+    result=dict(status='complete' if len(rows)==len(manifest['jobs']) else 'in-progress',completedAttempts=len(rows),groups=groups,rows=rows,scope=manifest['scope'],timingNote='First-use file-based prototype. Static totals end at the nominal full-AF-density cap and OBJ export; already-coarser topology is retained. Experimental movement attempts are separate. Failed movement times are not usable-fit generation times. No render or independent audit runs overlap the timed batch.')
     (root/'summary.json').write_text(json.dumps(result,indent=2)+'\n');return result
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('mode',choices=['initialize','batch','summary']);p.add_argument('--output',required=True);p.add_argument('--proxy',default='outputs/fitting-density-proxy-v5/fitting-density-reference.npz');a=p.parse_args()
-    if a.mode=='initialize':initialize(a.output,a.proxy)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('mode',choices=['initialize','batch','summary']);p.add_argument('--output',required=True);p.add_argument('--proxy',default='outputs/fitting-density-proxy-v5/fitting-density-reference.npz');p.add_argument('--factors',nargs='+',type=int,default=[2,4]);a=p.parse_args()
+    if a.mode=='initialize':initialize(a.output,a.proxy,a.factors)
     elif a.mode=='batch':batch(a.output)
     else:print(json.dumps(summarize(a.output)['groups'],indent=2))

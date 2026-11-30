@@ -58,7 +58,10 @@ def enforce(source,triangles,candidate,w,direction,fixed,radius=18.,tolerance=1e
     # Restrict the vector smoothing Hessian to the local clearance directions.
     Q=sum(diags(direction[free,k])@base@diags(direction[free,k]) for k in range(3)).tocsc()
     Q=Q/max(float(np.median(Q.diagonal())),1e-6)
-    x,it,primal,dual=quadratic(Q,C,bound,tolerance,6000)
+    # Row normalization changes residual units. Meet the physical gap tolerance
+    # before downstream stages can freeze these solved positions as controls.
+    solver_tolerance=tolerance/max(1.,float(authority[used].max()))
+    x,it,primal,dual=quadratic(Q,C,bound,solver_tolerance,6000)
     correction=np.zeros_like(candidate);correction[free]=x[:,None]*direction[free]
     result=candidate+correction
     cross=lambda v:np.cross(v[triangles[:,1]]-v[triangles[:,0]],v[triangles[:,2]]-v[triangles[:,0]])
@@ -69,13 +72,13 @@ def enforce(source,triangles,candidate,w,direction,fixed,radius=18.,tolerance=1e
         from reconstruction_layer_vector import constrain
         repair=np.unique(triangles[bad])
         for _ in range(3):repair=np.unique(triangles[np.isin(triangles,repair).any(1)])
-        result,_,fallback=constrain(source,triangles,candidate,np.array([],int),fixed,w,smoothing_mm=radius,cloth_fidelity=1.,tolerance=tolerance,directions=direction,repair_vertices=repair)
+        result,_,fallback=constrain(source,triangles,candidate,np.array([],int),fixed,w,smoothing_mm=radius,cloth_fidelity=1.,tolerance=tolerance/2,directions=direction,repair_vertices=repair)
         report['vectorFallback']=fallback
     remaining=w['sourceGapMm']-gaps(result,triangles,w)
-    if remaining.max()>2*tolerance:raise ValueError('Transfer clearance validation failed')
+    if remaining.max()>tolerance:raise ValueError('Transfer clearance validation failed')
     if not np.isfinite(result).all():raise ValueError('Nonfinite transfer clearance result')
     assert np.array_equal(result[fixed],candidate[fixed])
-    return result,dict(report,iterations=it,primalResidualMm=primal,dualResidual=dual,maximumMovementMm=float(np.linalg.norm(result-candidate,axis=1).max()),maximumDeficitAfterMm=float(max(0,remaining.max())))
+    return result,dict(report,iterations=it,primalResidualMm=primal,dualResidual=dual,physicalToleranceMm=tolerance,normalizedSolverTolerance=solver_tolerance,maximumMovementMm=float(np.linalg.norm(result-candidate,axis=1).max()),maximumDeficitAfterMm=float(max(0,remaining.max())))
 
 
 def enforce_contact(source,triangles,candidate,w,direction,fixed,contact_fixed,skin_transition,skin_faces):

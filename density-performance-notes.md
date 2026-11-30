@@ -331,3 +331,70 @@ The uniform runs and repaired adaptive use different shared solver revisions.
 This is an assessment of available final results, not a controlled density-only
 quality experiment. All thirty input mesh hashes were checked unchanged. No
 new global collision audit, animation or physics comparison was performed.
+
+## Uniform 1x runtime-density trial
+
+The user selected the intended split of 1x for runtime working density, subject
+to acceptable timing/quality, and 2x/4x for custom fitting. The completed trial
+is `one-density-runtime-trial.json`, with raw results under
+`outputs/uniform-one-density-ten-v2` and matched original/1x/2x/4x/adaptive
+renders under `outputs/density-quality-one-through-four-v2/index.html`.
+
+All ten fresh static runs pass. Mean static processing is **34.118 s**, median
+**31.687 s**, range **12.327–59.918 s**. This includes per-outfit source reads,
+density calibration, analysis, reconstruction, bindings, fitting, smoothing,
+support routing, density packaging and OBJ export. It excludes the separate
+experimental movement-validation stage. Mean static process peak memory is
+297,653,862 bytes, maximum 585,547,776 bytes. Stage means include reconstruction
+9.920 s, preparation 4.680 s, binding 4.627 s and fitting 3.830 s. No saved
+garment preparation or reconstructed fit was reused. Body atlas and source
+construction evidence are shared input resources as before. No heavy review,
+tests or audits overlapped the timed batch.
+
+The original ten-case attempt, `outputs/uniform-one-density-ten-v1`, is retained:
+nine static successes and one Holy Rainbow cleanup failure. The refit accepted a
+0.0001072288 mm source-gap deficit, then cleanup froze its support vertices and
+rejected deficits above 0.0001 mm. Actual clearance remained positive at
+3.0556973 mm versus the 3.0558045 mm target. A general two-free-planar-sheets
+fixture reproduces the mismatch: normalized residual convergence can still
+leave 0.0001218 mm physical error when row authority exceeds one, causing a
+later fully fixed handoff to fail. This was not evidence that 1x lacked enough
+geometry to represent Holy Rainbow.
+
+The general fix scales the quadratic tolerance by maximum row authority so its
+physical residual meets the declared gap tolerance. The vector fallback gets
+half that tolerance because its return criterion allows twice the supplied
+tolerance. Final transfer validation is tightened from 2*tolerance to tolerance;
+fixed-control rejection and original gap budgets are unchanged. The new frozen
+handoff regression and all **88** focused/adjacent tests pass. No thresholds were
+loosened, and no garment-name exceptions were added. A fresh full-ten run on a
+single frozen build then completed ten static fits, including Holy Rainbow first.
+
+Independent checks pass on all ten: exact retained positions/corner UV/full
+source weights and native lineage; source payload unchanged; normals match
+freshly recomputed normals; primary garment edges remain exact; unadjusted UV
+attachments and declared clearance pass; no collapsed triangles/new reduction
+orientation flags. The accepted AF fitting reference hash is unchanged.
+
+This 1x uses the SAME simplified fitting-density reference as the earlier 2x/4x
+tests (17,700 fitting-reference triangles versus 24,290 in the full AF reference).
+The nominal final full-AF density remains a cap: these already-coarser meshes
+are retained rather than subdivided. Backend target arguments are bounded by
+input triangle count, and a regression verifies exact payload retention in this
+case. Final measured full-AF density factors span 0.681–0.780, with 329,672 total
+triangles across the ten outfits. The label is relative to the fitting reference,
+not a promise of matching the full native AF triangle count.
+
+Matched mapped renders retain the broad shapes closely enough to support 1x
+as the runtime WORKING-DENSITY candidate, with 2x/4x available for custom/local
+work. Sampled p95 separation from 2x is 0.480–0.997 mm on nine outfits; Credendum
+is 1.294 mm, with isolated larger differences. This measures disagreement,
+not authored AF fit accuracy. The higher-density studies use earlier shared
+solver builds, so neither timing nor shape differences isolate density alone.
+
+Movement validation still returns four candidates and the same six existing
+mass/weight/slot failures. For the FOUR successful cases only, whole-attempt
+mean is 51.679 s and maximum 127.770 s, including the trial's extra pose/weight
+validation. These are not a full-ten usable-fit average or game-runtime timing.
+No native writer, live PHYB acceptance or production runtime integration is
+claimed. The working-density split is supported; those integration issues remain.

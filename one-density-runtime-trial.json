@@ -1,0 +1,1408 @@
+{
+  "schema": 1,
+  "status": "static-runtime-density-candidate-verified",
+  "productionRuntimePromoted": false,
+  "densityUsage": {
+    "runtimeWorkingFactor": 1,
+    "customWorkingFactors": [
+      2,
+      4
+    ],
+    "basis": "User-selected split supported by ten static fits, measured timing and matched normal-mapped review. This selects a working density, not a shipped native runtime integration."
+  },
+  "study": "outputs\\uniform-one-density-ten-v2",
+  "gallery": "outputs\\density-quality-one-through-four-v2\\index.html",
+  "summary": {
+    "attempts": 10,
+    "completedStaticFits": 10,
+    "completedMovement": 4,
+    "staticSeconds": {
+      "count": 10,
+      "mean": 34.118050179997226,
+      "median": 31.687102349998895,
+      "minimum": 12.326505799981533,
+      "maximum": 59.917536199995084
+    },
+    "staticMemoryBytes": {
+      "count": 10,
+      "mean": 297653862.4,
+      "median": 233693184.0,
+      "minimum": 133713920,
+      "maximum": 585547776
+    },
+    "stageSeconds": {
+      "prepare": {
+        "count": 10,
+        "mean": 4.680425159994047,
+        "median": 3.7254280999914045,
+        "minimum": 0.7512984999921173,
+        "maximum": 9.998604099993827
+      },
+      "construction-analysis": {
+        "count": 10,
+        "mean": 0.8336391099990579,
+        "median": 0.7173618000088027,
+        "minimum": 0.2200922000047285,
+        "maximum": 1.8346247999870684
+      },
+      "construction-controls": {
+        "count": 10,
+        "mean": 0.5281212000001687,
+        "median": 0.43289630000072066,
+        "minimum": 0.18039850000059232,
+        "maximum": 1.2997332999948412
+      },
+      "analyze": {
+        "count": 10,
+        "mean": 3.4835621899954274,
+        "median": 3.0551930999936303,
+        "minimum": 1.1717699999862816,
+        "maximum": 6.605976299993927
+      },
+      "reconstruct": {
+        "count": 10,
+        "mean": 9.919796989997849,
+        "median": 9.131094750002376,
+        "minimum": 2.3012276999943424,
+        "maximum": 19.755352700012736
+      },
+      "bind": {
+        "count": 10,
+        "mean": 4.6265949599997835,
+        "median": 4.455143800005317,
+        "minimum": 1.6409120000025723,
+        "maximum": 7.481485199998133
+      },
+      "refit": {
+        "count": 10,
+        "mean": 3.830227630000445,
+        "median": 3.7794476999988547,
+        "minimum": 0.47986210000817664,
+        "maximum": 8.36116800000309
+      },
+      "postprocess": {
+        "count": 10,
+        "mean": 1.5507257000077517,
+        "median": 1.375531100013177,
+        "minimum": 0.2661466000135988,
+        "maximum": 3.548489900014829
+      },
+      "deform": {
+        "count": 10,
+        "mean": 1.5084408799943048,
+        "median": 1.317762999999104,
+        "minimum": 0.27039950000471435,
+        "maximum": 3.7206979999900796
+      },
+      "reduction": {
+        "count": 10,
+        "mean": 0.7373955199931516,
+        "median": 0.6359009499865351,
+        "minimum": 0.20028889999957755,
+        "maximum": 1.6365252999821678
+      },
+      "reduction-checks": {
+        "count": 10,
+        "mean": 0.8256517400033772,
+        "median": 0.7739432999951532,
+        "minimum": 0.46590790001209825,
+        "maximum": 1.249921100010397
+      },
+      "af-movement-targets": {
+        "count": 10,
+        "mean": 0.04675628999248147,
+        "median": 0.046788199979346246,
+        "minimum": 0.029933899990282953,
+        "maximum": 0.06706899998243898
+      },
+      "obj-export": {
+        "count": 10,
+        "mean": 0.4581424500007415,
+        "median": 0.4123544499889249,
+        "minimum": 0.09755919998860918,
+        "maximum": 1.0934131999965757
+      }
+    }
+  },
+  "cases": [
+    {
+      "model": "c0201e0038_top",
+      "name": "Holy Rainbow Coatee",
+      "factor": 1,
+      "status": "weighted-mesh-candidate",
+      "staticWallSeconds": 36.24129420000827,
+      "totalAttemptWallSeconds": 127.77014609999605,
+      "staticPeakWorkingSetBytes": 212037632,
+      "movementSeconds": 91.51258179999422,
+      "movementCompleted": true,
+      "movementError": null,
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0038_top\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 5.895152299985057,
+          "cpuSeconds": 5.765625,
+          "peakProcessWorkingSetBytes": 131489792
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.6484754999983124,
+          "cpuSeconds": 0.5625,
+          "peakProcessWorkingSetBytes": 131489792
+        },
+        "construction-controls": {
+          "wallSeconds": 0.4151320999953896,
+          "cpuSeconds": 0.390625,
+          "peakProcessWorkingSetBytes": 131489792
+        },
+        "analyze": {
+          "wallSeconds": 3.5177895999804605,
+          "cpuSeconds": 2.890625,
+          "peakProcessWorkingSetBytes": 131489792
+        },
+        "reconstruct": {
+          "wallSeconds": 12.933998099993914,
+          "cpuSeconds": 12.78125,
+          "peakProcessWorkingSetBytes": 210251776
+        },
+        "bind": {
+          "wallSeconds": 4.106802499998594,
+          "cpuSeconds": 3.296875,
+          "peakProcessWorkingSetBytes": 210251776
+        },
+        "refit": {
+          "wallSeconds": 3.729915100004291,
+          "cpuSeconds": 3.609375,
+          "peakProcessWorkingSetBytes": 210251776
+        },
+        "postprocess": {
+          "wallSeconds": 0.9975602000195067,
+          "cpuSeconds": 0.96875,
+          "peakProcessWorkingSetBytes": 210251776
+        },
+        "deform": {
+          "wallSeconds": 1.1577223000058439,
+          "cpuSeconds": 0.796875,
+          "peakProcessWorkingSetBytes": 210251776
+        },
+        "reduce-1": {
+          "wallSeconds": 0.554124199989019,
+          "cpuSeconds": 0.3125,
+          "peakProcessWorkingSetBytes": 212037632
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.5984695999941323,
+          "cpuSeconds": 0.609375,
+          "peakProcessWorkingSetBytes": 212037632
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.047487599978921935,
+          "cpuSeconds": 0.03125,
+          "peakProcessWorkingSetBytes": 212037632
+        },
+        "obj-export": {
+          "wallSeconds": 0.31892070002504624,
+          "cpuSeconds": 0.3125,
+          "peakProcessWorkingSetBytes": 212037632
+        },
+        "movement-conversion": {
+          "wallSeconds": 91.51258179999422,
+          "cpuSeconds": 90.53125,
+          "peakProcessWorkingSetBytes": 702963712
+        }
+      },
+      "workingTriangles": 22706,
+      "finalTriangles": 22706,
+      "finalAFDensityFactor": 0.7035234859424307,
+      "reductionMaximumSampledErrorMm": 8.975367037827554e-13,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.29059295000093727,
+        "areaWeightedP95SeparationMm": 0.5796049676449228,
+        "maximumSampledSeparationMm": 2.4527006000912075
+      }
+    },
+    {
+      "model": "c0201e0649_dwn",
+      "name": "No.2 Type B Leggings",
+      "factor": 1,
+      "status": "weighted-mesh-candidate",
+      "staticWallSeconds": 12.326505799981533,
+      "totalAttemptWallSeconds": 32.77042749998509,
+      "staticPeakWorkingSetBytes": 148819968,
+      "movementSeconds": 20.426875500008464,
+      "movementCompleted": true,
+      "movementError": null,
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0649_dwn\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 1.7446478999918327,
+          "cpuSeconds": 1.640625,
+          "peakProcessWorkingSetBytes": 88285184
+        },
+        "construction-analysis": {
+          "wallSeconds": 1.8346247999870684,
+          "cpuSeconds": 0.125,
+          "peakProcessWorkingSetBytes": 88285184
+        },
+        "construction-controls": {
+          "wallSeconds": 0.18039850000059232,
+          "cpuSeconds": 0.109375,
+          "peakProcessWorkingSetBytes": 88285184
+        },
+        "analyze": {
+          "wallSeconds": 1.1717699999862816,
+          "cpuSeconds": 1.109375,
+          "peakProcessWorkingSetBytes": 88285184
+        },
+        "reconstruct": {
+          "wallSeconds": 3.1276533999771345,
+          "cpuSeconds": 2.390625,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "bind": {
+          "wallSeconds": 1.9267795999767259,
+          "cpuSeconds": 1.921875,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "refit": {
+          "wallSeconds": 0.47986210000817664,
+          "cpuSeconds": 0.46875,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "postprocess": {
+          "wallSeconds": 0.2661466000135988,
+          "cpuSeconds": 0.265625,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "deform": {
+          "wallSeconds": 0.27039950000471435,
+          "cpuSeconds": 0.21875,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "reduce-1": {
+          "wallSeconds": 0.20028889999957755,
+          "cpuSeconds": 0.09375,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.46590790001209825,
+          "cpuSeconds": 0.453125,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.029933899990282953,
+          "cpuSeconds": 0.03125,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "obj-export": {
+          "wallSeconds": 0.09755919998860918,
+          "cpuSeconds": 0.09375,
+          "peakProcessWorkingSetBytes": 148819968
+        },
+        "movement-conversion": {
+          "wallSeconds": 20.426875500008464,
+          "cpuSeconds": 20.234375,
+          "peakProcessWorkingSetBytes": 601489408
+        }
+      },
+      "workingTriangles": 7680,
+      "finalTriangles": 7680,
+      "finalAFDensityFactor": 0.7255926422907631,
+      "reductionMaximumSampledErrorMm": 2.518169871261385e-13,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.3782112953011616,
+        "areaWeightedP95SeparationMm": 0.8169877628166209,
+        "maximumSampledSeparationMm": 1.6321033274919343
+      }
+    },
+    {
+      "model": "c0201e6043_top",
+      "name": "Ao Dai",
+      "factor": 1,
+      "status": "static-mesh-movement-failed",
+      "staticWallSeconds": 50.86565619998146,
+      "totalAttemptWallSeconds": 58.13750689997687,
+      "staticPeakWorkingSetBytes": 556154880,
+      "movementSeconds": 7.158887900004629,
+      "movementCompleted": false,
+      "movementError": "Invalid authored own-bone mass",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e6043_top\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 9.99789719999535,
+          "cpuSeconds": 9.859375,
+          "peakProcessWorkingSetBytes": 254599168
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.7862481000192929,
+          "cpuSeconds": 0.6875,
+          "peakProcessWorkingSetBytes": 254599168
+        },
+        "construction-controls": {
+          "wallSeconds": 0.5879654999880586,
+          "cpuSeconds": 0.546875,
+          "peakProcessWorkingSetBytes": 254599168
+        },
+        "analyze": {
+          "wallSeconds": 2.8886540999810677,
+          "cpuSeconds": 2.84375,
+          "peakProcessWorkingSetBytes": 254599168
+        },
+        "reconstruct": {
+          "wallSeconds": 10.62201200000709,
+          "cpuSeconds": 10.453125,
+          "peakProcessWorkingSetBytes": 318590976
+        },
+        "bind": {
+          "wallSeconds": 6.482758500002092,
+          "cpuSeconds": 6.390625,
+          "peakProcessWorkingSetBytes": 318590976
+        },
+        "refit": {
+          "wallSeconds": 7.045754799997667,
+          "cpuSeconds": 7.015625,
+          "peakProcessWorkingSetBytes": 318590976
+        },
+        "postprocess": {
+          "wallSeconds": 3.548489900014829,
+          "cpuSeconds": 3.515625,
+          "peakProcessWorkingSetBytes": 318590976
+        },
+        "deform": {
+          "wallSeconds": 3.7206979999900796,
+          "cpuSeconds": 3.6875,
+          "peakProcessWorkingSetBytes": 318590976
+        },
+        "reduce-1": {
+          "wallSeconds": 1.2935031999950297,
+          "cpuSeconds": 1.09375,
+          "peakProcessWorkingSetBytes": 556154880
+        },
+        "reduction-check-1": {
+          "wallSeconds": 1.1033118000195827,
+          "cpuSeconds": 1.0625,
+          "peakProcessWorkingSetBytes": 556154880
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.06385629999567755,
+          "cpuSeconds": 0.0625,
+          "peakProcessWorkingSetBytes": 556154880
+        },
+        "obj-export": {
+          "wallSeconds": 0.8441423999902327,
+          "cpuSeconds": 0.828125,
+          "peakProcessWorkingSetBytes": 556154880
+        },
+        "movement-conversion": {
+          "wallSeconds": 7.158887900004629,
+          "cpuSeconds": 6.9375,
+          "peakProcessWorkingSetBytes": 1690136576
+        }
+      },
+      "workingTriangles": 68862,
+      "finalTriangles": 68862,
+      "finalAFDensityFactor": 0.6881499962455907,
+      "reductionMaximumSampledErrorMm": 4.583413733277592e-13,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.24533351052075084,
+        "areaWeightedP95SeparationMm": 0.47989755394683803,
+        "maximumSampledSeparationMm": 2.228582231909858
+      }
+    },
+    {
+      "model": "c0201e0773_top",
+      "name": "Hesychast\u2019s Cyclas",
+      "factor": 1,
+      "status": "static-mesh-movement-failed",
+      "staticWallSeconds": 48.083136100001866,
+      "totalAttemptWallSeconds": 53.2319853999943,
+      "staticPeakWorkingSetBytes": 367689728,
+      "movementSeconds": 5.054181300016353,
+      "movementCompleted": false,
+      "movementError": "Invalid authored own-bone mass",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0773_top\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 6.8992963999917265,
+          "cpuSeconds": 6.8125,
+          "peakProcessWorkingSetBytes": 134819840
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.9500562000030186,
+          "cpuSeconds": 0.875,
+          "peakProcessWorkingSetBytes": 134819840
+        },
+        "construction-controls": {
+          "wallSeconds": 0.7614130000001751,
+          "cpuSeconds": 0.75,
+          "peakProcessWorkingSetBytes": 134819840
+        },
+        "analyze": {
+          "wallSeconds": 6.605976299993927,
+          "cpuSeconds": 6.4375,
+          "peakProcessWorkingSetBytes": 134819840
+        },
+        "reconstruct": {
+          "wallSeconds": 16.957418899983168,
+          "cpuSeconds": 16.390625,
+          "peakProcessWorkingSetBytes": 269987840
+        },
+        "bind": {
+          "wallSeconds": 4.80348510001204,
+          "cpuSeconds": 4.65625,
+          "peakProcessWorkingSetBytes": 269987840
+        },
+        "refit": {
+          "wallSeconds": 4.093298000021605,
+          "cpuSeconds": 3.96875,
+          "peakProcessWorkingSetBytes": 269987840
+        },
+        "postprocess": {
+          "wallSeconds": 1.6228392999910284,
+          "cpuSeconds": 1.578125,
+          "peakProcessWorkingSetBytes": 269987840
+        },
+        "deform": {
+          "wallSeconds": 1.7404788999992888,
+          "cpuSeconds": 1.6875,
+          "peakProcessWorkingSetBytes": 269987840
+        },
+        "reduce-1": {
+          "wallSeconds": 0.9233650999958627,
+          "cpuSeconds": 0.671875,
+          "peakProcessWorkingSetBytes": 367689728
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.9510153000010177,
+          "cpuSeconds": 0.90625,
+          "peakProcessWorkingSetBytes": 367689728
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.046088799979770556,
+          "cpuSeconds": 0.015625,
+          "peakProcessWorkingSetBytes": 367689728
+        },
+        "obj-export": {
+          "wallSeconds": 0.4915634999924805,
+          "cpuSeconds": 0.484375,
+          "peakProcessWorkingSetBytes": 367689728
+        },
+        "movement-conversion": {
+          "wallSeconds": 5.054181300016353,
+          "cpuSeconds": 4.984375,
+          "peakProcessWorkingSetBytes": 1075654656
+        }
+      },
+      "workingTriangles": 37854,
+      "finalTriangles": 37854,
+      "finalAFDensityFactor": 0.6954476239556577,
+      "reductionMaximumSampledErrorMm": 8.525852590933597e-12,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.30739209567660036,
+        "areaWeightedP95SeparationMm": 0.6340790173735943,
+        "maximumSampledSeparationMm": 2.468529672413854
+      }
+    },
+    {
+      "model": "c0201e0769_dwn",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "factor": 1,
+      "status": "static-mesh-movement-failed",
+      "staticWallSeconds": 27.13291049998952,
+      "totalAttemptWallSeconds": 27.962186299992027,
+      "staticPeakWorkingSetBytes": 253206528,
+      "movementSeconds": 0.799692500004312,
+      "movementCompleted": false,
+      "movementError": "\nNot equal to tolerance rtol=1e-07, atol=1e-12\n\nMismatched elements: 30 / 485228 (0.00618%)\nMax absolute difference among violations: 0.00392157\nMax relative difference among violations: 0.02\n ACTUAL: array([[0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.2     , 0.      , 0.8     ],...\n DESIRED: array([[0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.2     , 0.      , 0.8     ],...",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0769_dwn\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 4.467953599989414,
+          "cpuSeconds": 4.34375,
+          "peakProcessWorkingSetBytes": 112295936
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.5720326000009663,
+          "cpuSeconds": 0.484375,
+          "peakProcessWorkingSetBytes": 112295936
+        },
+        "construction-controls": {
+          "wallSeconds": 0.45066050000605173,
+          "cpuSeconds": 0.40625,
+          "peakProcessWorkingSetBytes": 112295936
+        },
+        "analyze": {
+          "wallSeconds": 1.9929327000281774,
+          "cpuSeconds": 1.953125,
+          "peakProcessWorkingSetBytes": 112295936
+        },
+        "reconstruct": {
+          "wallSeconds": 6.036994299996877,
+          "cpuSeconds": 5.75,
+          "peakProcessWorkingSetBytes": 205754368
+        },
+        "bind": {
+          "wallSeconds": 3.494214300008025,
+          "cpuSeconds": 3.46875,
+          "peakProcessWorkingSetBytes": 205754368
+        },
+        "refit": {
+          "wallSeconds": 3.828980299993418,
+          "cpuSeconds": 3.734375,
+          "peakProcessWorkingSetBytes": 205754368
+        },
+        "postprocess": {
+          "wallSeconds": 1.6220635000208858,
+          "cpuSeconds": 1.609375,
+          "peakProcessWorkingSetBytes": 205754368
+        },
+        "deform": {
+          "wallSeconds": 1.4778036999923643,
+          "cpuSeconds": 1.453125,
+          "peakProcessWorkingSetBytes": 205754368
+        },
+        "reduce-1": {
+          "wallSeconds": 0.7176776999840513,
+          "cpuSeconds": 0.609375,
+          "peakProcessWorkingSetBytes": 253206528
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.8988684999931138,
+          "cpuSeconds": 0.890625,
+          "peakProcessWorkingSetBytes": 253206528
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.050163300009444356,
+          "cpuSeconds": 0.046875,
+          "peakProcessWorkingSetBytes": 253206528
+        },
+        "obj-export": {
+          "wallSeconds": 0.5375394000147935,
+          "cpuSeconds": 0.515625,
+          "peakProcessWorkingSetBytes": 253206528
+        },
+        "movement-conversion": {
+          "wallSeconds": 0.799692500004312,
+          "cpuSeconds": 0.734375,
+          "peakProcessWorkingSetBytes": 365998080
+        }
+      },
+      "workingTriangles": 31756,
+      "finalTriangles": 31756,
+      "finalAFDensityFactor": 0.7796086796958313,
+      "reductionMaximumSampledErrorMm": 4.984830780762335e-12,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.4639735503478517,
+        "areaWeightedP95SeparationMm": 0.8989616943132386,
+        "maximumSampledSeparationMm": 3.078771660588001
+      }
+    },
+    {
+      "model": "c0201e0694_top",
+      "name": "\u00c9toile Longcoat",
+      "factor": 1,
+      "status": "static-mesh-movement-failed",
+      "staticWallSeconds": 59.917536199995084,
+      "totalAttemptWallSeconds": 65.07117629999993,
+      "staticPeakWorkingSetBytes": 355049472,
+      "movementSeconds": 5.0719994000101,
+      "movementCompleted": false,
+      "movementError": "Invalid authored own-bone mass",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0694_top\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 9.998604099993827,
+          "cpuSeconds": 9.84375,
+          "peakProcessWorkingSetBytes": 135909376
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.8939582999737468,
+          "cpuSeconds": 0.796875,
+          "peakProcessWorkingSetBytes": 135909376
+        },
+        "construction-controls": {
+          "wallSeconds": 0.7792516000044998,
+          "cpuSeconds": 0.765625,
+          "peakProcessWorkingSetBytes": 135909376
+        },
+        "analyze": {
+          "wallSeconds": 5.398944999993546,
+          "cpuSeconds": 5.3125,
+          "peakProcessWorkingSetBytes": 135909376
+        },
+        "reconstruct": {
+          "wallSeconds": 19.755352700012736,
+          "cpuSeconds": 19.34375,
+          "peakProcessWorkingSetBytes": 265555968
+        },
+        "bind": {
+          "wallSeconds": 7.481485199998133,
+          "cpuSeconds": 7.390625,
+          "peakProcessWorkingSetBytes": 265555968
+        },
+        "refit": {
+          "wallSeconds": 8.36116800000309,
+          "cpuSeconds": 8.234375,
+          "peakProcessWorkingSetBytes": 265555968
+        },
+        "postprocess": {
+          "wallSeconds": 2.057504800002789,
+          "cpuSeconds": 2.015625,
+          "peakProcessWorkingSetBytes": 265555968
+        },
+        "deform": {
+          "wallSeconds": 1.6842065999808256,
+          "cpuSeconds": 1.671875,
+          "peakProcessWorkingSetBytes": 265555968
+        },
+        "reduce-1": {
+          "wallSeconds": 0.9344531999959145,
+          "cpuSeconds": 0.703125,
+          "peakProcessWorkingSetBytes": 355049472
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.7527040999848396,
+          "cpuSeconds": 0.734375,
+          "peakProcessWorkingSetBytes": 355049472
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.049529400013852865,
+          "cpuSeconds": 0.0625,
+          "peakProcessWorkingSetBytes": 355049472
+        },
+        "obj-export": {
+          "wallSeconds": 0.5284577000129502,
+          "cpuSeconds": 0.53125,
+          "peakProcessWorkingSetBytes": 355049472
+        },
+        "movement-conversion": {
+          "wallSeconds": 5.0719994000101,
+          "cpuSeconds": 4.875,
+          "peakProcessWorkingSetBytes": 1023860736
+        }
+      },
+      "workingTriangles": 42538,
+      "finalTriangles": 42538,
+      "finalAFDensityFactor": 0.7024264688941876,
+      "reductionMaximumSampledErrorMm": 7.258673115940231e-13,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.3117929571513868,
+        "areaWeightedP95SeparationMm": 0.515807318824186,
+        "maximumSampledSeparationMm": 6.972495126604239
+      }
+    },
+    {
+      "model": "c0201e6063_top",
+      "name": "Scorpion Harness",
+      "factor": 1,
+      "status": "static-mesh-movement-failed",
+      "staticWallSeconds": 23.24215340000228,
+      "totalAttemptWallSeconds": 84.47558520000894,
+      "staticPeakWorkingSetBytes": 214179840,
+      "movementSeconds": 61.17354220000561,
+      "movementCompleted": false,
+      "movementError": "No output slots remain for body mass",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e6063_top\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 0.7512984999921173,
+          "cpuSeconds": 0.6875,
+          "peakProcessWorkingSetBytes": 96129024
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.322951500013005,
+          "cpuSeconds": 0.234375,
+          "peakProcessWorkingSetBytes": 96129024
+        },
+        "construction-controls": {
+          "wallSeconds": 0.28797440000926144,
+          "cpuSeconds": 0.25,
+          "peakProcessWorkingSetBytes": 96129024
+        },
+        "analyze": {
+          "wallSeconds": 3.221732100006193,
+          "cpuSeconds": 3.046875,
+          "peakProcessWorkingSetBytes": 96129024
+        },
+        "reconstruct": {
+          "wallSeconds": 7.640177499997662,
+          "cpuSeconds": 7.421875,
+          "peakProcessWorkingSetBytes": 184795136
+        },
+        "bind": {
+          "wallSeconds": 3.926599800004624,
+          "cpuSeconds": 3.890625,
+          "peakProcessWorkingSetBytes": 184795136
+        },
+        "refit": {
+          "wallSeconds": 2.6218774000008125,
+          "cpuSeconds": 2.53125,
+          "peakProcessWorkingSetBytes": 184795136
+        },
+        "postprocess": {
+          "wallSeconds": 1.128998700005468,
+          "cpuSeconds": 1.09375,
+          "peakProcessWorkingSetBytes": 184795136
+        },
+        "deform": {
+          "wallSeconds": 0.9158404000045266,
+          "cpuSeconds": 0.875,
+          "peakProcessWorkingSetBytes": 184795136
+        },
+        "reduce-1": {
+          "wallSeconds": 0.5288989999971818,
+          "cpuSeconds": 0.375,
+          "peakProcessWorkingSetBytes": 214179840
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.7330368999973871,
+          "cpuSeconds": 0.671875,
+          "peakProcessWorkingSetBytes": 214179840
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.04006979998666793,
+          "cpuSeconds": 0.03125,
+          "peakProcessWorkingSetBytes": 214179840
+        },
+        "obj-export": {
+          "wallSeconds": 0.3331453999853693,
+          "cpuSeconds": 0.328125,
+          "peakProcessWorkingSetBytes": 214179840
+        },
+        "movement-conversion": {
+          "wallSeconds": 61.17354220000561,
+          "cpuSeconds": 60.15625,
+          "peakProcessWorkingSetBytes": 700473344
+        }
+      },
+      "workingTriangles": 20934,
+      "finalTriangles": 20934,
+      "finalAFDensityFactor": 0.6807637332885604,
+      "reductionMaximumSampledErrorMm": 2.824494515335765e-12,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.2628040436693989,
+        "areaWeightedP95SeparationMm": 0.5423749790208174,
+        "maximumSampledSeparationMm": 1.4241914930871455
+      }
+    },
+    {
+      "model": "c0201e0818_top",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "factor": 1,
+      "status": "static-mesh-movement-failed",
+      "staticWallSeconds": 53.495356600004015,
+      "totalAttemptWallSeconds": 62.26208990000305,
+      "staticPeakWorkingSetBytes": 585547776,
+      "movementSeconds": 8.633280899986858,
+      "movementCompleted": false,
+      "movementError": "Invalid authored own-bone mass",
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0818_top\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 2.2058016000082716,
+          "cpuSeconds": 2.140625,
+          "peakProcessWorkingSetBytes": 164216832
+        },
+        "construction-analysis": {
+          "wallSeconds": 1.7052913999941666,
+          "cpuSeconds": 1.53125,
+          "peakProcessWorkingSetBytes": 164216832
+        },
+        "construction-controls": {
+          "wallSeconds": 1.2997332999948412,
+          "cpuSeconds": 1.28125,
+          "peakProcessWorkingSetBytes": 164216832
+        },
+        "analyze": {
+          "wallSeconds": 6.024439500004519,
+          "cpuSeconds": 5.734375,
+          "peakProcessWorkingSetBytes": 164216832
+        },
+        "reconstruct": {
+          "wallSeconds": 16.28921420002007,
+          "cpuSeconds": 16.046875,
+          "peakProcessWorkingSetBytes": 332902400
+        },
+        "bind": {
+          "wallSeconds": 6.7766272999870125,
+          "cpuSeconds": 6.65625,
+          "peakProcessWorkingSetBytes": 332902400
+        },
+        "refit": {
+          "wallSeconds": 6.440641799999867,
+          "cpuSeconds": 6.40625,
+          "peakProcessWorkingSetBytes": 332902400
+        },
+        "postprocess": {
+          "wallSeconds": 3.5202501000021584,
+          "cpuSeconds": 3.46875,
+          "peakProcessWorkingSetBytes": 332902400
+        },
+        "deform": {
+          "wallSeconds": 3.1404414999997243,
+          "cpuSeconds": 3.015625,
+          "peakProcessWorkingSetBytes": 332902400
+        },
+        "reduce-1": {
+          "wallSeconds": 1.6365252999821678,
+          "cpuSeconds": 1.421875,
+          "peakProcessWorkingSetBytes": 585547776
+        },
+        "reduction-check-1": {
+          "wallSeconds": 1.249921100010397,
+          "cpuSeconds": 1.25,
+          "peakProcessWorkingSetBytes": 585547776
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.06706899998243898,
+          "cpuSeconds": 0.078125,
+          "peakProcessWorkingSetBytes": 585547776
+        },
+        "obj-export": {
+          "wallSeconds": 1.0934131999965757,
+          "cpuSeconds": 1.078125,
+          "peakProcessWorkingSetBytes": 585547776
+        },
+        "movement-conversion": {
+          "wallSeconds": 8.633280899986858,
+          "cpuSeconds": 8.40625,
+          "peakProcessWorkingSetBytes": 1889951744
+        }
+      },
+      "workingTriangles": 76842,
+      "finalTriangles": 76842,
+      "finalAFDensityFactor": 0.6921365573936058,
+      "reductionMaximumSampledErrorMm": 8.32033104433347e-13,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.7449239055762045,
+        "areaWeightedP95SeparationMm": 1.2943330481240447,
+        "maximumSampledSeparationMm": 12.217542833745581
+      }
+    },
+    {
+      "model": "c0201e0289_dwn",
+      "name": "Cotton Smalls / shared Valerian model",
+      "factor": 1,
+      "status": "weighted-mesh-candidate",
+      "staticWallSeconds": 16.410077000007732,
+      "totalAttemptWallSeconds": 23.296576799999457,
+      "staticPeakWorkingSetBytes": 150138880,
+      "movementSeconds": 6.867537899990566,
+      "movementCompleted": true,
+      "movementError": null,
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0289_dwn\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 1.8606973999994807,
+          "cpuSeconds": 1.8125,
+          "peakProcessWorkingSetBytes": 89780224
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.2200922000047285,
+          "cpuSeconds": 0.1875,
+          "peakProcessWorkingSetBytes": 89780224
+        },
+        "construction-controls": {
+          "wallSeconds": 0.1891804000188131,
+          "cpuSeconds": 0.171875,
+          "peakProcessWorkingSetBytes": 89780224
+        },
+        "analyze": {
+          "wallSeconds": 1.3081433000043035,
+          "cpuSeconds": 1.140625,
+          "peakProcessWorkingSetBytes": 89780224
+        },
+        "reconstruct": {
+          "wallSeconds": 3.5339210999954958,
+          "cpuSeconds": 3.390625,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "bind": {
+          "wallSeconds": 5.626285300008021,
+          "cpuSeconds": 5.484375,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "refit": {
+          "wallSeconds": 1.1373601999948733,
+          "cpuSeconds": 1.109375,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "postprocess": {
+          "wallSeconds": 0.36072639998747036,
+          "cpuSeconds": 0.34375,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "deform": {
+          "wallSeconds": 0.45172709997859783,
+          "cpuSeconds": 0.421875,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "reduce-1": {
+          "wallSeconds": 0.27128209997317754,
+          "cpuSeconds": 0.15625,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.7951825000054669,
+          "cpuSeconds": 0.765625,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.03994509999756701,
+          "cpuSeconds": 0.046875,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "obj-export": {
+          "wallSeconds": 0.17414190000272356,
+          "cpuSeconds": 0.171875,
+          "peakProcessWorkingSetBytes": 150138880
+        },
+        "movement-conversion": {
+          "wallSeconds": 6.867537899990566,
+          "cpuSeconds": 6.625,
+          "peakProcessWorkingSetBytes": 603414528
+        }
+      },
+      "workingTriangles": 8588,
+      "finalTriangles": 8588,
+      "finalAFDensityFactor": 0.7273011889562133,
+      "reductionMaximumSampledErrorMm": 1.627543853248226e-11,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.4657529516052375,
+        "areaWeightedP95SeparationMm": 0.8162369295590559,
+        "maximumSampledSeparationMm": 5.73647722537881
+      }
+    },
+    {
+      "model": "c0201e0956_dwn",
+      "name": "Mistwake Kecks of Aiming",
+      "factor": 1,
+      "status": "weighted-mesh-candidate",
+      "staticWallSeconds": 13.465875800000504,
+      "totalAttemptWallSeconds": 22.879781499999808,
+      "staticPeakWorkingSetBytes": 133713920,
+      "movementSeconds": 9.395606100006262,
+      "movementCompleted": true,
+      "movementError": null,
+      "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0956_dwn\\reduction\\mesh.npz",
+      "timings": {
+        "prepare": {
+          "wallSeconds": 2.9829025999933947,
+          "cpuSeconds": 2.921875,
+          "peakProcessWorkingSetBytes": 90259456
+        },
+        "construction-analysis": {
+          "wallSeconds": 0.40266049999627285,
+          "cpuSeconds": 0.3125,
+          "peakProcessWorkingSetBytes": 93212672
+        },
+        "construction-controls": {
+          "wallSeconds": 0.3295026999840047,
+          "cpuSeconds": 0.28125,
+          "peakProcessWorkingSetBytes": 93933568
+        },
+        "analyze": {
+          "wallSeconds": 2.7052392999758013,
+          "cpuSeconds": 2.625,
+          "peakProcessWorkingSetBytes": 93933568
+        },
+        "reconstruct": {
+          "wallSeconds": 2.3012276999943424,
+          "cpuSeconds": 2.203125,
+          "peakProcessWorkingSetBytes": 127074304
+        },
+        "bind": {
+          "wallSeconds": 1.6409120000025723,
+          "cpuSeconds": 1.625,
+          "peakProcessWorkingSetBytes": 127074304
+        },
+        "refit": {
+          "wallSeconds": 0.5634185999806505,
+          "cpuSeconds": 0.53125,
+          "peakProcessWorkingSetBytes": 127074304
+        },
+        "postprocess": {
+          "wallSeconds": 0.3826775000197813,
+          "cpuSeconds": 0.359375,
+          "peakProcessWorkingSetBytes": 127074304
+        },
+        "deform": {
+          "wallSeconds": 0.5250907999870833,
+          "cpuSeconds": 0.484375,
+          "peakProcessWorkingSetBytes": 127074304
+        },
+        "reduce-1": {
+          "wallSeconds": 0.31383650001953356,
+          "cpuSeconds": 0.1875,
+          "peakProcessWorkingSetBytes": 127074304
+        },
+        "reduction-check-1": {
+          "wallSeconds": 0.7080997000157367,
+          "cpuSeconds": 0.71875,
+          "peakProcessWorkingSetBytes": 127074304
+        },
+        "af-movement-targets": {
+          "wallSeconds": 0.033419699990190566,
+          "cpuSeconds": 0.03125,
+          "peakProcessWorkingSetBytes": 133713920
+        },
+        "obj-export": {
+          "wallSeconds": 0.1625410999986343,
+          "cpuSeconds": 0.171875,
+          "peakProcessWorkingSetBytes": 133713920
+        },
+        "movement-conversion": {
+          "wallSeconds": 9.395606100006262,
+          "cpuSeconds": 8.765625,
+          "peakProcessWorkingSetBytes": 614875136
+        }
+      },
+      "workingTriangles": 11912,
+      "finalTriangles": 11912,
+      "finalAFDensityFactor": 0.7654770439086206,
+      "reductionMaximumSampledErrorMm": 1.2292235308305678e-11,
+      "novelReductionOrientationFlags": 0,
+      "comparisonWithTwoX": {
+        "a": "Uniform 1x",
+        "b": "Uniform 2x",
+        "areaWeightedRmsSeparationMm": 0.45773672214210637,
+        "areaWeightedP95SeparationMm": 0.9970488004540712,
+        "maximumSampledSeparationMm": 2.585986038471648
+      }
+    }
+  ],
+  "staticValidation": {
+    "allStaticChecksPassed": true,
+    "frozenSourceUnchanged": true,
+    "acceptedAfReferenceUnchanged": true,
+    "cases": [
+      {
+        "model": "c0201e0038_top",
+        "name": "Holy Rainbow Coatee",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 2.8853841118875754,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 7.581320587934925e-05,
+        "maximumSampledReductionErrorMm": 8.975367037827554e-13,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0038_top\\reduction\\mesh.npz",
+        "staticMeshSha256": "b804da24b707215fcc510dc0ee2405107efd40bddece883b13c2ceb8a6ce51ac"
+      },
+      {
+        "model": "c0201e0649_dwn",
+        "name": "No.2 Type B Leggings",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 32.2980886114684,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 7.1341522477766e-09,
+        "finalHighClearanceDeficitMm": 1.4796697804797532e-05,
+        "maximumSampledReductionErrorMm": 2.518169871261385e-13,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0649_dwn\\reduction\\mesh.npz",
+        "staticMeshSha256": "c9acc29f728b9b08e1cd6329852efcf0ffea2511e6782fc99b5cbd76ea75bcb4"
+      },
+      {
+        "model": "c0201e6043_top",
+        "name": "Ao Dai",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 3.3047646462590405,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 2.232560834869446e-06,
+        "maximumSampledReductionErrorMm": 4.583413733277592e-13,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e6043_top\\reduction\\mesh.npz",
+        "staticMeshSha256": "4ed15917d8b028eb406d729a05bab97f95f21415fada99e524499123684d570d"
+      },
+      {
+        "model": "c0201e0773_top",
+        "name": "Hesychast\u2019s Cyclas",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 0.43555326337657524,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 1.7606495283928325e-06,
+        "maximumSampledReductionErrorMm": 8.525852590933597e-12,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0773_top\\reduction\\mesh.npz",
+        "staticMeshSha256": "aacc6b474c71739cf36ef937d9283d17d3272590278d2201aebe10b0b3987d5e"
+      },
+      {
+        "model": "c0201e0769_dwn",
+        "name": "Lunar Envoy\u2019s Trousers of Fending",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 6.359151391854681,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 1.1315862099792184e-05,
+        "maximumSampledReductionErrorMm": 4.984830780762335e-12,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0769_dwn\\reduction\\mesh.npz",
+        "staticMeshSha256": "715d45a925cefb4cb894c0fa88aeb006b76ffdd809d3de35f7b14e06c11bd0c1"
+      },
+      {
+        "model": "c0201e0694_top",
+        "name": "\u00c9toile Longcoat",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 4.548181551079664,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 6.205545464954554e-05,
+        "maximumSampledReductionErrorMm": 7.258673115940231e-13,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0694_top\\reduction\\mesh.npz",
+        "staticMeshSha256": "a2f16c2706de3c3cab6c62e9b83d14ce7fb79fc752ea8ff43a746581ac62cbc2"
+      },
+      {
+        "model": "c0201e6063_top",
+        "name": "Scorpion Harness",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 1.7416395050146734,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 1.7774217218047283e-06,
+        "maximumSampledReductionErrorMm": 2.824494515335765e-12,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e6063_top\\reduction\\mesh.npz",
+        "staticMeshSha256": "f1f4a7acf83d783a9176f33ea72e137f2dd16b3d8a6cc93307498104a6631299"
+      },
+      {
+        "model": "c0201e0818_top",
+        "name": "Augmented Credendum Cuirass of Maiming",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 3.0796614893939283,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 4.493108834469073e-05,
+        "maximumSampledReductionErrorMm": 8.32033104433347e-13,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0818_top\\reduction\\mesh.npz",
+        "staticMeshSha256": "8f05277c92e0b1d3ab0d36150c30aa37c3c6162e2cd24638ef38603647b64b2d"
+      },
+      {
+        "model": "c0201e0289_dwn",
+        "name": "Cotton Smalls / shared Valerian model",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 5.434081405501977,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 3.98437833690345e-09,
+        "finalHighClearanceDeficitMm": 1.1734778027516768e-05,
+        "maximumSampledReductionErrorMm": 1.627543853248226e-11,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0289_dwn\\reduction\\mesh.npz",
+        "staticMeshSha256": "1ff93c1296c22bba59df8d1bf8c345ac0b7ac90d0e1c78acf796cfdce49c1885"
+      },
+      {
+        "model": "c0201e0956_dwn",
+        "name": "Mistwake Kecks of Aiming",
+        "factor": 1,
+        "status": "passed",
+        "retainedPositionsExact": true,
+        "retainedUvExact": true,
+        "retainedFullWeightsExact": true,
+        "nativePayloadExact": true,
+        "nativeLineageExact": true,
+        "normalMaximumDifferenceFromFresh": 0.0,
+        "minimumTriangleDoubleAreaMm2": 1.862565730194529,
+        "primaryClothingRefitDriftMm": 0.0,
+        "primaryClothingLaterDriftMm": 0.0,
+        "unadjustedUvAttachmentDriftMm": 0.0,
+        "finalHighClearanceDeficitMm": 0.0,
+        "maximumSampledReductionErrorMm": 1.2292235308305678e-11,
+        "novelReductionOrientationFlags": 0,
+        "staticMesh": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0956_dwn\\reduction\\mesh.npz",
+        "staticMeshSha256": "0f6f09fae807a1253a9bd30548dc6c5aa808bc5f546a990fa0e1b345f357e0e2"
+      }
+    ],
+    "scope": "Independent static retention, normals, lineage, declared attachments, finite clearance witnesses and sampled reduction checks. Does not certify global collision freedom, correct authored AF gear shape, game animation, PHYB simulation or native model export."
+  },
+  "interpretation": {
+    "workingDensityReference": "outputs/fitting-density-proxy-v5/fitting-density-reference.npz",
+    "fittingProxyTriangles": 17700,
+    "fullAfReferenceTriangles": 24290,
+    "finalDensityPolicy": "Same nominal full-AF density cap as higher factors; retain already-coarser input topology without subdivision.",
+    "measuredFinalAfDensityFactorRange": [
+      0.6807637332885604,
+      0.7796086796958313
+    ],
+    "finalTriangleTotal": 329672
+  },
+  "priorRecordedStaticMeanSeconds": {
+    "uniform2": 58.46397164999799,
+    "uniform4": 118.38099805999954,
+    "adaptiveBeforeSupplementalReduction": 192.48455559999857
+  },
+  "quality": {
+    "sampledP95SeparationFromTwoXRangeMm": [
+      0.47989755394683803,
+      1.2943330481240447
+    ],
+    "observation": "Broad shapes remain close with original normal maps. Coarser underlying samples warrant higher working factors for custom local refinement. Credendum has the largest sampled p95 disagreement; these separations are not error against an authored AF ground truth."
+  },
+  "movement": {
+    "candidates": 4,
+    "existingValidationFailures": [
+      {
+        "model": "c0201e6043_top",
+        "error": "Invalid authored own-bone mass"
+      },
+      {
+        "model": "c0201e0773_top",
+        "error": "Invalid authored own-bone mass"
+      },
+      {
+        "model": "c0201e0769_dwn",
+        "error": "\nNot equal to tolerance rtol=1e-07, atol=1e-12\n\nMismatched elements: 30 / 485228 (0.00618%)\nMax absolute difference among violations: 0.00392157\nMax relative difference among violations: 0.02\n ACTUAL: array([[0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.2     , 0.      , 0.8     ],...\n DESIRED: array([[0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.098039, 0.      , 0.901961],\n       [0.      , 0.      , 0.      , ..., 0.2     , 0.      , 0.8     ],..."
+      },
+      {
+        "model": "c0201e0694_top",
+        "error": "Invalid authored own-bone mass"
+      },
+      {
+        "model": "c0201e6063_top",
+        "error": "No output slots remain for body mass"
+      },
+      {
+        "model": "c0201e0818_top",
+        "error": "Invalid authored own-bone mass"
+      }
+    ],
+    "successfulSubsetTotalAttemptMeanSeconds": 51.6792329749951,
+    "successfulSubsetTotalAttemptMaximumSeconds": 127.77014609999605,
+    "scope": "Only four returns; total attempts include experimental movement/pose validation and are not a full-ten usable runtime average. Native model export and live physics acceptance are unimplemented in this prototype."
+  },
+  "initialAttempt": {
+    "study": "outputs/uniform-one-density-ten-v1",
+    "completedStaticFits": 9,
+    "failure": "Holy Rainbow cleanup rejected a fixed witness with 0.0001072288 mm deficit after fitting accepted it within 2*tolerance.",
+    "diagnosis": "outputs/one-density-holy-handoff-diagnosis-v2/blocked.json"
+  },
+  "generalFix": "Respect physical gap tolerance after row normalization; vector fallback uses half tolerance to respect its 2*tolerance return criterion; tighten final transfer check to physical tolerance. No gap budget, fixed control, orientation or sampling relaxation.",
+  "tests": {
+    "passed": 88,
+    "log": "outputs/one-density-holy-handoff-diagnosis-v2/regression-tests.log"
+  },
+  "codeHashes": {
+    "run_density_study.py": "053b9fbfd37200cac5cb62ca47003af505c2b33970987564ee43c3176d137c10",
+    "garment_simplification.py": "cfd256f88b34bc68d5ecdf46a8eb8dba5b3e98f45a4b43e87c5f9e4df535f138",
+    "garment_transfer_clearance.py": "4fd1ccd38a04e516438d72708d9bc2275bfb684991ccf4b3d989c12c63e6c7bf",
+    "test_garment_simplification.py": "d0b21cc23b1ad91ccc8cea2042f80795132ad8c00393d7d153f2a101edbca3c9",
+    "test_garment_transfer_clearance.py": "741e4ebebdff335fd2f51cee42a161a9d19480dde05d85ec7b955b040724c027",
+    "review_density_quality.py": "4253d15ed55bfd1ef478499f9fa643a8a22ad983f2823b5361f4ce44fecbc46a",
+    "audit_density_candidate.py": "d9f271d25995ef392f91cf0f110b6edc21f64c5d95870f35ab6321f912e50ca5"
+  },
+  "artifactHashes": {
+    "outputs\\uniform-one-density-ten-v2\\study.json": "6443b702cdfdab2946e8d5945d68c43f1e5c0bbde0784fce8c09cbeb1052e55a",
+    "outputs\\uniform-one-density-ten-v2\\summary.json": "bee453eefa5e8f32ab2fa54b6d0c4b55f9ac24830c7c677e2a126802509a1dbb",
+    "outputs\\uniform-one-density-ten-v2\\static-invariants.json": "89704ad6809cee653ad24d6cdbee7f43837552bfb7b6f228a9038d6f2df08ff4",
+    "outputs\\density-quality-one-through-four-v2\\summary.json": "74f73ce739d6c6429c88d2ce7fd4b5e34969e85d27f0c6dc2415bb69f38d893c",
+    "outputs\\density-quality-one-through-four-v2\\index.html": "f6ec4c527505cf1814077471e5db0c049e012578b4a56a76e76fa2ef078bf0af",
+    "outputs\\density-quality-one-through-four-v2\\overview-1.png": "493e851f21bc2f5eb30b9015dc7109292249db11f002f3c3ab2af6b60f339f73",
+    "outputs\\density-quality-one-through-four-v2\\overview-2.png": "6ab4ceb3a74b1c635fd7234a112911bcc32af5b15567c6daf6d34421962223d8",
+    "outputs\\one-density-holy-handoff-diagnosis-v2\\regression-tests.log": "7affeaa8ba54bb68f629af9af7b5ddd2ebfe3a067ab0c240a0bff78f55d9c13c"
+  },
+  "scope": "All ten freshly prepared and run on one frozen build after the general handoff fix. Original first attempt and older density studies retained. No timing-overlapping renders/audits/tests. Prior 2x/4x/adaptive used earlier solver revisions; not a controlled density-only speed experiment. Accepted working meshes/resources unchanged. Deferred 2B shape work and rejected bridge procedure untouched.",
+  "finalHighPhysicalClearanceValidation": {
+    "toleranceMm": 0.0001,
+    "maximumDeficitMm": 7.581320587934925e-05,
+    "allPassed": true
+  }
+}

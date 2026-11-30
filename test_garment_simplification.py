@@ -18,6 +18,16 @@ def fixture():
     return h,m,af
 
 class SimplificationTests(unittest.TestCase):
+    @unittest.skipUnless(Path('tools/density-reduction/node_modules/meshoptimizer/package.json').exists(),'Run npm install in tools/density-reduction')
+    def test_already_coarser_mesh_retains_exact_geometry_and_payload(self):
+        h,m,af=fixture();af['position']=af['position']*.1
+        with tempfile.TemporaryDirectory() as folder:r,report=simplify(h,m,af,['top'],Path(folder)/'backend')
+        self.assertGreater(report['targetTriangles'],len(m['triangles']))
+        self.assertEqual(len(r['triangles']),len(m['triangles']))
+        np.testing.assert_array_equal(r['position'],m['position'][r['sourceHighVertex']])
+        np.testing.assert_array_equal(r['uv'],m['uv'])
+        np.testing.assert_array_equal(r['weights'],m['weights'])
+
     def test_exhausted_refinement_cannot_publish_failed_quality(self):
         from garment_simplification import require_reduction_quality
         audit=dict(highToReducedMm=dict(maximum=1.01),reducedToHighMm=dict(maximum=.8))

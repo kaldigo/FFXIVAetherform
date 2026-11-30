@@ -489,5 +489,16 @@
     "completedStaticFits": 10,
     "originalMeasurementsRetained": true,
     "finalTwoReductionsCheckedSeparately": true
+  },
+  "oneDensityFollowup": {
+    "manifest": "one-density-runtime-trial.json",
+    "gallery": "outputs\\density-quality-one-through-four-v2\\index.html",
+    "completedStaticFits": 10,
+    "runtimeWorkingDensityCandidate": 1,
+    "customWorkingDensities": [
+      2,
+      4
+    ],
+    "productionRuntimePromoted": false
   }
 }

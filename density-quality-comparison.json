@@ -546,5 +546,16 @@
     "outputs\\density-quality-three-v1\\overview-1.png": "1d6a5670048e4d49d205b00cf82a8c96ad3d139a88c5db004a6add1722397aed",
     "outputs\\density-quality-three-v1\\overview-2.png": "74468495e14a5d2b79f28e290108ccc83ee7739c7962b7068a288ccf3bddb886"
   },
-  "reviewCodeSha256": "b1d900c95a93385581503d608ee9b6d268bd5048b0218a4fe0526cd6a346d7a2"
+  "reviewCodeSha256": "b1d900c95a93385581503d608ee9b6d268bd5048b0218a4fe0526cd6a346d7a2",
+  "oneDensityFollowup": {
+    "manifest": "one-density-runtime-trial.json",
+    "gallery": "outputs\\density-quality-one-through-four-v2\\index.html",
+    "completedStaticFits": 10,
+    "runtimeWorkingDensityCandidate": 1,
+    "customWorkingDensities": [
+      2,
+      4
+    ],
+    "productionRuntimePromoted": false
+  }
 }

@@ -117,7 +117,9 @@ def _simplify_once(high,mesh,af,density_groups,work,attachments=None,error_mm=1.
     if not sel.any():raise ValueError('Missing AF density region')
     mean=float(areas(af['position'][af['triangles'][sel]]).mean());high_area=float(areas(mesh['position'][mesh['triangles']]).sum());target=max(1,round(high_area/mean))
     data['position'].astype('<f4').tofile(work/'positions.f32');data['triangles'].astype('<u4').tofile(work/'indices.u32');data['attributes'].astype('<f4').tofile(work/'attributes.f32');data['locks'].tofile(work/'locks.u8')
-    (work/'input.json').write_text(json.dumps(dict(targetTriangles=target,errorMm=error_mm,attributeWeights=data['attributeWeights']),indent=2)+'\n')
+    # The backend accepts a reduction target no larger than its input. Coarser
+    # working meshes retain their existing samples instead of being subdivided.
+    (work/'input.json').write_text(json.dumps(dict(targetTriangles=min(target,len(mesh['triangles'])),errorMm=error_mm,attributeWeights=data['attributeWeights']),indent=2)+'\n')
     bridge=Path(__file__).parent/'tools/density-reduction/simplify.mjs';subprocess.run(['node',str(bridge),str(work.resolve())],check=True)
     indices=np.fromfile(work/'indices-reduced.u32','<u4').astype(int).reshape(-1,3);kept,remap=np.unique(indices,return_inverse=True);tri=remap.reshape(-1,3)
     if np.any(np.ptp(data['domain'][indices],axis=1)):raise ValueError('Simplifier crossed a material, part or disconnected surface domain')
