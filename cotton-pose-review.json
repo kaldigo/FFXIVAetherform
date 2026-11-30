@@ -281,7 +281,8 @@
   "reviewCodeHashes": {
     "review_cotton_poses.py": "7f17e665127a82515cb3feaab83a4259694c737fd1b08bef99db5bec5f43369d",
     "inspect_cotton_crotch.py": "1be34c99a774f218287a6075dbdce0eb14e1f0e51f926081ea786e6000249c79",
-    "inspect_cotton_seam.py": "56e69d5a788cbaeb65c22e5c0949f8a9c92052a71cfbb27c7639e2df285979cf"
+    "inspect_cotton_seam.py": "56e69d5a788cbaeb65c22e5c0949f8a9c92052a71cfbb27c7639e2df285979cf",
+    "render_cotton_reversals.py": "7d5ea613bafc442e671e8cc8e7255b4d23db828d53feead486c60f2aed29ed43"
   },
   "artifacts": {
     "outputs\\cotton-closed-spread-v1\\report.json": "ea8161374cd134f36b7d6769d6737fad29d58783fb1428bef1148b3b600310f8",
@@ -293,6 +294,36 @@
     "outputs\\cotton-closed-spread-v1\\neutral-comparison.png": "5098782c702933f6e2f951f21035432fd0f308d3e99eac0354c4eedd3e0780a6",
     "outputs\\cotton-closed-spread-v1\\spread-comparison.png": "1381139a8995e797488e02ef9e1a3de4b3c060a4c446f3c8b896c4983a929013",
     "outputs\\cotton-crotch-detail-v1\\closed-detail.png": "1204c9071858d3f0a1484d88e2df8224331b6b5ebf41204a2c97f884669ef605",
-    "outputs\\cotton-crotch-detail-v1\\spread-detail.png": "3ef318a82140b3cf925d1ae356b4f32e83627d50266f6219f433893277dc1e6a"
+    "outputs\\cotton-crotch-detail-v1\\spread-detail.png": "3ef318a82140b3cf925d1ae356b4f32e83627d50266f6219f433893277dc1e6a",
+    "outputs\\cotton-reversed-triangles-v1\\report.json": "a43274a682bd6ddd509cbf0ea2d66c46d566c304d04219e7c904a2720f16b96c",
+    "outputs\\cotton-reversed-triangles-v1\\highlighted-comparison.png": "fb46e545e0f9474ceb2e77809d689cb4d774ff0ce9d818cc23e47aa3dfe8a1d3",
+    "outputs\\cotton-closed-spread-v1\\previous-reconstruction-pose-check.json": "ce10357a3f154cb19d14d56951060fb09940d36b5c274a1da802e269c027a3b5"
+  },
+  "highlightedReversalCheck": {
+    "report": "outputs\\cotton-reversed-triangles-v1\\report.json",
+    "image": "outputs\\cotton-reversed-triangles-v1\\highlighted-comparison.png",
+    "comparison": [
+      {
+        "mesh": "Original vanilla",
+        "reversedCrotchTriangles": 0
+      },
+      {
+        "mesh": "Previous vanilla 4x",
+        "reversedCrotchTriangles": 0
+      },
+      {
+        "mesh": "Latest vanilla 4x",
+        "reversedCrotchTriangles": 6
+      },
+      {
+        "mesh": "Previous AF refit",
+        "reversedCrotchTriangles": 0
+      },
+      {
+        "mesh": "Latest AF refit",
+        "reversedCrotchTriangles": 6
+      }
+    ],
+    "restPoseClarification": "The six triangles are not reversed in the neutral/rest or closed poses. They reverse only after the controlled spread-leg deformation; this is retained as a movement follow-up, with no rest-mesh repair."
   }
 }
