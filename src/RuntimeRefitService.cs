@@ -13,6 +13,7 @@ internal sealed class RuntimeRefitService : IDisposable
     internal sealed record Registration(string Model,string SourceSha256,string Analysis,string Pipeline);
     internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,Registration? Registration);
     private readonly string config;
+    private readonly string pluginDirectory;
     private readonly Action<string> warning;
     private Dictionary<string,Entry> entries=[];
     private string revision="";
@@ -20,7 +21,8 @@ internal sealed class RuntimeRefitService : IDisposable
     private readonly RuntimeBackendBootstrap bootstrap;
     internal string Generation=>revision;
     private static readonly string SolverRevision=typeof(GarmentFit).Assembly.ManifestModule.ModuleVersionId.ToString();
-    internal RuntimeRefitService(string config,Action<string> warning){this.config=config;this.warning=warning;bootstrap=new(config,warning);Poll();}
+    internal RuntimeRefitService(string config,Action<string> warning):this(config,warning,Path.GetDirectoryName(typeof(RuntimeRefitService).Assembly.Location)??AppContext.BaseDirectory){}
+    internal RuntimeRefitService(string config,Action<string> warning,string pluginDirectory){this.config=config;this.pluginDirectory=Path.GetFullPath(pluginDirectory);this.warning=warning;bootstrap=new(config,warning);Poll();}
     public void Dispose()=>bootstrap.Dispose();
     private static string Hash(byte[] value)=>Convert.ToHexStringLower(SHA256.HashData(value));
     private static string Hash(string value)=>Hash(Encoding.UTF8.GetBytes(value));
@@ -32,7 +34,7 @@ internal sealed class RuntimeRefitService : IDisposable
         try
         {
             string settings=Path.Combine(config,"runtime-refit.json");
-            if(!File.Exists(settings))settings=Path.Combine(Path.GetDirectoryName(typeof(RuntimeRefitService).Assembly.Location)!,"runtime-refit.json");
+            if(!File.Exists(settings))settings=Path.Combine(pluginDirectory,"runtime-refit.json");
             settings=bootstrap.ReadySettings(settings)??"";
             if(File.Exists(settings))
             {

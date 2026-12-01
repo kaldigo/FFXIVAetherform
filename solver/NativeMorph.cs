@@ -87,6 +87,7 @@ internal sealed class NativeMorph
     private static readonly Lazy<ClearanceSurface> SourceBody = new(()=>new(Atlas.Value.Corners.Select(i=>Atlas.Value.Rest[i].ModelUnits()*1000).ToArray()));
     internal static ClearanceSurface VanillaSurface => SourceBody.Value;
     private readonly Vector3[] delta;
+    private readonly MorphClearance clearance;
 
     private sealed record SizeBinding(int[] Hosts, Vector3[] Weights, Vector3[] Residual);
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SizeBinding> Sizes = new();
@@ -129,6 +130,7 @@ internal sealed class NativeMorph
                 corners.Add(new Vector3(p[3*i],p[3*i+1],p[3*i+2]));
         }
         delta = new Vector3[map.Rest.Length];
+        clearance=new(map.Corners.Select(i=>map.Rest[i].ModelUnits()*1000).ToArray(),corners.Select(p=>1000*p).ToArray());
         for (int i=0;i<delta.Length;i++)
         {
             int t=3*size.Hosts[i];
@@ -179,6 +181,16 @@ internal sealed class NativeMorph
     {
         var output=(byte[])source.Clone();
         var model=SecondSkinWriter.Parse(output);
+        // Resolve shared positions once, including skin at a sewn cloth edge.
+        // Interior skin keeps its UV-backed morph rather than being projected.
+        var cloth=new HashSet<Vector3>();
+        for(int mesh=model.Lod0MeshIndex;mesh<model.Lod0MeshIndex+model.Lod0MeshCount;mesh++)
+        {
+            int h=model.MeshStart+36*mesh;
+            if(SecondSkinWriter.IsBodySkinMaterial(model.MatNames[BitConverter.ToUInt16(source,h+8)])) continue;
+            var draw=new GarmentClearance.Mesh(model,mesh);
+            foreach(var p in draw.P) cloth.Add(p);
+        }
         var mapped=new Dictionary<Vector3,Vector3>();
         Span<float> value=stackalloc float[4];
         for(int mesh=model.Lod0MeshIndex;mesh<model.Lod0MeshIndex+model.Lod0MeshCount;mesh++)
@@ -195,7 +207,12 @@ internal sealed class NativeMorph
                 int offset=start+i*stride;
                 SecondSkinWriter.ReadTyped(source,offset,pos.Type,value);
                 var p=new Vector3(value[0],value[1],value[2]);
-                if(!mapped.TryGetValue(p,out var q)) mapped.Add(p,q=Map(p));
+                if(!mapped.TryGetValue(p,out var q))
+                {
+                    q=Map(p);
+                    if(cloth.Contains(1000*p)) q=clearance.Preserve(1000*p,1000*q)/1000;
+                    mapped.Add(p,q);
+                }
                 before[i]=p; after[i]=q;
                 SecondSkinWriter.WriteXYZ(output,offset,pos.Type,q.X,q.Y,q.Z);
             }

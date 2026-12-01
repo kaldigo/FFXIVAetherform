@@ -17,7 +17,7 @@ url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
                 IconUrl=f"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{tag}/assets/icon.png",
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
-                Changelog="Fixes native submesh index ordering that could corrupt rendering or crash the game when outfit shapes changed. Alternate outfit shapes now follow the analyzed deformation instead of retaining legacy-morphed replacement positions. Adds source-matched analyses for Alternative Ruffled Dress and Diadochos Bottoms of Scouting/Striking. Existing Sizes/Options layout and no-analysis fallback are retained. In-game fit and animation review remains necessary.")
+                Changelog="Fixes analysis registration when Dalamud loads the plugin from memory, enabling the installed source-matched analyses for Alternative Ruffled Dress and Diadochos Bottoms. The established no-analysis handler now restores lost authored exterior clearance against the selected AF body, including Hip Dips and Soft Butt, while keeping shared cloth/skin joins together. Validated on Diadochos Bottoms and Summer Sunset Beach Cover-up. Existing fits are retained; regenerate a fit to apply geometry corrections. In-game animation and physics review remains necessary.")
 package = out / "Aetherform.zip"
 with ZipFile(package, "w", ZIP_DEFLATED) as archive:
     add_solver(archive, root, build)

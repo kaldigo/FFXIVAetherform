@@ -67,7 +67,7 @@ internal sealed class EquipRefits : IDisposable
     {
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
-        runtime = new(config,message=>log.Warning("{Message}",message));
+        runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
         familyCache=Path.Combine(config,"refits","YAB-Rue","Aetherform");
