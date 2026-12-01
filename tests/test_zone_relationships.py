@@ -23,6 +23,45 @@ def zone(i,faces,model,area):return dict(id=i,sheet=i,sourceFaces=faces,model=mo
 
 
 class Relationships(unittest.TestCase):
+    def test_ordered_support_to_hem_rig_transition_is_not_mixed_behaviour(self):
+        p=[];t=[]
+        for y in np.linspace(0,100,6):p.extend([[-20,y,40],[20,y,40]])
+        for row in range(5):a=2*row;t.extend([[a,a+1,a+2],[a+1,a+3,a+2]])
+        p=np.array(p);t=np.array(t);cloth=1-p[t].mean(1)[:,1]/100
+        s=source(p,t,weights=np.c_[1-cloth,cloth]);surface=recover(s);faces=np.arange(len(t));support=boundary_for(s,surface,faces,np.zeros(len(t)),np.array([0,1,0.]))
+        ordered=model_scores(s,surface,faces,support,np.full(len(t),40.),cloth)
+        reversed_rig=model_scores(s,surface,faces,support,np.full(len(t),40.),cloth[::-1])
+        self.assertLess(ordered['evidence']['hangingRigResidualMixture'],1e-10)
+        self.assertGreater(reversed_rig['evidence']['hangingRigResidualMixture'],.1)
+        self.assertLess(ordered['supportedSheet'],reversed_rig['supportedSheet'])
+
+    def test_formed_supported_panel_retains_curve_without_armor_bone(self):
+        def panel(curve,scale=1.):
+            p=[];t=[];n=7
+            for y in np.linspace(0,160,n):
+                for x in np.linspace(-65,65,n):p.append([x*scale,y*scale,(40+curve*x*x)*scale])
+            for row in range(n-1):
+                for col in range(n-1):a=row*n+col;b=a+1;c=a+n;t.extend([[a,b,c],[b,c+1,c]])
+            return source(p,t,weights=np.tile([0.,1.],(len(t),1)))
+        curved=panel(.01);r,_=analyze(curved,plane()*3,max_zones=4)
+        self.assertTrue(any(z['models'].get('formedSupportedPanel') and z['model']=='articulated-shell' for z in r['zones']))
+        self.assertTrue(all(not z['models']['rigidityIdentifiable'] for z in r['zones']))
+        flat=panel(0);r,_=analyze(flat,plane()*3,max_zones=4)
+        self.assertEqual({z['model'] for z in r['zones']},{'supported-sheet'})
+        large=panel(.01,4.);r,_=analyze(large,plane()*3,max_zones=4)
+        self.assertFalse(any(z['models'].get('formedSupportedPanel') for z in r['zones']))
+
+    def test_attachment_fold_separates_cape_despite_shared_torso_weights(self):
+        p=[];t=[];n=5
+        for y,z in [(100,2),(150,2),(200,2),(180,82),(90,105),(0,125)]:
+            p.extend([[x,y,z] for x in np.linspace(-60,60,n)])
+        for row in range(5):
+            for col in range(n-1):a=row*n+col;b=a+1;c=a+n;t.extend([[a,b,c],[b,c+1,c]])
+        s=source(p,t);r,d=analyze(s,plane(),max_zones=4)
+        models=np.array([r['zones'][i].get('effectiveModel',r['zones'][i]['model']) for i in d['zone']])
+        self.assertTrue(np.all(models[:16]=='body-relative'));self.assertTrue(np.all(models[16:]=='supported-sheet'))
+        self.assertTrue(any('fold' in c['method'] for h in r['hypotheses'] for c in h['alternatives']))
+
     def test_embedded_support_band_separates_thick_bodice_from_drape(self):
         n=16;p=[];bp=[];t=[]
         for y in np.linspace(0,200,21):

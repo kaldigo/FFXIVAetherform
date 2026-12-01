@@ -45,11 +45,13 @@ def shape(source,surface,faces,context):
     angular=angular_coverage(points,context['origin'],context['a'],context['b'])
     spine=np.array([n.startswith(('j_sebo','j_mune','j_kosi','j_kubi')) for n in source.bone_names]);rig=float(np.average(source.weights[faces][:,spine].sum(1),weights=np.maximum(surface['area'][faces],1e-12)))
     wrap=height<.25*width and angular>1.5*np.pi and rig>.6
-    return dict(hullCoverage=float(coverage),verticalSpanMm=height,widthMm=width,angularCoverage=angular,encirclingWrap=bool(wrap),sparseAccessory=bool(coverage<.38 and height>.5*width and rig>.6))
+    mean_normal=np.average(surface['normal'][faces],axis=0,weights=np.maximum(surface['area'][faces],1e-12))
+    return dict(hullCoverage=float(coverage),verticalSpanMm=height,widthMm=width,angularCoverage=angular,encirclingWrap=bool(wrap),sparseAccessory=bool(coverage<.38 and height>.5*width and rig>.6),normalCoherence=float(np.linalg.norm(mean_normal)),curvatureRatio=float(eigen[0]/max(eigen[1],1e-12)),panelAspect=float(np.sqrt(max(eigen[2],0)/max(eigen[1],1e-12))),spanMm=float(2*np.linalg.norm(q,axis=1).max(initial=0)))
 
 
 def discover(source,surface,body,distance,up):
-    origin,a,b=frame(body,up);context=dict(origin=origin,a=a,b=b,up=up,height=source.position[source.triangles].mean(1)@up,envelopeFaces=np.zeros(len(source.triangles),bool),sparseFaces=np.zeros(len(source.triangles),bool),level=None,features=[])
+    origin,a,b=frame(body,up);context=dict(origin=origin,a=a,b=b,up=up,height=source.position[source.triangles].mean(1)@up,envelopeFaces=np.zeros(len(source.triangles),bool),sparseFaces=np.zeros(len(source.triangles),bool),formedPanelFaces=np.zeros(len(source.triangles),bool),level=None,features=[])
+    body_span=float(np.ptp(body.reshape(-1,3)@up))
     spine=np.array([n.startswith(('j_sebo','j_mune')) for n in source.bone_names]);arms=np.array([n.startswith(('j_ude','j_te','j_sako','n_hte','n_hkata','n_hhiji','n_hiji')) for n in source.bone_names])
     context['limbFaces']=source.weights[:,arms].sum(1)>.4
     torso=~source.skin&(source.weights[:,spine].sum(1)>.4)
@@ -57,6 +59,12 @@ def discover(source,surface,body,distance,up):
         if source.skin[faces].all():continue
         descriptor=shape(source,surface,faces,context)
         if descriptor['sparseAccessory']:context['sparseFaces'][faces]=True
+        # This is evidence for retaining an authored panel curve, not a claim
+        # about material stiffness. Evaluate the complete physical piece so
+        # cutting a large drape into small regions cannot invent stiff panels.
+        mean=np.average(source.weights[faces],axis=0,weights=np.maximum(surface['area'][faces],1e-12));variance=float(np.average(np.sum((source.weights[faces]-mean)**2,axis=1),weights=np.maximum(surface['area'][faces],1e-12)))
+        if descriptor['spanMm']<.25*body_span and .015<descriptor['curvatureRatio']<.25 and descriptor['panelAspect']<2.2 and descriptor['normalCoherence']>.8 and variance<.12:
+            context['formedPanelFaces'][faces]=True
     if torso.sum()<12:return context
     heights=context['height'][torso];lo,hi=np.min(heights),np.max(heights);span=hi-lo
     if span<1e-6:return context

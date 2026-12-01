@@ -38,7 +38,11 @@
     "shared clothing-rig proposals for body and drape separation",
     "body-scale clearance evidence excludes remote layers from fitted-envelope priors",
     "explicit armor-driver ownership supports articulated plates without treating flatness as rigidity",
-    "distributed body contact discounts sparse-accessory evidence only near complete contact"
+    "distributed body contact discounts sparse-accessory evidence only near complete contact",
+    "individual authored-fold proposals combined with fitted support contours",
+    "boundary cost discounts actual geometric folds",
+    "ordered body-to-cloth rig transition distinguished from unexplained mixed ownership",
+    "whole-piece bounded curvature evidence for supported formed panels without armor joints"
   ],
   "attachments": {
     "savedIndependently": true,
@@ -68,7 +72,8 @@
     "probe success is not final fit/animation acceptance",
     "carrier-relative deformation is not integrated: previous independent-proposal probes are retained separately",
     "symmetry is enforced through verified source correspondences, not assumed globally",
-    "hidden submeshes and alternate shapes are not fitted or changed by this analyser"
+    "hidden submeshes and alternate shapes are not fitted or changed by this analyser",
+    "formed-panel shell evidence requests broad authored curvature retention; it does not infer rigid material"
   ],
   "reviewTestSet": "python tools/review_zone_analysis.py --bundle-root <runtime-engine-directory> --output <new-directory> --cases tools/zone-test-set.json"
 }

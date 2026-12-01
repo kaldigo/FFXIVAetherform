@@ -86,6 +86,34 @@ def propose_partitions(source,surface,faces,max_zones=6,context=None):
                 selected=np.zeros(len(source.triangles),bool);selected[faces[side]]=True;parts.extend(components(len(selected),surface['pairs'],selected))
             if len(parts)>1:yield sorted(parts,key=lambda f:int(f.min())),dict(method=reason,resolution=2,heightMm=float(level))
     lookup=np.full(len(source.triangles),-1,int);lookup[faces]=np.arange(len(faces));pair=surface['pairs'];keep=(lookup[pair]>=0).all(1);edges=surface['edges'][keep];pair=lookup[pair[keep]]
+    # A real fold can separate a suspended layer even while both sides have
+    # identical body weights. Offer coherent fold-bounded regions as proposals;
+    # the usual model evidence and merge penalty decide whether to retain them.
+    dot=np.sum(surface['normal'][faces][pair[:,0]]*surface['normal'][faces][pair[:,1]],axis=1)
+    for degrees in [60.,75.]:
+        selected=np.zeros(len(source.triangles),bool);selected[faces]=True
+        retained=surface['pairs'][keep][dot>np.cos(np.radians(degrees))]
+        parts=components(len(selected),retained,selected)
+        if 1<len(parts)<=max(24,4*max_zones):
+            yield sorted(parts,key=lambda f:int(f.min())),dict(method='source-fold-boundaries',resolution=len(parts),angleDegrees=degrees)
+            # A useful attachment fold must not require accepting every small
+            # crease elsewhere on the garment. Compete each substantial region
+            # against the remainder, preserving existing support proposals.
+            total=surface['area'][faces].sum()
+            for region in parts:
+                if len(region)<6 or surface['area'][region].sum()<.02*total:continue
+                remainder=np.zeros(len(source.triangles),bool);remainder[faces]=True;remainder[region]=False;trial=[region]
+                if context is not None and context['level'] is not None and context['envelopeFaces'][faces].any():
+                    above=(context['height']>=context['level'])|context['limbFaces']
+                    for side in [above,~above]:trial.extend(components(len(remainder),surface['pairs'],remainder&side))
+                else:trial.extend(components(len(remainder),surface['pairs'],remainder))
+                yield sorted(trial,key=lambda f:int(f.min())),dict(method='individual-fold-region',resolution=len(trial),angleDegrees=degrees)
+            if context is not None and context['level'] is not None and context['envelopeFaces'][faces].any():
+                above=(context['height']>=context['level'])|context['limbFaces'];combined=[]
+                for part in parts:
+                    for side in [above[part],~above[part]]:
+                        selected=np.zeros(len(source.triangles),bool);selected[part[side]]=True;combined.extend(components(len(selected),surface['pairs'],selected))
+                if len(combined)>len(parts):yield sorted(combined,key=lambda f:int(f.min())),dict(method='source-folds-with-support-contour',resolution=len(parts),angleDegrees=degrees)
     weights=source.weights[faces];normals=surface['normal'][faces]
     change=np.sum(np.abs(weights[pair[:,0]]-weights[pair[:,1]]),axis=1)
     angle=1-np.sum(normals[pair[:,0]]*normals[pair[:,1]],axis=1)
@@ -140,12 +168,18 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=N
     articulation=float(weighted(cloth_mass[faces],area));mean=weighted(weights,area)
     dispersion=float(weighted(np.sum((weights-mean)**2,axis=1),area))
     rig_mixture=float(4*weighted((cloth_mass[faces]-articulation)**2,area))
+    # A sheet normally blends from body weights at its supports to cloth
+    # joints toward the hem. That ordered transition is not mixed behaviour.
+    depth=-(source.position[source.triangles[faces]].mean(1)@(context['up'] if context is not None else np.array([0.,1.,0.])))
+    centred_depth=depth-float(weighted(depth,area));covariance=float(weighted(centred_depth*(cloth_mass[faces]-articulation),area));depth_variance=float(weighted(centred_depth**2,area))
+    ordered_variance=max(0.,covariance)**2/max(depth_variance,1e-12)
+    hanging_mixture=max(0.,rig_mixture-4*ordered_variance)
     # Strong, coherent clothing-rig ownership is evidence against direct body
     # following. Mixed rig influence must not turn an entire fitted bodice into
     # a panel merely because it also contains a skirt's joints.
     body=proximity+.18*articulation+.47*articulation**6+.1*dispersion+.35*rig_mixture
     roots=support['vertices'];top=support['heightFraction']
-    hanging=.27+.8*max(0,.85-top)+.28*contact-.12*articulation+.35*rig_mixture
+    hanging=.27+.8*max(0,.85-top)+.28*contact-.12*articulation+.35*hanging_mixture
     if not len(roots):hanging=1e6
     if support['evidence']=='open-boundary-support-candidate':hanging+=.1
     normal=surface['normal'][faces];normal_mean=weighted(normal,area)
@@ -164,16 +198,20 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=N
     # belongs to an articulated assembly; elongation is not required for it.
     if limb_mass>.75:shell=max(.02,shell-.65*armor_mass)
     descriptor={}
+    formed_shell=False
     if context is not None:
         descriptor=shape(source,surface,faces,context)
+        formed=context.get('formedPanelFaces',np.zeros(len(source.triangles),bool))
+        formed_shell=bool(weighted(formed[faces],area)>.9 and articulation>.5 and contact<.2 and top>.7)
+        if formed_shell:shell=min(shell,.06+.04*proximity+.3*dispersion)
         if descriptor['encirclingWrap']:body*=.15;hanging+=.55
         elif context['sparseFaces'][faces].any():body+=.65*(1-contact**12)*float(weighted(context['sparseFaces'][faces],area))
         if context['level'] is not None:
             envelope=context['envelopeFaces'][faces];upper=context['height'][faces]>=context['level']
             hanging+=2.*float(weighted(envelope&upper,area));body+=1.2*float(weighted(envelope&~upper,area))
     models=sorted([(body,'body-relative'),(hanging,'supported-sheet'),(shell,'articulated-shell')]);cost,chosen=models[0]
-    return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>0,supportOrientationUnderdetermined=len(roots)<3,structuralShape=descriptor,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,selected=chosen,
-                evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,limbRigMass=limb_mass,armorJointMass=armor_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
+    return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>0,supportOrientationUnderdetermined=len(roots)<3,structuralShape=descriptor,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,formedSupportedPanel=formed_shell,shapeRetention='authored broad panel curvature' if formed_shell else None,selected=chosen,
+                evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,hangingRigResidualMixture=hanging_mixture,limbRigMass=limb_mass,armorJointMass=armor_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
 
 
 def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up,context=None):
@@ -184,9 +222,13 @@ def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up,context=
         support=boundary_for(source,surface,faces,membership,up);scores=model_scores(source,surface,faces,support,body_distance,cloth_mass,context)
         cost+=float(surface['area'][faces].sum())/max(total,1e-12)*scores['selectedCost'];records.append((faces,support,scores))
     pair=surface['pairs'];inside=(membership[pair]>=0).all(1);cut=inside&(membership[pair[:,0]]!=membership[pair[:,1]])
-    edge=surface['edges'][cut];length=float(np.linalg.norm(source.position[edge[:,0]]-source.position[edge[:,1]],axis=1).sum()) if len(edge) else 0.
-    complexity=.04*(len(parts)-1)+.06*length/max(np.sqrt(total),1e-6)
-    return cost+complexity,records,dict(dataCost=cost,complexityCost=complexity,cutLengthMm=length,zones=len(parts))
+    edge=surface['edges'][cut];lengths=np.linalg.norm(source.position[edge[:,0]]-source.position[edge[:,1]],axis=1) if len(edge) else np.array([])
+    crease=np.einsum('ij,ij->i',surface['normal'][pair[cut,0]],surface['normal'][pair[cut,1]])
+    # Cutting across a smooth sheet needs stronger evidence than retaining an
+    # authored attachment fold. Count both lengths for review and calibration.
+    weighted_length=float(np.sum(lengths*(.15+.85*np.clip((crease-.25)/.75,0,1))))
+    length=float(lengths.sum());complexity=.04*(len(parts)-1)+.06*weighted_length/max(np.sqrt(total),1e-6)
+    return cost+complexity,records,dict(dataCost=cost,complexityCost=complexity,cutLengthMm=length,evidenceWeightedCutLengthMm=weighted_length,zones=len(parts))
 
 
 def merge_compatible(source,surface,parts,body_distance,cloth_mass,up,context=None):
@@ -277,6 +319,7 @@ def analyze(source,body_triangles,up=(0,1,0),max_zones=6):
             support_record=dict(kind=support['evidence'],confidence=support['confidence'],heightFraction=support['heightFraction'],vertices=support['vertices'].tolist(),edges=support['edges'].tolist(),points=source.position[support['vertices']].tolist(),otherSourceFaces=support.get('otherFaces',[]))
             if model=='articulated-shell':
                 mean=weighted(source.weights[faces],surface['area'][faces]);support_record['driver']='source-rig-chain';support_record['boneMass']={n:float(v) for n,v in zip(source.bone_names,mean) if v>.01}
+                if scores.get('formedSupportedPanel'):support_record.update(shapeRetention='authored broad panel curvature',materialRigidityInferred=False)
             probe={} if model=='skin' else probe_zone(source,surface,faces,support,model,up)
             zones.append(dict(id=zid,sheet=sheet_id,model=model,sourceFaces=faces.tolist(),areaMm2=float(surface['area'][faces].sum()),models=scores,support=support_record,probes=probe,uncertain=bool(scores.get('confidence',0)<.12 or scores.get('selectedCost',0)>.65 or (model=='supported-sheet' and (support['confidence']<.5 or scores.get('supportOrientationUnderdetermined',False))))))
     for zone in zones:
