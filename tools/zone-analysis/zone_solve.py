@@ -24,16 +24,25 @@ def carry(points,source_tri,target_tri):
     return target+np.einsum('nij,nj->ni',rotation,points-original),rotation,dict(face=face,bary=bary,sourceOffsetMm=np.linalg.norm(points-original,axis=1))
 
 
-def guided_patch(p,t,seed,fixed,rotation,length=25.):
+def guided_patch(p,t,seed,fixed,rotation,length=25.,shared_frame=None):
     """Bending-aware extension of root residuals about a proper support frame."""
     if not fixed.any():raise ValueError('Supported component has no driver')
     K,mass=shell_operator(p,t);known=np.flatnonzero(fixed);free=np.flatnonzero(~fixed)
     R=polar(np.mean(rotation[known],axis=0));a=p[known].mean(0);b=seed[known].mean(0)
     if len(known)>=3:
         x=p[known]-a;y=seed[known]-b
-        if np.linalg.svd(x,compute_uv=False)[1]>1e-5:R=polar(y.T@x)
+        # A curved but nearly linear rim does not reliably observe twist.
+        # Regularize the support covariance toward its transported body/carrier
+        # frame instead of amplifying millimetre noise along a metre-long sheet.
+        leverage=len(known)*float(np.mean(np.sum((p-a)**2,axis=1)))
+        prior=.05*max(float(np.sum(x*x)),leverage)
+        R=polar(y.T@x+prior*R)
     base=(p-a)@R.T+b;delta=np.zeros_like(p);delta[known]=seed[known]-base[known]
-    H=K+length**2*(K@diags(1/np.maximum(mass,1e-12))@K)
+    if shared_frame is not None:
+        R,b=shared_frame;base=(p-a)@R.T+b;delta[known]=seed[known]-base[known]
+    # Screen root residuals: their local slope must not become an unconstrained
+    # affine extrapolation all the way to the free hem.
+    H=diags(np.maximum(mass,1e-12))/length**2+K+length**2*(K@diags(1/np.maximum(mass,1e-12))@K)
     if len(free):delta[free]=spsolve(H[free][:,free].tocsc(),-H[free][:,known]@delta[known])
     q=base+delta;q[known]=seed[known]
     if not np.isfinite(q).all():raise ValueError('Support extension is underdetermined')
@@ -61,6 +70,23 @@ def solve(position,triangles,initial,rotation,fixed,report,graph):
     # transitions to a carrier-relative region with an inherited behavior.
     body=np.array([zones[z].get('effectiveModel',zones[z]['model']) in ('body-relative','skin') and zones[z]['model']!='carrier-relative' for z in face_zone])
     body_vertices=np.zeros(len(p),bool);body_vertices[np.unique(t[body])]=True
+    # A static body surface's local normal rotation is not a gravity rotation.
+    # Independent hanging sheets share the assembly frame; applying each local
+    # breast/hip normal frame to the whole sheet fans out its free hem.
+    frame_ids=np.flatnonzero(body_vertices)
+    if not len(frame_ids):frame_ids=np.arange(len(p))
+    assembly=polar(np.mean(rotation[frame_ids],axis=0))
+    if len(frame_ids)>=3:
+        x=p[frame_ids]-p[frame_ids].mean(0);y=initial[frame_ids]-initial[frame_ids].mean(0)
+        assembly=polar(y.T@x+.01*float(np.sum(x*x))*assembly)
+    translation=(initial[frame_ids]-p[frame_ids]@assembly.T).mean(0);shared_frames={}
+    if graph.get('pairedSupports'):
+        source_normal=np.asarray(report['symmetry']['planeNormal']);reflection=assembly@(np.eye(3)-2*np.outer(source_normal,source_normal))@assembly.T
+        for relation in graph['pairedSupports']:
+            a,b=relation['zones'];ra,rb=graph['roots'][a],graph['roots'][b]
+            if not len(ra) or not len(rb):continue
+            ca,cb=p[ra].mean(0),p[rb].mean(0);da=initial[ra].mean(0)-(assembly@ca+translation);db=initial[rb].mean(0)-(assembly@cb+translation);common=(da+reflection@db)/2
+            shared_frames[a]=(assembly,assembly@ca+translation+common);shared_frames[b]=(assembly,assembly@cb+translation+reflection@common)
     done|=body
     for zid in graph['order']:
         zone=zones[zid];faces=np.flatnonzero(face_zone==zid)
@@ -87,7 +113,9 @@ def solve(position,triangles,initial,rotation,fixed,report,graph):
                 error=float(np.linalg.norm(candidate[protected]-seed[protected],axis=1).max(initial=0))
                 records.append(dict(zone=zid,method='carrier-offset-field-with-shared-boundary-transition',maximumRootErrorMm=error,unconstrainedCarrierBoundaryMismatchMm=conflict,maximumCarrierFieldCorrectionMm=float(np.linalg.norm(candidate-target,axis=1).max(initial=0))));continue
             local_rotation=rotation[vertices].copy();local_rotation[lookup[ids]]=R
-        else:local_rotation=rotation[vertices]
+        else:
+            hanging=zone.get('effectiveModel',zone['model'])=='supported-sheet'
+            local_rotation=np.broadcast_to(assembly,(len(vertices),3,3)) if hanging else rotation[vertices]
         # Limb shells use the body-derived field. Formed/armor panels and free
         # sheets instead extend only supports, preserving authored curvature.
         guided=zone.get('effectiveModel',zone['model'])=='supported-sheet' or kind in ('supported-detail','articulated-trim') or zone['models'].get('formedSupportedPanel') or zone['models'].get('evidence',{}).get('armorJointMass',0)>.2
@@ -95,11 +123,16 @@ def solve(position,triangles,initial,rotation,fixed,report,graph):
             protected[lookup[roots]]=True
             widths=[b['widthMm'] for b in report.get('transitions',[]) if zid in b['zones']]
             length=float(np.median(widths)) if widths else 25.
-            candidate=guided_patch(p[vertices],local_t,seed,protected,local_rotation,length)
+            frame=shared_frames.get(zid)
+            if frame is not None:
+                # The screened residual still retains every exact root value.
+                # Only the far-field driver is shared across verified mirrors.
+                root_centre=p[roots].mean(0);known_centre=p[vertices[protected]].mean(0);frame=(frame[0],frame[1]+frame[0]@(known_centre-root_centre))
+            candidate=guided_patch(p[vertices],local_t,seed,protected,local_rotation,length,frame)
             error=float(np.linalg.norm(candidate[protected]-seed[protected],axis=1).max(initial=0))
             q[vertices]=candidate
         else:error=0.
         q[fixed]=initial[fixed];done[faces]=True
         records.append(dict(zone=zid,method='root-guided-curvature' if guided else 'body-derived-articulated-field',maximumRootErrorMm=error,roots=len(roots),carrierKind=kind))
     if not done.all():raise ValueError('Unsolved zone cells')
-    return q,dict(zones=records,maximumProtectedErrorMm=float(np.linalg.norm(q[fixed]-initial[fixed],axis=1).max(initial=0)),allCellsSolved=True,sourceGeometryModified=False)
+    return q,dict(zones=records,maximumProtectedErrorMm=float(np.linalg.norm(q[fixed]-initial[fixed],axis=1).max(initial=0)),allCellsSolved=True,sourceGeometryModified=False,pairedSupportDrivers=graph.get('pairedSupports',[]),assemblyFrame=assembly.tolist())

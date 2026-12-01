@@ -11,6 +11,12 @@ from zone_surfaces import read_source
 from zone_constraints import compile_constraints
 from zone_solve import solve
 from zone_layers import enforce_layers,crossing_audit
+from zone_cloth_contacts import cloth_contacts
+from zone_shell_coherence import detect as detect_shells,conform as conform_shells
+from zone_layer_crossings import separation_rows
+from mesh_crossings import crossing_pairs
+from scipy.sparse import vstack
+from zone_support_symmetry import support_pairs
 from garment_analysis import analyze as geometry_features,save_analysis,digest
 from prepare_garment import prepare
 from garment_pipeline import reconstruct,export
@@ -66,9 +72,36 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
     result=dict(status='running',productionReady=False,runtimeRoute='existing-handler',sourceHash=zones['sourceHash'],analysisHash=digest(folder/'zones.json'),atlasHash=digest(atlas),bodyBinding=meta,seconds=0.,fallback='existing-handler',geometryAcceptance=False,solverCodeHashes={f.name:digest(f) for f in Path(__file__).parent.glob('zone_*.py')})
     candidate=initial.copy()
     try:
+        graph['pairedSupports']=support_pairs(mesh,zones)
         candidate,result['solve']=solve(p,t,initial,binding['bodyRotation'],binding['uvBackedVertex'],zones,graph)
+        shell_pairs,evidence=detect_shells(mesh,graph['faceZone'],zones)
+        controls=binding['uvBackedVertex'].copy();controls[np.unique(np.concatenate(list(graph['roots'].values())))]=True
+        candidate,result['shellCoherence']=conform_shells(p,candidate,binding['bodyRotation'],shell_pairs,controls)
+        result['shellCoherence']['sourceEvidence']=evidence
+        np.savez_compressed(out/'source-shell-coherence.npz',pairs=shell_pairs)
         supported=candidate.copy()
-        candidate,result['layers']=enforce_layers(p,t,candidate,initial,binding['bodyRotation'],binding['uvBackedVertex'],zones,graph)
+        cloth=cloth_contacts(mesh,graph['faceZone'],zones,paired_sheets=[e['sheets'] for e in evidence]);np.savez_compressed(out/'cloth-layer-witnesses.npz',**cloth)
+        result['clothLayerDetection']=dict(witnesses=len(cloth['childFace']),sourceAddressed=True,carrierRequired=False,createsFastenings=False,maximumSourceDistanceMm=80.,candidateSearch='nearest 128 face centres, exact sample projection, nearest per independent sheet; not exhaustive')
+        candidate,result['layers']=enforce_layers(p,t,candidate,initial,binding['bodyRotation'],binding['uvBackedVertex'],zones,graph,cloth=cloth,shell_pairs=shell_pairs)
+        # Native-cell samples identify broad order. Actual triangle crossings
+        # add local constraints so a crossing between samples cannot escape.
+        cf=np.flatnonzero(~skin);extra=[];extra_bound=[];seen=set();history=[]
+        source_cross=cf[crossing_pairs(p[t[cf]],p[t[cf]],self_faces=t[cf])]
+        native=mesh['sourceFace'];inherited={tuple(sorted(map(int,row))) for row in native[source_cross]}
+        for iteration in range(4):
+            pairs=crossing_pairs(candidate[t[cf]],candidate[t[cf]],self_faces=t[cf]);pairs=cf[pairs]
+            pairs=np.array([pair for pair in pairs if native[pair[0]]!=native[pair[1]] and tuple(sorted(map(int,native[pair]))) not in inherited],int).reshape(-1,2)
+            fresh=np.array([pair for pair in pairs if tuple(pair) not in seen],int).reshape(-1,2)
+            seen.update(map(tuple,fresh));data,audit=separation_rows(p,candidate,t,fresh,result['solve']['assemblyFrame']);history.append(dict(iteration=iteration,crossingPairs=len(pairs),**audit))
+            if data is not None:extra.append(data[0]);extra_bound.append(data[1])
+            if not extra:break
+            combined=(vstack(extra,format='csr'),np.concatenate(extra_bound))
+            if data is None and float(np.maximum(combined[1]-combined[0]@candidate.ravel(),0).max(initial=0))<=1e-3:break
+            repair=np.unique(combined[0].indices//3)
+            for _ in range(2):repair=np.unique(t[np.isin(t,repair).any(1)])
+            if len(shell_pairs):repair=np.union1d(repair,shell_pairs[np.isin(shell_pairs,repair).any(1)].ravel())
+            candidate,result['layers']=enforce_layers(p,t,candidate,initial,binding['bodyRotation'],binding['uvBackedVertex'],zones,graph,cloth=cloth,shell_pairs=shell_pairs,separation=combined,repair_vertices=repair)
+        result['triangleLayerRepair']=dict(passes=history,sourceOrderPreserved=True)
         roots=np.unique(np.concatenate(list(graph['roots'].values())))
         result['supportResidualMm']=float(np.linalg.norm(candidate[roots]-supported[roots],axis=1).max(initial=0))
         cross=lambda q:np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]])
@@ -81,6 +114,7 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         uncertain=sum(z['areaMm2'] for z in zones['zones'] if z['uncertain'])/max(sum(z['areaMm2'] for z in zones['zones']),1e-12)
         result['uncertainAreaFraction']=uncertain
         reasons=[]
+        if not result['layers'].get('accepted',True):reasons.append('layer-constraints-unsatisfied')
         if novel.any():reasons.append('novel-triangle-reversal')
         if protected>1e-6:reasons.append('trusted-UV-attachment-moved')
         if result['supportResidualMm']>1e-6:reasons.append('support-controls-moved')

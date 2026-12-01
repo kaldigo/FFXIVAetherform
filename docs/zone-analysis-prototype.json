@@ -99,10 +99,16 @@
       "carrier offset transport for applied details",
       "support-only transport for free hanging details and articulated trims",
       "shared topology retained with bending-aware carrier boundary residuals",
-      "source-addressed skin/clothing and linked-clothing layer inequalities"
+      "source-addressed skin/clothing and linked-clothing layer inequalities",
+      "one assembly frame for independent hanging sheets; local body normal rotations are not applied to a whole drape",
+      "screened root residuals and leverage-regularized support rotations",
+      "geometry/rig verified mirrored support drivers retain independent exact roots and source shape",
+      "opposite thin-shell surface correspondence retains separate indices, UVs and movement data",
+      "independent clothing-layer ordering separate from carrier/attachment hypotheses",
+      "adaptive source-ordered separating planes constrain all corners of actual crossing triangle pairs"
     ],
     "transitionPolicy": "Analyzer band widths control support extension scale. Shared geometry and UV controls are hard; carrier proximity targets are soft. This is not a complete coupled C1 seam constraint solver.",
-    "clearancePolicy": "Movable witnesses retain source positive spacing, bounded by positive body-field rest spacing. Fully hard positive fitted joins retain their fitted gap. Overlapping hard joins decline; they are never excused.",
+    "clearancePolicy": "The deformation carries source offsets and supplies the shape/spacing prior. Collision correction preserves the original positive surface order with a numerical clearance of at most 0.01 mm, capped by a smaller source gap; it does not turn every old surface sample distance or air gap into a hard thickness. Verified opposite sides use soft deformation coherence. Independent-layer checks require an interior projection onto the finite target triangle. Inherited native-face crossing regions remain baseline exceptions. Protected conflicts decline acceptance but do not suppress available repairs elsewhere. Bounded quadratic solves retain finite progress, then actual geometry and clearance are audited.",
     "geometryGates": [
       "finite geometry",
       "no new reversals against incoming body field",
@@ -127,6 +133,9 @@
       "zone-driven movement-weight conversion",
       "physics/PHYB parameter conversion",
       "native model emission and live runtime dispatch"
-    ]
+    ],
+    "layerCorrectionSpace": "Surface normals preserve tangential drape shape. Local tangent degrees of freedom are added at actual crossing triangles and their two-ring neighbourhood. Triangle-area step control rejects newly folded correction steps.",
+    "layerDetection": "Source-addressed native corners/cell interiors; nearest 128 face centre candidates with exact projection within 80 mm, nearest per independent sheet. Candidate detection is not exhaustive; complete AABB crossing checks add source-ordered triangle constraints adaptively.",
+    "triangleSeparation": "New crossing regions add source-ordered constraints on all triangle corners in one assembly frame. Existing source crossings and coplanar source pairs are not forced apart. Passing layer rows is not equivalent to passing the final complete crossing audit."
   }
 }
