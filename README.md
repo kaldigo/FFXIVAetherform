@@ -16,19 +16,32 @@ The bundle seals its consumed inputs and outputs. Missing, stale, incompatible,
 changed or incomplete analysis selects the existing solver. A legacy
 classification JSON alone is not a new-system construction bundle.
 
-The new native runtime backend is **not activated**: its game-model exporter
-and movement acceptance are still incomplete. The dispatcher records the intended
-analyzed-1x route and the reason for executing the existing native backend instead.
+The headless dispatcher now executes analyzed runtime jobs at 1x and emits native
+MDLs. The writer retains native submesh identities, masks, shapes and source
+attribute domains, with explicit LOD0-only output. It reuses the established
+`BodyMotionTransfer` converter at the new fit's native corners, then transfers
+converted weights by exact source lineage, sharing packed weights at contacts.
+Native read-back checks geometry, weights and submesh masks. Unsupported body
+layouts or export failures fall back to the existing solver.
 Custom jobs can run the current analyzed pipeline and return high/reduced
 interchange candidates, with experimental movement conversion attempted by default.
 These jobs do not claim a deployable game-model result. A job may explicitly set
 `convertMovement: false` for static authoring, as used by the routing smoke test.
-The installed plugin has not been changed by this integration.
+The installed plugin has not been changed. `build_runtime_plugin.py` builds an
+isolated plugin overlay with analysis-aware routing and cache invalidation for
+solver, mapping, backend and analysis revisions. Registration snapshots are frozen
+per worker; cancellation kills the helper process tree and successful/failed jobs
+remove their large intermediates. The generated development registration uses
+this workspace's Python dependencies and analysis inputs; it is not a portable
+release package. Missing registration uses the established solver.
 
 The existing solver's updated mapping resources are baked from the accepted
 AF-in-vanilla/AF matched meshes by `bake_runtime_correspondence.py`: AFW2 morph,
-AFS1 size bindings and AFM1 skin/cut reference. It uses exact paired corners,
-not another inverse nearest projection. Base size presets reuse native AF
+AFS1 size bindings and AFM1 skin/cut reference. The morph retains the original
+vanilla-derived rest topology (14,420 vertices / 28,746 triangles), resampling
+the improved paired-surface deformation while preserving reference offsets.
+Its target is vanilla topology in AF shape. The separate skin/cut lookup uses
+the paired AF topology in vanilla shape. Base size presets reuse native AF
 occurrence correspondence and inherit the accepted Small/Medium fitting cleanup.
 The eight base size combinations pass C# morph replay and skin UV/topology checks;
 other toggles and modded body variants still need their own validation.
@@ -40,13 +53,14 @@ distribution. `tools/runtime-bridge` invokes its native solver and writes a
 separate output only after the solver's read-back checks and input-hash checks.
 
 ```powershell
-C:/Python310/python.exe bake_runtime_correspondence.py --output outputs/runtime-correspondence-v3
+C:/Python310/python.exe bake_runtime_correspondence.py --output <new-map-folder>
 dotnet build tools/runtime-legacy/Legacy.csproj
 dotnet build tools/runtime-bridge/Bridge.csproj
 C:/Python310/python.exe run_refit.py bundle-analysis --config <pipeline-config.json> --output <analysis-bundle.json>
 C:/Python310/python.exe run_refit.py plan <request.json>
 C:/Python310/python.exe run_refit.py run <request.json>
 C:/Python310/python.exe -m unittest test_refit_routing -v
+C:/Python310/python.exe build_runtime_plugin.py --output <new-isolated-plugin-folder>
 ```
 
 Run from this checkout with the established Python dependency paths. Choose a

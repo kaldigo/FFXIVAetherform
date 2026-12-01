@@ -51,6 +51,9 @@ def prepare_vertices(high,mesh,attachments=None,analysis=None,extra_locked=()):
     _,group=np.unique(mesh['group'],return_inverse=True)
     # Tiny arithmetic differences are de-duplicated, true corner UV seams stay split.
     key=np.c_[flat,np.repeat(material,3),np.repeat(part,3),np.repeat(group,3),np.rint(mesh['uv'].reshape(-1,2)*1e7).astype(np.int64),np.rint(high['uv'].reshape(-1,2)*1e7).astype(np.int64)]
+    submesh=high.get('sourceSubmesh',np.full(len(high['sourceMesh']),-1,int))[high['sourceFace']]
+    shape=high.get('sourceShapeFace',np.full(len(high['sourceMesh']),-1,int))[high['sourceFace']]
+    key=np.c_[key,np.repeat(submesh,3),np.repeat(shape,3)]
     _,first,inverse=np.unique(key,axis=0,return_index=True,return_inverse=True);v=flat[first];tri=inverse.reshape(-1,3)
     w=mesh['weights'].reshape(-1,mesh['weights'].shape[-1])[first]
     # Weight domains are kept exact; do not silently weld incompatible skinning.
@@ -60,9 +63,9 @@ def prepare_vertices(high,mesh,attachments=None,analysis=None,extra_locked=()):
     if len(active)>8:
         _,vectors=np.linalg.eigh(movement.T@movement);movement=movement@vectors[:,-8:]
     attr=np.c_[n,uv,suv,movement];attribute_weights=[.5]*3+[1.]*4+[.1]*movement.shape[1]
-    domain=np.c_[material[first//3],part[first//3],group[first//3],component[v]]
+    domain=np.c_[material[first//3],part[first//3],group[first//3],component[v],submesh[first//3],shape[first//3]]
     report=dict(**feature_report,inputAttributeVertices=len(first),inputGeometryVertices=len(p),uvDeduplicationTolerance=1e-7,fullWeightLanes=w.shape[1],weightMetricLanes=movement.shape[1],movementDataRetargeted=False)
-    return dict(position=p[v],triangles=tri,uv=uv,shadingUv=suv,weights=w,normal=n,originalVertex=v,originalCorner=first,material=material[first//3],part=part[first//3],group=mesh['group'][first//3],component=component[v],domain=domain,locks=locked[v].astype(np.uint8),attributes=attr,attributeWeights=attribute_weights),report
+    return dict(position=p[v],triangles=tri,uv=uv,shadingUv=suv,weights=w,normal=n,originalVertex=v,originalCorner=first,material=material[first//3],part=part[first//3],group=mesh['group'][first//3],component=component[v],submesh=submesh[first//3],shapeDomain=shape[first//3],domain=domain,locks=locked[v].astype(np.uint8),attributes=attr,attributeWeights=attribute_weights),report
 
 class LocalReductionFailure(ValueError):
     def __init__(self,reason,vertices):
@@ -132,6 +135,7 @@ def _simplify_once(high,mesh,af,density_groups,work,attachments=None,error_mm=1.
         raise LocalReductionFailure('Reduced fan loses protected vertices or has undefined normals',np.union1d(missing,bad_normals))
     out=dict(position=q,triangles=tri,uv=data['uv'][kept][tri],weights=data['weights'][kept][tri],boneNames=mesh['boneNames'],group=data['group'][indices[:,0]],material=data['material'][indices[:,0]],sourcePart=data['part'][indices[:,0]],surfaceComponent=data['component'][indices[:,0]],shadingSourceUv=data['shadingUv'][kept][tri],sourceHighVertex=vertex,sourceHighCorner=corner,lockedVertex=data['locks'][kept].astype(bool))
     out['cornerNativeFace']=high['sourceFace'][corner[tri]//3];out['cornerNativeBarycentric']=high['sourceBarycentric'][corner[tri]//3,corner[tri]%3]
+    out['nativeSubmesh']=data['submesh'][indices[:,0]];out['nativeShapeDomain']=data['shapeDomain'][indices[:,0]]
     # Rebuild smooth geometry normals across UV copies, retaining source sheet domains.
     out['normal']=normals(mesh['position'][geom],canonical[tri])[canonical[tri]]
     low_area=float(areas(q[tri]).sum());before=mesh['position'][mesh['triangles']];all_n=normals(mesh['position'],mesh['triangles']);high_n=all_n[vertex];qn=unit(np.cross(q[tri[:,1]]-q[tri[:,0]],q[tri[:,2]]-q[tri[:,0]]));guide=unit(high_n[tri].sum(1));flags=np.flatnonzero(np.sum(qn*guide,axis=1)<=0)

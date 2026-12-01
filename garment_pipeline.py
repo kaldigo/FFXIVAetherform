@@ -56,9 +56,9 @@ def export(folder,mesh,name='garment.obj'):
 def reconstruction_field(source,snapshot,assets,mode='neutral'):
     """Keep authored curvature; texture normals belong to final shading by default."""
     if mode not in ('neutral','full'):raise ValueError('Unknown reconstruction normal input: '+str(mode))
-    field=GearNormalField(source,snapshot,assets);strength=list(field.strength)
+    field=GearNormalField(source,snapshot,assets,load_textures=mode!='neutral');strength=list(field.strength)
     if mode=='neutral':field.strength=[0. for _ in strength]
-    field.settings=dict(getattr(field,'settings',{}),reconstructionNormalInput=mode,sourceMaterialNormalStrengths=strength,textureNormalInfluence=0. if mode=='neutral' else 1.,authoredGeometryNormalsRetained=True)
+    field.settings=dict(getattr(field,'settings',{}),reconstructionNormalInput=mode,sourceMaterialNormalStrengths=strength,textureNormalInfluence=0. if mode=='neutral' else 1.,authoredGeometryNormalsRetained=True,textureAssetsRead=mode!='neutral')
     return field
 
 

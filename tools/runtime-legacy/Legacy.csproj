@@ -3,7 +3,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>Proteus.Refit</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
-    <RefitMapRoot Condition="'$(RefitMapRoot)' == ''">../../outputs/runtime-correspondence-v3</RefitMapRoot>
+    <RefitMapRoot Condition="'$(RefitMapRoot)' == ''">../../resources/runtime-correspondence</RefitMapRoot>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../FFXIVAetherform/solver/*.cs" Link="Solver/%(Filename)%(Extension)" />

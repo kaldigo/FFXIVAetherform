@@ -7,6 +7,31 @@ import numpy as np
 from scipy.sparse import coo_matrix
 
 
+def pack_authored(weights,capacity,native=None):
+    """Make interpolated samples GPU-representable before locking owned lanes.
+
+    Native byte weights are retained exactly. Newly sampled vertices may have
+    more influences than the shader permits; use the same stable largest-mass
+    reduction and total-255 quantization required by a native vertex writer.
+    """
+    w=np.asarray(weights,float);capacity=np.asarray(capacity,int)
+    if w.ndim!=2 or capacity.shape!=(len(w),) or not np.isfinite(w).all() or w.min()<-1e-10:raise ValueError('Invalid authored weights')
+    if np.any((capacity<1)|(capacity>8)):raise ValueError('Invalid shader influence capacity')
+    np.testing.assert_allclose(w.sum(1),1,atol=1e-9)
+    native=np.zeros(len(w),bool) if native is None else np.asarray(native,bool)
+    out=np.zeros_like(w);lost=[]
+    for i,row in enumerate(w):
+        ids=np.flatnonzero(row>1e-12);ids=ids[np.argsort(-row[ids],kind='stable')]
+        if native[i] and (len(ids)>capacity[i] or np.max(abs(row*255-np.rint(row*255)))>1e-7):raise ValueError('Native authored weights are not exactly byte-representable')
+        selected=ids[:capacity[i]];mass=row[selected].sum()
+        if mass<=0:raise ValueError('Empty authored weight row')
+        raw=np.maximum(row[selected],0)/mass*255;integer=np.floor(raw).astype(int)
+        order=np.argsort(-(raw-integer),kind='stable');integer[order[:255-integer.sum()]]+=1
+        out[i,selected]=integer/255;lost.append(max(0.,1.-mass))
+        if native[i]:np.testing.assert_allclose(out[i],row,rtol=0,atol=1e-10)
+    return out,dict(nativeRows=int(native.sum()),interpolatedRows=int((~native).sum()),maximumDiscardedInfluenceMass=float(max(lost,default=0)),maximumWeightL1Change=float(np.max(abs(out-w).sum(1),initial=0)),nativeWeightsPreserved=True)
+
+
 def simplex(values, mass, allowed):
     """Euclidean projection onto each row's nonnegative, masked mass simplex."""
     z=np.where(allowed,values,-1e20)
@@ -72,7 +97,8 @@ def fit(features, target, authored, owned, capacity, edges, frozen,
     assert np.isfinite(features).all() and np.isfinite(target).all()
     np.testing.assert_allclose(authored.sum(1),1,atol=1e-9)
     mass=1-authored[:,owned].sum(1)
-    if (mass<0).any():raise ValueError('Invalid authored own-bone mass')
+    if (mass<-1e-10).any():raise ValueError('Invalid authored own-bone mass')
+    mass=np.maximum(mass,0.)
     allowed=(np.abs(features).max((0,3))>1e-10)|(authored>0)
     if eligible is not None:allowed&=np.asarray(eligible,bool)
     allowed[:,owned]=False

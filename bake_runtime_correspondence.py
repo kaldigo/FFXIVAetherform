@@ -2,7 +2,7 @@
 import argparse,gzip,hashlib,json,struct
 from pathlib import Path
 import numpy as np
-from compare_af_bases import load_af,compatible_occurrences
+from compare_af_bases import closest_surface,load_af,compatible_occurrences
 
 
 def digest(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -21,19 +21,29 @@ def encode(rest,triangles,hosts,bary,residual,upper,lower,shared=False):
     return gzip.compress(payload,mtime=0)
 
 
-def bake(atlas_path,af_path,bodies,output):
+def bake(atlas_path,af_path,bodies,output,legacy_reference='../FFXIVAetherform/solver/NativeMorph.map.gz'):
     out=Path(output);out.mkdir(parents=True,exist_ok=False);bodies=Path(bodies)
-    paths=[Path(atlas_path),Path(af_path)]+[bodies/(f'af_top_{i:02}.json') for i in range(4)]+[bodies/f'af_dwn_{i:02}.json' for i in (4,1)]
+    paths=[Path(atlas_path),Path(af_path),Path(legacy_reference)]+[bodies/(f'af_top_{i:02}.json') for i in range(4)]+[bodies/f'af_dwn_{i:02}.json' for i in (4,1)]
     hashes={str(p.resolve()):digest(p) for p in paths};atlas=np.load(atlas_path);af=np.load(af_path)
     np.testing.assert_array_equal(atlas['bodyTriangles'],af['triangles']);np.testing.assert_array_equal(atlas['targetPosition'],af['position'])
-    # The accepted AF-in-vanilla mesh ALREADY has exact corner correspondence
-    # with AF. Keep that pair directly. Inverting it by nearest projection of
-    # the denser vanilla mesh introduces unnecessary error in curved areas.
-    rest=atlas['mappedPosition'];triangles=atlas['bodyTriangles'];bt=triangles
-    vertices,first=np.unique(bt.ravel(),return_index=True)
-    np.testing.assert_array_equal(vertices,np.arange(len(rest)))
-    hosts=first//3;bary=np.eye(3)[first%3]
-    np.testing.assert_array_equal(rest[bt[hosts]][np.arange(len(rest)),first%3],rest)
+    # The old solver owns a VANILLA-topology rest/AF-shaped pair. Read only its
+    # rest positions, triangles and coarse top/leg addresses; discard its old
+    # target positions and detailed correspondence. Resample the improved
+    # displacement field onto that unchanged template.
+    with gzip.open(legacy_reference,'rb') as f:
+        magic,nv,nf,old_upper,old_lower=struct.unpack('<4s4i',f.read(20))
+        if magic!=b'AFW2' or not 0<nv<1_000_000 or not 0<nf<2_000_000:raise ValueError('Invalid legacy vanilla template')
+        rest=np.frombuffer(f.read(nv*24),'<f8').reshape(nv,3).copy()
+        triangles=np.frombuffer(f.read(nf*12),'<i4').reshape(nf,3).copy()
+        old_hosts=np.frombuffer(f.read(nv*4),'<i4').copy()
+    if triangles.min()<0 or triangles.max()>=nv:raise ValueError('Invalid vanilla template indices')
+    bt=atlas['bodyTriangles'];hosts=np.full(nv,-1,int);bary=np.zeros_like(rest);distance=np.zeros(nv)
+    source_anchor=np.zeros_like(rest)
+    for region,selection in [('top',old_hosts<old_upper),('legs',old_hosts>=old_upper)]:
+        ids=np.flatnonzero(selection);faces=np.flatnonzero(atlas['bodyRegion']==region)
+        d,hit,bc=closest_surface(rest[ids],atlas['mappedPosition'][bt[faces]])
+        hosts[ids]=faces[hit];bary[ids]=bc;distance[ids]=d
+        source_anchor[ids]=np.einsum('ni,nij->nj',bc,atlas['mappedPosition'][bt[faces[hit]]])
     tops=[load_af(bodies/f'af_top_{i:02}.json') for i in range(4)]
     legs={i:load_af(bodies/f'af_dwn_{i:02}.json') for i in (4,1)}
     if not all(compatible_occurrences(tops[1],p) for p in tops) or not compatible_occurrences(legs[4],legs[1]):raise ValueError('AF preset occurrence topology differs')
@@ -41,7 +51,11 @@ def bake(atlas_path,af_path,bodies,output):
     np.testing.assert_array_equal(af['group'],np.array(['top']*upper+['legs']*lower))
     native=np.concatenate([tops[1]['position'],legs[4]['position']])
     np.testing.assert_allclose(af['uv'],np.concatenate([tops[1]['uv'],legs[4]['uv']]),atol=1e-7)
-    desired=np.einsum('ni,nij->nj',bary,af['position'][bt[hosts]])
+    # Resample the DEFORMATION, not a closest-point projection of the template.
+    # Projection can collapse distinct vanilla vertices onto one AF edge.
+    # Retaining the source offset extends the paired body's displacement field
+    # to the old reference while leaving the garment solver itself unchanged.
+    desired=rest+np.einsum('ni,nij->nj',bary,af['position'][bt[hosts]])-source_anchor
     native_sample=np.einsum('ni,nij->nj',bary,native[hosts]);residual=(desired-native_sample)/1000
     # Round-trip the exact types used by the existing C# BinaryReader.
     w=bary.astype('<f4');r=residual.astype('<f4');replayed=np.einsum('ni,nij->nj',w,native[hosts])+1000*r
@@ -57,16 +71,22 @@ def bake(atlas_path,af_path,bodies,output):
     # surface in agreement with NativeMorph rather than leaving the old wrap.
     skin_map=bytearray(b'AFM1')
     for region in ('top','legs'):
-        take=af['group']==region;positions=np.asarray(rest[triangles[take]]/1000,'<f4');uv=np.asarray(af['uv'][take],'<f4')
+        take=af['group']==region;positions=np.asarray(atlas['mappedPosition'][bt[take]]/1000,'<f4');uv=np.asarray(af['uv'][take],'<f4')
         skin_map.extend(struct.pack('<i',positions.shape[0]*3));skin_map.extend(hashlib.sha256(uv.tobytes()).digest());skin_map.extend(positions.tobytes())
     (out/'VanillaAF.map.gz').write_bytes(gzip.compress(skin_map,mtime=0))
-    np.savez_compressed(out/'binding.npz',sourcePosition=rest,sourceTriangles=triangles,hostFace=hosts,hostBarycentric=bary,cleanupResidualModelUnits=residual,baseTargetPosition=desired)
+    np.savez_compressed(out/'binding.npz',sourcePosition=rest,sourceTriangles=triangles,hostFace=hosts,hostBarycentric=bary,cleanupResidualModelUnits=residual,baseTargetPosition=desired,sourceAnchor=source_anchor,sourceAnchorDistanceMm=distance)
+    from reference_surface import write_obj
+    from clean_reference import normals
+    groups=np.where(old_hosts[triangles[:,0]]<old_upper,'top','legs')
+    for name,points in [('Vanilla-Rest',rest),('Vanilla-in-AF',desired)]:
+        write_obj(out/(name+'.obj'),points,triangles,normals(points,triangles)[triangles],np.zeros((nf,3,2)),groups)
     for path,sha in hashes.items():
         if digest(path)!=sha:raise ValueError('Body input changed during bake')
     report=dict(schema=1,format='AFW2 + AFS1 + AFM1',atlas=str(Path(atlas_path).resolve()),inputHashes=hashes,
                 sourceVertices=len(rest),sourceTriangles=len(triangles),upperFaces=upper,lowerFaces=lower,
-                sourceCornerReplayMaximumMm=0.,
-                binaryReplayMaximumMm=float(error.max()),mappingMethod='Direct accepted AF-in-vanilla to AF corner correspondence; no inverse nearest projection. Shared AF occurrence addresses across size presets',
+                vanillaTemplateTopologyAndRestPreserved=True,sourceAnchorDistanceMm=dict(maximum=float(distance.max()),median=float(np.median(distance)),p95=float(np.percentile(distance,95))),
+                vanillaTemplateGeometrySha256=hashlib.sha256(np.asarray(rest,'<f8').tobytes()+np.asarray(triangles,'<i4').tobytes()).hexdigest(),
+                binaryReplayMaximumMm=float(error.max()),mappingMethod='Unchanged legacy vanilla topology/rest; improved paired-body deformation resampled onto the vanilla reference, preserving its source-surface offsets',
                 cleanupPolicy='Accepted Small/Medium fitting-envelope displacement retained relative to native body; other presets carry that displacement through their common topology',
                 oldSolverAlgorithmChanged=False,gameModelExportValidated=False,livePluginUpdated=False,
                 outputs={str(p.relative_to(out)):digest(p) for p in out.rglob('*') if p.is_file()})
@@ -74,4 +94,4 @@ def bake(atlas_path,af_path,bodies,output):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--atlas',default='outputs/generic-body-atlas-v1/atlas.npz');p.add_argument('--af',default='outputs/af-rear-cleft-v3/af-fitting-reference.npz');p.add_argument('--bodies',default='../.work/resolver-preparation-20261118/bodies');p.add_argument('--output',required=True);a=p.parse_args();bake(a.atlas,a.af,a.bodies,a.output)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--atlas',default='outputs/generic-body-atlas-v1/atlas.npz');p.add_argument('--af',default='outputs/af-rear-cleft-v3/af-fitting-reference.npz');p.add_argument('--bodies',default='../.work/resolver-preparation-20261118/bodies');p.add_argument('--legacy-reference',default='../FFXIVAetherform/solver/NativeMorph.map.gz');p.add_argument('--output',required=True);a=p.parse_args();bake(a.atlas,a.af,a.bodies,a.output,a.legacy_reference)

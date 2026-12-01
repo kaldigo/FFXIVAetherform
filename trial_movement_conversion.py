@@ -3,7 +3,7 @@ import argparse,json,time
 from pathlib import Path
 import numpy as np
 from body_motion import load_rig,vertex_weights,deformation_metrics,CASES
-from movement_conversion import fit,pack,relative_target,orientation_guard
+from movement_conversion import fit,pack,pack_authored,relative_target,orientation_guard
 from garment_analysis import digest
 from transfer_support_analysis import transfer
 from garment_deformation import classify_with_policy
@@ -26,6 +26,14 @@ def run(output,model='c0201e0289_dwn',resource_folder=None,reduced_folder=None):
     reduced=Path(reduced_folder) if reduced_folder else Path('outputs/af-density-reduction-v5')/model
     stage=Path(json.loads(Path('static-refit-stage.json').read_text())['folder']);g=Path(resource_folder) if resource_folder else stage/'gear'/model;body=stage/'body-correspondence'
     paths=[reduced/'mesh.npz',reduced/'movement-targets.npz',g/'source-reference.npz',g/'vanilla-reconstruction.npz',g/'bindings.npz',g/'construction-policy.json',g/'analysis.json',body/'references/AF-Fitting-reference.npz',body/'references/Vanilla-4x-reference.npz',body/'Body-atlas.npz',Path('outputs/motion-assets/vanilla-c0201-rig.json')]
+    canonical=g/'canonical-inputs.json'
+    if canonical.exists():
+        aliases={Path(row['copy']).name:row for row in json.loads(canonical.read_text())}
+        for i,path in enumerate(paths):
+            if path.exists() or path.name not in aliases:continue
+            row=aliases[path.name];actual=Path(row['canonical'])
+            if digest(actual)!=row['sha256']:raise ValueError('Canonical movement input changed: '+str(actual))
+            paths[i]=actual
     hashes={str(p):digest(p) for p in paths}
     low=dict(np.load(paths[0]));target=np.load(paths[1]);native=np.load(paths[2]);high=np.load(paths[3]);binding=np.load(paths[4]);policy=json.loads(paths[5].read_text());analysis=json.loads(paths[6].read_text());af=np.load(paths[7]);old=np.load(paths[8]);atlas=np.load(paths[9]);rig=load_rig()
     np.testing.assert_allclose(old['position'],atlas['sourcePosition'],atol=1e-10)
@@ -60,6 +68,11 @@ def run(output,model='c0201e0289_dwn',resource_folder=None,reduced_folder=None):
     np.testing.assert_allclose(authored,authored[first][inverse],atol=1e-12)
     np.testing.assert_allclose(p,p[first][inverse],atol=1e-12)
     groupcap=np.full(ng,8,int);np.minimum.at(groupcap,inverse,capacity)
+    # Interpolation is not an authored native vertex. Pack its possible union
+    # of 3 source influence sets before treating owned lanes as immutable.
+    raw_authored=authored.copy();is_native=np.isin(h[first],high['sourceNativeVertex'])
+    packed_authored,packing_report=pack_authored(authored[first],groupcap,is_native)
+    authored=packed_authored[inverse]
     groupfrozen=np.zeros(ng,bool);np.logical_or.at(groupfrozen,inverse,frozen)
     edges=np.unique(np.sort(inverse[low['triangles'][:,[[0,1],[1,2],[2,0]]].reshape(-1,2)],axis=1),axis=0);edges=edges[edges[:,0]!=edges[:,1]]
     nativepos=native['sourcePosition'];nativeweight=native['sourceWeights'];flat=np.einsum('nc,ncj->nj',nb,nativepos[nf]);relief=source-flat
@@ -89,7 +102,7 @@ def run(output,model='c0201e0289_dwn',resource_folder=None,reduced_folder=None):
     initial=converted[inverse];converted=guarded[inverse];baseline=pack(authored[first],own,groupcap)[inverse]
     direct=aw.copy();direct[:,own]=authored[:,own];mass=1-authored[:,own].sum(1);free=~own;direct[:,free]*=(mass/np.maximum(direct[:,free].sum(1),1e-15))[:,None]
     direct=pack(direct[first],own,groupcap)[inverse]
-    candidates={'retained':authored,'unchanged':baseline,'direct-af':direct,'pose-fit':initial,'converted':converted}
+    candidates={'retained':raw_authored,'unchanged':baseline,'direct-af':direct,'pose-fit':initial,'converted':converted}
     records=[];np.savez_compressed(out/'pose-targets.npz',desiredDisplacement=desired,sourceHighVertex=h,trainingSamples=np.array(len(train)))
     for label,w in candidates.items():
         mesh={**low,'weights':w[low['triangles']],'boneNames':np.array(names)};np.savez_compressed(out/(label+'.npz'),**mesh)
@@ -106,7 +119,7 @@ def run(output,model='c0201e0289_dwn',resource_folder=None,reduced_folder=None):
     np.savez_compressed(out/'analysis-replay.npz',**replay,bodyFollowingFace=body_face,supportedFace=supported_face,frozenGroup=groupfrozen,group=inverse)
     np.testing.assert_array_equal(converted[:,own],baseline[:,own]);np.testing.assert_allclose(converted.sum(1),1,atol=1e-12)
     assert hashes=={str(p):digest(p) for p in paths}
-    report=dict(model=model,status='experimental-movement-candidate',existingInputsUnchanged=True,inputHashes=hashes,fit=meta,orientationGuard=guard_report,cases=cases,measurements=records,seconds=time.perf_counter()-tick,joinedGeometryGroups=ng,duplicateVertices=int(dup.sum()),frozenVertices=int(frozen.sum()),ownedBones=[n for n,o in zip(names,own) if o],analysisReplay=replay_report,
+    report=dict(model=model,status='experimental-movement-candidate',existingInputsUnchanged=True,inputHashes=hashes,authoredPacking=packing_report,fit=meta,orientationGuard=guard_report,cases=cases,measurements=records,seconds=time.perf_counter()-tick,joinedGeometryGroups=ng,duplicateVertices=int(dup.sum()),frozenVertices=int(frozen.sum()),ownedBones=[n for n,o in zip(names,own) if o],analysisReplay=replay_report,
         limitations=['Controlled installed-skeleton LBS poses; no game animation or live Havok/PHYB simulation.','Original gear triangles are posed before provenance sampling; the source body motion guide remains the saved reconstructed 4x reference.','Supported, unknown and rigid interfaces are held on packed authored weights in this first body-following trial; support/physics retargeting is not implemented.','No collision guarantee; target errors and triangle orientations are diagnostics.','PHYB colliders, chain lengths, spring parameters and angle limits are not modified.'])
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps([r for r in records if r['pose'] in ['closed','spread']],indent=2),flush=True)
 

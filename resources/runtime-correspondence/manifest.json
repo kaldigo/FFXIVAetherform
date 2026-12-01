@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "format": "AFW2 + AFS1 + AFM1",
+  "atlas": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\generic-body-atlas-v1\\atlas.npz",
+  "inputHashes": {
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\generic-body-atlas-v1\\atlas.npz": "4e9ee8de784116753ac05b009ec1060842c4f1c821465d0e5c792b4e0e1646d1",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\af-rear-cleft-v3\\af-fitting-reference.npz": "fe3d3415807a10ecb0161bb45bf1e2b7c0d2956e06be30b14cf8913067ce4a56",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\NativeMorph.map.gz": "77557bd09eddde2f1b86a1537bf1af42acf3a976ef84c33b000645c7ef2f5039",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_top_00.json": "974ca4d12ee05b9505e56477e027a1df51e3c3995fe03b65c5b94fbb0431f8a8",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_top_01.json": "357f037f3cc9ec52d87b6794af87fcc877d9d15fa788beae0c2db2fa0395bb23",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_top_02.json": "5de4b93dfd848ecff082c9f6ffe22926bb24bc4b76889ab62802cd226cc7238f",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_top_03.json": "14ba896801f1aa609358900f7bbeb4e353bd2f50ce767a72b018d032e6e5de46",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_dwn_04.json": "6ab745508239c26a2367233bd9f1601c7711b5c6da0500d20cb17af194ca1768",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\resolver-preparation-20261118\\bodies\\af_dwn_01.json": "c8ebb3fe897b3977274ad12be0a6b74b4cb24c220ad6b5dc38fddbfa21fc7235"
+  },
+  "sourceVertices": 14420,
+  "sourceTriangles": 28746,
+  "upperFaces": 14030,
+  "lowerFaces": 10260,
+  "vanillaTemplateTopologyAndRestPreserved": true,
+  "sourceAnchorDistanceMm": {
+    "maximum": 11.32218951228535,
+    "median": 1.6290506367116453,
+    "p95": 4.996322392142444
+  },
+  "binaryReplayMaximumMm": 6.352605529287998e-05,
+  "mappingMethod": "Unchanged legacy vanilla topology/rest; improved paired-body deformation resampled onto the vanilla reference, preserving its source-surface offsets",
+  "cleanupPolicy": "Accepted Small/Medium fitting-envelope displacement retained relative to native body; other presets carry that displacement through their common topology",
+  "oldSolverAlgorithmChanged": false,
+  "gameModelExportValidated": false,
+  "livePluginUpdated": false,
+  "outputs": {
+    "NativeMorph.map.gz": "2e9c1f782ca08b8c1005e3f76fa3fe3949e4a21aaa67e17dc5e0f6c201c89686",
+    "VanillaAF.map.gz": "7efc5a35b3628833f632c6689fcc2e8f6124b8a51432e51a8fee7b323fffd0b3",
+    "WrapSizes\\Large-Large.gz": "454b092b974130070b47cd799f604d034696d93b90a84226830365ed48064852",
+    "WrapSizes\\Large-Medium.gz": "454b092b974130070b47cd799f604d034696d93b90a84226830365ed48064852",
+    "WrapSizes\\Medium-Large.gz": "454b092b974130070b47cd799f604d034696d93b90a84226830365ed48064852",
+    "WrapSizes\\Medium-Medium.gz": "454b092b974130070b47cd799f604d034696d93b90a84226830365ed48064852",
+    "WrapSizes\\Small-Large.gz": "454b092b974130070b47cd799f604d034696d93b90a84226830365ed48064852",
+    "WrapSizes\\XS-Large.gz": "454b092b974130070b47cd799f604d034696d93b90a84226830365ed48064852",
+    "WrapSizes\\XS-Medium.gz": "454b092b974130070b47cd799f604d034696d93b90a84226830365ed48064852"
+  },
+  "vanillaTemplateGeometrySha256": "b66c4cef64567ed4d6178d739abf7038722840a58ee8c3ac39d4a96827d4396d"
+}

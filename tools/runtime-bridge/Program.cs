@@ -6,10 +6,12 @@ using System.Text.Json;
 using System.Numerics;
 
 bool verify=args.Length==2&&args[0]=="--verify-map";
-if(args.Length!=1&&!verify)throw new ArgumentException("Supply one legacy job JSON, or --verify-map reference.json");
-using var document=JsonDocument.Parse(File.ReadAllBytes(args[verify?1:0]));var config=document.RootElement;
+bool analyzed=args.Length==2&&args[0]=="--write-analyzed";
+bool bodiesOnly=args.Length==2&&args[0]=="--inspect-bodies";
+if(args.Length!=1&&!verify&&!analyzed&&!bodiesOnly)throw new ArgumentException("Supply a job or a runtime bridge operation");
+using var document=JsonDocument.Parse(File.ReadAllBytes(args[verify||analyzed||bodiesOnly?1:0]));var config=document.RootElement;
 string library=Path.GetFullPath(config.GetProperty("library").GetString()!);
-string dalamud=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"XIVLauncher/addon/Hooks/dev");
+string dalamud=config.TryGetProperty("dalamudDirectory",out var hooks)?hooks.GetString()!:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"XIVLauncher/addon/Hooks/dev");
 AssemblyLoadContext.Default.Resolving+=(_,name)=>
 {
     foreach(var root in new[]{library,dalamud})
@@ -20,6 +22,12 @@ AssemblyLoadContext.Default.Resolving+=(_,name)=>
     return null;
 };
 var assembly=Assembly.LoadFrom(Path.Combine(library,"Proteus.Refit.dll"));
+if(bodiesOnly){assembly.GetType("Aetherform.Geometry.AnalyzedWriter",true)!.GetMethod("InspectBodies")!.Invoke(null,[args[1]]);return;}
+if(analyzed)
+{
+    assembly.GetType("Aetherform.Geometry.AnalyzedWriter",true)!.GetMethod("Write")!.Invoke(null,[args[1]]);
+    Console.WriteLine("Analyzed native model written and read back.");return;
+}
 if(verify)
 {
     var type=assembly.GetType("Aetherform.Geometry.NativeMorph",true)!;var flags=BindingFlags.Instance|BindingFlags.NonPublic;

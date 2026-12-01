@@ -19,6 +19,8 @@ def prepare(snapshot,assets,density_reference,output,factor=4.,density_groups=No
         p,n,u,w=mesh_arrays(s,raw,mesh,bones)
         for key,value in [('sourcePosition',p),('sourceNormal',n),('sourceUv',u),('sourceWeights',w),('sourceGroups',['material_'+str(mid)]*len(p)),('sourceMesh',[mesh['id']]*len(p)),('sourceMaterial',[mid]*len(p))]:fields[key].extend(value)
     source={k:np.array(v) for k,v in fields.items()};source.update(boneNames=np.array(bones),sourceModelHash=np.array(s['sha256']))
+    from native_lineage import face_domains
+    source.update(face_domains(s,meshes))
     reference=np.load(density_reference);select=np.ones(len(reference['triangles']),bool)
     if density_groups is not None:
         select=np.isin(reference['group'],density_groups)

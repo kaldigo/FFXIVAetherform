@@ -24,4 +24,4 @@ def run(mapping,library,bridge,output):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--mapping',default='outputs/runtime-correspondence-v3');p.add_argument('--library',default='tools/runtime-legacy/bin/Debug/net10.0-windows');p.add_argument('--bridge',default='tools/runtime-bridge/bin/Debug/net10.0-windows/Bridge.dll');p.add_argument('--output',required=True);a=p.parse_args();run(a.mapping,a.library,a.bridge,a.output)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--mapping',default='outputs/runtime-correspondence-v6');p.add_argument('--library',default='tools/runtime-legacy/bin/Debug/net10.0-windows');p.add_argument('--bridge',default='tools/runtime-bridge/bin/Debug/net10.0-windows/Bridge.dll');p.add_argument('--output',required=True);a=p.parse_args();run(a.mapping,a.library,a.bridge,a.output)

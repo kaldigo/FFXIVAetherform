@@ -9,12 +9,15 @@ from normal_tessellation import refine
 from reconstruct_normal_map import run as reconstruct
 
 class GearNormalField(NormalField):
-    def __init__(self,reference,snapshot,assets):
+    def __init__(self,reference,snapshot,assets,load_textures=True):
         folder=Path(assets);materials=json.loads((folder/'materials.json').read_text());self.maps=[];self.textures=[];self.strength=[]
         for material in materials:
             sampler=next(x for x in material['material']['ShaderPackage']['Samplers']if x['SamplerId']==0x0c5ec1f1);tex=material['textures'][sampler['TextureIndex']];path=folder/(Path(tex['decoded']).stem+'.tex')
-            assert hashlib.sha256(path.read_bytes()).hexdigest()==tex['sha256']
-            self.maps.append(np.fromfile(folder/tex['decoded'],np.uint8).reshape(tex['height'],tex['width'],4)[...,[2,1]].astype(float)/255);self.textures.append(tex)
+            if load_textures:
+                assert hashlib.sha256(path.read_bytes()).hexdigest()==tex['sha256']
+                img=np.fromfile(folder/tex['decoded'],np.uint8).reshape(tex['height'],tex['width'],4)[...,[2,1]].astype(float)/255
+            else:img=np.full((2,2,2),.5)
+            self.maps.append(img);self.textures.append(tex)
             constants=np.fromfile(folder/(Path(material['path']).stem+'.constants'),'<f4');self.strength.append(float(constants[45])if material['material']['ShaderPackage']['Name']=='character.shpk'else 1.)
         s,raw,meshes=load_snapshot(snapshot);assert json.loads((folder/'model-hashes.json').read_text())['gear']==s['sha256']
         self.n=reference['sourceNormal'];self.uv=reference['sourceUv'];self.weights=reference['sourceWeights'];self.t=np.zeros_like(self.n);self.b=np.zeros_like(self.n);self.material=reference['sourceMaterial'];self.valid=np.ones(len(self.n),bool)

@@ -1,10 +1,21 @@
 import unittest
 import numpy as np
 from scipy.spatial.transform import Rotation
-from movement_conversion import simplex,relative_target,fit,pack,orientation_guard
+from movement_conversion import simplex,relative_target,fit,pack,pack_authored,orientation_guard
 
 
 class MovementTests(unittest.TestCase):
+    def test_interpolated_weights_are_packed_before_owned_lanes_are_locked(self):
+        raw=np.array([[.2,.2,.2,.2,.1,.1],[51/255,70/255,134/255,0,0,0]])
+        out,report=pack_authored(raw,np.array([4,4]),np.array([False,True]))
+        np.testing.assert_allclose(out.sum(1),1);np.testing.assert_array_equal(out[1],raw[1])
+        self.assertTrue(np.all(np.count_nonzero(out,axis=1)<=4))
+        np.testing.assert_array_equal(out*255,np.rint(out*255))
+        owned=np.array([True,True,True,True,False,False]);packed=pack(out,owned,np.array([4,4]))
+        np.testing.assert_array_equal(packed,out);self.assertAlmostEqual(report['maximumDiscardedInfluenceMass'],.2)
+
+    def test_unrepresentable_native_authored_weights_are_not_silently_pruned(self):
+        with self.assertRaises(ValueError):pack_authored(np.array([[.2]*5]),np.array([4]),np.array([True]))
     def test_common_rigid_motion_and_rest(self):
         rng=np.random.default_rng(281);n=8;p=rng.normal(size=(n,3))*100;src=p+5;old=p-8;new=p-2
         r=Rotation.from_euler('xyz',[23,-12,35],degrees=True).as_matrix();rr=np.repeat(r[None],n,axis=0);eye=np.repeat(np.eye(3)[None],n,axis=0);tr=np.array([3,-8,12])
