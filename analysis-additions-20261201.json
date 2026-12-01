@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "published-and-installed",
+  "status": "withdrawn-and-disabled-after-native-renderer-failure",
   "pluginVersionUnchanged": "0.4.0.38",
   "pluginReleaseHeld": true,
   "releaseAsset": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.38/AFRefitAnalysis-20261201-1.zip",
@@ -45,5 +45,7 @@
     "indexSha256": "10fe0fe8ba1c105d2929d593a8efb29a03f7939268e98b2559180215996f48ab",
     "automaticRefreshSeconds": 5
   },
-  "liveAnimationValidated": false
+  "liveAnimationValidated": false,
+  "quarantineRecord": "native-export-failure-20261201.json",
+  "restoredInVersionedRuntime": "0.4.0.39"
 }

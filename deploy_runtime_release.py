@@ -1,5 +1,5 @@
 """Install a verified published plugin and its optional runtime, preserving rollback."""
-import argparse,hashlib,json,os,shutil,uuid
+import argparse,hashlib,json,os,re,shutil,uuid
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -16,7 +16,7 @@ def install(plugin,runtime,checksum,appdata,receipt):
         manifest=json.loads(zip.read('Aetherform.json'));descriptor=json.loads(zip.read('runtime-refit.json'))
         dll_hashes={p:hashlib.sha256(zip.read(p)).hexdigest() for p in zip.namelist() if p.endswith('.dll')}
     assert sha(runtime)==descriptor['package']['sha256'],'Runtime release checksum mismatch'
-    version=manifest['AssemblyVersion'];assert version=='0.4.0.38'
+    version=manifest['AssemblyVersion'];assert re.fullmatch(r'\d+\.\d+\.\d+\.\d+',version)
     plugins=appdata/'XIVLauncher/installedPlugins/Aetherform';config=appdata/'XIVLauncher/pluginConfigs/Aetherform'
     runtime_parent=config/'refit-runtime';runtime_parent.mkdir(parents=True,exist_ok=True);plugins.mkdir(parents=True,exist_ok=True)
     runtime_final=runtime_parent/descriptor['package']['version'];plugin_final=plugins/version
@@ -45,7 +45,8 @@ def install(plugin,runtime,checksum,appdata,receipt):
         stage=within(plugins/(version+'.building-'+uuid.uuid4().hex),plugins);stage.mkdir()
         try:
             extract(plugin,stage)
-            prior=plugins/'0.4.0.37/Aetherform.json'
+            versions=sorted((p for p in plugins.iterdir() if p.is_dir() and re.fullmatch(r'\d+\.\d+\.\d+\.\d+',p.name) and p.name!=version),key=lambda p:tuple(map(int,p.name.split('.'))))
+            prior=versions[-1]/'Aetherform.json' if versions else plugins/'missing/Aetherform.json'
             if prior.exists():
                 local=json.loads(prior.read_text());local.update(manifest);(stage/'Aetherform.json').write_text(json.dumps(local,indent=2)+'\n')
             if plugin_final.exists():within(plugin_final,plugins).rename(within(plugins/(version+'.previous-'+uuid.uuid4().hex),plugins))
@@ -55,7 +56,17 @@ def install(plugin,runtime,checksum,appdata,receipt):
     for name,value in dll_hashes.items():assert sha(plugin_final/name)==value,name
     assert json.loads((plugin_final/'Aetherform.json').read_text())['AssemblyVersion']==version
     assert (runtime_final/'runtime-refit.json').exists()
-    result=dict(version=version,pluginDirectory=str(plugin_final),runtimeDirectory=str(runtime_final),pluginArchiveSha256=sha(plugin),runtimeArchiveSha256=sha(runtime),installedDllHashes=dll_hashes,previousVersionPreserved=(plugins/'0.4.0.37').exists(),configurationPreserved=True,gameReloadRequired=True)
+    override=config/'runtime-refit.json'
+    if override.exists():
+        current=json.loads(override.read_text());backend=current.get('backendRoot')
+        if backend and Path(backend).resolve().is_relative_to(runtime_parent.resolve()):
+            backup=Path(receipt).resolve().with_suffix('.runtime-before.json');shutil.copy2(override,backup)
+            # Each loaded DLL must use its own verified backend descriptor.
+            # Switching a shared override before reload would let the old DLL
+            # consume the new registrations with the old native exporter.
+            override.unlink()
+    previous=sorted(p.name for p in plugins.iterdir() if p.is_dir() and p.name!=version and re.fullmatch(r'\d+\.\d+\.\d+\.\d+',p.name))
+    result=dict(version=version,pluginDirectory=str(plugin_final),runtimeDirectory=str(runtime_final),pluginArchiveSha256=sha(plugin),runtimeArchiveSha256=sha(runtime),installedDllHashes=dll_hashes,previousVersionPreserved=bool(previous),previousVersions=previous,configurationPreserved=True,gameReloadRequired=True)
     Path(receipt).write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='installedDllHashes'},indent=2))
     return result
 

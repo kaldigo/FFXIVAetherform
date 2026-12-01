@@ -1,0 +1,86 @@
+{
+  "status": "quarantined-local-fix-not-published",
+  "crash": "2026-12-01 03:59:12 native model update copy underflow",
+  "pantsSourceIndexJumps": [
+    -9012,
+    -5952
+  ],
+  "crashRegisterRdiSigned": -9012,
+  "localRegression": {
+    "status": "native-draw-order-regression-passed",
+    "models": [
+      {
+        "model": "c0201e0824_dwn",
+        "negativeSourceJumps": [
+          -9012,
+          -5952
+        ],
+        "changedBytes": 14,
+        "geometryUvColorsAndShapePayloadBytesUnchanged": true,
+        "completeSubmeshRecordsPreserved": true,
+        "orderedSha256": "79193c8d78c6e9b4b4c16f7efc86d6604c5c7a6b4e5e409552676628c86e9125",
+        "output": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\live-analysis-failure-20261201\\ordered-model-check\\c0201e0824_dwn-ordered.mdl"
+      },
+      {
+        "model": "c0201e6264_top",
+        "negativeSourceJumps": [
+          -32712,
+          -15438,
+          -1014
+        ],
+        "changedBytes": 39,
+        "geometryUvColorsAndShapePayloadBytesUnchanged": true,
+        "completeSubmeshRecordsPreserved": true,
+        "orderedSha256": "8d244578caf2aa08c9205dc618f0ae9972a4a54583090f49a2784076cd2e1d06",
+        "output": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\live-analysis-failure-20261201\\ordered-model-check\\c0201e6264_top-ordered.mdl"
+      }
+    ],
+    "liveGameTested": false
+  },
+  "dressUvAudit": [
+    {
+      "mesh": 1,
+      "clothFaces": 41574,
+      "primaryUvMaximumComponentError": 0.000244140625,
+      "primaryUvComponentErrorsAbovePoint001": 0,
+      "auxiliaryUvMaximumComponentError": 0.00048828125,
+      "auxiliaryUvComponentErrorsAbovePoint002": 0,
+      "missingUvCorners": 0
+    }
+  ],
+  "fittingTargetAudit": {
+    "top": {
+      "corners": 42090,
+      "cornersChangedFromRawAfOverPointOneMm": 4824,
+      "maximumDifferenceFromRawAfMm": 3.291873232179269,
+      "maximumDifferenceFromSelectedAfPlusFittingCorrectionMm": 9.280678265927062e-13,
+      "atlasMatchesFittingMesh": true
+    },
+    "legs": {
+      "corners": 30780,
+      "cornersChangedFromRawAfOverPointOneMm": 6952,
+      "maximumDifferenceFromRawAfMm": 37.64363433641682,
+      "maximumDifferenceFromSelectedAfPlusFittingCorrectionMm": 3.4113452000404727e-13,
+      "atlasMatchesFittingMesh": true
+    }
+  },
+  "replacementPathAudit": [
+    {
+      "mesh": 0,
+      "shapeReplacementVertices": 0,
+      "replacementVerticesWithoutAnalyzedNativePositions": 0
+    },
+    {
+      "mesh": 1,
+      "shapeReplacementVertices": 644,
+      "replacementVerticesWithoutAnalyzedNativePositions": 644
+    }
+  ],
+  "liveFixDeployed": false,
+  "published": false,
+  "failedAnalysisDownloadWithdrawn": true,
+  "fixedInRelease": "0.4.0.39",
+  "fixPublished": true,
+  "publishedFixInstalled": true,
+  "liveFixReloadConfirmed": false
+}
