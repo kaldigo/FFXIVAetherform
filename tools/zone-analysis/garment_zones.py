@@ -205,7 +205,12 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=N
         formed_shell=bool(weighted(formed[faces],area)>.9 and articulation>.5 and contact<.2 and top>.7)
         if formed_shell:shell=min(shell,.06+.04*proximity+.3*dispersion)
         if descriptor['encirclingWrap']:body*=.15;hanging+=.55
-        elif context['sparseFaces'][faces].any():body+=.65*(1-contact**12)*float(weighted(context['sparseFaces'][faces],area))
+        elif context['sparseFaces'][faces].any():
+            # Broad 12 mm proximity includes chains resting on a garment.
+            # Discount sparse construction only for a genuinely close-fitting
+            # surface, using the area's mean clearance rather than patch count.
+            close_fit=float(np.exp(-(float(weighted(d,area))/6.)**4))
+            body+=.65*(1-close_fit)*float(weighted(context['sparseFaces'][faces],area))
         if context['level'] is not None:
             envelope=context['envelopeFaces'][faces];upper=context['height'][faces]>=context['level']
             hanging+=2.*float(weighted(envelope&upper,area));body+=1.2*float(weighted(envelope&~upper,area))

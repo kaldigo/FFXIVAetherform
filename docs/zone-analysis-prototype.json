@@ -44,7 +44,8 @@
     "ordered body-to-cloth rig transition distinguished from unexplained mixed ownership",
     "whole-piece bounded curvature evidence for supported formed panels without armor joints",
     "reflected face-centre tie-break for coplanar symmetry candidates",
-    "model-balanced symmetry evidence prevents small sleeve regions being diluted by larger body regions"
+    "model-balanced symmetry evidence prevents small sleeve regions being diluted by larger body regions",
+    "sparse accessory proximity discount requires tight body clearance rather than broad near-contact"
   ],
   "attachments": {
     "savedIndependently": true,
@@ -55,7 +56,10 @@
       "compact-part carrier hypotheses",
       "exact surface-based applied-carrier resolution",
       "rim and rig-based articulated continuation",
-      "signed source contact gaps"
+      "signed source contact gaps",
+      "complete support-curve projection and source rig agreement",
+      "narrow articulated trim follows its carrier at the support while retaining free offsets",
+      "formed details on hanging sheets inherit the sheet at their supports"
     ],
     "proximityCreatesHardFastening": false
   },

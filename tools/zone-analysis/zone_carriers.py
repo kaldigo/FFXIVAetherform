@@ -37,6 +37,12 @@ def resolve(source,surface,zones,labels):
         f,p,span=geometry[child['id']];samples=np.r_[p,tri[f].mean(1)]
         if len(samples)>128:samples=samples[np.linspace(0,len(samples)-1,128).astype(int)]
         tolerance=float(np.clip(.07*span,4.,8.));candidates=[]
+        roots=np.asarray(child.get('support',{}).get('vertices',[]),int);root_points=source.position[roots]
+        root_rig=[]
+        for vertex in roots:
+            incident=f[np.any(surface['triangles'][f]==vertex,axis=1)]
+            root_rig.append(source.weights[incident].mean(0) if len(incident) else source.weights[f].mean(0))
+        root_rig=np.asarray(root_rig)
         for parent in zones:
             if parent['model']=='skin' or parent['sheet']==child['sheet'] or parent['areaMm2']<2*child['areaMm2']:continue
             pf,pp,pspan=geometry[parent['id']]
@@ -47,6 +53,7 @@ def resolve(source,surface,zones,labels):
             parent_rig=float(source.weights[pf[hit[contact]]][:,limb].sum(1).mean()) if contact.any() else 0.
             child_rig=float(np.average(source.weights[f][:,limb].sum(1),weights=np.maximum(surface['area'][f],1e-12)))
             full=fraction>=.8 and p90<=1.3*tolerance
+            if child['model']=='supported-sheet' and child['models'].get('structuralShape',{}).get('sparseAccessory'):full=False
             continuation=child_rig>.75 and parent_rig>.75 and fraction>.12 and parent.get('effectiveModel',parent['model']) in ('body-relative','articulated-shell')
             continuation_evidence={};scope='zone'
             if continuation:
@@ -62,16 +69,31 @@ def resolve(source,surface,zones,labels):
                         continuation,continuation_evidence=continuation_geometry(sp,ss,sc,pp)
                         scope='rig-consistent-physical-sheet'
                         continuation_evidence.update(sourceFaces=sf.tolist(),contactFraction=float(sc.mean()),toleranceMm=st)
-            if not full and not continuation:continue
+            root_supported=False;root_evidence={};root_kind=None
+            parent_mode=parent.get('effectiveModel',parent['model']);descriptor=child['models'].get('structuralShape',{})
+            narrow_limb=child_rig>.75 and descriptor.get('panelAspect',0)>2.5 and descriptor.get('normalCoherence',0)>.85
+            if len(roots)>=2 and np.linalg.norm(np.ptp(root_points,axis=0))>1. and (parent_mode=='supported-sheet' or (narrow_limb and parent_mode in ('body-relative','articulated-shell'))):
+                rd,rhit,rb=closest_surface(root_points,tri[pf]);rig_error=float(np.abs(root_rig-source.weights[pf[rhit]]).sum(1).mean())
+                root_supported=bool(np.median(rd)<=tolerance and rd.max()<=1.3*tolerance and rig_error<.5)
+                if root_supported:
+                    root_kind='articulated-trim' if narrow_limb and parent_mode!='supported-sheet' else 'supported-detail'
+                    root_evidence=dict(maximumGapMm=float(rd.max()),medianGapMm=float(np.median(rd)),meanRigDifference=rig_error,vertices=roots.tolist())
+            if not full and not continuation and not root_supported:continue
             points=samples[contact];host=np.einsum('ni,nij->nj',bary[contact],tri[pf[hit[contact]]])
             confidence=float(min(.95,.65+.25*fraction)) if full else float(min(.85,.55+.3*fraction))
-            feature=dict(kind='applied-carrier' if full else 'articulated-continuation',child=child['id'],carrier=parent['id'],confidence=confidence,contactFraction=fraction,medianGapMm=median,p90GapMm=p90,toleranceMm=tolerance,points=points.tolist(),hostPoints=host.tolist(),hostFaces=pf[hit[contact]].tolist(),evidence=['larger independent garment surface','exact surface projection','distributed contact' if full else 'shared articulated rig and contact rim'],provesMechanicalFastening=False)
-            if not full:feature.update(continuationScope=scope,continuationGeometry=continuation_evidence)
-            score=median/tolerance+.4*(1-fraction);candidates.append((score,-parent['areaMm2'],parent,feature))
+            if full or continuation:
+                feature=dict(kind='applied-carrier' if full else 'articulated-continuation',child=child['id'],carrier=parent['id'],confidence=confidence,contactFraction=fraction,medianGapMm=median,p90GapMm=p90,toleranceMm=tolerance,points=points.tolist(),hostPoints=host.tolist(),hostFaces=pf[hit[contact]].tolist(),evidence=['larger independent garment surface','exact surface projection','distributed contact' if full else 'shared articulated rig and contact rim'],provesMechanicalFastening=False)
+                if not full:feature.update(continuationScope=scope,continuationGeometry=continuation_evidence)
+                score=median/tolerance+.4*(1-fraction);candidates.append((score,-parent['areaMm2'],parent,feature))
+            if root_supported:
+                root_feature=dict(kind=root_kind,child=child['id'],carrier=parent['id'],confidence=float(.85-.3*rig_error),rootEvidence=root_evidence,points=root_points.tolist(),hostPoints=np.einsum('ni,nij->nj',rb,tri[pf[rhit]]).tolist(),hostFaces=pf[rhit].tolist(),evidence=['complete support curve near garment carrier','compatible source rig at support','free surface clearance does not determine attachment'],provesMechanicalFastening=False)
+                candidates.append((float(np.median(rd))/tolerance+.4*rig_error,-parent['areaMm2'],parent,root_feature))
         if not candidates:continue
         candidates.sort(key=lambda c:(c[0],c[1],c[2]['id']));_,_,parent,feature=candidates[0]
         feature['id']=len(records);records.append(feature)
         child['independentModel']=child['model'];child['model']='carrier-relative';child['effectiveModel']=parent.get('effectiveModel',parent['model']);child['carrier']=dict(zone=parent['id'],feature=feature['id'],kind=feature['kind'],confidence=feature['confidence'])
+        if feature['kind'] in ('supported-detail','articulated-trim'):
+            child['carrier']['actsOn']='support-curve';child['carrier']['retainFreeSurfaceOffsets']=True
         child['proposalProbes']=child['probes'];child['probes']={};child['probeScope']='carrier source relationship only; carrier deformation is not yet integrated'
         child['uncertain']=feature['confidence']<.75
     return records,dict(resolved=len(records),acyclic=True,ordering='strictly greater carrier area',mechanicalFasteningsInferred=False)

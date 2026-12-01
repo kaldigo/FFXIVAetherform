@@ -23,6 +23,28 @@ def zone(i,faces,model,area):return dict(id=i,sheet=i,sourceFaces=faces,model=mo
 
 
 class Relationships(unittest.TestCase):
+    def test_narrow_limb_trim_uses_attached_root_despite_free_end_clearance(self):
+        p=[[-40,0,0],[40,0,0],[-40,200,0],[40,200,0],[-3,0,20],[3,0,20],[-3,140,0],[3,140,0]]
+        s=source(p,[[0,1,2],[1,3,2],[4,5,6],[5,7,6]],names=['j_sune_l','unused']);surface=recover(s)
+        zones=[zone(0,[0,1],'articulated-shell',16000),zone(1,[2,3],'supported-sheet',850)]
+        zones[1]['support']=dict(vertices=[6,7]);zones[1]['models']['structuralShape']=shape(s,surface,np.array([2,3]),dict(origin=np.zeros(3),a=np.array([1,0,0]),b=np.array([0,0,1]),up=np.array([0,1,0])))
+        before=s.position.copy();records,_=resolve(s,surface,zones,np.array([0,0,1,1]))
+        self.assertEqual(zones[1].get('effectiveModel'),'articulated-shell');self.assertEqual(records[0]['kind'],'articulated-trim');np.testing.assert_array_equal(before,s.position)
+
+    def test_formed_tab_is_supported_by_drape_instead_of_independent_shell(self):
+        p=[[-50,0,0],[50,0,0],[-50,200,0],[50,200,0],[-10,20,30],[10,20,30],[-10,100,2],[10,100,2]]
+        s=source(p,[[0,1,2],[1,3,2],[4,5,6],[5,7,6]],weights=np.tile([0.,1.],(4,1)))
+        zones=[zone(0,[0,1],'supported-sheet',20000),zone(1,[2,3],'articulated-shell',1700)];zones[1]['support']=dict(vertices=[6,7]);zones[1]['models']['shapeRetention']='authored broad panel curvature'
+        records,_=resolve(s,recover(s),zones,np.array([0,0,1,1]))
+        self.assertEqual(zones[1].get('effectiveModel'),'supported-sheet');self.assertEqual(records[0]['kind'],'supported-detail');self.assertEqual(zones[1]['models']['shapeRetention'],'authored broad panel curvature')
+
+    def test_sparse_supported_accessory_does_not_become_applied_body_trim(self):
+        p=[[-50,0,0],[50,0,0],[-50,100,0],[50,100,0],[-5,30,2],[5,30,2],[-5,40,2],[5,40,2]]
+        s=source(p,[[0,1,2],[1,3,2],[4,5,6],[5,7,6]])
+        zones=[zone(0,[0,1],'body-relative',10000),zone(1,[2,3],'supported-sheet',100)];zones[1]['models']['structuralShape']=dict(sparseAccessory=True)
+        records,_=resolve(s,recover(s),zones,np.array([0,0,1,1]))
+        self.assertEqual(zones[1]['model'],'supported-sheet');self.assertFalse(records)
+
     def test_large_fitted_region_does_not_hide_small_shell_symmetry_error(self):
         a=np.array([0,0,2]);b=np.array([0,0,0]);weight=np.array([100.,100.,1.])
         self.assertGreater(balanced_disagreement(a,b,weight),.4)
@@ -99,6 +121,8 @@ class Relationships(unittest.TestCase):
         self.assertEqual(scores['selected'],'body-relative')
         far=model_scores(s,surface,f,support,np.full(2,30.),np.zeros(2),ctx)
         self.assertEqual(far['selected'],'supported-sheet')
+        resting_on_clothing=model_scores(s,surface,f,support,np.full(2,8.),np.zeros(2),ctx)
+        self.assertEqual(resting_on_clothing['selected'],'supported-sheet')
         partial=model_scores(s,surface,f,support,np.array([2.,20.]),np.zeros(2),ctx)
         self.assertEqual(partial['selected'],'supported-sheet')
 
