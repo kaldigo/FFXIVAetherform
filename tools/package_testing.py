@@ -10,6 +10,11 @@ from solver_package import add_solver
 
 REPO = 'kaldigo/FFXIVAetherform'
 
+def release_by_tag(tag, read):
+    # Drafts may be absent from the public tag endpoint even for the owner.
+    rows=json.loads(read('api',f'repos/{REPO}/releases?per_page=100'))
+    return next((row for row in rows if row['tag_name']==tag),None)
+
 def candidate_manifest(built, stable, tag):
     if not re.fullmatch(r'testing-v\d+\.\d+\.\d+\.\d+', tag):
         raise ValueError('Expected an immutable testing tag')
@@ -44,17 +49,16 @@ def main():
     files=['Aetherform.zip','testing-release.json','SHA256SUMS.txt','SOURCE_COMMIT.txt']
     digests={name:'sha256:'+hashlib.sha256((out/name).read_bytes()).hexdigest() for name in files}
     def gh(*args):return subprocess.check_output(['gh',*args],text=True)
-    lookup=subprocess.run(['gh','api',f'repos/{REPO}/releases/tags/{a.tag}'],capture_output=True,text=True)
-    if lookup.returncode==0:
-        release=json.loads(lookup.stdout)
+    release=release_by_tag(a.tag,gh)
+    if release is not None:
         if release['draft'] or {x['name']:x.get('digest') for x in release['assets']}!=digests:
             raise ValueError('Existing candidate differs; allocate a new version')
         print('Existing immutable candidate verified');return
-    if '404' not in lookup.stderr:raise RuntimeError(lookup.stderr)
     notes=out/'notes.txt';notes.write_text(f'Opt-in Aetherform testing build. Stable is unchanged.\n\nSource: https://github.com/{REPO}/commit/{commit}\n')
     gh('release','create',a.tag,'--repo',REPO,'--target',commit,'--draft','--prerelease','--title','Aetherform '+a.tag,'--notes-file',str(notes))
     gh('release','upload',a.tag,'--repo',REPO,*(str(out/name) for name in files))
-    release=json.loads(gh('api',f'repos/{REPO}/releases/tags/{a.tag}'))
+    release=release_by_tag(a.tag,gh)
+    if release is None:raise ValueError('Uploaded draft not found')
     if {x['name']:x.get('digest') for x in release['assets']}!=digests:raise ValueError('Uploaded asset checksums differ')
     gh('release','edit',a.tag,'--repo',REPO,'--draft=false','--prerelease','--latest=false')
     print('Published testing assets; stable feed untouched')

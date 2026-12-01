@@ -3,9 +3,16 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from package_testing import candidate_manifest
+from package_testing import candidate_manifest,release_by_tag
 
 class TestingPackage(unittest.TestCase):
+    def test_drafts_use_authenticated_release_listing(self):
+        calls=[]
+        def read(*args):
+            calls.append(args)
+            return '[{"tag_name":"testing-v0.4.0.40","draft":true}]'
+        self.assertTrue(release_by_tag('testing-v0.4.0.40',read)['draft'])
+        self.assertIn('releases?per_page=100',calls[0][1])
     def test_only_testing_links_and_version_change(self):
         stable=[dict(InternalName='Aetherform',AssemblyVersion='0.4.0.41')];before=copy.deepcopy(stable)
         result=candidate_manifest(dict(InternalName='Aetherform'),stable,'testing-v0.4.0.42')
