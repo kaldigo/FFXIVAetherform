@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "status": "published-and-installed",
+  "pluginVersionUnchanged": "0.4.0.38",
+  "pluginReleaseHeld": true,
+  "releaseAsset": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.38/AFRefitAnalysis-20261201-1.zip",
+  "sha256": "2c310a3ca4aebb3e0f7ea4c2d9867968d7c5e22d7570a4593b338df3e251bc25",
+  "models": [
+    "c0201e0824_dwn",
+    "c0201e6264_top"
+  ],
+  "sourceHashCheckedAgainstFreshGameExtraction": true,
+  "legacyBindingsAudit": "legacy-shape-binding-audit-20261201.json",
+  "nativeChecks": {
+    "c0201e0824_dwn": {
+      "status": "plugin-worker-native-output-checked",
+      "revision": "fe8450081deb4b187f7bdd2ed738f6c8cb76e47cceb146b4143233eeb5ff6e72",
+      "wallSeconds": 32.9314096,
+      "outputBytes": 768012,
+      "outputSha256": "b32befa6995aedd3a8d9c40bd36c7bdc807be371e368c773f0b02c02d1f17570",
+      "unregisteredGearUsesFallback": true,
+      "intermediatesRemoved": true
+    },
+    "c0201e6264_top": {
+      "status": "plugin-worker-native-output-checked",
+      "revision": "670b35b2c5366d4f7dccfc8a449cc238044a6ec8dc67e8208b278395004b925e",
+      "wallSeconds": 67.8573302,
+      "outputBytes": 1990428,
+      "outputSha256": "9f66cad159d6c14e4b695431072217a66c1674047a9a31f571c3359bf077d84e",
+      "unregisteredGearUsesFallback": true,
+      "intermediatesRemoved": true
+    }
+  },
+  "installation": {
+    "status": "analysis-data-installed",
+    "archiveSha256": "2c310a3ca4aebb3e0f7ea4c2d9867968d7c5e22d7570a4593b338df3e251bc25",
+    "models": [
+      "c0201e0824_dwn",
+      "c0201e6264_top"
+    ],
+    "totalRegistrations": 9,
+    "engineCodeChanged": false,
+    "pluginBinariesChanged": false,
+    "priorIndexSha256": "baec2e84170d1723f775d3fde903f73b7b0c5a306c0a153e892b3d68ad317c5e",
+    "indexSha256": "10fe0fe8ba1c105d2929d593a8efb29a03f7939268e98b2559180215996f48ab",
+    "automaticRefreshSeconds": 5
+  },
+  "liveAnimationValidated": false
+}

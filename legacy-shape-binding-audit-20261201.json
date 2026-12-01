@@ -1,0 +1,539 @@
+{
+  "status": "installed-legacy-shape-bindings-verified",
+  "cases": [
+    {
+      "top": "XS",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Medium",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Large",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Buff - XS",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Buff - Small",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Buff - Medium",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Buff - Large",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - XS",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - Small",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - Medium",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - Large",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - Buff - XS",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - Buff - Small",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - Buff - Medium",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Yiggle - Buff - Large",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - A",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - A",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - A",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - A",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - B",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - B",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - B",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - C",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - C",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - C",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Large - C",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - A",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - A",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - A",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - A",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - B",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - B",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - B",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - C",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - C",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - C",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Medium - C",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - A",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - A",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - A",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - A",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - B",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - B",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - B",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - C",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - C",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - C",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Large - C",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - A",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - A",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - A",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - A",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - B",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - B",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - B",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - B",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - C",
+      "modifiers": [],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - C",
+      "modifiers": [
+        "Hip Dips"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - C",
+      "modifiers": [
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    },
+    {
+      "top": "Small",
+      "legs": "Yiggle - Medium - C",
+      "modifiers": [
+        "Hip Dips",
+        "Soft Butt"
+      ],
+      "maximumBindingErrorMm": 0,
+      "vertices": 14420
+    }
+  ],
+  "geometryAndLabelsOnly": true,
+  "liveAnimationValidated": false
+}

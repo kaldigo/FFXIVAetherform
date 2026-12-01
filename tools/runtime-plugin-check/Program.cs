@@ -58,7 +58,7 @@ if(File.Exists(Path.Combine(settingsRoot,"native","node.exe")))
 using var stop=new CancellationTokenSource();if(cancellation)stop.CancelAfter(1500);
 byte[] result;
 try{result=(byte[])type.GetMethod("Generate",flags)!.Invoke(service,[entry,gamePath,source,model.EndsWith("_dwn")?"_dwn":"_top",(ushort)201,
-    legacy.GetProperty("originals").Deserialize<Dictionary<string,string>>()!,legacy.GetProperty("targets").Deserialize<Dictionary<string,string>>()!,Array.Empty<string>(),null,null,Path.Combine(folder,"bindings"),null,log,"Small","Medium - B",stop.Token])!;}
+    legacy.GetProperty("originals").Deserialize<Dictionary<string,string>>()!,legacy.GetProperty("targets").Deserialize<Dictionary<string,string>>()!,legacy.TryGetProperty("legOptions",out var legOptions)?legOptions.Deserialize<string[]>()!:Array.Empty<string>(),null,null,Path.Combine(folder,"bindings"),null,log,legacy.TryGetProperty("chestOption",out var chestOption)?chestOption.GetString()!:"Small",legacy.TryGetProperty("legOption",out var legOption)?legOption.GetString()!:"Medium - B",stop.Token])!;}
 catch(TargetInvocationException ex) when(cancellation&&ex.InnerException is OperationCanceledException)
 {
     int child=int.Parse(File.ReadAllText(Path.Combine(folder,"cancellation-helper","child.pid")));bool alive;

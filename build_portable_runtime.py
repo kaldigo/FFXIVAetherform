@@ -6,7 +6,7 @@ from zipfile import ZipFile,ZIP_DEFLATED
 ROOT=Path(__file__).resolve().parent
 def digest(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
-def build(output,version):
+def build(output,version,index_path=None,data_only=False):
     out=Path(output).resolve();out.mkdir(parents=True,exist_ok=False);bundle=out/'runtime';engine=bundle/'engine';engine.mkdir(parents=True)
     mapped={};json_files=[]
     def key(p):return os.path.normcase(os.path.abspath(str(p))).casefold()
@@ -19,7 +19,7 @@ def build(output,version):
         mapped[k]=dest;q=engine/dest;q.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,q)
         if p.suffix=='.json':json_files.append((p,q))
         return dest
-    index=json.loads((ROOT/'outputs/runtime-plugin-standard-layout-v4/analysis-index.json').read_text());entries=[]
+    index=json.loads(Path(index_path or ROOT/'outputs/runtime-plugin-standard-layout-v4/analysis-index.json').read_text());entries=[]
     registrations=[]
     for row in index['entries']:
         model=row['model'];cfg=json.loads(Path(row['pipeline']).read_text());analysis=json.loads(Path(row['analysis']).read_text());base=Path('data/analysis')/model
@@ -77,6 +77,16 @@ def build(output,version):
             resource=engine/field['path'];field['path']=Path(os.path.relpath(resource,target.parent)).as_posix();field['sha256']=digest(resource)
         target.write_text(json.dumps(data,indent=2)+'\n')
     (engine/'analysis-index.json').write_text(json.dumps(dict(schema=1,entries=entries),indent=2)+'\n')
+    if data_only:
+        files={p.relative_to(engine).as_posix():digest(p) for p in sorted(engine.rglob('*')) if p.is_file()}
+        (out/'analysis-manifest.json').write_text(json.dumps(dict(schema=1,version=version,entries=entries,files=files),indent=2)+'\n')
+        archive=out/'AFRefitAnalysis.zip'
+        with ZipFile(archive,'w',ZIP_DEFLATED,compresslevel=6) as zip:
+            for p in sorted(engine.rglob('*')):
+                if p.is_file():zip.write(p,p.relative_to(engine).as_posix())
+            zip.write(out/'analysis-manifest.json','analysis-manifest.json')
+        (out/'receipt.json').write_text(json.dumps(dict(archive=str(archive),sha256=digest(archive),bytes=archive.stat().st_size,models=[r['model'] for r in entries]),indent=2)+'\n')
+        return out
     pending=['run_refit','benchmark_refit_replacement','prepare_native_export','runtime_body'];seen=set()
     while pending:
         name=pending.pop()
@@ -131,4 +141,6 @@ def finish(output,version,seen=None,entries=None):
     return out
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True);p.add_argument('--version',required=True);p.add_argument('--finish',action='store_true');a=p.parse_args();(finish if a.finish else build)(a.output,a.version)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True);p.add_argument('--version',required=True);p.add_argument('--finish',action='store_true');p.add_argument('--index');p.add_argument('--data-only',action='store_true');a=p.parse_args()
+    if a.finish:finish(a.output,a.version)
+    else:build(a.output,a.version,a.index,a.data_only)
