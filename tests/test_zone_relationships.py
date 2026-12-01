@@ -23,6 +23,23 @@ def zone(i,faces,model,area):return dict(id=i,sheet=i,sourceFaces=faces,model=mo
 
 
 class Relationships(unittest.TestCase):
+    def test_cuff_carrier_is_independent_of_angular_zone_partition(self):
+        n=16;p=[];t=[]
+        for y in [0,100,100,120]:
+            p.extend([[10*np.cos(a),y,10*np.sin(a)] for a in np.linspace(0,2*np.pi,n,endpoint=False)])
+        for start in [0,2*n]:
+            for j in range(n):
+                a=start+j;b=start+(j+1)%n;t.extend([[a,b,a+n],[b,b+n,a+n]])
+        s=source(p,t,names=['j_ude_a_l','unused']);surface=recover(s)
+        zones=[zone(0,list(range(32)),'articulated-shell',surface['area'][:32].sum())]
+        for i in range(4):
+            faces=list(range(32+i*8,40+i*8));z=zone(i+1,faces,'supported-sheet',surface['area'][faces].sum());z['sheet']=1;zones.append(z)
+        labels=np.r_[np.zeros(32,int),np.repeat(np.arange(1,5),8)]
+        records,_=resolve(s,surface,zones,labels)
+        self.assertTrue(all(z.get('effectiveModel')=='articulated-shell' for z in zones[1:]))
+        self.assertTrue(all(z['carrier']['zone']==0 for z in zones[1:]))
+        self.assertTrue(any(r.get('continuationScope')=='rig-consistent-physical-sheet' for r in records))
+
     def test_continuous_fitted_envelope_reaches_its_geometric_support_contour(self):
         n=16;p=[];bp=[];t=[]
         for y in np.linspace(0,200,21):
