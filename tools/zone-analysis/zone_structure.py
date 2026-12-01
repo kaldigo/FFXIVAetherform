@@ -50,7 +50,7 @@ def shape(source,surface,faces,context):
 
 
 def discover(source,surface,body,distance,up):
-    origin,a,b=frame(body,up);context=dict(origin=origin,a=a,b=b,up=up,height=source.position[source.triangles].mean(1)@up,envelopeFaces=np.zeros(len(source.triangles),bool),sparseFaces=np.zeros(len(source.triangles),bool),formedPanelFaces=np.zeros(len(source.triangles),bool),level=None,features=[])
+    origin,a,b=frame(body,up);context=dict(origin=origin,a=a,b=b,up=up,height=source.position[source.triangles].mean(1)@up,envelopeFaces=np.zeros(len(source.triangles),bool),sparseFaces=np.zeros(len(source.triangles),bool),sparseClearanceMm=np.zeros(len(source.triangles)),formedPanelFaces=np.zeros(len(source.triangles),bool),level=None,features=[])
     body_span=float(np.ptp(body.reshape(-1,3)@up))
     spine=np.array([n.startswith(('j_sebo','j_mune')) for n in source.bone_names]);arms=np.array([n.startswith(('j_ude','j_te','j_sako','n_hte','n_hkata','n_hhiji','n_hiji')) for n in source.bone_names])
     context['limbFaces']=source.weights[:,arms].sum(1)>.4
@@ -58,7 +58,9 @@ def discover(source,surface,body,distance,up):
     for faces in surface['sheets']:
         if source.skin[faces].all():continue
         descriptor=shape(source,surface,faces,context)
-        if descriptor['sparseAccessory']:context['sparseFaces'][faces]=True
+        if descriptor['sparseAccessory']:
+            context['sparseFaces'][faces]=True
+            context['sparseClearanceMm'][faces]=np.average(distance[faces],weights=np.maximum(surface['area'][faces],1e-12))
         # This is evidence for retaining an authored panel curve, not a claim
         # about material stiffness. Evaluate the complete physical piece so
         # cutting a large drape into small regions cannot invent stiff panels.

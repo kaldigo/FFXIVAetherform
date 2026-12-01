@@ -23,6 +23,16 @@ def zone(i,faces,model,area):return dict(id=i,sheet=i,sourceFaces=faces,model=mo
 
 
 class Relationships(unittest.TestCase):
+    def test_sparse_accessory_keeps_whole_piece_role_on_near_contact_regions(self):
+        s=source([[-10,0,2],[10,0,2],[-10,40,2],[10,40,2]],[[0,1,2],[1,3,2]])
+        surface=recover(s);f=np.arange(2);up=np.array([0.,1,0]);ctx=dict(origin=np.zeros(3),a=np.array([1,0,0]),b=np.array([0,0,1]),up=up,sparseFaces=np.ones(2,bool),sparseClearanceMm=np.full(2,9.),level=None)
+        support=boundary_for(s,surface,f,np.zeros(2),up)
+        scores=model_scores(s,surface,f,support,np.full(2,2.),np.zeros(2),ctx)
+        self.assertEqual(scores['selected'],'supported-sheet')
+        ctx['sparseClearanceMm'][:]=2.
+        scores=model_scores(s,surface,f,support,np.full(2,2.),np.zeros(2),ctx)
+        self.assertEqual(scores['selected'],'body-relative')
+
     def test_narrow_limb_trim_uses_attached_root_despite_free_end_clearance(self):
         p=[[-40,0,0],[40,0,0],[-40,200,0],[40,200,0],[-3,0,20],[3,0,20],[-3,140,0],[3,140,0]]
         s=source(p,[[0,1,2],[1,3,2],[4,5,6],[5,7,6]],names=['j_sune_l','unused']);surface=recover(s)
@@ -42,6 +52,9 @@ class Relationships(unittest.TestCase):
         p=[[-50,0,0],[50,0,0],[-50,100,0],[50,100,0],[-5,30,2],[5,30,2],[-5,40,2],[5,40,2]]
         s=source(p,[[0,1,2],[1,3,2],[4,5,6],[5,7,6]])
         zones=[zone(0,[0,1],'body-relative',10000),zone(1,[2,3],'supported-sheet',100)];zones[1]['models']['structuralShape']=dict(sparseAccessory=True)
+        records,_=resolve(s,recover(s),zones,np.array([0,0,1,1]))
+        self.assertEqual(zones[1]['model'],'supported-sheet');self.assertFalse(records)
+        zones[1]['models']['structuralShape']={};zones[1]['models']['sparseSourceConstruction']=True
         records,_=resolve(s,recover(s),zones,np.array([0,0,1,1]))
         self.assertEqual(zones[1]['model'],'supported-sheet');self.assertFalse(records)
 

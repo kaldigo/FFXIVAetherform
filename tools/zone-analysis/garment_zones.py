@@ -209,13 +209,16 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=N
             # Broad 12 mm proximity includes chains resting on a garment.
             # Discount sparse construction only for a genuinely close-fitting
             # surface, using the area's mean clearance rather than patch count.
-            close_fit=float(np.exp(-(float(weighted(d,area))/6.)**4))
-            body+=.65*(1-close_fit)*float(weighted(context['sparseFaces'][faces],area))
+            clearance=context.get('sparseClearanceMm')
+            mean_clearance=float(weighted(d,area)) if clearance is None else float(weighted(clearance[faces],area))
+            close_fit=float(np.exp(-(mean_clearance/6.)**4))
+            body+=.8*(1-close_fit)*float(weighted(context['sparseFaces'][faces],area))
         if context['level'] is not None:
             envelope=context['envelopeFaces'][faces];upper=context['height'][faces]>=context['level']
             hanging+=2.*float(weighted(envelope&upper,area));body+=1.2*float(weighted(envelope&~upper,area))
     models=sorted([(body,'body-relative'),(hanging,'supported-sheet'),(shell,'articulated-shell')]);cost,chosen=models[0]
-    return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>0,supportOrientationUnderdetermined=len(roots)<3,structuralShape=descriptor,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,formedSupportedPanel=formed_shell,shapeRetention='authored broad panel curvature' if formed_shell else None,selected=chosen,
+    sparse_source=bool(context is not None and weighted(context['sparseFaces'][faces],area)>.9)
+    return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>0,supportOrientationUnderdetermined=len(roots)<3,structuralShape=descriptor,sparseSourceConstruction=sparse_source,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,formedSupportedPanel=formed_shell,shapeRetention='authored broad panel curvature' if formed_shell else None,selected=chosen,
                 evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,hangingRigResidualMixture=hanging_mixture,limbRigMass=limb_mass,armorJointMass=armor_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
 
 

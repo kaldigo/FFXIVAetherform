@@ -45,7 +45,8 @@
     "whole-piece bounded curvature evidence for supported formed panels without armor joints",
     "reflected face-centre tie-break for coplanar symmetry candidates",
     "model-balanced symmetry evidence prevents small sleeve regions being diluted by larger body regions",
-    "sparse accessory proximity discount requires tight body clearance rather than broad near-contact"
+    "sparse accessory proximity discount requires tight body clearance rather than broad near-contact",
+    "sparse construction and clearance evidence retained for complete physical pieces across zone splits"
   ],
   "attachments": {
     "savedIndependently": true,

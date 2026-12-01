@@ -53,7 +53,7 @@ def resolve(source,surface,zones,labels):
             parent_rig=float(source.weights[pf[hit[contact]]][:,limb].sum(1).mean()) if contact.any() else 0.
             child_rig=float(np.average(source.weights[f][:,limb].sum(1),weights=np.maximum(surface['area'][f],1e-12)))
             full=fraction>=.8 and p90<=1.3*tolerance
-            if child['model']=='supported-sheet' and child['models'].get('structuralShape',{}).get('sparseAccessory'):full=False
+            if child['model']=='supported-sheet' and (child['models'].get('sparseSourceConstruction') or child['models'].get('structuralShape',{}).get('sparseAccessory')):full=False
             continuation=child_rig>.75 and parent_rig>.75 and fraction>.12 and parent.get('effectiveModel',parent['model']) in ('body-relative','articulated-shell')
             continuation_evidence={};scope='zone'
             if continuation:
