@@ -17,12 +17,13 @@ url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
                 IconUrl=f"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{tag}/assets/icon.png",
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
-                Changelog="Adds the custom-fit catalog with approved draped White Moonfire Happi and Summer Sunset Beach Cover-up meshes for all four breast sizes and both lower-body sizes. Finished fits select the reviewed size directly, preserve mod options/tabs and cache in the background. Rules and reference-mesh variants remain supported; mismatched bodies safely use the normal resolver.")
+                Changelog="Adds analysis-aware 1x runtime refits with native model export, updated vanilla-to-Aetherform fallback mapping, and shared movement conversion. Generated Penumbra mods now use Sizes and Options tabs; sizes include Hip Dips/Soft Butt, and selectable customization choices use [AL]. Source option menus are replaced by the selected appearance. The optional checked runtime downloads once; existing fitting stays available during setup and offline. Seven validated source analyses are bundled; other items use the updated existing solver.")
 package = out / "Aetherform.zip"
 with ZipFile(package, "w", ZIP_DEFLATED) as archive:
     add_solver(archive, root, build)
     archive.writestr("Aetherform.json", json.dumps(manifest))
     archive.write(root / "assets/icon.png", "images/icon.png")
+    archive.write(build / "runtime-refit.json", "runtime-refit.json")
     for name in ("Aetherform.dll", "Aetherform.deps.json", "AetherglassUI.dll"):
         archive.write(build / name, name)
 with ZipFile(package) as archive:

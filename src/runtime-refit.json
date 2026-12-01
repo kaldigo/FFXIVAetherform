@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "package": {
+    "version": "0.4.0.38",
+    "url": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.38/AFRefitRuntime.zip",
+    "sha256": "2c86b5081635a1fb83acc1dfb8a24e1542aa11a32d9ba7e0f9c0dbfadffff6c0"
+  }
+}

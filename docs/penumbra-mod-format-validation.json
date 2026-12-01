@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "status": "implemented-in-prepared-plugin-build",
+  "deployed": false,
+  "layoutVersion": 2,
+  "tabs": [
+    {
+      "page": 0,
+      "name": "Sizes",
+      "group": "Sizes",
+      "type": "Single"
+    },
+    {
+      "page": 1,
+      "name": "Options",
+      "choicePrefix": "[AL] ",
+      "groupHeadingsPrefixed": false
+    }
+  ],
+  "sizeLabel": {
+    "format": "<Top Size> | <Bottom Size> [+ Hip Dips] [+ Soft Butt]",
+    "example": "Medium | Medium + Hip Dips + Soft Butt",
+    "bottomABCOmitted": true,
+    "yigglePrefixOmittedFromDisplay": true,
+    "actualBodyAndPhysicsVariantRetainedInternally": true
+  },
+  "sourcePolicy": "Resolve the selected source appearance and publish only refitted size entries; do not clone source option menus. Preserve necessary selected assets, swaps, manipulations and frozen IMC masks. Store source selections and credit as provenance.",
+  "optionsPolicy": "Instruction/custom-fit providers use AddInstructionGroup. Prefix every selectable choice, not headings or size choices. No external Aetherloom integration is claimed.",
+  "sizePolicy": "One stable standalone mod per source outfit; append/update size choices and keep other size identities, payloads and Studio provenance.",
+  "validation": {
+    "layoutChecks": 47,
+    "layoutStatus": "passed",
+    "existingRuntimeUnitTests": 34,
+    "pluginBuildSucceeded": true,
+    "siblingSourceInputsUnchanged": true,
+    "nativeModelBytesUnchangedByPublication": true,
+    "installedModsChanged": false
+  },
+  "artifacts": {
+    "preparedPlugin": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\runtime-plugin-standard-layout-v4\\bin\\Debug\\net10.0-windows\\Aetherform.dll",
+    "patch": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\runtime-plugin-standard-layout-v4\\integration.patch",
+    "nativeFormatExample": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\standard-mod-layout-check-v5\\native-example",
+    "syntheticMultiSizeFixture": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\standard-mod-layout-check-v5\\native-size-storage-fixture",
+    "checkReport": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\standard-mod-layout-check-v5\\report.json"
+  },
+  "limits": [
+    "Whole-model custom choices currently require a single-size mod. Multi-size/variant combinations must be supplied by the future instruction workflow; unsafe cross-size redirects are rejected. Universal texture and IMC choices remain usable across sizes.",
+    "Source appearance is frozen for its set of fitted sizes; changing it cannot silently mix incompatible appearances.",
+    "Only temporary/output fixtures were updated. Plugin deployment remains held."
+  ],
+  "codeHashes": {
+    "tools/runtime-legacy/RefitModLayout.cs": "fdc3c48562b8830ac6180ac426a0fe0a2b0cf7d4638d0b9f8c51c347e0bb3d0b",
+    "tools/runtime-legacy/RefitModEditable.cs": "a0e6af0eb3f27cc60d2f720b6ddbf8e3ab7f61210094b6e141d1c7fff0c21acb",
+    "tools/runtime-legacy/StandardStandalonePublisher.cs": "b1331197504b0f2263d4351f537241b7e1970565dc145f85772e92e9fc19fc3a",
+    "tools/runtime-legacy/Legacy.csproj": "2b60245feeb12d6004cf2e7c471a69623d9e1c2345dd266c2942efe7f9050b5a",
+    "prepare_standard_mod_sources.py": "adbc2a19b274d18cd680a7413ec07951525bbc1a0f4e5d2d6ab0a4f1d02ac07e",
+    "build_runtime_plugin.py": "0d295d333edaa103e6046a0963595702aea56ce5466a4dc4141c00e59daa0997",
+    "tools/mod-layout-check/Check.csproj": "552950951c5db02ea3f7cab6ccf3650992b49dfe4424a0809eb513b088f279d3",
+    "tools/mod-layout-check/Program.cs": "7ae40f39f2762b2ef266542a6be1f325765b630f005bf1be74433bef609df7e5",
+    "penumbra-mod-format.md": "f042048aaab54ac0135f8b9930598f61135bb7c71c4c8855cf01e1929609651f"
+  },
+  "evidenceHashes": {
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\standard-mod-layout-check-v5\\report.json": "900ec216aa6865d6b7b7d038ac66973e9be84bbf329ae92cc12331db49618ce4",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\standard-mod-layout-check-v5\\native-example\\meta.json": "9dd39ee3fa1b2dda95aa460182104e234ef98a2d943757691f5029dfd5fa1d42",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\standard-mod-layout-check-v3\\runtime-tests.log": "63ab15fd2652078d1c61207e602dc3ae8db052ecaf6371f4620ea38ce00ede14",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\runtime-plugin-standard-layout-v4\\build-inputs.json": "1811b4e83227708c434e26a23acb059f6fd18a077e8c636dc6e389af375d47f7",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\runtime-plugin-standard-layout-v4\\integration.patch": "c2b6f07d43527f779a6276a2706b5d0f3f3e809c40c688669e71d87a2c19e2b5"
+  }
+}

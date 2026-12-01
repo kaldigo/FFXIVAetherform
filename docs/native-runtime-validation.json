@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "version": "0.4.0.38",
+  "runtime": {
+    "version": "0.4.0.38",
+    "sha256": "2c86b5081635a1fb83acc1dfb8a24e1542aa11a32d9ba7e0f9c0dbfadffff6c0",
+    "bytes": 325292907,
+    "analysisModels": [
+      "c0201e0649_dwn",
+      "c0201e0694_top",
+      "c0201e0769_dwn",
+      "c0201e0773_top",
+      "c0201e0818_top",
+      "c0201e6043_top",
+      "c0201e6063_top"
+    ]
+  },
+  "portableWorker": {
+    "status": "plugin-worker-native-output-checked",
+    "revision": "53e2f18acfcb27a8cb65235f67eac16af005f236687c35709ea0f08e4957bda5",
+    "wallSeconds": 21.5178962,
+    "outputBytes": 468744,
+    "outputSha256": "e66055972df2864a80c0ae316af8ba5ec96af323b9ace51bcef5b2481c6b5593",
+    "unregisteredGearUsesFallback": true,
+    "intermediatesRemoved": true
+  },
+  "requiredRegressions": [
+    "editable and custom fit schema v2/exact target selection",
+    "motion weights",
+    "family controls",
+    "standard standalone layout",
+    "custom-fit recipe tooling",
+    "relocated runtime archive hashes/imports/analysis registrations"
+  ],
+  "nativeExportInPluginProcess": true,
+  "externalPythonNodeOrDotnetSdkRequired": false,
+  "analysisCatalog": [
+    "c0201e0649_dwn",
+    "c0201e0694_top",
+    "c0201e0769_dwn",
+    "c0201e0773_top",
+    "c0201e0818_top",
+    "c0201e6043_top",
+    "c0201e6063_top"
+  ],
+  "layout": "Sizes / Options with [AL] selectable choices",
+  "mapping": "Preserved vanilla template topology/rest with updated paired-body deformation",
+  "sourceCheckout": "isolated release checkout; active dirty checkout preserved",
+  "knownLimits": [
+    "Canonical c0201 top/dwn are eligible for analyzed routing; unsupported inputs fall back.",
+    "The optional runtime is downloaded and SHA-256 checked once; existing fitting remains usable during setup/offline.",
+    "Seven complete source analyses are bundled.",
+    "Whole-model custom options across multiple sizes require instruction combination data.",
+    "No new claim of live animation/PHYB certification."
+  ]
+}

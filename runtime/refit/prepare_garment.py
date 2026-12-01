@@ -1,0 +1,53 @@
+"""Prepare native garment lineage and density without outfit or slot assumptions."""
+import argparse,json
+from pathlib import Path
+import numpy as np
+from reference_surface import load_snapshot,mesh_arrays,areas
+from normal_tessellation import refine
+from garment_analysis import digest
+from garment_topology import weld_garment
+
+
+def prepare(snapshot,assets,density_reference,output,factor=4.,density_groups=None,density_control=None):
+    output=Path(output)
+    if output.exists():raise ValueError('Use a new preparation output directory')
+    if factor<=0:raise ValueError('Density factor must be positive')
+    s,raw,meshes=load_snapshot(snapshot);materials=json.loads((Path(assets)/'materials.json').read_text());bones=s['tables']['Bones']
+    paths=[x['path'] for x in materials];fields={k:[] for k in ['sourcePosition','sourceNormal','sourceUv','sourceWeights','sourceGroups','sourceMesh','sourceMaterial']}
+    for mesh in meshes:
+        mid=next(i for i,path in enumerate(paths) if Path(path).name==mesh['material'].lstrip('/'))
+        p,n,u,w=mesh_arrays(s,raw,mesh,bones)
+        for key,value in [('sourcePosition',p),('sourceNormal',n),('sourceUv',u),('sourceWeights',w),('sourceGroups',['material_'+str(mid)]*len(p)),('sourceMesh',[mesh['id']]*len(p)),('sourceMaterial',[mid]*len(p))]:fields[key].extend(value)
+    source={k:np.array(v) for k,v in fields.items()};source.update(boneNames=np.array(bones),sourceModelHash=np.array(s['sha256']))
+    from native_lineage import face_domains
+    source.update(face_domains(s,meshes))
+    reference=np.load(density_reference);select=np.ones(len(reference['triangles']),bool)
+    if density_groups is not None:
+        select=np.isin(reference['group'],density_groups)
+        if not select.any():raise ValueError('No density reference faces match the requested groups')
+    mean=areas(reference['position'][reference['triangles'][select]]).mean();surface=areas(source['sourcePosition']).sum();desired=surface/mean*factor
+    v,t=weld_garment(source);lo=np.sqrt(mean/factor);hi=6*lo;edge=np.sqrt(mean/factor/.15);best=None;cached=False
+    if density_control is not None:
+        previous=np.load(density_control);edges=previous['triangles'][:,[[0,1],[1,2],[2,0]]]
+        edge=float(np.linalg.norm(previous['position'][edges[...,0]]-previous['position'][edges[...,1]],axis=-1).max())+1e-8
+        nv,nt,parent,bc=refine(v,t,edge);error=abs(len(nt)/desired-1)
+        if error<.03:best=(error,nv,nt,parent,bc,edge);cached=True
+        print('Reused density calibration',len(nt),'relative error',error,flush=True)
+    for iteration in range(0 if cached else 14):
+        nv,nt,parent,bc=refine(v,t,edge);error=abs(len(nt)/desired-1)
+        if best is None or error<best[0]:best=(error,nv,nt,parent,bc,edge)
+        print('Density iteration',iteration+1,'triangles',len(nt),'target',round(desired),flush=True)
+        if error<.015:break
+        if len(nt)>desired:lo=edge
+        else:hi=edge
+        edge=(lo+hi)/2
+    error,nv,nt,parent,bc,edge=best
+    if error>.03:raise ValueError('Density calibration did not reach 3% tolerance')
+    output.mkdir(parents=True);np.savez_compressed(output/'source-reference.npz',**source);np.savez_compressed(output/'control.npz',position=nv,triangles=nt,sourceFace=parent,sourceBarycentric=bc)
+    report=dict(inputHashes={str(p):digest(p) for p in [snapshot,density_reference,Path(assets)/'materials.json']+([] if density_control is None else [density_control])},factor=factor,densityReferenceGroups=density_groups,vertices=len(nv),triangles=len(nt),relativeDensityError=error,maxEdgeMm=float(edge),afMeanTriangleAreaMm2=float(mean))
+    (output/'density-report.json').write_text(json.dumps(report,indent=2)+'\n');return report
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--snapshot',required=True);p.add_argument('--assets',required=True);p.add_argument('--density-reference',required=True);p.add_argument('--density-groups',nargs='+');p.add_argument('--output',required=True);p.add_argument('--factor',type=float,default=4.);a=p.parse_args()
+    print(json.dumps(prepare(a.snapshot,a.assets,a.density_reference,a.output,a.factor,a.density_groups),indent=2))
