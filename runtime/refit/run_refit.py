@@ -44,14 +44,25 @@ def execute(request):
         else:
             cfg=dict(request['pipeline']);cfg.pop('constructionAnalysis',None);cfg.update(constructionSource=analysis.construction,densityFactor=route.density,output=str(out/'new'/model/'geometry'))
             snapshot=json.loads(Path(cfg['snapshot']).read_text());snapshot['sourcePath']=str(source)
-            snapshot_path=out/(model+'.json');snapshot_path.write_text(json.dumps(snapshot)+'\n');cfg['snapshot']=str(snapshot_path)
+            snapshot_path=out/(model+'.json')
+            if cfg.get('zoneBodyReference'):
+                import shutil
+                snapshot_path=out/'input/snapshot.json';snapshot_path.parent.mkdir()
+                (snapshot_path.parent/'materials').mkdir()
+                shutil.copyfile(Path(cfg['assets'])/'materials.json',snapshot_path.parent/'materials/materials.json')
+            snapshot_path.write_text(json.dumps(snapshot)+'\n');cfg['snapshot']=str(snapshot_path)
             if route.mode=='runtime':
                 from runtime_body import prepare as prepare_body
                 cfg=prepare_body(cfg,request['legacy'],out/'body')
             case=out/'new'/model;case.mkdir(parents=True);(case/'config.json').write_text(json.dumps(cfg,indent=2)+'\n')
-            command=[sys.executable,'-u',str(ROOT/'benchmark_refit_replacement.py'),'new-case','--output',str(out),'--model',model]
-            if route.mode=='runtime' or request.get('convertMovement',True) is False:command.append('--skip-movement')
-            with (out/'run.log').open('w') as log:subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True)
+            if route.mode=='runtime' and cfg.get('zoneBodyReference'):
+                from runtime_zones import run as run_zones
+                run_zones(cfg,case)
+                record['geometryMethod']='source-zones-neutral-1x'
+            else:
+                command=[sys.executable,'-u',str(ROOT/'benchmark_refit_replacement.py'),'new-case','--output',str(out),'--model',model]
+                if route.mode=='runtime' or request.get('convertMovement',True) is False:command.append('--skip-movement')
+                with (out/'run.log').open('w') as log:subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True)
             result=json.loads((case/'result.json').read_text())
             if result['status']=='failed':raise RuntimeError(result['error'])
             if route.mode=='runtime':

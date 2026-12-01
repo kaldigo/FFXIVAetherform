@@ -227,7 +227,15 @@ def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up,context=
     for i,faces in enumerate(parts):membership[faces]=i
     records=[];total=sum(float(surface['area'][f].sum()) for f in parts);cost=0.
     for faces in parts:
-        support=boundary_for(source,surface,faces,membership,up);scores=model_scores(source,surface,faces,support,body_distance,cloth_mass,context)
+        # These measurements depend on the source face set, not its numeric
+        # label or the other partition proposals. Reuse them within this one
+        # source analysis; no saved analysis from another outfit is consulted.
+        cache=context.setdefault('_partitionModelCache',{}) if context is not None else None;key=np.asarray(faces,dtype=np.int64).tobytes()
+        measured=cache.get(key) if cache is not None else None
+        if measured is None:
+            support=boundary_for(source,surface,faces,membership,up);scores=model_scores(source,surface,faces,support,body_distance,cloth_mass,context)
+            if cache is not None:cache[key]=(support,scores)
+        else:support,scores=measured
         cost+=float(surface['area'][faces].sum())/max(total,1e-12)*scores['selectedCost'];records.append((faces,support,scores))
     pair=surface['pairs'];inside=(membership[pair]>=0).all(1);cut=inside&(membership[pair[:,0]]!=membership[pair[:,1]])
     edge=surface['edges'][cut];lengths=np.linalg.norm(source.position[edge[:,0]]-source.position[edge[:,1]],axis=1) if len(edge) else np.array([])

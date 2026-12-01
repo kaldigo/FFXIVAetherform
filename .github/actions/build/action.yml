@@ -64,7 +64,8 @@ runs:
       run: |
         $runtime=Get-Content assets/refit-runtime-release.json -Raw | ConvertFrom-Json
         New-Item -ItemType Directory -Force artifacts | Out-Null
-        gh release download ("v"+$runtime.package.version) --repo $env:GITHUB_REPOSITORY --pattern AFRefitRuntime.zip --dir artifacts --clobber
+        $runtimeTag=([uri]$runtime.package.url).Segments[-2].TrimEnd('/')
+        gh release download $runtimeTag --repo $env:GITHUB_REPOSITORY --pattern AFRefitRuntime.zip --dir artifacts --clobber
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         if ((Get-FileHash artifacts/AFRefitRuntime.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $runtime.package.sha256) { throw 'Runtime asset checksum mismatch' }
         python tools/test_refit_runtime_package.py artifacts/AFRefitRuntime.zip

@@ -30,12 +30,17 @@ def prepare(case,legacy,output):
         require_reduction_quality(audit,reduction)
     targets=movement_targets(low,binding,af,atlas['bodyTriangles']);np.savez_compressed(out/'export-mesh.npz',**low)
     native_p,native_t=weld_garment(high);native_high=high['sourceNativeVertex'];blocked=np.zeros(len(high['position']),bool)
-    policy_path=g/'automatic-construction/policy.json'
-    if not policy_path.exists():policy_path=Path(cfg['constructionAnalysis'])
-    policy=json.loads(policy_path.read_text());lineage=out/'lineage.npz'
-    np.savez_compressed(lineage,**{k:high[k] for k in ['sourcePosition','sourceMesh','sourceModelHash','sourceFace','sourceBarycentric']})
-    replay,report=transfer(lineage,policy['compiled'],policy['denseSource']);body,_=classify_with_policy(replay['operations'],replay['sourceRegion'],policy)
-    if report['unmappedFaces']:raise ValueError('Incomplete source construction')
+    if cfg.get('zoneBodyReference'):
+        body=np.asarray(json.loads((g/'zone-native-policy.json').read_text())['bodyFace'],bool)
+        if body.shape!=(len(high['triangles']),):raise ValueError('Incomplete zone native policy')
+        report=dict(method='source-zones',unmappedFaces=0)
+    else:
+        policy_path=g/'automatic-construction/policy.json'
+        if not policy_path.exists():policy_path=Path(cfg['constructionAnalysis'])
+        policy=json.loads(policy_path.read_text());lineage=out/'lineage.npz'
+        np.savez_compressed(lineage,**{k:high[k] for k in ['sourcePosition','sourceMesh','sourceModelHash','sourceFace','sourceBarycentric']})
+        replay,report=transfer(lineage,policy['compiled'],policy['denseSource']);body,_=classify_with_policy(replay['operations'],replay['sourceRegion'],policy)
+        if report['unmappedFaces']:raise ValueError('Incomplete source construction')
     blocked[np.unique(high['triangles'][~body])]=True
     native_positions={};held={};offset={};cursor=0
     for m in meshes:

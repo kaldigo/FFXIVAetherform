@@ -24,7 +24,7 @@ def carry(points,source_tri,target_tri):
     return target+np.einsum('nij,nj->ni',rotation,points-original),rotation,dict(face=face,bary=bary,sourceOffsetMm=np.linalg.norm(points-original,axis=1))
 
 
-def guided_patch(p,t,seed,fixed,rotation,length=25.,shared_frame=None):
+def guided_patch(p,t,seed,fixed,rotation,length=25.,shared_frame=None,return_frame=False):
     """Bending-aware extension of root residuals about a proper support frame."""
     if not fixed.any():raise ValueError('Supported component has no driver')
     K,mass=shell_operator(p,t);known=np.flatnonzero(fixed);free=np.flatnonzero(~fixed)
@@ -46,7 +46,7 @@ def guided_patch(p,t,seed,fixed,rotation,length=25.,shared_frame=None):
     if len(free):delta[free]=spsolve(H[free][:,free].tocsc(),-H[free][:,known]@delta[known])
     q=base+delta;q[known]=seed[known]
     if not np.isfinite(q).all():raise ValueError('Support extension is underdetermined')
-    return q
+    return (q,R) if return_frame else q
 
 
 def join_carried(p,t,target,seed,fixed,length=25.):
@@ -128,11 +128,13 @@ def solve(position,triangles,initial,rotation,fixed,report,graph):
                 # The screened residual still retains every exact root value.
                 # Only the far-field driver is shared across verified mirrors.
                 root_centre=p[roots].mean(0);known_centre=p[vertices[protected]].mean(0);frame=(frame[0],frame[1]+frame[0]@(known_centre-root_centre))
-            candidate=guided_patch(p[vertices],local_t,seed,protected,local_rotation,length,frame)
+            candidate,source_frame=guided_patch(p[vertices],local_t,seed,protected,local_rotation,length,frame,return_frame=True)
             error=float(np.linalg.norm(candidate[protected]-seed[protected],axis=1).max(initial=0))
             q[vertices]=candidate
         else:error=0.
         q[fixed]=initial[fixed];done[faces]=True
-        records.append(dict(zone=zid,method='root-guided-curvature' if guided else 'body-derived-articulated-field',maximumRootErrorMm=error,roots=len(roots),carrierKind=kind))
+        record=dict(zone=zid,method='root-guided-curvature' if guided else 'body-derived-articulated-field',maximumRootErrorMm=error,roots=len(roots),carrierKind=kind)
+        if guided:record['sourceFrame']=source_frame.tolist()
+        records.append(record)
     if not done.all():raise ValueError('Unsolved zone cells')
     return q,dict(zones=records,maximumProtectedErrorMm=float(np.linalg.norm(q[fixed]-initial[fixed],axis=1).max(initial=0)),allCellsSolved=True,sourceGeometryModified=False,pairedSupportDrivers=graph.get('pairedSupports',[]),assemblyFrame=assembly.tolist())

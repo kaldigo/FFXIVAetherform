@@ -15,6 +15,7 @@ from zone_layer_crossings import separation_rows
 from mesh_crossings import crossing_pairs
 from zone_support_symmetry import support_pairs
 from zone_layer_quadratic import quadratic
+from zone_skin_clearance import repair as repair_skin_clearance
 from scipy.sparse import eye
 
 
@@ -159,6 +160,95 @@ class ZoneSolver(unittest.TestCase):
         t=np.array([[0,1,2],[2,3,4]]);report=dict(zones=[dict(model='supported-sheet'),dict(model='body-relative')])
         mask=hard_controls(t,np.array([0,1]),report,np.zeros(5,bool))
         np.testing.assert_array_equal(mask,[False,False,True,True,True])
+
+    def test_actual_skin_clearance_can_release_clothing_without_moving_skin_or_roots(self):
+        p=np.array([[0.,0,0],[40,0,0],[0,40,0],[2,2,2],[30,2,2],[2,30,2]])
+        t=np.array([[0,1,2],[3,4,5]]);q=p.copy();q[3:,2]=[-1,2,2]
+        binding=dict(bodyRotation=np.tile(np.eye(3),(6,1,1)),uvBackedVertex=np.array([True]*3+[False,True,False]))
+        report=dict(zones=[dict(model='skin'),dict(model='body-relative')])
+        graph=dict(faceZone=np.array([0,1]),roots={0:np.array([],int),1:np.array([4],int)})
+        result,audit=repair_skin_clearance(p,t,q,q,binding,report,graph,np.arange(2),None,np.empty((0,2),int))
+        self.assertEqual(audit['initialNovelSkinClothPairs'],1)
+        self.assertEqual(audit['remainingNovelSkinClothPairs'],0)
+        np.testing.assert_array_equal(result[:3],q[:3]);np.testing.assert_array_equal(result[4],q[4])
+
+    def test_support_estimate_does_not_lock_an_actual_skin_penetration(self):
+        p=np.array([[0.,0,0],[40,0,0],[0,40,0],[2,2,2],[30,2,2],[2,30,2]])
+        t=np.array([[0,1,2],[3,4,5]]);q=p.copy();q[3:,2]=[-1,2,2]
+        binding=dict(bodyRotation=np.tile(np.eye(3),(6,1,1)),uvBackedVertex=np.array([True]*3+[False]*3))
+        report=dict(zones=[dict(model='skin'),dict(model='body-relative')]);graph=dict(faceZone=np.array([0,1]),roots={0:np.array([],int),1:np.array([3],int)})
+        result,audit=repair_skin_clearance(p,t,q,q,binding,report,graph,np.arange(2),None,np.empty((0,2),int))
+        self.assertEqual(audit['remainingNovelSkinClothPairs'],0);self.assertGreater(result[3,2],0)
+        np.testing.assert_array_equal(result[:3],q[:3])
+
+    def test_clothing_clearance_repairs_existing_layer_crossing_without_skin_trigger(self):
+        p=np.array([[0.,0,0],[40,0,0],[0,40,0],[2,2,2],[30,2,2],[2,30,2]])
+        t=np.array([[0,1,2],[3,4,5]]);q=p.copy();q[3:,2]=[-1,2,2]
+        binding=dict(bodyRotation=np.tile(np.eye(3),(6,1,1)),uvBackedVertex=np.array([True]*3+[False]*3))
+        report=dict(zones=[dict(model='supported-sheet'),dict(model='supported-sheet')]);graph=dict(faceZone=np.array([0,1]),roots={0:np.array([],int),1:np.array([],int)})
+        result,audit=repair_skin_clearance(p,t,q,q,binding,report,graph,np.arange(2),None,np.empty((0,2),int),True,np.eye(3))
+        self.assertEqual(audit['initialClothingPairs'],1);self.assertEqual(audit['remainingClothingPairs'],0)
+        np.testing.assert_array_equal(result[:3],q[:3])
+
+    def test_shell_pair_survives_lining_connected_to_larger_source_sheet(self):
+        grid=np.array([[float(x),float(y),0.] for y in range(8) for x in range(8)])
+        front=np.array([face for y in range(7) for x in range(7) for face in [[y*8+x,y*8+x+1,(y+1)*8+x],[y*8+x+1,(y+1)*8+x+1,(y+1)*8+x]]])
+        p=np.r_[grid,grid,[[20.,0,0],[21,0,0],[20,1,0]]]
+        t=np.r_[front,front[:,::-1]+64,[[128,129,130]]];labels=np.r_[np.zeros(len(front),int),np.ones(len(front),int),[2]]
+        mesh=dict(position=p,flatPosition=p,triangles=t,sourceFace=np.arange(len(t)),weights=np.ones((len(t),3,1)),sourceMaterial=np.zeros(len(t),int))
+        report=dict(zones=[dict(model='supported-sheet',sheet=0,areaMm2=49),dict(model='supported-sheet',sheet=1,areaMm2=49),dict(model='body-relative',sheet=1,areaMm2=500)])
+        pairs,evidence=detect_shells(mesh,labels,report,partial_zone_patches=True)
+        self.assertTrue(any(v.get('partialSheetPatch') for v in evidence));self.assertGreaterEqual(len(pairs),49)
+
+    def test_verified_shell_sides_keep_relative_offsets_during_clearance(self):
+        p=np.array([[0.,0,0],[40,0,0],[0,40,0],[2,2,2],[30,2,2],[2,30,2],[2,2,2.1],[30,2,2.1],[2,30,2.1]])
+        t=np.array([[0,1,2],[3,4,5],[6,8,7]]);q=p.copy();q[3:6,2]=[-1,2,2];q[6:9,2]=q[3:6,2]+.1
+        binding=dict(bodyRotation=np.tile(np.eye(3),(9,1,1)),uvBackedVertex=np.array([True]*3+[False]*6))
+        report=dict(zones=[dict(model='skin'),dict(model='body-relative'),dict(model='body-relative')]);graph=dict(faceZone=np.arange(3),roots={i:np.array([],int) for i in range(3)})
+        result,audit=repair_skin_clearance(p,t,q,q,binding,report,graph,np.arange(3),None,np.array([[3,6],[4,7],[5,8]]),True,np.eye(3))
+        self.assertEqual(audit['remainingNovelSkinClothPairs'],0)
+        np.testing.assert_allclose(result[6:9]-result[3:6],q[6:9]-q[3:6],atol=1e-10)
+
+    def test_host_plane_outside_finite_carrier_does_not_pull_clothing(self):
+        p=np.array([[0.,0,0],[10,0,0],[0,10,0],[1,1,1],[2,1,1],[1,2,1]])
+        t=np.array([[0,1,2],[3,4,5]]);q=p.copy();q[3:]+=np.array([20.,0,-2])
+        report=dict(carrierRelations=[dict(child=1,carrier=0)]);labels=np.array([0,1]);skin=np.zeros(2,bool)
+        legacy=layer_rows(p,t,q,labels,report,skin)
+        self.assertIsNotNone(legacy);self.assertTrue(np.any(legacy[0]@q.ravel()<0))
+        self.assertIsNone(layer_rows(p,t,q,labels,report,skin,finite_hosts=True))
+
+    def test_coplanar_source_layers_have_a_separating_plane_in_their_surface(self):
+        p=np.array([[0.,0,0],[10,0,0],[0,10,0],[12,0,0],[22,0,0],[12,10,0]])
+        t=np.array([[0,1,2],[3,4,5]]);q=p.copy();q[3:,0]-=5
+        data,audit=separation_rows(p,q,t,np.array([[0,1]]),numerical_floor=True)
+        self.assertEqual(audit['sourceOrderedPairs'],1);self.assertTrue(np.all(data[0]@p.ravel()>=data[1]-1e-10))
+        fixed=np.array([True]*3+[False]*3);report=dict(zones=[dict(model='supported-sheet'),dict(model='supported-sheet')]);graph=dict(faceZone=np.array([0,1]))
+        result,_=enforce_layers(p,t,q,q,np.tile(np.eye(3),(6,1,1)),fixed,report,graph,separation=data,repair_vertices=np.array([3,4,5]))
+        self.assertEqual(len(crossing_pairs(result[t],result[t],self_faces=t)),0);np.testing.assert_array_equal(result[:3],q[:3])
+
+    def test_numerical_clearance_does_not_shrink_below_solver_tolerance_at_a_native_join(self):
+        p=np.array([[0.,0,0],[10,0,0],[0,10,0],[10.0000003,0,0],[20,0,0],[10.0000003,10,0]])
+        t=np.array([[0,1,2],[3,4,5]]);q=p.copy();q[3:,0]-=.005
+        self.assertIsNone(separation_rows(p,q,t,np.array([[0,1]]))[0])
+        data,audit=separation_rows(p,q,t,np.array([[0,1]]),numerical_floor=True)
+        self.assertEqual(audit['sourceOrderedPairs'],1);self.assertAlmostEqual(float(data[1].min()),.01)
+        report=dict(zones=[dict(model='supported-sheet'),dict(model='supported-sheet')]);graph=dict(faceZone=np.array([0,1]));fixed=np.array([True]*3+[False]*3)
+        result,_=enforce_layers(p,t,q,q,np.tile(np.eye(3),(6,1,1)),fixed,report,graph,separation=data,repair_vertices=np.arange(3,6))
+        self.assertEqual(len(crossing_pairs(result[t],result[t],self_faces=t)),0)
+
+    def test_elastic_shell_offset_can_turn_when_shared_translation_is_infeasible(self):
+        p=np.array([[0.,0,0],[10,0,0],[0,10,0],[0,0,.02],[10,0,.02],[0,10,.02]])
+        t=np.array([[0,1,2],[3,5,4]]);q=p.copy();q[3,2]=-.01;sp=np.array([[0,3],[1,4],[2,5]])
+        data,_=separation_rows(p,q,t,np.array([[0,1]]),numerical_floor=True);report=dict(zones=[dict(model='supported-sheet'),dict(model='supported-sheet')]);graph=dict(faceZone=np.array([0,1]));fixed=np.zeros(6,bool);R=np.tile(np.eye(3),(6,1,1))
+        _,rigid=enforce_layers(p,t,q,q,R,fixed,report,graph,separation=data,shell_pairs=sp,repair_vertices=np.arange(6),coupled_shells=True)
+        result,elastic=enforce_layers(p,t,q,q,R,fixed,report,graph,separation=data,shell_pairs=sp,repair_vertices=np.arange(6),coupled_shells=False)
+        self.assertFalse(rigid['accepted']);self.assertTrue(elastic['accepted']);self.assertEqual(len(crossing_pairs(result[t],result[t],self_faces=t)),0)
+
+    def test_clearance_override_cannot_release_skin(self):
+        p=np.array([[0.,0,0],[1,0,0],[0,1,0]]);t=np.array([[0,1,2]])
+        report=dict(zones=[dict(model='skin')]);graph=dict(faceZone=np.array([0]))
+        with self.assertRaisesRegex(ValueError,'skin geometry'):
+            enforce_layers(p,t,p,p,np.tile(np.eye(3),(3,1,1)),np.zeros(3,bool),report,graph,clearance_controls=np.zeros(3,bool))
 
 
 if __name__=='__main__':unittest.main()

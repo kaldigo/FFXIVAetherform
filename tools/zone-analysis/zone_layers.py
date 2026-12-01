@@ -1,7 +1,7 @@
 """Source-addressed layer inequalities and complete crossing audit for zone fits."""
 import numpy as np
 from scipy.sparse import coo_matrix,diags,kron,eye,vstack
-from zone_layer_quadratic import quadratic
+from zone_layer_quadratic import working_quadratic as quadratic
 from compare_af_bases import point_triangle
 from supported_panel_guide import shell_operator
 from reconstruction_layers import witnesses
@@ -11,27 +11,55 @@ from compare_af_bases import closest_surface
 from clean_reference import normals as vertex_normals
 
 
-def layer_rows(p,t,q,face_zone,report,skin,limit=8.,cloth=None):
-    rows=[];weights=[];normals=[];bounds=[];kinds=[]
-    def append(verts,bary,n,gap,kind):
-        if not len(verts):return
-        rows.extend(verts);weights.extend(bary);normals.extend(n);bounds.extend(gap);kinds.extend([kind]*len(verts))
+def build_layer_context(p,t,face_zone,report,skin,limit=8.):
+    """Immutable source measurements, shared only within one outfit/refit."""
+    context=dict(position=p,triangles=t,faceZone=face_zone,report=report,skin=np.asarray(skin).copy(),limit=limit,carriers=[])
     if skin.any() and (~skin).any():
-        w=witnesses(p,t,skin,limit);sf=w['skinFace'];cf=w['clothFace']
-        R=triangle_frames(q[t[sf]])@triangle_frames(p[t[sf]]).transpose(0,2,1)
-        n=np.einsum('nij,nj->ni',R,w['normal'])
-        append(np.c_[t[cf],t[sf]],np.c_[w['clothBary'],-w['skinBary']],n,np.minimum(w['sourceGapMm'],.01),'skin-clothing')
+        w=witnesses(p,t,skin,limit);sf,cf=w['skinFace'],w['clothFace'];source_n=np.cross(p[t[sf,1]]-p[t[sf,0]],p[t[sf,2]]-p[t[sf,0]]);source_n/=np.maximum(np.linalg.norm(source_n,axis=1)[:,None],1e-20)
+        sign=np.where(np.sum(source_n*w['normal'],axis=1)>=0,1.,-1.);source_n*=sign[:,None]
+        child=np.einsum('ni,nij->nj',w['clothBary'],p[t[cf]]);host=np.einsum('ni,nij->nj',w['skinBary'],p[t[sf]])
+        context.update(skinWitnesses=w,skinSign=sign,skinGeometricGap=np.sum((child-host)*source_n,axis=1))
     for relation in report.get('carrierRelations',[]):
         child=np.flatnonzero(face_zone==relation['child']);parent=np.flatnonzero(face_zone==relation['carrier'])
         if not len(child) or not len(parent):continue
-        ids=np.unique(t[child]);distance,hit,bary=closest_surface(p[ids],p[t[parent]])
-        faces=parent[hit];frame=triangle_frames(p[t[faces]]);n=frame[:,:,2];offset=p[ids]-np.einsum('ni,nij->nj',bary,p[t[faces]])
-        gap=np.sum(offset*n,axis=1);valid=(distance<limit)&(gap>1e-4)&(gap>.5*distance)
-        if not valid.any():continue
-        ids,faces,bary,gap=ids[valid],faces[valid],bary[valid],gap[valid]
+        ids=np.unique(t[child]);distance,hit,bary=closest_surface(p[ids],p[t[parent]]);faces=parent[hit];frame=triangle_frames(p[t[faces]]);n=frame[:,:,2];offset=p[ids]-np.einsum('ni,nij->nj',bary,p[t[faces]]);gap=np.sum(offset*n,axis=1);valid=(distance<limit)&(gap>1e-4)&(gap>.5*distance)
+        if valid.any():context['carriers'].append((ids[valid],faces[valid],bary[valid],gap[valid]))
+    return context
+
+
+def validate_layer_context(context,p,t,face_zone,report,skin,limit):
+    if context['position'] is not p or context['triangles'] is not t or context['report'] is not report or context['limit']!=limit or not np.array_equal(context['faceZone'],face_zone) or not np.array_equal(context['skin'],skin):raise ValueError('Layer context belongs to different source geometry or analysis')
+
+
+def layer_rows(p,t,q,face_zone,report,skin,limit=8.,cloth=None,finite_hosts=False,include_addresses=False,context=None):
+    if context is None:context=build_layer_context(p,t,face_zone,report,skin,limit)
+    else:validate_layer_context(context,p,t,face_zone,report,skin,limit)
+    rows=[];weights=[];normals=[];bounds=[];kinds=[];addresses=[]
+    def append(verts,bary,n,gap,kind,faces):
+        if not len(verts):return
+        rows.extend(verts);weights.extend(bary);normals.extend(n);bounds.extend(gap);kinds.extend([kind]*len(verts));addresses.extend(faces)
+    if skin.any() and (~skin).any():
+        w=dict(context['skinWitnesses']);sf=w['skinFace'];cf=w['clothFace']
+        if not finite_hosts:
+            R=triangle_frames(q[t[sf]])@triangle_frames(p[t[sf]]).transpose(0,2,1)
+            n=np.einsum('nij,nj->ni',R,w['normal'])
+        if finite_hosts:
+            child=np.einsum('ni,nij->nj',w['clothBary'],q[t[cf]]);_,bc=point_triangle(child[:,None],q[t[sf]][:,None])
+            # Smooth shading normals are not finite triangle planes. In a
+            # curved join they can report penetration on a separated surface.
+            sign=context['skinSign'];source_gap=context['skinGeometricGap']
+            n=np.cross(q[t[sf,1]]-q[t[sf,0]],q[t[sf,2]]-q[t[sf,0]]);n/=np.maximum(np.linalg.norm(n,axis=1)[:,None],1e-20);n*=sign[:,None]
+            valid=(bc[:,0].min(1)>1e-7)&(source_gap>1e-5)
+            w['skinBary']=bc[:,0];w['sourceGapMm']=source_gap
+            sf,cf,n=sf[valid],cf[valid],n[valid];w={k:v[valid] for k,v in w.items()}
+        append(np.c_[t[cf],t[sf]],np.c_[w['clothBary'],-w['skinBary']],n,np.minimum(w['sourceGapMm'],.01),'skin-clothing',np.c_[cf,sf])
+    for ids,faces,bary,gap in context['carriers']:
+        if finite_hosts:
+            _,bc=point_triangle(q[ids,None],q[t[faces]][:,None]);valid=bc[:,0].min(1)>1e-7
+            ids,faces,bary,gap=ids[valid],faces[valid],bary[valid],gap[valid]
         n=triangle_frames(q[t[faces]])[:,:,2]
         # Repeat the child vertex to keep the six-corner sparse row layout.
-        append(np.c_[np.repeat(ids[:,None],3,axis=1),t[faces]],np.c_[np.tile([1.,0,0],(len(ids),1)),-bary],n,np.minimum(gap,.01),'linked-clothing-layer')
+        append(np.c_[np.repeat(ids[:,None],3,axis=1),t[faces]],np.c_[np.tile([1.,0,0],(len(ids),1)),-bary],n,np.minimum(gap,.01),'linked-clothing-layer',np.c_[np.full(len(ids),-1,int),faces])
     if cloth is not None and len(cloth['childFace']):
         cf,hf=cloth['childFace'],cloth['hostFace'];hn=np.cross(q[t[hf,1]]-q[t[hf,0]],q[t[hf,2]]-q[t[hf,0]])
         hn/=np.maximum(np.linalg.norm(hn,axis=1)[:,None],1e-12);hn*=cloth['sign'][:,None]
@@ -44,12 +72,12 @@ def layer_rows(p,t,q,face_zone,report,skin,limit=8.,cloth=None):
         # air gap. Rest spacing remains a shape prior; ten microns only keeps
         # the numerical collision tolerance from accepting coincidence.
         bound=np.minimum(cloth['sourceGapMm'],.01)
-        append(np.c_[t[cf[overlap]],t[hf[overlap]]],np.c_[cloth['childBary'][overlap],-projected[overlap]],hn[overlap],bound[overlap],'independent-clothing-layer')
+        append(np.c_[t[cf[overlap]],t[hf[overlap]]],np.c_[cloth['childBary'][overlap],-projected[overlap]],hn[overlap],bound[overlap],'independent-clothing-layer',np.c_[cf[overlap],hf[overlap]])
     if not rows:return None
     vertices=np.asarray(rows,int);bary=np.asarray(weights,float);n=np.asarray(normals,float);gap=np.asarray(bounds,float)
     values=(bary[:,:,None]*n[:,None,:]).reshape(-1);columns=(vertices[:,:,None]*3+np.arange(3)).reshape(-1)
     C=coo_matrix((values,(np.repeat(np.arange(len(gap)),18),columns)),shape=(len(gap),3*len(p))).tocsr()
-    return C,gap,kinds
+    return (C,gap,kinds,np.asarray(addresses,int)) if include_addresses else (C,gap,kinds)
 
 
 def hard_controls(t,face_zone,report,fixed):
@@ -57,28 +85,64 @@ def hard_controls(t,face_zone,report,fixed):
     return result
 
 
-def enforce_layers(p,t,q,initial,rotation,fixed,report,graph,tolerance=1e-3,cloth=None,shell_pairs=None,separation=None,repair_vertices=None):
+def enforce_layers(p,t,q,initial,rotation,fixed,report,graph,tolerance=1e-3,cloth=None,shell_pairs=None,separation=None,repair_vertices=None,clearance_controls=None,soft_controls=None,coupled_shells=False,finite_hosts=False,source_reference_normals=None,context=None):
     skin=np.array([report['zones'][z].get('effectiveModel',report['zones'][z]['model'])=='skin' for z in graph['faceZone']])
     frozen=hard_controls(t,graph['faceZone'],report,fixed)
+    if clearance_controls is not None:
+        frozen=np.asarray(clearance_controls,bool).copy()
+        if frozen.shape!=fixed.shape or not np.all(frozen[fixed]):raise ValueError('Clearance controls must retain trusted UV attachments')
+        if not np.all(frozen[np.unique(t[skin])]):raise ValueError('Clearance controls must retain skin geometry')
     # Distributed carrier offsets are soft targets, not frozen geometry. The
     # source-addressed layer rows couple both surfaces during clearance repair.
     result=q.copy();history=[];blocked_count=0;blocked_maximum=0.;steps=[];state={};solver_error=None
     cross=lambda v:np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
     reference=cross(q);valid=np.linalg.norm(reference,axis=1)>1e-10
-    K,mass=shell_operator(p,t);direction=vertex_normals(q,t)
+    source_projection=np.sum(reference*source_reference_normals,axis=1) if source_reference_normals is not None else None
+    source_valid=source_projection>1e-12 if source_projection is not None else None
+    if context is None:context=build_layer_context(p,t,graph['faceZone'],report,skin)
+    else:validate_layer_context(context,p,t,graph['faceZone'],report,skin,8.)
+    if 'operator' not in context:context['operator']=shell_operator(p,t)
+    K,mass=context['operator'];direction=vertex_normals(q,t)
     if shell_pairs is None:shell_pairs=np.empty((0,2),int)
+    if coupled_shells and len(shell_pairs):
+        locked=np.any(frozen[shell_pairs],axis=1);frozen[shell_pairs[locked].ravel()]=True
     ids=np.flatnonzero(~frozen);repair=np.intersect1d(ids,np.asarray(repair_vertices if repair_vertices is not None else [],int))
-    helper=np.eye(3)[np.argmin(abs(direction[repair]),axis=1)];u=np.cross(direction[repair],helper);u/=np.maximum(np.linalg.norm(u,axis=1)[:,None],1e-12);v=np.cross(direction[repair],u)
-    vertices=np.r_[ids,repair,repair];directions=np.r_[direction[ids],u,v]
-    B=coo_matrix((directions.ravel(),((vertices[:,None]*3+np.arange(3)).ravel(),np.repeat(np.arange(len(vertices)),3))),shape=(3*len(p),len(vertices))).tocsr()
+    if len(repair)==len(ids) and not coupled_shells:
+        # Three orthonormal directions already release full XYZ motion. A
+        # Cartesian basis is the identical correction space and isotropic
+        # energy, while avoiding dense rotated 3x3 blocks between neighbours.
+        rows=(ids[:,None]*3+np.arange(3)).ravel();B=coo_matrix((np.ones(len(rows)),(rows,np.arange(len(rows)))),shape=(3*len(p),len(rows))).tocsr()
+    else:
+        helper=np.eye(3)[np.argmin(abs(direction[repair]),axis=1)];u=np.cross(direction[repair],helper);u/=np.maximum(np.linalg.norm(u,axis=1)[:,None],1e-12);v=np.cross(direction[repair],u)
+        vertices=np.r_[ids,repair,repair];directions=np.r_[direction[ids],u,v]
+        B=coo_matrix((directions.ravel(),((vertices[:,None]*3+np.arange(3)).ravel(),np.repeat(np.arange(len(vertices)),3))),shape=(3*len(p),len(vertices))).tocsr()
+    if coupled_shells and len(shell_pairs):
+        # Verified two-sided shell samples share fitting translation DOFs.
+        # Keep their separate source offsets, UVs, weights and physics owners.
+        representative=np.arange(len(p));members={}
+        for a,b in shell_pairs:
+            if not frozen[a] and not frozen[b]:representative[b]=a;members[int(a)]=[int(a),int(b)]
+        groups=np.unique(representative[ids]);tangent=set(representative[repair].tolist());rr=[];cc=[];vv=[];column=0
+        for vertex in groups:
+            normal=direction[vertex];basis=[normal]
+            if vertex in tangent:
+                helper=np.eye(3)[np.argmin(abs(normal))];x=np.cross(normal,helper);x/=max(np.linalg.norm(x),1e-12);basis.extend([x,np.cross(normal,x)])
+            for vector in basis:
+                for member in members.get(int(vertex),[int(vertex)]):
+                    rr.extend(member*3+np.arange(3));cc.extend([column]*3);vv.extend(vector)
+                column+=1
+        B=coo_matrix((vv,(rr,cc)),shape=(3*len(p),column)).tocsr()
     # Separation acts along surface slopes. One normal degree per free vertex
     # retains tangential drape shape and avoids a full XYZ factorization.
     energy=diags(np.maximum(mass,1e-6))+18.**2*K
+    if soft_controls is not None:
+        penalty=np.zeros(len(p));penalty[np.asarray(soft_controls,int)]=10*max(float(np.median(energy.diagonal())),1e-6)
+        energy+=diags(penalty)
     if len(shell_pairs):
         a,b=shell_pairs.T;weight=20*np.minimum(mass[a],mass[b]);L=coo_matrix((np.r_[weight,weight,-weight,-weight],(np.r_[a,b,a,b],np.r_[a,b,b,a])),shape=K.shape).tocsr();energy+=L
     Q=(B.T@kron(energy,eye(3),format='csc')@B).tocsc()
     def rows(current):
-        data=layer_rows(p,t,current,graph['faceZone'],report,skin,cloth=cloth)
+        data=layer_rows(p,t,current,graph['faceZone'],report,skin,cloth=cloth,finite_hosts=finite_hosts,context=context)
         if separation is None:return data
         E,eb=separation
         if data is None:return E,eb.copy(),['triangle-layer-separation']*len(eb)
@@ -112,7 +176,8 @@ def enforce_layers(p,t,q,initial,rotation,fixed,report,graph,tolerance=1e-3,clot
         scale=1.
         for _ in range(18):
             trial=result+scale*correction;normal=cross(trial)
-            if np.isfinite(trial).all() and np.all(np.sum(normal[valid]*reference[valid],axis=1)>1e-6*np.sum(reference[valid]**2,axis=1)):break
+            source_ok=source_projection is None or np.all(np.sum(normal[source_valid]*source_reference_normals[source_valid],axis=1)>1e-4*source_projection[source_valid])
+            if source_ok and np.isfinite(trial).all() and np.all(np.sum(normal[valid]*reference[valid],axis=1)>1e-6*np.sum(reference[valid]**2,axis=1)):break
             scale*=.5
         else:scale=0.
         steps.append(scale)

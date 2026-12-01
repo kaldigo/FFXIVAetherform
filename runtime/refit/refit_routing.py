@@ -32,13 +32,20 @@ def inspect_analysis(path,model,source_hash):
     if path is None:return Analysis(False,'missing-analysis')
     try:
         path=Path(path);data=json.loads(path.read_text())
-        if data.get('schema')!=1 or data.get('kind')!='af-construction-bundle-v1':return Analysis(False,'unsupported-analysis-schema')
+        if data.get('schema')!=1 or data.get('kind') not in ('af-construction-bundle-v1','af-zone-source-bundle-v1'):return Analysis(False,'unsupported-analysis-schema')
         if data.get('model')!=model:return Analysis(False,'analysis-model-mismatch')
         if data.get('sourceSha256','').lower()!=source_hash.lower():return Analysis(False,'analysis-source-mismatch')
         if data.get('sourceCompilationReady') is not True:return Analysis(False,'incomplete-analysis')
         for entry in data['files'].values():
             p=Path(entry['path']);p=p if p.is_absolute() else path.parent/p
             if digest(p)!=entry['sha256']:return Analysis(False,'analysis-payload-changed')
+        if data['kind']=='af-zone-source-bundle-v1':
+            if not {'snapshot','materials','bodyReference'}.issubset(data['files']):return Analysis(False,'incomplete-analysis-payload')
+            def resource(key):
+                p=Path(data['files'][key]['path']);return p if p.is_absolute() else path.parent/p
+            snapshot=json.loads(resource('snapshot').read_text())
+            if snapshot['sha256'].lower()!=source_hash.lower():return Analysis(False,'analysis-source-mismatch')
+            return Analysis(True,'usable-source-zone-analysis',digest(path),{})
         required={'working','facts','relationships','compiledSummary','denseSource','parts'}
         if not required.issubset(data['files']):return Analysis(False,'incomplete-analysis-payload')
         spec=data['constructionSource'];compiled=Path(spec['compiled'])
