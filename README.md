@@ -2,6 +2,9 @@
 
 Working area for custom refit authoring using paired AF body surfaces, garment retopology and constrained deformation.
 
+Generated Penumbra mods now use the shared [Sizes/Options format](penumbra-mod-format.md),
+with `[AL]` on selectable instruction/custom-fit choices. Plugin deployment remains held.
+
 ## Solver routing
 
 The agreed policy is recorded in `refit-runtime-strategy.json`. Runtime requests

@@ -4,9 +4,11 @@
     <AssemblyName>Proteus.Refit</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
     <RefitMapRoot Condition="'$(RefitMapRoot)' == ''">../../resources/runtime-correspondence</RefitMapRoot>
+    <RefitPythonExe Condition="'$(RefitPythonExe)' == ''">C:/Python310/python.exe</RefitPythonExe>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../FFXIVAetherform/solver/*.cs" Link="Solver/%(Filename)%(Extension)" />
+    <Compile Include="../../../FFXIVAetherform/solver/*.cs" Exclude="../../../FFXIVAetherform/solver/StandaloneRefit.cs" Link="Solver/%(Filename)%(Extension)" />
+    <Compile Include="$(BaseIntermediateOutputPath)standard-sources/StandaloneRefit.cs" />
     <EmbeddedResource Include="../../../FFXIVAetherform/solver/SkinRoutes/*.gz" LogicalName="Aetherform.skinroutes.%(Filename).gz" />
     <EmbeddedResource Include="$(RefitMapRoot)/WrapSizes/*.gz" LogicalName="Aetherform.WrapSizes.%(Filename).gz" />
     <EmbeddedResource Include="$(RefitMapRoot)/NativeMorph.map.gz" LogicalName="Aetherform.NativeMorph.map.gz" />
@@ -15,4 +17,7 @@
     <Reference Include="XivLiveMesh" HintPath="../../../FFXIVAetherform/vendor/proteus/lib/XivLiveMesh.dll" />
     <Reference Include="Dalamud" HintPath="$(APPDATA)/XIVLauncher/addon/Hooks/dev/Dalamud.dll" Private="false" />
   </ItemGroup>
+  <Target Name="PrepareStandardModSources" BeforeTargets="BeforeCompile">
+    <Exec Command="&quot;$(RefitPythonExe)&quot; &quot;$(MSBuildProjectDirectory)/../../prepare_standard_mod_sources.py&quot; --source &quot;$(MSBuildProjectDirectory)/../../../FFXIVAetherform/solver/StandaloneRefit.cs&quot; --output &quot;$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)standard-sources/StandaloneRefit.cs&quot;" />
+  </Target>
 </Project>

@@ -1,6 +1,7 @@
 """Build the runtime integration without editing the user's active plugin checkout."""
 import argparse,difflib,hashlib,json,subprocess,xml.etree.ElementTree as ET
 from pathlib import Path
+from prepare_standard_mod_sources import equip as standardize_equip
 
 ROOT=Path(__file__).resolve().parent
 
@@ -26,6 +27,7 @@ def build(output):
         ('classification)=>GarmentFit.Generate(prepared,item.Slot,item.Race,originals,selected,request.LegOptions,','classification)=>runtime.Generate(item.Runtime,item.Path,prepared,item.Slot,item.Race,originals,selected,request.LegOptions,'),
         ('classification,log,request.ChestOption,request.LegOption);','classification,log,request.ChestOption,request.LegOption,token);'),
     ]:text=replace_once(text,old,new)
+    text=standardize_equip(text)
     (out/'EquipRefits.cs').write_text(text)
     (out/'integration.patch').write_text(''.join(difflib.unified_diff(original.splitlines(True),text.splitlines(True),fromfile='src/EquipRefits.cs',tofile='src/EquipRefits.cs')))
     tree=ET.parse(source/'Aetherform.csproj');project=tree.getroot()
