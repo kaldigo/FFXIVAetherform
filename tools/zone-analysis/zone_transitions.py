@@ -10,7 +10,7 @@ def build_transitions(source,surface,labels,zones):
     for i,(a,b) in enumerate(pairs):
         za,zb=int(labels[a]),int(labels[b])
         if za==zb or min(za,zb)<0:continue
-        modes={zones[za]['model'],zones[zb]['model']}
+        modes={zones[z].get('effectiveModel',zones[z]['model']) for z in (za,zb)}
         if 'supported-sheet' not in modes or not modes.intersection({'body-relative','articulated-shell'}):continue
         groups.setdefault(tuple(sorted((za,zb))),[]).append(i)
     records=[];blended=np.zeros(n,bool);nearest=np.full(n,np.inf)
@@ -20,7 +20,7 @@ def build_transitions(source,surface,labels,zones):
         selected=np.isin(labels,key);allowed=selected[pairs].all(1);pp=pairs[allowed];cost=np.maximum(np.linalg.norm(centres[pp[:,0]]-centres[pp[:,1]],axis=1),1e-5)
         graph=coo_matrix((np.r_[cost,cost],(np.r_[pp[:,0],pp[:,1]],np.r_[pp[:,1],pp[:,0]])),shape=(n,n)).tocsr()
         seeds=np.unique(pairs[ids]);distance=dijkstra(graph,directed=False,indices=seeds,min_only=True,limit=width)
-        faces=np.flatnonzero(selected&np.isfinite(distance));side=np.array([1 if zones[labels[f]]['model']=='supported-sheet' else -1 for f in faces])
+        faces=np.flatnonzero(selected&np.isfinite(distance));side=np.array([1 if zones[labels[f]].get('effectiveModel',zones[labels[f]]['model'])=='supported-sheet' else -1 for f in faces])
         u=np.clip(.5+.5*side*distance[faces]/width,0,1);value=u*u*(3-2*u)
         # Compatible bands share the same body/support sign. Their union uses
         # nearest normalized geodesic distance, independent of iteration order.

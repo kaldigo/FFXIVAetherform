@@ -1,5 +1,5 @@
 {
-  "status": "source-only prototype; not connected to runtime fitting",
+  "status": "source analyser with isolated experimental constraint-driven refits; installed runtime unchanged",
   "entryPoint": "tools/zone-analysis/analyze_garment_zones.py",
   "batchReview": "python tools/review_zone_analysis.py --bundle-root <runtime-engine-directory> --output <new-directory>",
   "inputs": [
@@ -77,10 +77,56 @@
     "separate render pieces are retained until sufficient relationship evidence exists",
     "uncertain support hypotheses and underdetermined support orientation remain marked",
     "probe success is not final fit/animation acceptance",
-    "carrier-relative deformation is not integrated: previous independent-proposal probes are retained separately",
+    "carrier deformation is available only through the isolated experimental refit entry point; previous analysis probes remain separate",
     "symmetry is enforced through verified source correspondences, not assumed globally",
     "hidden submeshes and alternate shapes are not fitted or changed by this analyser",
     "formed-panel shell evidence requests broad authored curvature retention; it does not infer rigid material"
   ],
-  "reviewTestSet": "python tools/review_zone_analysis.py --bundle-root <runtime-engine-directory> --output <new-directory> --cases tools/zone-test-set.json"
+  "reviewTestSet": "python tools/review_zone_analysis.py --bundle-root <runtime-engine-directory> --output <new-directory> --cases tools/zone-test-set.json",
+  "experimentalRefit": {
+    "entryPoint": "tools/zone-analysis/zone_refit.py",
+    "batchReview": "tools/review_zone_refits.py --analysis-root <verified-zone-review> --output <new-directory>",
+    "sourceValidation": [
+      "native model hash and face order",
+      "material metadata hash",
+      "density reference hash and settings",
+      "exact barycentric cell lineage"
+    ],
+    "constraints": [
+      "all refined support-curve points, including inserted edge vertices",
+      "body and skin controls retain UV-backed attachments",
+      "root-guided bending extension for supported sheets and formed panels",
+      "carrier offset transport for applied details",
+      "support-only transport for free hanging details and articulated trims",
+      "shared topology retained with bending-aware carrier boundary residuals",
+      "source-addressed skin/clothing and linked-clothing layer inequalities"
+    ],
+    "transitionPolicy": "Analyzer band widths control support extension scale. Shared geometry and UV controls are hard; carrier proximity targets are soft. This is not a complete coupled C1 seam constraint solver.",
+    "clearancePolicy": "Movable witnesses retain source positive spacing, bounded by positive body-field rest spacing. Fully hard positive fitted joins retain their fitted gap. Overlapping hard joins decline; they are never excused.",
+    "geometryGates": [
+      "finite geometry",
+      "no new reversals against incoming body field",
+      "no new native face-pair intersection regions",
+      "trusted UV controls unchanged",
+      "support controls unchanged after layer solve",
+      "no conflicting UV attachments",
+      "provisional 15 percent uncertain-area ceiling"
+    ],
+    "routing": "Reports recommend the existing handler. No live routing or installed files are changed. Even a geometry-pass is not production approval.",
+    "poseProbes": "Four controlled authored-weight LBS poses per medium trial. Diagnostic targets only; no movement-weight conversion or pose collision acceptance.",
+    "preserves": [
+      "source UV/material/submesh/shape lineage",
+      "reconstructed topology and separate seam offsets",
+      "source and installed files",
+      "existing fits"
+    ],
+    "notImplemented": [
+      "production-calibrated acceptance thresholds",
+      "complete coupled C1 seam constraints",
+      "alternate native shape and hidden submesh fitting",
+      "zone-driven movement-weight conversion",
+      "physics/PHYB parameter conversion",
+      "native model emission and live runtime dispatch"
+    ]
+  }
 }
