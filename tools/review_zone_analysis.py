@@ -7,7 +7,7 @@ import subprocess
 import sys
 import numpy as np
 
-root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'runtime/refit'))
+root=Path(__file__).resolve().parents[1];sys.path[:0]=[str(root/'tools/zone-analysis'),str(root/'runtime/refit')]
 from analyze_garment_zones import run
 
 

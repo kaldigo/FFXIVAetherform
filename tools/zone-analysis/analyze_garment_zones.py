@@ -3,8 +3,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
 import time
 import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'runtime/refit'))
 from zone_surfaces import read_source
 from garment_zones import analyze,read_body_map
 

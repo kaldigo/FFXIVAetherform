@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 import numpy as np
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime/refit'))
+root=Path(__file__).resolve().parents[1];sys.path[:0]=[str(root/'tools/zone-analysis'),str(root/'runtime/refit')]
 from zone_surfaces import Source,recover
 from garment_zones import analyze
 from zone_attachments import detect_features
