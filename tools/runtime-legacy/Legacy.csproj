@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>Proteus.Refit</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <RefitMapRoot Condition="'$(RefitMapRoot)' == ''">../../outputs/runtime-correspondence-v3</RefitMapRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../FFXIVAetherform/solver/*.cs" Link="Solver/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../FFXIVAetherform/solver/SkinRoutes/*.gz" LogicalName="Aetherform.skinroutes.%(Filename).gz" />
+    <EmbeddedResource Include="$(RefitMapRoot)/WrapSizes/*.gz" LogicalName="Aetherform.WrapSizes.%(Filename).gz" />
+    <EmbeddedResource Include="$(RefitMapRoot)/NativeMorph.map.gz" LogicalName="Aetherform.NativeMorph.map.gz" />
+    <EmbeddedResource Include="$(RefitMapRoot)/VanillaAF.map.gz" LogicalName="Aetherform.VanillaAF.map.gz" />
+    <Reference Include="Proteus" HintPath="../../../FFXIVAetherform/vendor/proteus/lib/Proteus.dll" />
+    <Reference Include="XivLiveMesh" HintPath="../../../FFXIVAetherform/vendor/proteus/lib/XivLiveMesh.dll" />
+    <Reference Include="Dalamud" HintPath="$(APPDATA)/XIVLauncher/addon/Hooks/dev/Dalamud.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -2,6 +2,62 @@
 
 Working area for custom refit authoring using paired AF body surfaces, garment retopology and constrained deformation.
 
+## Solver routing
+
+The agreed policy is recorded in `refit-runtime-strategy.json`. Runtime requests
+without usable source analysis use the existing solver. Usable analysis selects
+the new solver at 1x; 2x and 4x are explicit custom-authoring densities.
+`run_refit.py` is the headless job entry point, and `refit_routing.py` validates
+analysis and selects the route. Runtime requests cannot opt into 2x/4x.
+
+Analysis is published as a versioned bundle with the source-model SHA-256,
+compiled operations, facts, relationships, native lineage and cloth-part roles.
+The bundle seals its consumed inputs and outputs. Missing, stale, incompatible,
+changed or incomplete analysis selects the existing solver. A legacy
+classification JSON alone is not a new-system construction bundle.
+
+The new native runtime backend is **not activated**: its game-model exporter
+and movement acceptance are still incomplete. The dispatcher records the intended
+analyzed-1x route and the reason for executing the existing native backend instead.
+Custom jobs can run the current analyzed pipeline and return high/reduced
+interchange candidates, with experimental movement conversion attempted by default.
+These jobs do not claim a deployable game-model result. A job may explicitly set
+`convertMovement: false` for static authoring, as used by the routing smoke test.
+The installed plugin has not been changed by this integration.
+
+The existing solver's updated mapping resources are baked from the accepted
+AF-in-vanilla/AF matched meshes by `bake_runtime_correspondence.py`: AFW2 morph,
+AFS1 size bindings and AFM1 skin/cut reference. It uses exact paired corners,
+not another inverse nearest projection. Base size presets reuse native AF
+occurrence correspondence and inherit the accepted Small/Medium fitting cleanup.
+The eight base size combinations pass C# morph replay and skin UV/topology checks;
+other toggles and modded body variants still need their own validation.
+
+The isolated `tools/runtime-legacy/Legacy.csproj` compiles the sibling AF
+checkout's existing solver against those resources. It leaves that checkout's
+source files unchanged. This is a local build adapter, not a portable plugin
+distribution. `tools/runtime-bridge` invokes its native solver and writes a
+separate output only after the solver's read-back checks and input-hash checks.
+
+```powershell
+C:/Python310/python.exe bake_runtime_correspondence.py --output outputs/runtime-correspondence-v3
+dotnet build tools/runtime-legacy/Legacy.csproj
+dotnet build tools/runtime-bridge/Bridge.csproj
+C:/Python310/python.exe run_refit.py bundle-analysis --config <pipeline-config.json> --output <analysis-bundle.json>
+C:/Python310/python.exe run_refit.py plan <request.json>
+C:/Python310/python.exe run_refit.py run <request.json>
+C:/Python310/python.exe -m unittest test_refit_routing -v
+```
+
+Run from this checkout with the established Python dependency paths. Choose a
+new bake/job output directory; outputs and analysis bundles are immutable.
+Example requests and verification evidence are under `outputs/refit-routing-v1`;
+the tracked strategy index records their paths and hashes. Requests contain
+`schema: 1`, `model`, `source`, `mode`, `output`, optional `analysis` and `density`,
+plus `legacy` settings and the existing `pipeline` configuration. Legacy settings
+supply `library`, `originals`, `targets`, `slot`, body options and optional racial
+deformer/skeleton files. Job outputs are never installed into the live game.
+
 ## Saved static refit stage
 
 The user accepted saving the current static refit stage on 30 November 2026.

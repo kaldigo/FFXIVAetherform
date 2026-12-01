@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "status": "headless-routing-and-fallback-resource-integration",
+  "intendedPolicy": {
+    "noUsableAnalysis": "existing solver with updated mapping and morph",
+    "usableAnalysis": "new solver at 1x runtime",
+    "customAnalysisDensities": [
+      1,
+      2,
+      4
+    ],
+    "runtimeDensityFixed": 1
+  },
+  "currentActivation": {
+    "installedPluginUpdated": false,
+    "analyzedRuntimeNativeExport": false,
+    "analyzedRuntimeMovementAccepted": false,
+    "effectiveRuntimeBackend": "existing native solver",
+    "customAnalyzedBackend": "available as interchange candidate"
+  },
+  "prerequisitesForLiveNewRuntime": [
+    "Implement native MDL emission with complete metadata/attribute preservation",
+    "Finish movement conversion acceptance",
+    "Connect and package the validated backend in the plugin runtime"
+  ],
+  "mapping": {
+    "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\runtime-correspondence-v3",
+    "manifestSha256": "7e93ddf7b4ac14bc2605634204fd2468c0fef6d11a2a976e0da9e8b414cf02ac",
+    "binaryReplayMaximumMm": 2.337185486807375e-06,
+    "runtimeSampleMaximumMm": 0.0002479259856045246,
+    "sizeCombinations": 8,
+    "skinTopologyAndUvVerified": true,
+    "sourceReferencesUnchanged": true
+  },
+  "analysisAudit": {
+    "total": 10,
+    "usable": 7,
+    "fallback": [
+      {
+        "model": "c0201e0038_top",
+        "reason": "[Errno 2] No such file or directory: 'E:\\\\Projects\\\\FFXIV Dalamud Setup\\\\.work\\\\garment-source\\\\construction-review\\\\c0201e0038_top-summary.json'"
+      },
+      {
+        "model": "c0201e0289_dwn",
+        "reason": "[Errno 2] No such file or directory: 'E:\\\\Projects\\\\FFXIV Dalamud Setup\\\\.work\\\\garment-source\\\\construction-review\\\\c0201e0289_dwn-summary.json'"
+      },
+      {
+        "model": "c0201e0956_dwn",
+        "reason": "[Errno 2] No such file or directory: 'E:\\\\Projects\\\\FFXIV Dalamud Setup\\\\.work\\\\garment-source\\\\construction-review\\\\c0201e0956_dwn-summary.json'"
+      }
+    ]
+  },
+  "validation": {
+    "unitTestsPassed": 13,
+    "fallbackModel": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\cotton-final-map\\fit.mdl",
+    "fallbackNativeReadback": "independent lossless stream/table read-back",
+    "customJob": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\ao-dai-custom-2x\\result.json"
+  },
+  "codeHashes": {
+    "refit_routing.py": "b6da3ae5b4d829aba9d109c113a112bc7f49e30d1f23096b0ff83bf18b2109a3",
+    "run_refit.py": "2f3b51172200d2941138effed8ce086562441031a18e91c9e72689fba31d8f2e",
+    "bake_runtime_correspondence.py": "355aec3c61e08c0d09d3e39c9957a2a8e02e7ace322981429eaa1a8f7220121d",
+    "verify_runtime_correspondence.py": "7d508fa8dacf91105bc47368683d045d7afa6998c1ec22750a06714ef1d7b102",
+    "audit_refit_routing.py": "216c9ab5f75b4b56aea17347bc1a7bbcc0724b5e3219efd82aa1badf1bacb319",
+    "test_refit_routing.py": "22c286e3c0b1c2f6873d50ab691a0d308eb0be83ca80cd768e7c80f54aaf06b5",
+    "tools/runtime-bridge/Program.cs": "54b1a58bc83ccfec3e16b22cf9d3f90ed8ee47b65ea69f687c71ee8ec27bed9a",
+    "tools/runtime-bridge/Bridge.csproj": "adf78de636068c5950e2f2030622f0aa20ea361ace705b3632f0ec6669430f41",
+    "tools/runtime-legacy/Legacy.csproj": "2f45008b841480229817199c2f4560ca25391c3db24960bd4caa3ade28035b59"
+  },
+  "externalExistingSolverSourceHashes": {
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\BodyDensity.cs": "fa150641d894b9c39ecfd71fccb0dd5d36295cb8f0a5165c885a39279644adec",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\BodyMotionTransfer.cs": "b53bfab8c721372616a965903a8fc2c0cc0731a3783033d22aad36b0e418ddfb",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\BustCurve.cs": "c44f56616af67193c8716deafa4e4f4dcfcec9336747b8d78e422a2b94d349a9",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\BustPanelDrape.cs": "220e9c54ff6b73610d6c3d6d556cfbea1c339f05e5ba730a0cc0f8a1ac83f9e4",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\ClearanceSurface.cs": "d8f89b4b6c65251c0af59ac0658eed442fb0e7f92ea939a12434325e8f6e1344",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\ClothAttachments.cs": "6e53b16f6154812bb813e3fd1b9e96fdf53445eb1c0a3b62ffb0c001e97c19eb",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\ClothContact.cs": "a76218c5c6618ea0fe7fb3101240c179483a8bc36183ef7babbbbf57b2120551",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\ClothJoinWriter.cs": "463b343c016c764ca8a7ce1d0eaa4680c1ea2072bf9466b4de9da7784ee8a310",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\ClothSubdivision.cs": "6b1d231800133d51373d0a55fe52f0ac2e95374b64c70948d6f9deffc7b870b2",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\CoveredSkinClearance.cs": "a54a4d542da6255f013f2ef03a3c6064e70d86fad9892f75b17d600d1d842b4a",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\CustomFitOptions.cs": "ee65c013c53a631ec420905f587d544550cb97fab8c58565637133c16bd04660",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\CustomFitRecipe.cs": "952481a4148acffe4fa07d82b879cb5f01e6ba8b980eb1223c25b25ed16f1307",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\CutSkinAssembly.cs": "48fae9c2b8bb2022b8191253143f7f32132c3a4f0155436e55f81e07c337a1b3",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\DensitySubdivision.cs": "7493977af78bb2ce73dbbf52c7facac05f5c3f7ed50507d57b8aa02cf61bbf61",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\FamilyRefit.cs": "86df4a71afcb314b3b854cde8efe2cc56c0dfcc278bc161c387ac48f22e88f54",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\FamilyRefitOrder.cs": "62d74f773a048945dc65a43b7dc1c576b8b6bcdece1440a2e5b2d7e3ae1eec3a",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\FiniteClearance.cs": "e19a1163a4b8d54c77b95a118b59fd9ceda45f65dec5a0a381e34c1fcea16806",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentBindings.cs": "f49a3c99102ab0b752d9e91708b418b5cf3bc644ecbd34b74e8dba42037c3bf6",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentBoundaryRoutes.cs": "52760bec0d779cbe47575b0dfc792cad2e81d40deff5882461cb83f319c55736",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentClassification.cs": "ff7e5e676320fc99d6e7378a182a76b3a6b012a3da64b24477fb8961188aa5f5",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentClearance.cs": "23d3ca61fbaa37c7f990b110b1d7098c655955a82e90276e602077297a0cfac4",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentDeformation.cs": "1639cba6f705565e3e052d20ef404771a6301fdcf4db5dedb15f02a7ea4152d1",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentFit.cs": "ced782125cb7410542bc0e158ef76f19cb3fb2ca430b335c7eaa7bea93b147b0",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentSkin.cs": "2e6cb09f7bd7c2442fd1bbb1ec002713b96fb9a563b364fc7a79854d12c81e31",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentSkinField.cs": "a98e41ba0e7ebf74bc46c726c29e0da3556df57a71f149b4b19e46645e84121e",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentSkinWriter.cs": "64b5db7849d3571ed50a1282359cd77df97da4476166e4d88bb43902d89f22a1",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\GarmentSupport.cs": "2a3c39cf7972a001d6df83249f4788e5d1e9e21c64d9e6a6a2d738004fa7ac02",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\IslandBoundary.cs": "4a8deffbe6b5dca75b2f3a66dd552b1497a79946bc846f7d78ad1913f28792a3",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\LodMeshWriter.cs": "9d2df356d8b2d3f0a9d42e91d42f6d43a2cf1a106a3da68bf37097c0fdf237c8",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\ModelPanelEdits.cs": "a28a37bfb11df0c9801df3e36d2c08bd3e5fd98703454ddec1125e6270867294",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\MorphContinuity.cs": "cb810fe992717d5165995d485d659372b271d70157310112456d1a4e5999859c",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\MotionWeights.cs": "ca5999182dd13f156544dc0e485068614c2e8b7a475161b73258af97453794f1",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\NativeMorph.cs": "bdf1ad1862763cf6d601db2fd08cf3393d15333d179de25be86c9ba413e28e6c",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\NativeSkinChart.cs": "e310d90e2aaa50f20ef938d209f41bbcf73de4e0ba398b533740ee67bd5d1ac1",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\PanelGeometry.cs": "d4f88b0ebefc3e23b6ba27333f450a962a73fa15882d8d40b3e11dd818e82a22",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\PanelPeaks.cs": "93c8b0d2fef08959520642f60820975ac1bde11238c381e4ee4d0d60ff8b52d2",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\PanelStreams.cs": "e34b8dfc2595618c7106bfa6d951d799028b263eca9f0e61d9ba2033002c0bcf",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinCoverage.cs": "b2ac45093a6ecad06f2fc8f785a38fb89dc39d5499db95e1a08674729095a77b",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinCutJoins.cs": "12ba91234db7a3e2eaf17e0c6ff3bc96d963bc727477fffa214c345480e913e8",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinDisplacement.cs": "9645890f660dc26b3d97400669ce5ae04dde215e24cb8e3737dee14282ade21f",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinDrawBindings.cs": "725396a3a3072e90a1909f89f9d3991e4e5e5a7ca61fdba2683c28b2fb137af0",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinOverlays.cs": "663f675340d1b096107181e8ed04dbae3811a218b732eedd82695e4bcfaa56c3",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinRegistration.cs": "93a8ddf4c22a9add28d9f2658d054190e2153d13aaf77ece0702cf82b81a2750",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinRoutes.cs": "e50afaced94b7398b4f3830eec191fdec917db8fa2274ff051dab9b4ccf9f59b",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinSeamCoverage.cs": "42561cf361c1a1e53aeaff41f8b6ecc21f20fb721c13896857c33d7a0b1e0cb6",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinSurfaceContact.cs": "7e0377e7e060c878b0f415eec7929c02123c640e47b135bdcf6e5e9353f73909",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkinVertexFormat.cs": "91945fdcf03f16e51ea1f32368af957bdb4738490c180635a13b7068cc2de6ee",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkirtMotionClearance.cs": "44b71550b330ff15f0ff55686be0951970f7d7367f155a6791b982279b5ceb9c",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SkirtMotionWeights.cs": "0944be2139da351d3727670d912d1caea313ff526371c3625fcb54d6931b93d0",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\StandaloneRefit.cs": "a9c3abcaaa7445c4e8625d3cb78107b188613866fbc3a62e33307ade1d045c7d",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\StockingContour.cs": "6671a6e8c7f0c7021291280fa36b958ee75cf1943e122a58bab04f474dacd3be",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\SurfaceSkinning.cs": "3d638e8e99acfa27552dfd20964354dcffc9c13f91edec93bfb42ffc6b8ad659",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\ThighMotionEnvelope.cs": "ef858fe556ae07c3063fa237171b6368db89b4be8529c0d6a0d3b2e15b53af7b",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\VanillaAfWrap.cs": "f9a8c1f03bb96fe7fac134a733b872a8a939571cf39a6aeb3f1ebc4b10498714",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\VisibleClearance.cs": "816820f9792ec574a99de5ed33777b8e4d629507b089f9079f04096aea6fba5c",
+    "E:\\Projects\\FFXIV Dalamud Setup\\FFXIVAetherform\\solver\\WrapGarment.cs": "c903bf16edd09732dd2ce1cda8d1ea946dc6f0230b77b7a62f7f6cfc8799a681"
+  },
+  "evidence": {
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\runtime-correspondence-v3\\manifest.json": "7e93ddf7b4ac14bc2605634204fd2468c0fef6d11a2a976e0da9e8b414cf02ac",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\tests.log": "7df74bfb1c11a1066dbdbeb10de73a445852599bd04224876808a8055877c206",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\ten-inputs\\report.json": "175c97932a23ea058bb237998cf63dac22402ada5b33ba659cc66dacf2436c10",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\csharp-complete-map-check\\report.json": "491f907fc04e88ba1fb24087eef4d055bcf6236d1756009431228fab8ee4a839",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\cotton-final-map\\result.json": "ae68e286042594d134ac3de50328df9bd69b159b12100716052c2e15f5e898c8",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\cotton-final-map\\legacy-report.json": "9b04b65dc6193f9b93b75029d82b18fb677c5c530b56886f1c7b3be18c3f9048",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\native-readback\\bridge-report.json": "07eb523a014605a01f3f5199096b385b0ec210970aee5eb48b2b49d8919018a5",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\ao-dai-custom-2x\\result.json": "4d6f0ffd35a3b47ba56b506a2c8bb9f4bab306142e5650965a9b694dd8bc9e6b"
+  },
+  "limitations": [
+    "Headless entry point only; no live plugin install or runtime switch",
+    "Three source analyses lack required cloth-part summaries",
+    "Other body toggles/modded variants and fitting cleanup in other sizes require validation",
+    "No claim of new runtime native game export or accepted movement from interchange previews"
+  ]
+}
