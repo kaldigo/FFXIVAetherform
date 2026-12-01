@@ -28,6 +28,7 @@ def build(output):
         ('classification,log,request.ChestOption,request.LegOption);','classification,log,request.ChestOption,request.LegOption,token);'),
     ]:text=replace_once(text,old,new)
     text=standardize_equip(text)
+    text=replace_once(text,'customFits.Dispose();','customFits.Dispose();runtime.Dispose();')
     (out/'EquipRefits.cs').write_text(text)
     (out/'integration.patch').write_text(''.join(difflib.unified_diff(original.splitlines(True),text.splitlines(True),fromfile='src/EquipRefits.cs',tofile='src/EquipRefits.cs')))
     tree=ET.parse(source/'Aetherform.csproj');project=tree.getroot()
@@ -46,6 +47,7 @@ def build(output):
     ET.SubElement(group,'Compile',Include=str(source/'**/*.cs'),Exclude=str(source/'obj/**/*.cs')+';'+str(source/'bin/**/*.cs')+';'+str(source/'EquipRefits.cs'))
     ET.SubElement(group,'Compile',Include=str(out/'EquipRefits.cs'))
     ET.SubElement(group,'Compile',Include=str(ROOT/'tools/runtime-plugin/RuntimeRefitService.cs'))
+    ET.SubElement(group,'Compile',Include=str(ROOT/'tools/runtime-plugin/RuntimeBackendBootstrap.cs'))
     path=out/'RuntimePlugin.csproj';tree.write(path,encoding='unicode')
     subprocess.run(['dotnet','build',str(path),'-m:1','--disable-build-servers','-v:q'],check=True,cwd=ROOT)
     entries=[]

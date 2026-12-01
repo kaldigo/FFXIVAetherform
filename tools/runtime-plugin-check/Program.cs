@@ -26,25 +26,38 @@ if(cancellation)
     File.WriteAllText(Path.Combine(folder,"runtime-refit.json"),JsonSerializer.Serialize(config));
 }
 var settings=JsonDocument.Parse(File.ReadAllBytes(args[1])).RootElement;
-var index=JsonDocument.Parse(File.ReadAllBytes(settings.GetProperty("index").GetString()!)).RootElement;
-var registration=index.GetProperty("entries").EnumerateArray().Single(e=>e.GetProperty("model").GetString()=="c0201e0818_top");
-var pipeline=JsonDocument.Parse(File.ReadAllBytes(registration.GetProperty("pipeline").GetString()!)).RootElement;
-var snapshot=JsonDocument.Parse(File.ReadAllBytes(pipeline.GetProperty("snapshot").GetString()!)).RootElement;
-byte[] source=File.ReadAllBytes(snapshot.GetProperty("sourcePath").GetString()!);
+string settingsRoot=Path.GetDirectoryName(Path.GetFullPath(args[1]))!;
+string backend=Path.GetFullPath(Path.Combine(settingsRoot,settings.GetProperty("backendRoot").GetString()!));
+if(!cancellation)
+{
+    var resolved=settings.Deserialize<Dictionary<string,JsonElement>>()!;
+    foreach(string field in new[]{"backendRoot","python","index"})resolved[field]=JsonSerializer.SerializeToElement(Path.GetFullPath(Path.Combine(settingsRoot,settings.GetProperty(field).GetString()!)));
+    resolved["pythonPaths"]=JsonSerializer.SerializeToElement(settings.GetProperty("pythonPaths").Deserialize<string[]>()!.Select(p=>Path.GetFullPath(Path.Combine(settingsRoot,p))).ToArray());
+    File.WriteAllText(Path.Combine(folder,"runtime-refit.json"),JsonSerializer.Serialize(resolved));
+}
+string model=args.Length==5&&args[4].StartsWith("--model=")?args[4][8..]:"c0201e0818_top";
+string gamePath=$"chara/equipment/e{model.Substring(6,4)}/model/{model}.mdl";
+var index=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(settingsRoot,settings.GetProperty("index").GetString()!))).RootElement;
+var registration=index.GetProperty("entries").EnumerateArray().Single(e=>e.GetProperty("model").GetString()==model);
+var pipeline=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(backend,registration.GetProperty("pipeline").GetString()!))).RootElement;
+var snapshot=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(backend,pipeline.GetProperty("snapshot").GetString()!))).RootElement;
+byte[] source=File.ReadAllBytes(Path.Combine(backend,snapshot.GetProperty("sourcePath").GetString()!));
 var legacy=JsonDocument.Parse(File.ReadAllBytes(args[2])).RootElement;
 var flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
 object service=Activator.CreateInstance(type,flags,null,[folder,(Action<string>)(s=>Console.WriteLine(s))],null)!;
 object Entry(string model)=>type.GetMethod("Get",flags)!.Invoke(service,["chara/equipment/e0818/model/"+model+".mdl"])!;
-object entry=Entry("c0201e0818_top");
+object entry=Entry(model);
 if(entry.GetType().GetProperty("Registration")!.GetValue(entry)==null)throw new Exception("Registered analysis was not captured");
 if(Entry("c0201e0001_top").GetType().GetProperty("Registration")!.GetValue(Entry("c0201e0001_top"))!=null)throw new Exception("Unregistered gear selected analyzed path");
 string revision=(string)entry.GetType().GetProperty("Revision")!.GetValue(entry)!;
 var logType=Assembly.Load("Dalamud").GetType("Dalamud.Plugin.Services.IPluginLog",true)!;
 object log=DispatchProxy.Create(logType,typeof(CheckLog));
 var watch=System.Diagnostics.Stopwatch.StartNew();
+if(File.Exists(Path.Combine(settingsRoot,"native","node.exe")))
+    Environment.SetEnvironmentVariable("PATH",Path.Combine(settingsRoot,"native")+Path.PathSeparator+Environment.GetFolderPath(Environment.SpecialFolder.System));
 using var stop=new CancellationTokenSource();if(cancellation)stop.CancelAfter(1500);
 byte[] result;
-try{result=(byte[])type.GetMethod("Generate",flags)!.Invoke(service,[entry,"chara/equipment/e0818/model/c0201e0818_top.mdl",source,"_top",(ushort)201,
+try{result=(byte[])type.GetMethod("Generate",flags)!.Invoke(service,[entry,gamePath,source,model.EndsWith("_dwn")?"_dwn":"_top",(ushort)201,
     legacy.GetProperty("originals").Deserialize<Dictionary<string,string>>()!,legacy.GetProperty("targets").Deserialize<Dictionary<string,string>>()!,Array.Empty<string>(),null,null,Path.Combine(folder,"bindings"),null,log,"Small","Medium - B",stop.Token])!;}
 catch(TargetInvocationException ex) when(cancellation&&ex.InnerException is OperationCanceledException)
 {

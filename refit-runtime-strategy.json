@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "date": "2026-12-01",
-  "status": "native-runtime-and-isolated-plugin-integration",
+  "status": "published-and-installed-0.4.0.38-reload-required",
   "intendedPolicy": {
     "noUsableAnalysis": "existing solver with updated vanilla-in-AF map",
     "usableAnalysis": "new solver at 1x runtime",
@@ -13,12 +13,14 @@
     "runtimeDensityFixed": 1
   },
   "currentActivation": {
-    "installedPluginUpdated": false,
+    "installedPluginUpdated": true,
     "analyzedRuntimeNativeExport": true,
     "analyzedRuntimeMovementPayloadValidated": true,
     "liveMotionCertified": false,
-    "effectiveRuntimeBackend": "analysis-aware dispatcher in headless jobs and isolated plugin build",
-    "customAnalyzedBackend": "interchange authoring at 1x/2x/4x; experimental pose optimizer excluded from runtime"
+    "effectiveRuntimeBackend": "Published portable 1x analysis-aware dispatcher with corrected legacy fallback",
+    "customAnalyzedBackend": "interchange authoring at 1x/2x/4x; experimental pose optimizer excluded from runtime",
+    "gameReloadRequired": true,
+    "releaseRecord": "plugin-release-0.4.0.38.json"
   },
   "mapping": {
     "folder": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\resources\\runtime-correspondence",
@@ -258,23 +260,23 @@
   },
   "codeHashes": {
     "bake_runtime_correspondence.py": "0c792036060ba01165782578434765bd3a3cf481f1d06e7a0d556af5ac7101a5",
-    "run_refit.py": "019f6cb1dc59b468c73c8171e552cdd80e12ec288b519f68ac8f9e9231d3a1c4",
+    "run_refit.py": "1f054bd781bd55c12d225906d6c613c6a0138e704c478680309d7dd522d264ad",
     "refit_routing.py": "b6da3ae5b4d829aba9d109c113a112bc7f49e30d1f23096b0ff83bf18b2109a3",
     "prepare_native_export.py": "84aa87f238e6bdfe02ed20840320f1099261d6c564701b01579e778e119db1ac",
     "native_lineage.py": "463546557514024a48e67c3a6d1a0c0c2ecdfe3556b66eb938539e7d73497d21",
-    "runtime_body.py": "168354655b9020581a4630d338004c26491f483ceccb32939ed9f0cbe960e1f9",
+    "runtime_body.py": "15c5877ae0eb56c9625162a48c589a21bd1556ce27c7b836b945e3b48ad8a2c6",
     "garment_pipeline.py": "99c81854602583de26399aac3be65eeb3b16e80e8d2c1a9193292a657ce5a356",
     "reconstruct_gear_normals.py": "9b60477be67e4f6c4e5a311d8e091dd1ff3c97bac68f3fe09a0225be94d966bf",
     "garment_simplification.py": "2c5bac0a89d787aa6925d4be0905cac287ee606e912fd702b9f051225524da9d",
     "prepare_garment.py": "06f423b3bbbb4b036060bf0e582a274f2f7b43167e4d6737304874f1a47005c8",
     "validate_native_export.py": "fded7ccdbd1b0969eda56e93a643b8f64248ba5ad43292077d18a0467267f7cf",
     "audit_native_runtime.py": "9fe9e636ae203455fcd95b4682d60f5756ea2d768e8a4bc3ef4ba7c5b2c81d46",
-    "build_runtime_plugin.py": "d0c948ec97bc5df6decc0967e1ee94b98caf3da35911deff29169a9d6907d731",
+    "build_runtime_plugin.py": "9a63d24fc67bb3458c4ffe082209f7716151facea56306a9a2ad7b1d85655fb4",
     "tools/runtime-legacy/AnalyzedWriter.cs": "b715c16d412aa1ee2d3b5739a2e489ae99376e50cc9a44a927bb88e96ab3947c",
-    "tools/runtime-legacy/Legacy.csproj": "0e25d8c087f2256942d24fe41b5d6f258b880cce227bfafe3552a0c746d263b8",
+    "tools/runtime-legacy/Legacy.csproj": "2b60245feeb12d6004cf2e7c471a69623d9e1c2345dd266c2942efe7f9050b5a",
     "tools/runtime-bridge/Program.cs": "14042f7a3fa79f8763e1a07a325f3cc4e7fe6a09ba0d3b44fec6baf6841a3982",
-    "tools/runtime-plugin/RuntimeRefitService.cs": "99f54879374ccd7465a096c0057517e713d56685a34f8c7c55ac6f2623754650",
-    "tools/runtime-plugin-check/Program.cs": "beccf446747167305289a2b55e1d8d12cd1e09b81f2ce1d42d43ea1802dd06d7"
+    "tools/runtime-plugin/RuntimeRefitService.cs": "e766ec7d3368cf16a5084dcfa0bc71c7d16903244c93ebd213e741393ecfee3d",
+    "tools/runtime-plugin-check/Program.cs": "4bb74e356d3fcf51573e334a6076021ba008c08935d8cefe2afa2262819d5a6e"
   },
   "evidence": {
     "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\resources\\runtime-correspondence\\manifest.json": "c8678812848071d456606571ac3f84129efe4cd390d76fe7006655f79bd3f8c4",
@@ -289,8 +291,8 @@
     "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\runtime-correspondence-v6\\csharp-verification\\report.json": "1a9a50c27563945fc3b433b1608235c617b76c0c6af4c87f6ced31d2da3a1a83"
   },
   "limitations": [
-    "Development integration depends on local Python, source analysis and paired-body resources; not a portable release distribution.",
-    "No live plugin install or live animation/Havok/PHYB playback performed.",
+    "Portable Python/Node runtime distributed as a verified on-demand release asset; installed locally for 0.4.0.38.",
+    "Installed binaries and runtime verified headlessly; no live plugin reload or live animation/Havok/PHYB playback performed.",
     "Controlled movement tests record pose reversals; they are not a blanket pose quality approval. Deferred custom movement rules remain deferred.",
     "Native export is LOD0-only. Unsupported limits, palettes, formats or body compatibility decline safely to the existing solver.",
     "Three missing cloth-part summaries intentionally use the existing solver. Other body toggles/modded variants need validation."

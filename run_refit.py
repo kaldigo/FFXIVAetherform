@@ -30,6 +30,8 @@ def execute(request):
     route,analysis,source,model,sha=plan(request);out=Path(request['output']).resolve();out.mkdir(parents=True,exist_ok=False)
     record=dict(schema=1,source=str(source),sourceSha256=sha,model=model,route=route.record(),livePluginUpdated=False,status='running')
     (out/'route.json').write_text(json.dumps(record,indent=2)+'\n')
+    if request.get('nativeParent') and route.executableSolver=='legacy':
+        record.update(status='legacy-required');(out/'result.json').write_text(json.dumps(record,indent=2)+'\n');return record
     def legacy_run():
         cfg=dict(request['legacy']);library=Path(cfg['library']).resolve();cfg.update(model=model,library=str(library),source=str(source),output=str(out/'fit.mdl'),report=str(out/'legacy-report.json'),bindings=str(out/'bindings'))
         bridge=ROOT/'tools/runtime-bridge/bin/Debug/net10.0-windows/Bridge.dll'
@@ -55,6 +57,10 @@ def execute(request):
             if route.mode=='runtime':
                 from prepare_native_export import prepare as prepare_export
                 payload=prepare_export(case,request['legacy'],out/'native')
+                if request.get('nativeParent'):
+                    record.update(status='native-export-payload',nativePayload=str(payload.resolve()))
+                    if digest(source)!=sha:raise RuntimeError('Source model changed during execution')
+                    (out/'result.json').write_text(json.dumps(record,indent=2)+'\n');return record
                 bridge=ROOT/'tools/runtime-bridge/bin/Debug/net10.0-windows/Bridge.dll'
                 with (out/'native.log').open('w') as log:subprocess.run(['dotnet',str(bridge),'--write-analyzed',str(payload)],stdout=log,stderr=subprocess.STDOUT,check=True)
                 native=json.loads((out/'native/native-report.json').read_text());path=out/'native/fit.mdl'
@@ -65,6 +71,8 @@ def execute(request):
     except Exception as exc:
         if route.mode=='runtime' and route.executableSolver=='analyzed':
             record.update(analyzedFailure=str(exc));record['route'].update(executableSolver='legacy',readinessReason='analyzed-backend-declined')
+            if request.get('nativeParent'):
+                record.update(status='analyzed-declined');(out/'result.json').write_text(json.dumps(record,indent=2)+'\n');return record
             try:legacy_run()
             except Exception as fallback:
                 record.update(status='failed',error=str(fallback));(out/'result.json').write_text(json.dumps(record,indent=2)+'\n');raise

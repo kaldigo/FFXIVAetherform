@@ -12,7 +12,10 @@ def prepare(config,legacy,output):
     job=dict(library=legacy['library'],targets=legacy['targets'],legOptions=legacy.get('legOptions',[]),output=str((out/'native-bodies.json').resolve()))
     if 'dalamudDirectory' in legacy:job['dalamudDirectory']=legacy['dalamudDirectory']
     (out/'inspect.json').write_text(json.dumps(job,indent=2)+'\n')
-    subprocess.run(['dotnet',str(root/'tools/runtime-bridge/bin/Debug/net10.0-windows/Bridge.dll'),'--inspect-bodies',str((out/'inspect.json').resolve())],check=True)
+    if legacy.get('nativeBodies'):
+        import shutil
+        shutil.copyfile(legacy['nativeBodies'],out/'native-bodies.json')
+    else:subprocess.run(['dotnet',str(root/'tools/runtime-bridge/bin/Debug/net10.0-windows/Bridge.dll'),'--inspect-bodies',str((out/'inspect.json').resolve())],check=True)
     bodies=json.loads((out/'native-bodies.json').read_text());base=dict(np.load(config['finalDensityReference']));atlas=dict(np.load(config['bodyAtlas']))
     triangle=base['triangles'];desired=np.zeros((len(triangle),3,3));per_corner=[];all_names=list(map(str,base['boneNames']))
     for region,slot in [('top','_top'),('legs','_dwn')]:
