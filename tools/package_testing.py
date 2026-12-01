@@ -29,7 +29,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: source-zone analysis, optimised neutral 1x reconstruction and layer-aware refits. Uses selected AF shapes with native UV, alternate-shape and movement export. Regenerate existing fits to test the new solver. Stable is unchanged; in-game review remains pending.')
+                Changelog='Opt-in testing: incoming gear is inspected and analyzed at runtime without a model whitelist or saved gear-analysis assets. All runtime fits use the new neutral 1x zone solver; failures are reported without falling back to the old solver. Regenerate existing fits to use the new process. Stable is unchanged; in-game review remains pending.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

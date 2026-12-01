@@ -457,7 +457,7 @@ internal sealed class EquipRefits : IDisposable
 
     private static string[] Required(string slot) => slot switch
     {
-        "_glv" => ["_glv", "_top"], "_sho" => ["_sho", "_dwn"],
+        "_glv" => ["_glv", "_top", "_dwn"], "_sho" => ["_sho", "_dwn", "_top"],
         "_dwn" => ["_dwn", "_top"], _ => ["_top", "_dwn"],
     };
 

@@ -46,6 +46,18 @@ class ZoneRuntime(unittest.TestCase):
 
     def test_failed_zone_acceptance_cannot_masquerade_as_new_native_output(self):
         with tempfile.TemporaryDirectory() as folder:
-            r=self.execute(Path(folder),True);self.assertEqual(r['status'],'analyzed-declined');self.assertIn('source-frame',r['analyzedFailure'])
+            r=self.execute(Path(folder),True);self.assertEqual(r['status'],'failed');self.assertFalse(r['oldSolverUsed']);self.assertIn('source-frame',r['analyzedFailure']);self.assertEqual(r['route']['executableSolver'],'analyzed')
+
+    def test_unknown_source_always_plans_fresh_analysis_without_a_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder);source=p/'unknown.mdl';source.write_bytes(b'new gear')
+            snapshot=p/'snapshot.json';snapshot.write_text(json.dumps(dict(sourcePath=str(source),sha256=digest(source))))
+            request=dict(model='c0201e9999_top',source=str(source),pipeline=dict(snapshot=str(snapshot),zoneBodyReference='body.gz'))
+            route,analysis,*_=run_refit.plan(request)
+            self.assertEqual(route.executableSolver,'analyzed');self.assertEqual(analysis.reason,'runtime-source-analysis')
+            request['analysis']=str(p/'does-not-exist.json')
+            self.assertEqual(run_refit.plan(request)[0].executableSolver,'analyzed')
+            with patch.object(run_refit,'ANALYZED_NATIVE_EXPORT',False):
+                with self.assertRaisesRegex(ValueError,'no old solver'):run_refit.plan(request)
 
 if __name__=='__main__':unittest.main()

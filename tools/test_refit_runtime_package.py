@@ -22,7 +22,9 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
     manifest=json.loads((target/'package-manifest.json').read_text())
     for name,sha in manifest['files'].items():
         assert hashlib.sha256((target/name).read_bytes()).hexdigest()==sha,name
-    expected=descriptor['package']['sources']
-    command="import json,numpy,scipy,PIL,psutil;numpy.testing.assert_allclose([1],[1]);from refit_routing import inspect_analysis;r=json.load(open('analysis-index.json'))['entries'];assert {e['model']:e['sourceSha256'] for e in r}=="+repr(expected)+";assert all(inspect_analysis(e['analysis'],e['model'],e['sourceSha256']).usable for e in r);print('Relocated Python imports and all source analysis receipts passed')"
+    assert 'sources' not in descriptor['package']
+    assert not (target/'engine/analysis-index.json').exists()
+    assert not list((target/'engine/data').rglob('*.mdl'))
+    command="import json,numpy,scipy,PIL,psutil;from pathlib import Path;import runtime_zones,zone_refit;numpy.testing.assert_allclose([1],[1]);c=json.load(open('data/runtime-pipeline.json'));assert all(Path(c[k]).is_file() for k in ('densityReference','bodyAtlas','finalDensityReference','zoneBodyReference'));assert not {'snapshot','assets','constructionSource'}&c.keys();print('Relocated generic runtime imports and shared body assets passed; no gear whitelist')"
     subprocess.run([str(target/'python/python.exe'),'-c',command],cwd=target/'engine',check=True)
-print('Runtime archive hashes, safe paths, isolated imports and analysis registrations passed.')
+print('Runtime archive hashes, safe paths, isolated imports and absence of gear registrations passed.')

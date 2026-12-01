@@ -12,6 +12,11 @@ class GearNormalField(NormalField):
     def __init__(self,reference,snapshot,assets,load_textures=True):
         folder=Path(assets);materials=json.loads((folder/'materials.json').read_text());self.maps=[];self.textures=[];self.strength=[]
         for material in materials:
+            if not load_textures:
+                # Neutral reconstruction consumes authored geometry normals.
+                # Texture decoding and material constants are not prerequisites.
+                self.maps.append(np.full((2,2,2),.5));self.textures.append(dict(path=None));self.strength.append(0.)
+                continue
             sampler=next(x for x in material['material']['ShaderPackage']['Samplers']if x['SamplerId']==0x0c5ec1f1);tex=material['textures'][sampler['TextureIndex']];path=folder/(Path(tex['decoded']).stem+'.tex')
             if load_textures:
                 assert hashlib.sha256(path.read_bytes()).hexdigest()==tex['sha256']

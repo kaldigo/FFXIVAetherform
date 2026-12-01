@@ -1,7 +1,7 @@
 """One job entry point for native runtime and analysis-driven custom refits."""
 import argparse,hashlib,json,subprocess,sys
 from pathlib import Path
-from refit_routing import digest,inspect_analysis,select_route,publish_analysis
+from refit_routing import Analysis,digest,inspect_analysis,select_route,publish_analysis
 
 
 ROOT=Path(__file__).resolve().parent
@@ -21,8 +21,15 @@ def source_info(request):
 
 
 def plan(request):
-    source,model,sha=source_info(request);analysis=inspect_analysis(request.get('analysis'),model,sha)
+    source,model,sha=source_info(request)
+    if request.get('mode','runtime')=='runtime':
+        if not request.get('pipeline',{}).get('zoneBodyReference'):
+            raise ValueError('Runtime requires the new source-zone pipeline; no old solver is available')
+        analysis=Analysis(True,'runtime-source-analysis',sha,{})
+    else:analysis=inspect_analysis(request.get('analysis'),model,sha)
     route=select_route(request.get('mode','runtime'),analysis,request.get('density'),ANALYZED_NATIVE_EXPORT,ANALYZED_MOVEMENT_VALIDATED)
+    if route.mode=='runtime' and route.executableSolver!='analyzed':
+        raise ValueError('New runtime unavailable: '+route.readinessReason+'; no old solver is available')
     return route,analysis,source,model,sha
 
 
@@ -81,12 +88,10 @@ def execute(request):
         if digest(source)!=sha:raise RuntimeError('Source model changed during execution')
     except Exception as exc:
         if route.mode=='runtime' and route.executableSolver=='analyzed':
-            record.update(analyzedFailure=str(exc));record['route'].update(executableSolver='legacy',readinessReason='analyzed-backend-declined')
-            if request.get('nativeParent'):
-                record.update(status='analyzed-declined');(out/'result.json').write_text(json.dumps(record,indent=2)+'\n');return record
-            try:legacy_run()
-            except Exception as fallback:
-                record.update(status='failed',error=str(fallback));(out/'result.json').write_text(json.dumps(record,indent=2)+'\n');raise
+            record.update(analyzedFailure=str(exc),status='failed',error=str(exc),oldSolverUsed=False)
+            (out/'result.json').write_text(json.dumps(record,indent=2)+'\n')
+            if not request.get('nativeParent'):raise
+            return record
         else:
             record.update(status='failed',error=str(exc));(out/'result.json').write_text(json.dumps(record,indent=2)+'\n');raise
     (out/'result.json').write_text(json.dumps(record,indent=2)+'\n');return record

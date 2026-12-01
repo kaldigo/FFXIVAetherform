@@ -7,15 +7,14 @@ using Dalamud.Plugin.Services;
 
 namespace Aetherform;
 
-// Registration snapshots are immutable for a worker and participate in its cache key.
+// Every incoming source is inspected and analyzed. Only shared body assets persist.
 internal sealed class RuntimeRefitService : IDisposable
 {
-    internal sealed record Registration(string Model,string SourceSha256,string Analysis,string Pipeline);
-    internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,Registration? Registration);
+    internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline);
     private readonly string config;
     private readonly string pluginDirectory;
     private readonly Action<string> warning;
-    private Dictionary<string,Entry> entries=[];
+    private Entry? backendEntry;
     private string revision="";
     private long checkedAt;
     private readonly RuntimeBackendBootstrap bootstrap;
@@ -26,11 +25,11 @@ internal sealed class RuntimeRefitService : IDisposable
     public void Dispose()=>bootstrap.Dispose();
     private static string Hash(byte[] value)=>Convert.ToHexStringLower(SHA256.HashData(value));
     private static string Hash(string value)=>Hash(Encoding.UTF8.GetBytes(value));
-    internal Entry Get(string gamePath)=>entries.GetValueOrDefault(Path.GetFileNameWithoutExtension(gamePath))??new(SolverRevision,"","",[],null);
+    internal Entry Get(string gamePath)=>backendEntry??new(SolverRevision,"","",[],"");
     internal void Poll()
     {
         long now=Environment.TickCount64;if(now-checkedAt<5000)return;checkedAt=now;
-        string next=SolverRevision;var found=new Dictionary<string,Entry>();
+        string next=SolverRevision;Entry? found=null;
         try
         {
             string settings=Path.Combine(config,"runtime-refit.json");
@@ -43,30 +42,15 @@ internal sealed class RuntimeRefitService : IDisposable
                 string backend=Resolve(root.GetProperty("backendRoot").GetString()!);
                 string python=Resolve(root.GetProperty("python").GetString()!);
                 string[] paths=root.GetProperty("pythonPaths").Deserialize<string[]>()!.Select(Resolve).ToArray();
-                string index=Resolve(root.GetProperty("index").GetString()!);byte[] indexBytes=File.ReadAllBytes(index);
+                string pipeline=Resolve(root.GetProperty("pipeline").GetString()!);byte[] pipelineBytes=File.ReadAllBytes(pipeline);
                 // Code changes must invalidate installed options even if the registration stays the same.
                 string code=string.Join("",Directory.EnumerateFiles(backend,"*.py").Order().Select(p=>Hash(File.ReadAllBytes(p))));
-                next=Hash(SolverRevision+Hash(bytes)+Hash(indexBytes)+code);
-                using var registrations=JsonDocument.Parse(indexBytes);
-                foreach(var row in registrations.RootElement.GetProperty("entries").EnumerateArray())
-                {
-                    var entry=new Registration(row.GetProperty("model").GetString()!,row.GetProperty("sourceSha256").GetString()!,
-                        Path.GetFullPath(Path.Combine(backend,row.GetProperty("analysis").GetString()!)),Path.GetFullPath(Path.Combine(backend,row.GetProperty("pipeline").GetString()!)));
-                    string stamp=Hash(File.ReadAllBytes(entry.Analysis))+Hash(File.ReadAllBytes(entry.Pipeline));
-                    using var bundle=JsonDocument.Parse(File.ReadAllBytes(entry.Analysis));
-                    foreach(var payload in bundle.RootElement.GetProperty("files").EnumerateObject())
-                    {
-                        string file=payload.Value.GetProperty("path").GetString()!;
-                        if(!Path.IsPathRooted(file))file=Path.Combine(Path.GetDirectoryName(entry.Analysis)!,file);
-                        var info=new FileInfo(file);stamp+=info.Exists?file+info.Length+info.LastWriteTimeUtc.Ticks:file+"missing";
-                    }
-                    found.Add(entry.Model,new(Hash(next+stamp),python,backend,paths,entry));
-                }
-                next=Hash(next+string.Join("",found.OrderBy(p=>p.Key).Select(p=>p.Value.Revision)));
+                next=Hash(SolverRevision+Hash(bytes)+Hash(pipelineBytes)+code);
+                found=new(next,python,backend,paths,pipeline);
             }
         }
-        catch(Exception ex){next=Hash(SolverRevision+"declined:"+ex.Message);found.Clear();if(next!=revision)warning("Runtime refit registration declined: "+ex.Message);}
-        entries=found;revision=next;
+        catch(Exception ex){next=Hash(SolverRevision+"declined:"+ex.Message);found=null;if(next!=revision)warning("Runtime refit unavailable: "+ex.Message);}
+        backendEntry=found;revision=next;
     }
 
     internal byte[] Generate(Entry? entry,string gamePath,byte[] source,string slot,ushort race,
@@ -74,19 +58,24 @@ internal sealed class RuntimeRefitService : IDisposable
         byte[]? deformer,byte[]? skeleton,string bindings,GarmentClassification? classification,IPluginLog log,
         string chestOption,string legOption,CancellationToken token)
     {
-        byte[] Fallback(){token.ThrowIfCancellationRequested();return GarmentFit.Generate(source,slot,race,originals,targets,legOptions,deformer,skeleton,bindings,classification,log,chestOption,legOption);}
         bootstrap.Request(Path.GetFileNameWithoutExtension(gamePath),Hash(source));
-        if(entry?.Registration is not {} registration||race!=201||slot is not ("_top" or "_dwn")||Hash(source)!=registration.SourceSha256)return Fallback();
+        if(entry==null||entry.Pipeline.Length==0)throw new IOException("The new refit runtime is preparing or unavailable. Retry when it is ready; no old solver was used.");
+        source=RuntimeSource.RaceSpace(source,race,deformer,skeleton);
+        string modelName=Path.GetFileNameWithoutExtension(gamePath);
         string job=Path.Combine(config,"runtime-refit-jobs",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(job);
         try
         {
-            token.ThrowIfCancellationRequested();string input=Path.Combine(job,registration.Model+".mdl");File.WriteAllBytes(input,source);
-            using var pipeline=JsonDocument.Parse(File.ReadAllBytes(registration.Pipeline));
+            token.ThrowIfCancellationRequested();string input=Path.Combine(job,modelName+".mdl");File.WriteAllBytes(input,source);
+            using var pipeline=JsonDocument.Parse(File.ReadAllBytes(entry.Pipeline));
+            var configuration=pipeline.RootElement.Deserialize<Dictionary<string,object>>()!;
+            string snapshot=RuntimeSource.Inspect(input,Path.Combine(job,"incoming"));
+            configuration["snapshot"]=snapshot;configuration["assets"]=Path.Combine(job,"incoming","materials");
+            configuration["densityGroups"]=new[]{slot is "_dwn" or "_sho"?"legs":"top"};
             string nativeBodies=Path.Combine(job,"native-bodies.json");
             string inspect=Path.Combine(job,"inspect.json");File.WriteAllText(inspect,JsonSerializer.Serialize(new{targets,legOptions,output=nativeBodies}));
             AnalyzedWriter.InspectBodies(inspect);
-            var request=new{schema=1,model=registration.Model,source=input,mode="runtime",density=1,nativeParent=true,output=Path.Combine(job,"output"),
-                analysis=registration.Analysis,pipeline=pipeline.RootElement,
+            var request=new{schema=1,model=modelName,source=input,mode="runtime",density=1,nativeParent=true,output=Path.Combine(job,"output"),
+                runtimeAnalysis=true,pipeline=configuration,
                 legacy=new{library=Path.GetDirectoryName(typeof(GarmentFit).Assembly.Location),dalamudDirectory=Path.GetDirectoryName(typeof(IPluginLog).Assembly.Location),
                     originals,targets,legOptions,chestOption,legOption,race,slot,nativeBodies}};
             string requestPath=Path.Combine(job,"request.json");File.WriteAllText(requestPath,JsonSerializer.Serialize(request));
@@ -101,29 +90,31 @@ internal sealed class RuntimeRefitService : IDisposable
             process.WaitForExitAsync(token).GetAwaiter().GetResult();
             string transcript=stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult();token.ThrowIfCancellationRequested();
             string diagnostics=Path.Combine(config,"runtime-refit-diagnostics");Directory.CreateDirectory(diagnostics);
-            string diagnostic=Path.Combine(diagnostics,Path.GetFileName(registration.Model)+".log");
+            string diagnostic=Path.Combine(diagnostics,modelName+".log");
             File.WriteAllText(diagnostic,transcript.Length>65536?transcript[^65536..]:transcript);
             if(process.ExitCode!=0)throw new IOException("Analyzed helper failed; see "+diagnostic);
             using var result=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","result.json")));var value=result.RootElement;
+            if(value.GetProperty("status").GetString()=="failed")throw new InvalidDataException(value.TryGetProperty("error",out var error)?error.GetString():"Source analysis or refit failed");
             if(value.GetProperty("status").GetString()=="native-export-payload")
             {
+                if(!value.TryGetProperty("geometryMethod",out var method)||method.GetString()!="source-zones-neutral-1x")throw new InvalidDataException("Worker did not use the new source-zone solver");
                 string payload=Path.GetFullPath(value.GetProperty("nativePayload").GetString()!);
                 if(!payload.StartsWith(Path.GetFullPath(job)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Native payload escaped its job folder");
                 token.ThrowIfCancellationRequested();AnalyzedWriter.Write(payload);token.ThrowIfCancellationRequested();
                 using var emitted=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","native","native-report.json")));var nativeReport=emitted.RootElement;
                 string modelPath=Path.Combine(job,"output","native","fit.mdl");byte[] bytes=File.ReadAllBytes(modelPath);
                 if(Hash(bytes)!=nativeReport.GetProperty("outputSha256").GetString()||Hash(source)!=nativeReport.GetProperty("sourceSha256").GetString()||!nativeReport.GetProperty("readback").GetProperty("weightsAndSubmeshMasksVerified").GetBoolean())throw new InvalidDataException("Native parent output failed verification");
-                token.ThrowIfCancellationRequested();return bytes;
+                token.ThrowIfCancellationRequested();return RuntimeSource.RaceSpace(bytes,race,deformer,skeleton,true);
             }
             if(value.GetProperty("status").GetString()!="exported-game-model")throw new InvalidDataException("Helper did not produce a native model");
             string final=Path.GetFullPath(value.GetProperty("finalModel").GetString()!);
             if(!final.StartsWith(Path.GetFullPath(job)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Helper output escaped job folder");
             byte[] model=File.ReadAllBytes(final);
             if(Hash(model)!=value.GetProperty("outputSha256").GetString()||Hash(source)!=value.GetProperty("sourceSha256").GetString())throw new InvalidDataException("Helper output/input hash mismatch");
-            token.ThrowIfCancellationRequested();return model;
+            token.ThrowIfCancellationRequested();return RuntimeSource.RaceSpace(model,race,deformer,skeleton,true);
         }
         catch(OperationCanceledException){throw;}
-        catch(Exception ex){log.Warning("[Aetherform] Analyzed refit declined for {Path}; using established solver: {Reason}",gamePath,ex.GetBaseException().Message);return Fallback();}
+        catch(Exception ex){throw new InvalidDataException($"New refit failed for {gamePath}: {ex.GetBaseException().Message}. No old solver was used.",ex);}
         finally
         {
             // Large intermediate meshes belong to a single job, never the fit cache.
