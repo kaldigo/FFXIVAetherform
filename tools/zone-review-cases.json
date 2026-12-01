@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"id": "ao-dai", "name": "Ao Dai", "model": "c0201e6043_top"},
+    {"id": "ruffled-dress", "name": "Alternative Ruffled Dress", "model": "c0201e6264_top"},
+    {"id": "etoile", "name": "Etoile Longcoat", "model": "c0201e0694_top"}
+  ]
+}

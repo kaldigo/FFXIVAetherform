@@ -1,0 +1,225 @@
+"""Automatic zone hypotheses on native physical sheets.
+
+This prototype describes source construction; it does not deform or publish fits.
+No legacy operation bits, garment names, region masks or AF sizes are inputs.
+"""
+import gzip
+import struct
+import numpy as np
+from scipy.sparse import coo_matrix,diags
+from scipy.sparse.csgraph import laplacian
+from scipy.sparse.linalg import eigsh,spsolve
+from zone_surfaces import components,recover
+from compare_af_bases import closest_surface
+from zone_attachments import detect_features,carrier_hypotheses
+from zone_transitions import build_transitions
+
+
+def read_body_map(path):
+    with gzip.open(path,'rb') as f:
+        if f.read(4)!=b'AFW2':raise ValueError('Expected AFW2 source reference')
+        nv,nf,_,_=struct.unpack('<4i',f.read(16))
+        p=np.frombuffer(f.read(24*nv),'<f8').reshape(-1,3).copy()
+        t=np.frombuffer(f.read(12*nf),'<i4').reshape(-1,3).copy()
+    return p[t]
+
+
+def weighted(values,mass):return np.average(values,axis=0,weights=np.maximum(mass,1e-12))
+
+
+def deterministic_clusters(features,k,mass):
+    centre=weighted(features,mass);seeds=[int(np.argmin(np.sum((features-centre)**2,axis=1)))]
+    distance=np.full(len(features),np.inf)
+    for _ in range(1,k):
+        distance=np.minimum(distance,np.sum((features-features[seeds[-1]])**2,axis=1));seeds.append(int(np.argmax(distance)))
+    centres=features[seeds].copy();labels=np.full(len(features),-1)
+    for _ in range(80):
+        new=np.argmin(np.sum((features[:,None]-centres[None])**2,axis=2),axis=1)
+        if np.array_equal(new,labels):break
+        labels=new
+        for j in range(k):
+            mask=labels==j
+            if mask.any():centres[j]=weighted(features[mask],mass[mask])
+    return labels
+
+
+def propose_partitions(source,surface,faces,max_zones=6):
+    """Multiscale graph partitions compete with the unsplit physical sheet."""
+    yield [faces],dict(method='whole-sheet',resolution=1)
+    if len(faces)<12:return
+    lookup=np.full(len(source.triangles),-1,int);lookup[faces]=np.arange(len(faces));pair=surface['pairs'];keep=(lookup[pair]>=0).all(1);edges=surface['edges'][keep];pair=lookup[pair[keep]]
+    weights=source.weights[faces];normals=surface['normal'][faces]
+    change=np.sum(np.abs(weights[pair[:,0]]-weights[pair[:,1]]),axis=1)
+    angle=1-np.sum(normals[pair[:,0]]*normals[pair[:,1]],axis=1)
+    length=np.linalg.norm(source.position[edges[:,0]]-source.position[edges[:,1]],axis=1)
+    affinity=np.maximum(length,1e-5)*np.exp(-2*change-.35*angle)
+    graph=coo_matrix((np.r_[affinity,affinity],(np.r_[pair[:,0],pair[:,1]],np.r_[pair[:,1],pair[:,0]])),shape=(len(faces),len(faces))).tocsr()
+    count=min(max_zones,len(faces)-2)
+    try:
+        values,basis=eigsh(laplacian(graph,normed=True),k=count,which='SM',v0=np.linspace(.3,1.3,len(faces)),tol=1e-7,maxiter=5000)
+    except Exception as error:
+        # A coherent whole-sheet hypothesis remains valid if spectral search fails.
+        yield [faces],dict(method='whole-sheet-fallback',resolution=1,reason=type(error).__name__);return
+    order=np.argsort(values);basis=basis[:,order]
+    for k in range(2,count+1):
+        embedding=basis[:,1:k].copy();embedding/=np.maximum(np.linalg.norm(embedding,axis=1,keepdims=True),1e-12)
+        labels=deterministic_clusters(embedding,k,surface['area'][faces]);parts=[]
+        for label in np.unique(labels):
+            selected=np.zeros(len(source.triangles),bool);selected[faces[labels==label]]=True
+            parts.extend(components(len(selected),surface['pairs'],selected))
+        yield sorted(parts,key=lambda p:int(p.min())),dict(method='spectral-coherence',resolution=k)
+
+
+def boundary_for(source,surface,faces,membership,up):
+    selected=np.zeros(len(source.triangles),bool);selected[faces]=True;pair=surface['pairs'];cross=selected[pair[:,0]]!=selected[pair[:,1]]
+    interface=surface['edges'][cross]
+    free=np.asarray([e['vertices'] for e in surface['free'] if selected[e['face']]],int).reshape(-1,2)
+    height=source.position@up;vertices=np.unique(surface['triangles'][faces]);lo,hi=height[vertices].min(),height[vertices].max();span=max(float(hi-lo),1e-6)
+    # Prefer actual interfaces. Open-edge support is only a weaker hypothesis.
+    evidence='zone-continuation';confidence=.65;root_edges=interface
+    if not len(root_edges):root_edges=free;evidence='open-boundary-support-candidate';confidence=.3
+    if len(root_edges):
+        mid=height[root_edges].mean(1);top=mid.max();root_edges=root_edges[mid>=top-.12*span]
+    roots=np.unique(root_edges) if len(root_edges) else np.array([],int)
+    fraction=float((np.median(height[roots])-lo)/span) if len(roots) else 0.
+    chosen_edges={tuple(e) for e in root_edges};other=[]
+    for pair_edge,(a,b) in zip(surface['edges'][cross],pair[cross]):
+        if tuple(pair_edge) in chosen_edges:other.append(int(b if selected[a] else a))
+    return dict(vertices=roots,edges=root_edges,evidence=evidence,confidence=confidence,heightFraction=fraction,interface=interface,free=free,otherFaces=other)
+
+
+def model_scores(source,surface,faces,support,body_distance,cloth_mass):
+    area=surface['area'][faces];d=body_distance[faces];weights=source.weights[faces]
+    # The evidence is aggregated over the entire zone, never converted into
+    # independent per-face fit instructions.
+    proximity=float(weighted(np.minimum(d/25.,1.)**2,area));contact=float(weighted(d<12.,area))
+    articulation=float(weighted(cloth_mass[faces],area));mean=weighted(weights,area)
+    dispersion=float(weighted(np.sum((weights-mean)**2,axis=1),area))
+    rig_mixture=float(4*weighted((cloth_mass[faces]-articulation)**2,area))
+    # Strong, coherent clothing-rig ownership is evidence against direct body
+    # following. Mixed rig influence must not turn an entire fitted bodice into
+    # a panel merely because it also contains a skirt's joints.
+    body=proximity+.18*articulation+.47*articulation**6+.1*dispersion+.35*rig_mixture
+    roots=support['vertices'];top=support['heightFraction']
+    hanging=.27+.8*max(0,.85-top)+.28*contact-.12*articulation+.35*rig_mixture
+    if len(roots)<3:hanging=1e6
+    if support['evidence']=='open-boundary-support-candidate':hanging+=.1
+    normal=surface['normal'][faces];normal_mean=weighted(normal,area)
+    plane_defect=float(weighted(1-np.abs(normal@normal_mean),area))
+    # Flatness alone does not prove stiffness. Retain a rigid hypothesis as
+    # unresolved evidence rather than silently calling flat cloth armour.
+    rigid=.3+plane_defect+dispersion
+    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) for n in source.bone_names])
+    limb_mass=float(weighted(weights[:,limb_columns].sum(1),area))
+    points=source.position[np.unique(source.triangles[faces])];cov=(points-points.mean(0)).T@(points-points.mean(0))/max(len(points),1);spectrum=np.linalg.eigvalsh(cov)
+    elongation=float(np.sqrt(max(spectrum[-1],0)/max(spectrum[-2],1e-8)))
+    shell=.12+.25*proximity+.3*articulation+.4*(1-limb_mass) if limb_mass>.6 and elongation>1.5 else 1e6
+    models=sorted([(body,'body-relative'),(hanging,'supported-sheet'),(shell,'articulated-shell')]);cost,chosen=models[0]
+    return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>=3,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,selected=chosen,
+                evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,limbRigMass=limb_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
+
+
+def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up):
+    membership=np.full(len(source.triangles),-1,int)
+    for i,faces in enumerate(parts):membership[faces]=i
+    records=[];total=sum(float(surface['area'][f].sum()) for f in parts);cost=0.
+    for faces in parts:
+        support=boundary_for(source,surface,faces,membership,up);scores=model_scores(source,surface,faces,support,body_distance,cloth_mass)
+        cost+=float(surface['area'][faces].sum())/max(total,1e-12)*scores['selectedCost'];records.append((faces,support,scores))
+    pair=surface['pairs'];inside=(membership[pair]>=0).all(1);cut=inside&(membership[pair[:,0]]!=membership[pair[:,1]])
+    edge=surface['edges'][cut];length=float(np.linalg.norm(source.position[edge[:,0]]-source.position[edge[:,1]],axis=1).sum()) if len(edge) else 0.
+    complexity=.04*(len(parts)-1)+.06*length/max(np.sqrt(total),1e-6)
+    return cost+complexity,records,dict(dataCost=cost,complexityCost=complexity,cutLengthMm=length,zones=len(parts))
+
+
+def merge_compatible(source,surface,parts,body_distance,cloth_mass,up):
+    """Remove proposal boundaries that do not buy a better structural model."""
+    score,records,terms=evaluate_partition(source,surface,parts,body_distance,cloth_mass,up)
+    while len(parts)>1:
+        label=np.full(len(source.triangles),-1,int)
+        for i,faces in enumerate(parts):label[faces]=i
+        pairs=surface['pairs'];inside=(label[pairs]>=0).all(1);touch=sorted(set(tuple(sorted(map(int,p))) for p in label[pairs[inside]] if p[0]!=p[1]))
+        best=None
+        for a,b in touch:
+            mode=records[a][2]['selected']
+            if records[b][2]['selected']!=mode:continue
+            merged=np.sort(np.r_[parts[a],parts[b]]);trial=[f for i,f in enumerate(parts) if i not in (a,b)]+[merged];trial.sort(key=lambda f:int(f.min()))
+            value,rr,tt=evaluate_partition(source,surface,trial,body_distance,cloth_mass,up)
+            merged_record=next(r for r in rr if len(r[0])==len(merged) and np.array_equal(r[0],merged))
+            if merged_record[2]['selected']!=mode or value>=score-1e-9:continue
+            if best is None or value<best[0]:best=(value,trial,rr,tt)
+        if best is None:break
+        score,parts,records,terms=best
+    return parts,score,records,terms
+
+
+def probe_zone(source,surface,faces,support,model,up):
+    """Small diagnostic fields; no fitted geometry is emitted or accepted."""
+    ids=np.unique(surface['triangles'][faces]);lookup=np.full(len(source.position),-1,int);lookup[ids]=np.arange(len(ids));t=lookup[surface['triangles'][faces]];p=source.position[ids]
+    roots=np.intersect1d(ids,support['vertices']);fixed=lookup[roots]
+    edges=np.unique(np.sort(t[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),axis=1),axis=0)
+    length=np.maximum(np.linalg.norm(p[edges[:,0]]-p[edges[:,1]],axis=1),1e-5);i,j=edges.T
+    adjacency=coo_matrix((np.r_[1/length,1/length],(np.r_[i,j],np.r_[j,i])),shape=(len(p),len(p))).tocsr();L=diags(np.asarray(adjacency.sum(1)).ravel())-adjacency
+    reference=source.position[np.unique(source.triangles)];origin=reference.mean(0);q=p-origin;radial=q-(q@up)[:,None]*up
+    scale=max(float(2*np.linalg.norm(reference-origin,axis=1).max()),1.)
+    local=np.exp(-np.sum((q-radial.mean(0))**2,axis=1)/(scale*.18)**2)[:,None]*4*up
+    fields={'translation':np.tile([1.7,-.8,.4],(len(p),1)),'broad-expansion':.02*radial,'local-body-variation':local};report={}
+    base=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])
+    for name,target in fields.items():
+        delta=target.copy();unsupported=False
+        if model=='supported-sheet':
+            if len(fixed)<3:unsupported=True;delta[:]=0
+            else:
+                free=np.setdiff1d(np.arange(len(p)),fixed)
+                if len(free):delta[free]=spsolve(L[free][:,free].tocsc(),-L[free][:,fixed]@target[fixed])
+        after=p+delta;normal=np.cross(after[t[:,1]]-after[t[:,0]],after[t[:,2]]-after[t[:,0]])
+        nonzero=np.linalg.norm(base,axis=1)>1e-9
+        ratio=np.linalg.norm(after[edges[:,1]]-after[edges[:,0]],axis=1)/length
+        report[name]=dict(rootErrorMm=float(np.linalg.norm(delta[fixed]-target[fixed],axis=1).max(initial=0)),reversedFaces=int(((np.sum(base*normal,axis=1)<=0)&nonzero).sum()),maximumEdgeStretch=float(np.abs(ratio-1).max(initial=0)),maximumMovementMm=float(np.linalg.norm(delta,axis=1).max(initial=0)),supportMissing=unsupported)
+    return report
+
+
+def analyze(source,body_triangles,up=(0,1,0),max_zones=6):
+    up=np.asarray(up,float)
+    if up.shape!=(3,) or not np.isfinite(up).all() or np.linalg.norm(up)<1e-12:raise ValueError('Invalid up direction')
+    up/=np.linalg.norm(up);surface=recover(source);centre=source.position[source.triangles].mean(1)
+    distance,body_face,bary=closest_surface(centre,body_triangles)
+    # Source rig semantics are evidence only, not zone boundaries or a body target.
+    articulated=np.array([name.startswith(('j_sk_','n_suso','j_suso')) for name in source.bone_names]);cloth_mass=source.weights[:,articulated].sum(1)
+    labels=np.full(len(source.triangles),-1,int);zones=[];hypotheses=[]
+    for sheet_id,faces in enumerate(surface['sheets']):
+        if source.skin[faces].all():
+            chosen=[(faces,dict(vertices=np.array([],int),edges=np.empty((0,2),int),evidence='native-skin',confidence=1.,heightFraction=0.,interface=np.empty((0,2),int),free=np.empty((0,2),int)),dict(selected='skin',confidence=1.))]
+        else:
+            candidates=[]
+            for parts,method in propose_partitions(source,surface,faces,max_zones):
+                parts,score,records,terms=merge_compatible(source,surface,parts,distance,cloth_mass,up)
+                penalty=0.
+                for ff,support,scores in records:
+                    probes=probe_zone(source,surface,ff,support,scores['selected'],up)
+                    failure=max((r['reversedFaces']/len(ff)+max(0,r['maximumEdgeStretch']-.25) for r in probes.values()),default=0.)
+                    penalty+=float(surface['area'][ff].sum()/max(surface['area'][faces].sum(),1e-12))*failure
+                terms['probePenalty']=penalty;candidates.append((score+penalty,records,method,terms))
+            candidates.sort(key=lambda c:(c[0],c[3]['zones'],c[2]['resolution']));best=candidates[0];chosen=best[1]
+            hypotheses.append(dict(sheet=sheet_id,selectedScore=float(best[0]),alternatives=[dict(score=float(c[0]),**c[2],**c[3]) for c in candidates]))
+        for faces,support,scores in chosen:
+            zid=len(zones);labels[faces]=zid;model=scores['selected']
+            support_record=dict(kind=support['evidence'],confidence=support['confidence'],heightFraction=support['heightFraction'],vertices=support['vertices'].tolist(),edges=support['edges'].tolist(),points=source.position[support['vertices']].tolist(),otherSourceFaces=support.get('otherFaces',[]))
+            if model=='articulated-shell':
+                mean=weighted(source.weights[faces],surface['area'][faces]);support_record['driver']='source-rig-chain';support_record['boneMass']={n:float(v) for n,v in zip(source.bone_names,mean) if v>.01}
+            probe={} if model=='skin' else probe_zone(source,surface,faces,support,model,up)
+            zones.append(dict(id=zid,sheet=sheet_id,model=model,sourceFaces=faces.tolist(),areaMm2=float(surface['area'][faces].sum()),models=scores,support=support_record,probes=probe,uncertain=bool(scores.get('confidence',0)<.12 or scores.get('selectedCost',0)>.65 or (model=='supported-sheet' and support['confidence']<.5))))
+    for zone in zones:
+        zone['support']['neighbourZones']=sorted(set(int(labels[f]) for f in zone['support']['otherSourceFaces'] if labels[f]>=0 and labels[f]!=zone['id']))
+    interfaces=[];pair=surface['pairs'];cross=labels[pair[:,0]]!=labels[pair[:,1]]
+    for f,g,edge in zip(pair[cross,0],pair[cross,1],surface['edges'][cross]):interfaces.append(dict(zones=[int(labels[f]),int(labels[g])],vertices=edge.tolist(),points=source.position[edge].tolist(),kind='continuous-surface-transition',attachmentProven=False))
+    attachments=[]
+    for i,row in enumerate(surface['attachments']):
+        row=dict(row,id=i,zones=[int(labels[f]) for f in row['faces']]);attachments.append(row)
+    features,attachment_audit=detect_features(source,surface,labels)
+    carrier_audit=carrier_hypotheses(source,zones,features)
+    transitions,support_weight=build_transitions(source,surface,labels,zones)
+    summary=dict(schema=1,kind='af-zone-analysis-prototype',sourceHash=source.source_hash,snapshotHash=source.snapshot_hash,materialMetadataHash=source.material_metadata_hash,confidenceKind='uncalibrated relative model preference, not a statistical probability',sourceFaces=len(labels),activeFaces=int(surface['active'].sum()),zones=zones,hypotheses=hypotheses,attachments=attachments,attachmentFeatures=features,attachmentAudit=attachment_audit,carrierAudit=carrier_audit,interfaces=interfaces,transitions=transitions,
+                 surfaceRecovery=dict(sheets=len(surface['sheets']),recoveredSeamEdges=len(surface['seams']),ambiguousCoincidentBoundaries=surface['ambiguous'],nonmanifoldEdges=surface['nonmanifold']),
+                 invariants=dict(legacyBehaviourLabelsUsed=False,sourcePositionsModified=False,fitGenerated=False,requiresManualLabels=False),limitations=['rigidity cannot be established from flatness alone','open-edge supports are hypotheses, not proven attachments','probe results are local structural diagnostics, not animation or fit acceptance'])
+    return summary,dict(position=source.position,triangles=source.triangles,physicalTriangles=surface['triangles'],zone=labels,bodyDistanceMm=distance,sourceMesh=source.face_mesh,sourceFirstIndex=source.face_first,skin=source.skin,area=surface['area'],transitionSupportWeight=support_weight)
