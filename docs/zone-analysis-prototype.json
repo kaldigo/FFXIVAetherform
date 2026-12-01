@@ -136,6 +136,7 @@
     ],
     "layerCorrectionSpace": "Surface normals preserve tangential drape shape. Local tangent degrees of freedom are added at actual crossing triangles and their two-ring neighbourhood. Triangle-area step control rejects newly folded correction steps.",
     "layerDetection": "Source-addressed native corners/cell interiors; nearest 128 face centre candidates with exact projection within 80 mm, nearest per independent sheet. Candidate detection is not exhaustive; complete AABB crossing checks add source-ordered triangle constraints adaptively.",
-    "triangleSeparation": "New crossing regions add source-ordered constraints on all triangle corners in one assembly frame. Existing source crossings and coplanar source pairs are not forced apart. Passing layer rows is not equivalent to passing the final complete crossing audit."
+    "triangleSeparation": "New crossing regions add source-ordered constraints on all triangle corners in one assembly frame. Existing source crossings and coplanar source pairs are not forced apart. Passing layer rows is not equivalent to passing the final complete crossing audit.",
+    "attachmentAuthority": "UV controls, skin and body-relative geometry remain fixed during layer repair. An open-boundary support hypothesis is a deformation driver, not a proven fastening: its roots are soft in clearance repair. Shared geometry still has one value at every true body join. Root-driver adjustments and hard-control residuals are reported separately."
   }
 }

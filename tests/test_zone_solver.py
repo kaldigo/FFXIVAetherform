@@ -8,7 +8,7 @@ from zone_constraints import compile_constraints
 from zone_surfaces import Source
 from zone_transitions import build_transitions
 from zone_layers import enforce_layers
-from zone_layers import layer_rows
+from zone_layers import layer_rows,hard_controls
 from zone_cloth_contacts import cloth_contacts
 from zone_shell_coherence import detect as detect_shells,conform as conform_shells
 from zone_layer_crossings import separation_rows
@@ -154,6 +154,11 @@ class ZoneSolver(unittest.TestCase):
         state={};x,_,_,_=quadratic(eye(2),eye(2),np.array([1.,2.]),1e-12,1,state)
         self.assertFalse(state['converged']);self.assertTrue(np.isfinite(x).all());self.assertTrue((x>0).all())
         self.assertGreater(state['retainedViolation'],0.)
+
+    def test_support_hypothesis_is_not_a_hard_fastening_but_body_join_is(self):
+        t=np.array([[0,1,2],[2,3,4]]);report=dict(zones=[dict(model='supported-sheet'),dict(model='body-relative')])
+        mask=hard_controls(t,np.array([0,1]),report,np.zeros(5,bool))
+        np.testing.assert_array_equal(mask,[False,False,True,True,True])
 
 
 if __name__=='__main__':unittest.main()

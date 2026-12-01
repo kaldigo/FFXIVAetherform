@@ -52,10 +52,14 @@ def layer_rows(p,t,q,face_zone,report,skin,limit=8.,cloth=None):
     return C,gap,kinds
 
 
+def hard_controls(t,face_zone,report,fixed):
+    hard=np.array([report['zones'][z]['model'] in ('body-relative','skin') for z in face_zone]);result=np.array(fixed,copy=True);result[np.unique(t[hard])]=True
+    return result
+
+
 def enforce_layers(p,t,q,initial,rotation,fixed,report,graph,tolerance=1e-3,cloth=None,shell_pairs=None,separation=None,repair_vertices=None):
     skin=np.array([report['zones'][z].get('effectiveModel',report['zones'][z]['model'])=='skin' for z in graph['faceZone']])
-    frozen=np.array(fixed,copy=True);frozen[np.unique(t[skin])]=True
-    for roots in graph['roots'].values():frozen[roots]=True
+    frozen=hard_controls(t,graph['faceZone'],report,fixed)
     # Distributed carrier offsets are soft targets, not frozen geometry. The
     # source-addressed layer rows couple both surfaces during clearance repair.
     result=q.copy();history=[];blocked_count=0;blocked_maximum=0.;steps=[];state={};solver_error=None

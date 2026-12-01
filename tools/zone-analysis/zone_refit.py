@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'runtime/ref
 from zone_surfaces import read_source
 from zone_constraints import compile_constraints
 from zone_solve import solve
-from zone_layers import enforce_layers,crossing_audit
+from zone_layers import enforce_layers,crossing_audit,hard_controls
 from zone_cloth_contacts import cloth_contacts
 from zone_shell_coherence import detect as detect_shells,conform as conform_shells
 from zone_layer_crossings import separation_rows
@@ -75,7 +75,7 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         graph['pairedSupports']=support_pairs(mesh,zones)
         candidate,result['solve']=solve(p,t,initial,binding['bodyRotation'],binding['uvBackedVertex'],zones,graph)
         shell_pairs,evidence=detect_shells(mesh,graph['faceZone'],zones)
-        controls=binding['uvBackedVertex'].copy();controls[np.unique(np.concatenate(list(graph['roots'].values())))]=True
+        controls=hard_controls(t,graph['faceZone'],zones,binding['uvBackedVertex'])
         candidate,result['shellCoherence']=conform_shells(p,candidate,binding['bodyRotation'],shell_pairs,controls)
         result['shellCoherence']['sourceEvidence']=evidence
         np.savez_compressed(out/'source-shell-coherence.npz',pairs=shell_pairs)
@@ -103,7 +103,8 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
             candidate,result['layers']=enforce_layers(p,t,candidate,initial,binding['bodyRotation'],binding['uvBackedVertex'],zones,graph,cloth=cloth,shell_pairs=shell_pairs,separation=combined,repair_vertices=repair)
         result['triangleLayerRepair']=dict(passes=history,sourceOrderPreserved=True)
         roots=np.unique(np.concatenate(list(graph['roots'].values())))
-        result['supportResidualMm']=float(np.linalg.norm(candidate[roots]-supported[roots],axis=1).max(initial=0))
+        result['driverRootAdjustmentMm']=float(np.linalg.norm(candidate[roots]-supported[roots],axis=1).max(initial=0))
+        result['supportResidualMm']=float(np.linalg.norm(candidate[controls]-supported[controls],axis=1).max(initial=0))
         cross=lambda q:np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]])
         source_n=cross(p);base_n=cross(initial);target_n=cross(candidate);valid=np.linalg.norm(source_n,axis=1)>1e-9
         novel=(np.sum(target_n*base_n,axis=1)<=0)&valid
