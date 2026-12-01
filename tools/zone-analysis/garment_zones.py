@@ -13,6 +13,9 @@ from zone_surfaces import components,recover
 from compare_af_bases import closest_surface
 from zone_attachments import detect_features,carrier_hypotheses
 from zone_transitions import build_transitions
+from zone_structure import discover,shape
+from zone_symmetry import detect as detect_symmetry,choose as choose_symmetric,audit_effective,shared_scalar
+from zone_carriers import resolve as resolve_carriers
 
 
 def read_body_map(path):
@@ -43,10 +46,30 @@ def deterministic_clusters(features,k,mass):
     return labels
 
 
-def propose_partitions(source,surface,faces,max_zones=6):
+def propose_partitions(source,surface,faces,max_zones=6,context=None):
     """Multiscale graph partitions compete with the unsplit physical sheet."""
     yield [faces],dict(method='whole-sheet',resolution=1)
     if len(faces)<12:return
+    levels=[]
+    if context is not None:
+        limb=context.get('symmetricLimbMass')
+        if limb is not None and np.ptp(limb[faces])>.3:
+            for threshold in [.4,.6,.8]:
+                domain=(limb>=threshold).astype(int)
+                if context['level'] is not None and context['envelopeFaces'][faces].any():domain[(domain==0)&(context['height']<context['level'])]=2
+                parts=[]
+                for label in np.unique(domain[faces]):
+                    selected=np.zeros(len(source.triangles),bool);selected[faces[domain[faces]==label]]=True;parts.extend(components(len(selected),surface['pairs'],selected))
+                if len(parts)>1:yield sorted(parts,key=lambda f:int(f.min())),dict(method='shared-rig-branch-proposal',resolution=3,rigThreshold=threshold)
+        if context['level'] is not None and context['envelopeFaces'][faces].any():levels.append((context['level'],'structural-support-contour'))
+        if context['sparseFaces'][faces].any():levels.extend((float(q),'accessory-support-break') for q in np.quantile(context['height'][faces],[.25,.4,.55,.7,.85]))
+        for level,reason in levels:
+            parts=[]
+            upper=context['height'][faces]>=level
+            if reason=='structural-support-contour':upper|=context['limbFaces'][faces]
+            for side in [upper,~upper]:
+                selected=np.zeros(len(source.triangles),bool);selected[faces[side]]=True;parts.extend(components(len(selected),surface['pairs'],selected))
+            if len(parts)>1:yield sorted(parts,key=lambda f:int(f.min())),dict(method=reason,resolution=2,heightMm=float(level))
     lookup=np.full(len(source.triangles),-1,int);lookup[faces]=np.arange(len(faces));pair=surface['pairs'];keep=(lookup[pair]>=0).all(1);edges=surface['edges'][keep];pair=lookup[pair[keep]]
     weights=source.weights[faces];normals=surface['normal'][faces]
     change=np.sum(np.abs(weights[pair[:,0]]-weights[pair[:,1]]),axis=1)
@@ -68,6 +91,12 @@ def propose_partitions(source,surface,faces,max_zones=6):
             selected=np.zeros(len(source.triangles),bool);selected[faces[labels==label]]=True
             parts.extend(components(len(selected),surface['pairs'],selected))
         yield sorted(parts,key=lambda p:int(p.min())),dict(method='spectral-coherence',resolution=k)
+        if context is not None and context['level'] is not None and context['envelopeFaces'][faces].any():
+            above=(context['height']>=context['level'])|context['limbFaces'];combined=[]
+            for part in parts:
+                for side in [above[part],~above[part]]:
+                    selected=np.zeros(len(source.triangles),bool);selected[part[side]]=True;combined.extend(components(len(selected),surface['pairs'],selected))
+            if len(combined)>len(parts):yield sorted(combined,key=lambda p:int(p.min())),dict(method='spectral-with-support-contour',resolution=k,heightMm=float(context['level']))
 
 
 def boundary_for(source,surface,faces,membership,up):
@@ -88,7 +117,7 @@ def boundary_for(source,surface,faces,membership,up):
     return dict(vertices=roots,edges=root_edges,evidence=evidence,confidence=confidence,heightFraction=fraction,interface=interface,free=free,otherFaces=other)
 
 
-def model_scores(source,surface,faces,support,body_distance,cloth_mass):
+def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=None):
     area=surface['area'][faces];d=body_distance[faces];weights=source.weights[faces]
     # The evidence is aggregated over the entire zone, never converted into
     # independent per-face fit instructions.
@@ -102,7 +131,7 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass):
     body=proximity+.18*articulation+.47*articulation**6+.1*dispersion+.35*rig_mixture
     roots=support['vertices'];top=support['heightFraction']
     hanging=.27+.8*max(0,.85-top)+.28*contact-.12*articulation+.35*rig_mixture
-    if len(roots)<3:hanging=1e6
+    if not len(roots):hanging=1e6
     if support['evidence']=='open-boundary-support-candidate':hanging+=.1
     normal=surface['normal'][faces];normal_mean=weighted(normal,area)
     plane_defect=float(weighted(1-np.abs(normal@normal_mean),area))
@@ -113,18 +142,26 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass):
     limb_mass=float(weighted(weights[:,limb_columns].sum(1),area))
     points=source.position[np.unique(source.triangles[faces])];cov=(points-points.mean(0)).T@(points-points.mean(0))/max(len(points),1);spectrum=np.linalg.eigvalsh(cov)
     elongation=float(np.sqrt(max(spectrum[-1],0)/max(spectrum[-2],1e-8)))
-    shell=.12+.25*proximity+.3*articulation+.4*(1-limb_mass) if limb_mass>.6 and elongation>1.5 else 1e6
+    shell=.12+.25*proximity+.3*articulation+.4*(1-limb_mass)+.25*max(0,1.5-elongation)+.3*max(0,np.linalg.norm(normal_mean)-.55) if limb_mass>.75 else 1e6
+    descriptor={}
+    if context is not None:
+        descriptor=shape(source,surface,faces,context)
+        if descriptor['encirclingWrap']:body*=.15;hanging+=.55
+        elif context['sparseFaces'][faces].any():body+=.65*float(weighted(context['sparseFaces'][faces],area))
+        if context['level'] is not None:
+            envelope=context['envelopeFaces'][faces];upper=context['height'][faces]>=context['level']
+            hanging+=2.*float(weighted(envelope&upper,area));body+=1.2*float(weighted(envelope&~upper,area))
     models=sorted([(body,'body-relative'),(hanging,'supported-sheet'),(shell,'articulated-shell')]);cost,chosen=models[0]
-    return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>=3,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,selected=chosen,
+    return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>0,supportOrientationUnderdetermined=len(roots)<3,structuralShape=descriptor,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,selected=chosen,
                 evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,limbRigMass=limb_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
 
 
-def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up):
+def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up,context=None):
     membership=np.full(len(source.triangles),-1,int)
     for i,faces in enumerate(parts):membership[faces]=i
     records=[];total=sum(float(surface['area'][f].sum()) for f in parts);cost=0.
     for faces in parts:
-        support=boundary_for(source,surface,faces,membership,up);scores=model_scores(source,surface,faces,support,body_distance,cloth_mass)
+        support=boundary_for(source,surface,faces,membership,up);scores=model_scores(source,surface,faces,support,body_distance,cloth_mass,context)
         cost+=float(surface['area'][faces].sum())/max(total,1e-12)*scores['selectedCost'];records.append((faces,support,scores))
     pair=surface['pairs'];inside=(membership[pair]>=0).all(1);cut=inside&(membership[pair[:,0]]!=membership[pair[:,1]])
     edge=surface['edges'][cut];length=float(np.linalg.norm(source.position[edge[:,0]]-source.position[edge[:,1]],axis=1).sum()) if len(edge) else 0.
@@ -132,9 +169,9 @@ def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up):
     return cost+complexity,records,dict(dataCost=cost,complexityCost=complexity,cutLengthMm=length,zones=len(parts))
 
 
-def merge_compatible(source,surface,parts,body_distance,cloth_mass,up):
+def merge_compatible(source,surface,parts,body_distance,cloth_mass,up,context=None):
     """Remove proposal boundaries that do not buy a better structural model."""
-    score,records,terms=evaluate_partition(source,surface,parts,body_distance,cloth_mass,up)
+    score,records,terms=evaluate_partition(source,surface,parts,body_distance,cloth_mass,up,context)
     while len(parts)>1:
         label=np.full(len(source.triangles),-1,int)
         for i,faces in enumerate(parts):label[faces]=i
@@ -144,7 +181,7 @@ def merge_compatible(source,surface,parts,body_distance,cloth_mass,up):
             mode=records[a][2]['selected']
             if records[b][2]['selected']!=mode:continue
             merged=np.sort(np.r_[parts[a],parts[b]]);trial=[f for i,f in enumerate(parts) if i not in (a,b)]+[merged];trial.sort(key=lambda f:int(f.min()))
-            value,rr,tt=evaluate_partition(source,surface,trial,body_distance,cloth_mass,up)
+            value,rr,tt=evaluate_partition(source,surface,trial,body_distance,cloth_mass,up,context)
             merged_record=next(r for r in rr if len(r[0])==len(merged) and np.array_equal(r[0],merged))
             if merged_record[2]['selected']!=mode or value>=score-1e-9:continue
             if best is None or value<best[0]:best=(value,trial,rr,tt)
@@ -168,7 +205,7 @@ def probe_zone(source,surface,faces,support,model,up):
     for name,target in fields.items():
         delta=target.copy();unsupported=False
         if model=='supported-sheet':
-            if len(fixed)<3:unsupported=True;delta[:]=0
+            if not len(fixed):unsupported=True;delta[:]=0
             else:
                 free=np.setdiff1d(np.arange(len(p)),fixed)
                 if len(free):delta[free]=spsolve(L[free][:,free].tocsc(),-L[free][:,fixed]@target[fixed])
@@ -180,35 +217,47 @@ def probe_zone(source,surface,faces,support,model,up):
 
 
 def analyze(source,body_triangles,up=(0,1,0),max_zones=6):
-    up=np.asarray(up,float)
+    up=np.asarray(up,float).copy()
     if up.shape!=(3,) or not np.isfinite(up).all() or np.linalg.norm(up)<1e-12:raise ValueError('Invalid up direction')
     up/=np.linalg.norm(up);surface=recover(source);centre=source.position[source.triangles].mean(1)
     distance,body_face,bary=closest_surface(centre,body_triangles)
+    context=discover(source,surface,body_triangles,distance,up)
+    symmetry_pairs,symmetry=detect_symmetry(source,surface,context)
+    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) for n in source.bone_names])
+    context['symmetricLimbMass']=shared_scalar(source.weights[:,limb_columns].sum(1),symmetry_pairs,surface['area'])
     # Source rig semantics are evidence only, not zone boundaries or a body target.
     articulated=np.array([name.startswith(('j_sk_','n_suso','j_suso')) for name in source.bone_names]);cloth_mass=source.weights[:,articulated].sum(1)
-    labels=np.full(len(source.triangles),-1,int);zones=[];hypotheses=[]
+    labels=np.full(len(source.triangles),-1,int);zones=[];hypotheses=[];work=[]
     for sheet_id,faces in enumerate(surface['sheets']):
         if source.skin[faces].all():
             chosen=[(faces,dict(vertices=np.array([],int),edges=np.empty((0,2),int),evidence='native-skin',confidence=1.,heightFraction=0.,interface=np.empty((0,2),int),free=np.empty((0,2),int)),dict(selected='skin',confidence=1.))]
         else:
             candidates=[]
-            for parts,method in propose_partitions(source,surface,faces,max_zones):
-                parts,score,records,terms=merge_compatible(source,surface,parts,distance,cloth_mass,up)
+            for parts,method in propose_partitions(source,surface,faces,max_zones,context):
+                parts,score,records,terms=merge_compatible(source,surface,parts,distance,cloth_mass,up,context)
                 penalty=0.
                 for ff,support,scores in records:
                     probes=probe_zone(source,surface,ff,support,scores['selected'],up)
                     failure=max((r['reversedFaces']/len(ff)+max(0,r['maximumEdgeStretch']-.25) for r in probes.values()),default=0.)
                     penalty+=float(surface['area'][ff].sum()/max(surface['area'][faces].sum(),1e-12))*failure
                 terms['probePenalty']=penalty;candidates.append((score+penalty,records,method,terms))
-            candidates.sort(key=lambda c:(c[0],c[3]['zones'],c[2]['resolution']));best=candidates[0];chosen=best[1]
-            hypotheses.append(dict(sheet=sheet_id,selectedScore=float(best[0]),alternatives=[dict(score=float(c[0]),**c[2],**c[3]) for c in candidates]))
+            candidates.sort(key=lambda c:(c[0],c[3]['zones'],c[2]['resolution']));candidates=[list(c) for c in candidates]
+            work.append(dict(sheet=sheet_id,faces=faces,candidates=candidates));continue
+        work.append(dict(sheet=sheet_id,faces=faces,chosen=chosen))
+    selections,symmetry_selection=choose_symmetric(source,surface,work,symmetry_pairs);symmetry['selection']=symmetry_selection
+    for row in work:
+        sheet_id=row['sheet']
+        if row.get('candidates'):
+            candidates=row['candidates'];best=candidates[selections[sheet_id]];chosen=best[1]
+            hypotheses.append(dict(sheet=sheet_id,selectedScore=float(best[0]),symmetrySelected=selections[sheet_id]!=0,alternatives=[dict(score=float(c[0]),**c[2],**c[3]) for c in candidates]))
+        else:chosen=row['chosen']
         for faces,support,scores in chosen:
             zid=len(zones);labels[faces]=zid;model=scores['selected']
             support_record=dict(kind=support['evidence'],confidence=support['confidence'],heightFraction=support['heightFraction'],vertices=support['vertices'].tolist(),edges=support['edges'].tolist(),points=source.position[support['vertices']].tolist(),otherSourceFaces=support.get('otherFaces',[]))
             if model=='articulated-shell':
                 mean=weighted(source.weights[faces],surface['area'][faces]);support_record['driver']='source-rig-chain';support_record['boneMass']={n:float(v) for n,v in zip(source.bone_names,mean) if v>.01}
             probe={} if model=='skin' else probe_zone(source,surface,faces,support,model,up)
-            zones.append(dict(id=zid,sheet=sheet_id,model=model,sourceFaces=faces.tolist(),areaMm2=float(surface['area'][faces].sum()),models=scores,support=support_record,probes=probe,uncertain=bool(scores.get('confidence',0)<.12 or scores.get('selectedCost',0)>.65 or (model=='supported-sheet' and support['confidence']<.5))))
+            zones.append(dict(id=zid,sheet=sheet_id,model=model,sourceFaces=faces.tolist(),areaMm2=float(surface['area'][faces].sum()),models=scores,support=support_record,probes=probe,uncertain=bool(scores.get('confidence',0)<.12 or scores.get('selectedCost',0)>.65 or (model=='supported-sheet' and (support['confidence']<.5 or scores.get('supportOrientationUnderdetermined',False))))))
     for zone in zones:
         zone['support']['neighbourZones']=sorted(set(int(labels[f]) for f in zone['support']['otherSourceFaces'] if labels[f]>=0 and labels[f]!=zone['id']))
     interfaces=[];pair=surface['pairs'];cross=labels[pair[:,0]]!=labels[pair[:,1]]
@@ -218,8 +267,10 @@ def analyze(source,body_triangles,up=(0,1,0),max_zones=6):
         row=dict(row,id=i,zones=[int(labels[f]) for f in row['faces']]);attachments.append(row)
     features,attachment_audit=detect_features(source,surface,labels)
     carrier_audit=carrier_hypotheses(source,zones,features)
+    carrier_relations,resolved_carrier_audit=resolve_carriers(source,surface,zones,labels)
+    symmetry['effectiveAudit']=audit_effective(zones,labels,symmetry_pairs,surface)
     transitions,support_weight=build_transitions(source,surface,labels,zones)
-    summary=dict(schema=1,kind='af-zone-analysis-prototype',sourceHash=source.source_hash,snapshotHash=source.snapshot_hash,materialMetadataHash=source.material_metadata_hash,confidenceKind='uncalibrated relative model preference, not a statistical probability',sourceFaces=len(labels),activeFaces=int(surface['active'].sum()),zones=zones,hypotheses=hypotheses,attachments=attachments,attachmentFeatures=features,attachmentAudit=attachment_audit,carrierAudit=carrier_audit,interfaces=interfaces,transitions=transitions,
+    summary=dict(schema=1,kind='af-zone-analysis-prototype',sourceHash=source.source_hash,snapshotHash=source.snapshot_hash,materialMetadataHash=source.material_metadata_hash,structuralFeatures=context['features'],symmetry=symmetry,confidenceKind='uncalibrated relative model preference, not a statistical probability',sourceFaces=len(labels),activeFaces=int(surface['active'].sum()),zones=zones,hypotheses=hypotheses,attachments=attachments,attachmentFeatures=features,attachmentAudit=attachment_audit,carrierAudit=carrier_audit,carrierRelations=carrier_relations,resolvedCarrierAudit=resolved_carrier_audit,interfaces=interfaces,transitions=transitions,
                  surfaceRecovery=dict(sheets=len(surface['sheets']),recoveredSeamEdges=len(surface['seams']),ambiguousCoincidentBoundaries=surface['ambiguous'],nonmanifoldEdges=surface['nonmanifold']),
                  invariants=dict(legacyBehaviourLabelsUsed=False,sourcePositionsModified=False,fitGenerated=False,requiresManualLabels=False),limitations=['rigidity cannot be established from flatness alone','open-edge supports are hypotheses, not proven attachments','probe results are local structural diagnostics, not animation or fit acceptance'])
     return summary,dict(position=source.position,triangles=source.triangles,physicalTriangles=surface['triangles'],zone=labels,bodyDistanceMm=distance,sourceMesh=source.face_mesh,sourceFirstIndex=source.face_first,skin=source.skin,area=surface['area'],transitionSupportWeight=support_weight)

@@ -1,0 +1,84 @@
+"""Counterexamples for supports, carrier ownership and verified symmetry."""
+from pathlib import Path
+import sys
+import unittest
+import numpy as np
+root=Path(__file__).resolve().parents[1];sys.path[:0]=[str(root/'tools/zone-analysis'),str(root/'runtime/refit')]
+from zone_surfaces import Source,recover
+from garment_zones import analyze,model_scores,boundary_for
+from zone_structure import frame,shape,discover
+from zone_symmetry import detect,choose
+from zone_carriers import resolve
+
+
+def source(p,t,weights=None,names=None):
+    p=np.asarray(p,float);t=np.asarray(t,int);n=len(t)
+    return Source(p,t,np.tile([1.,0],(n,1)) if weights is None else np.asarray(weights,float),np.zeros(n,int),np.arange(n)*3,np.zeros(n,bool),np.array(['cloth']*n),names or ['body','j_sk_f_a_l'])
+
+
+def plane():return np.array([[[-200,-200,0],[200,-200,0],[-200,200,0]],[[200,-200,0],[200,200,0],[-200,200,0]]],float)
+
+
+def zone(i,faces,model,area):return dict(id=i,sheet=i,sourceFaces=faces,model=model,areaMm2=area,models={},probes={},uncertain=False)
+
+
+class Relationships(unittest.TestCase):
+    def test_continuous_fitted_envelope_reaches_its_geometric_support_contour(self):
+        n=16;p=[];bp=[];t=[]
+        for y in np.linspace(0,200,21):
+            body_radius=30+.3*max(0,y-100);radius=body_radius+.7*max(0,100-y)
+            for angle in np.linspace(0,2*np.pi,n,endpoint=False):
+                p.append([radius*np.cos(angle),y,radius*np.sin(angle)]);bp.append([body_radius*np.cos(angle),y,body_radius*np.sin(angle)])
+        for i in range(20):
+            for j in range(n):a=i*n+j;b=i*n+(j+1)%n;t.extend([[a,b,a+n],[b,b+n,a+n]])
+        p=np.array(p);t=np.array(t);h=p[t].mean(1)[:,1];mass=np.clip((110-h)/20,0,1)
+        s=source(p,t,weights=np.c_[1-mass,mass],names=['j_sebo_b','j_sk_f_a_l']);result,arrays=analyze(s,np.array(bp)[t],max_zones=4)
+        self.assertTrue(result['structuralFeatures']);self.assertAlmostEqual(result['structuralFeatures'][0]['heightMm'],100,delta=10)
+        models=np.array([result['zones'][i].get('effectiveModel',result['zones'][i]['model']) for i in arrays['zone']])
+        self.assertGreater(np.mean(models[h>120]=='body-relative'),.95);self.assertGreater(np.mean(models[h<80]=='supported-sheet'),.95)
+
+    def test_two_vertex_edge_can_support_a_small_hanging_part(self):
+        s=source([[-5,0,30],[5,0,30],[-5,40,30],[5,40,30]],[[0,1,2],[1,3,2]],weights=[[0,1],[0,1]])
+        r,_=analyze(s,plane());self.assertEqual({z['model'] for z in r['zones']},{'supported-sheet'})
+        self.assertEqual(len(r['zones'][0]['support']['vertices']),2)
+        self.assertLess(r['zones'][0]['probes']['translation']['maximumEdgeStretch'],1e-8)
+
+    def test_applied_part_inherits_its_sheet_not_the_nearby_body(self):
+        p=[[-50,0,10],[50,0,10],[-50,100,10],[50,100,10],[-5,30,13],[5,30,13],[-5,40,13],[5,40,13]]
+        s=source(p,[[0,1,2],[1,3,2],[4,5,6],[5,7,6]]);surface=recover(s);labels=np.array([0,0,1,1]);zones=[zone(0,[0,1],'supported-sheet',10000),zone(1,[2,3],'body-relative',100)]
+        before=s.position.copy();records,audit=resolve(s,surface,zones,labels)
+        self.assertEqual(zones[1]['model'],'carrier-relative');self.assertEqual(zones[1]['effectiveModel'],'supported-sheet');self.assertEqual(zones[1]['carrier']['zone'],0)
+        self.assertFalse(records[0]['provesMechanicalFastening']);np.testing.assert_array_equal(before,s.position)
+
+    def test_a_pendant_touching_only_at_the_top_does_not_become_applied_trim(self):
+        p=[[-50,80,0],[50,80,0],[-50,120,0],[50,120,0],[-3,0,3],[3,0,3],[-3,110,3],[3,110,3]]
+        s=source(p,[[0,1,2],[1,3,2],[4,5,6],[5,7,6]]);zones=[zone(0,[0,1],'body-relative',4000),zone(1,[2,3],'supported-sheet',660)]
+        resolve(s,recover(s),zones,np.array([0,0,1,1]));self.assertEqual(zones[1]['model'],'supported-sheet')
+
+    def test_verified_twins_share_model_evidence_but_one_sided_part_is_unmatched(self):
+        p=[[-30,0,0],[-20,0,0],[-30,10,0],[30,0,0],[30,10,0],[20,0,0],[70,30,0],[80,30,0],[70,40,0]]
+        s=source(p,[[0,1,2],[3,4,5],[6,7,8]],weights=[[1,0],[0,1],[0,1]],names=['j_ude_a_l','j_ude_a_r']);surface=recover(s);origin,a,b=frame(plane(),np.array([0,1,0.]))
+        pairs,audit=detect(s,surface,dict(origin=origin,a=a,b=b));self.assertTrue(any({f,g}=={0,1} for f,g,_ in pairs));self.assertFalse(any(2 in (f,g) for f,g,_ in pairs))
+        work=[]
+        for sheet,face in enumerate([0,1]):
+            modes=['body-relative','articulated-shell'];costs=[.10,.12] if sheet==0 else [.12,.10];candidates=[]
+            for mode,cost in zip(modes,costs):candidates.append([cost,[(np.array([face]),{},dict(selected=mode))],{},{}])
+            work.append(dict(sheet=sheet,faces=np.array([face]),candidates=candidates))
+        selected,report=choose(s,surface,work,pairs);modes=[work[i]['candidates'][selected[i]][1][0][2]['selected'] for i in range(2)]
+        self.assertEqual(modes[0],modes[1]);self.assertEqual(report['disagreementAreaFractionAfter'],0.)
+
+    def test_different_rig_ownership_is_not_forced_symmetric(self):
+        s=source([[-30,0,0],[-20,0,0],[-30,10,0],[30,0,0],[30,10,0],[20,0,0]],[[0,1,2],[3,4,5]],weights=[[1,0],[1,0]],names=['j_ude_a_l','j_ude_a_r']);o,a,b=frame(plane(),np.array([0,1,0.]))
+        pairs,_=detect(s,recover(s),dict(origin=o,a=a,b=b));self.assertFalse(pairs)
+
+    def test_closed_body_wrap_is_not_called_hanging_merely_for_having_an_offset(self):
+        n=16;p=[];t=[]
+        for y in [20,30]:
+            p.extend([[50*np.cos(a),y,50*np.sin(a)] for a in np.linspace(0,2*np.pi,n,endpoint=False)])
+        for j in range(n):a=j;b=(j+1)%n;t.extend([[a,b,a+n],[b,b+n,a+n]])
+        s=source(p,t,names=['j_kosi','j_sk_f_a_l']);surface=recover(s);ctx=dict(origin=np.zeros(3),a=np.array([1,0,0]),b=np.array([0,0,1]),up=np.array([0,1,0]),sparseFaces=np.zeros(len(t),bool),level=None)
+        f=np.arange(len(t));support=boundary_for(s,surface,f,np.zeros(len(t)),ctx['up']);scores=model_scores(s,surface,f,support,np.full(len(t),30.),np.zeros(len(t)),ctx)
+        self.assertTrue(scores['structuralShape']['encirclingWrap']);self.assertEqual(scores['selected'],'body-relative')
+
+
+if __name__=='__main__':unittest.main()

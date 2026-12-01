@@ -6,7 +6,7 @@ from scipy.sparse.csgraph import dijkstra
 
 def build_transitions(source,surface,labels,zones):
     n=len(labels);centres=source.position[source.triangles].mean(1);pairs=surface['pairs'];groups={}
-    field=np.array([1. if z>=0 and zones[z]['model']=='supported-sheet' else 0. for z in labels])
+    field=np.array([1. if z>=0 and zones[z].get('effectiveModel',zones[z]['model'])=='supported-sheet' else 0. for z in labels])
     for i,(a,b) in enumerate(pairs):
         za,zb=int(labels[a]),int(labels[b])
         if za==zb or min(za,zb)<0:continue

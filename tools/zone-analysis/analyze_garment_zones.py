@@ -20,7 +20,7 @@ def run(snapshot,body_map,output,bundle_root=None,max_zones=6):
     result['seconds']=time.perf_counter()-start;result['bodyReferenceSha256']=hashlib.sha256(Path(body_map).read_bytes()).hexdigest()
     out.mkdir(parents=True);np.savez_compressed(out/'zones.npz',**arrays)
     (out/'analysis.json').write_text(json.dumps(result,indent=2)+'\n')
-    (out/'attachments.json').write_text(json.dumps(dict(schema=1,sourceHash=source.source_hash,features=result['attachmentFeatures'],audit=result['attachmentAudit']),indent=2)+'\n')
+    (out/'attachments.json').write_text(json.dumps(dict(schema=1,sourceHash=source.source_hash,features=result['attachmentFeatures'],carrierRelations=result['carrierRelations'],audit=result['attachmentAudit'],resolvedCarrierAudit=result['resolvedCarrierAudit']),indent=2)+'\n')
     from render_garment_zones import render
     render(out)
     return result
