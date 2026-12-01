@@ -73,6 +73,7 @@ internal sealed class RuntimeRefitService : IDisposable
         string chestOption,string legOption,CancellationToken token)
     {
         byte[] Fallback(){token.ThrowIfCancellationRequested();return GarmentFit.Generate(source,slot,race,originals,targets,legOptions,deformer,skeleton,bindings,classification,log,chestOption,legOption);}
+        bootstrap.Request(Path.GetFileNameWithoutExtension(gamePath),Hash(source));
         if(entry?.Registration is not {} registration||race!=201||slot is not ("_top" or "_dwn")||Hash(source)!=registration.SourceSha256)return Fallback();
         string job=Path.Combine(config,"runtime-refit-jobs",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(job);
         try

@@ -7,18 +7,25 @@ namespace Aetherform;
 
 // The optional solver runtime is a versioned, checksummed release asset. The
 // established solver remains available while it downloads or when offline.
-internal sealed class RuntimeBackendBootstrap(string config,Action<string> message) : IDisposable
+internal sealed class RuntimeBackendBootstrap(string config,Action<string> message,Func<HttpClient>? clientFactory=null) : IDisposable
 {
     private readonly CancellationTokenSource stop=new();
     private Task<string?>? preparation;
     private string revision="";
     private long retryAfter;
+    private Dictionary<string,string> knownSources=[];
+    private bool requested;
+    internal void Request(string model,string sourceHash)
+    {
+        if(knownSources.TryGetValue(model,out var expected)&&expected==sourceHash)Volatile.Write(ref requested,true);
+    }
     public void Dispose(){stop.Cancel();stop.Dispose();}
     internal string? ReadySettings(string settings)
     {
         if(!File.Exists(settings))return settings;
         using var document=JsonDocument.Parse(File.ReadAllBytes(settings));
         if(!document.RootElement.TryGetProperty("package",out var package))return settings;
+        if(package.TryGetProperty("sources",out var sources))knownSources=sources.Deserialize<Dictionary<string,string>>()!;
         string sha=package.GetProperty("sha256").GetString()!.ToLowerInvariant();
         string version=package.GetProperty("version").GetString()!;
         var uri=new Uri(package.GetProperty("url").GetString()!);
@@ -27,6 +34,7 @@ internal sealed class RuntimeBackendBootstrap(string config,Action<string> messa
         string root=Path.GetFullPath(Path.Combine(config,"refit-runtime",version));
         string ready=Path.Combine(root,".ready"),result=Path.Combine(root,"runtime-refit.json");
         if(File.Exists(ready)&&File.ReadAllText(ready)==sha&&File.Exists(result))return result;
+        if(package.TryGetProperty("sources",out _)&&!Volatile.Read(ref requested))return null;
         string key=version+sha;
         if(revision!=key||(preparation is {IsCompletedSuccessfully:true}&&preparation.Result==null&&Environment.TickCount64>=retryAfter))
         {revision=key;retryAfter=Environment.TickCount64+300000;preparation=Prepare(uri,sha,root,stop.Token);}
@@ -40,7 +48,7 @@ internal sealed class RuntimeBackendBootstrap(string config,Action<string> messa
         try
         {
             message("Preparing the versioned refit runtime; existing fitting remains available.");
-            using var client=new HttpClient{Timeout=TimeSpan.FromMinutes(15)};
+            using var client=clientFactory?.Invoke()??new HttpClient{Timeout=TimeSpan.FromMinutes(15)};
             using(var response=await client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,token))
             {
                 response.EnsureSuccessStatusCode();

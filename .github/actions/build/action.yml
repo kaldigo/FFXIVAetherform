@@ -63,3 +63,9 @@ runs:
         if ((Get-FileHash artifacts/AFRefitRuntime.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $runtime.package.sha256) { throw 'Runtime asset checksum mismatch' }
         python tools/test_refit_runtime_package.py artifacts/AFRefitRuntime.zip
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+    - name: Check runtime preparation and failure handling
+      shell: pwsh
+      run: |
+        dotnet run --project tools/runtime-bootstrap-check/Check.csproj -c Release
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
