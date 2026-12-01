@@ -1,6 +1,7 @@
 """Structural support contours inferred from geometry and source rig semantics."""
 import numpy as np
 from scipy.spatial import ConvexHull,QhullError,cKDTree
+from zone_surfaces import components
 
 
 def frame(body,up):
@@ -72,15 +73,21 @@ def discover(source,surface,body,distance,up):
     for i in range(3,len(profile)-3):
         y,width=profile[i];left=max(p[1] for p in profile[i-3:i]);right=max(p[1] for p in profile[i+1:i+4])
         if width<=profile[i-1][1] and width<=profile[i+1][1] and min(left,right)>1.01*width:candidates.append((width,y))
-    if not candidates:return context
-    _,level=min(candidates);evidence='minimum enclosed source cross-section'
+    level=min(candidates)[1] if candidates else None;evidence='minimum enclosed source cross-section'
     # A real transverse body wrap is stronger than an unsewn geometric minimum.
     rings=[]
-    for faces in surface['sheets']:
+    cloth=np.array([n.startswith(('j_sk_','n_suso','j_suso')) for n in source.bone_names]);pelvis=np.array([n.startswith('j_kosi') for n in source.bone_names])
+    support_sheets=list(surface['sheets'])
+    # A belt need not be a separate render piece. Recover transverse supports
+    # from coherent source rig ownership before consulting the hanging panels.
+    band=~source.skin&(source.weights[:,pelvis].sum(1)>.6)&(source.weights[:,cloth].sum(1)<.25)&~context['limbFaces']
+    support_sheets.extend(components(len(source.triangles),surface['pairs'],band))
+    for faces in support_sheets:
         if source.skin[faces].all():continue
         desc=shape(source,surface,faces,context);h=source.position[np.unique(source.triangles[faces])]@up
-        if desc['encirclingWrap'] and abs(np.median(h)-level)<.25*span:rings.append((float(surface['area'][faces].sum()),float(h.min()),faces))
+        if desc['encirclingWrap'] and (level is None or abs(np.median(h)-level)<.25*span):rings.append((float(surface['area'][faces].sum()),float(h.min()),faces))
     if rings:_,level,_=max(rings,key=lambda r:r[0]);evidence='lower boundary of source encircling support band'
+    if level is None:return context
     context['level']=level;context['features'].append(dict(kind='body-envelope-support-contour',heightMm=level,evidence=evidence,profile=profile))
     for faces in surface['sheets']:
         p=source.position[source.triangles[faces]];h=p@up
@@ -91,7 +98,15 @@ def discover(source,surface,body,distance,up):
         if len(cross)<4 or not len(upper) or not len(lower):continue
         surrounds=angular_coverage(cross,origin,a,b)>1.5*np.pi
         # A cape or loose open panel is not a fitted body envelope.
-        fitted=np.median(distance[upper])<18.
-        flares=np.median(distance[lower])>18.
-        if surrounds and fitted and flares:context['envelopeFaces'][faces]=source.weights[faces][:,arms].sum(1)<.4
+        body_cross=section(body,level+.05*span,up)
+        body_width=float(max(np.ptp(body_cross@a),np.ptp(body_cross@b))) if len(body_cross)>3 else 0.
+        upper_gap=float(np.median(distance[upper]));lower_gap=float(np.median(distance[lower]))
+        fitted=upper_gap<max(18.,.15*body_width)
+        lower_cloth=float(np.average(source.weights[lower][:,cloth].sum(1),weights=np.maximum(surface['area'][lower],1e-12)))
+        flares=lower_gap>max(18.,upper_gap+8.) or lower_cloth>.5
+        if surrounds and fitted and flares:
+            # A physical sheet can contain both the fitted shell and a cape.
+            # Keep distant layers out of the fitted-envelope prior even when
+            # they retain torso weights near their supports.
+            context['envelopeFaces'][faces]=(source.weights[faces][:,arms].sum(1)<.4)&(distance[faces]<max(18.,.2*body_width))
     return context

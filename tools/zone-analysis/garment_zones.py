@@ -52,6 +52,21 @@ def propose_partitions(source,surface,faces,max_zones=6,context=None):
     if len(faces)<12:return
     levels=[]
     if context is not None:
+        if context['level'] is not None and context['envelopeFaces'][faces].any():
+            domain=np.full(len(source.triangles),2)
+            domain[context['envelopeFaces']&(context['height']>=context['level'])]=0
+            domain[context['limbFaces']]=1;parts=[]
+            for label in np.unique(domain[faces]):
+                selected=np.zeros(len(source.triangles),bool);selected[faces[domain[faces]==label]]=True;parts.extend(components(len(selected),surface['pairs'],selected))
+            if len(parts)>1:yield sorted(parts,key=lambda f:int(f.min())),dict(method='fitted-envelope-and-independent-layers',resolution=3)
+        cloth=context.get('symmetricClothMass')
+        if cloth is not None and np.ptp(cloth[faces])>.3:
+            for threshold in [.25,.5,.75]:
+                domain=(cloth>=threshold).astype(int);parts=[]
+                if context['level'] is not None and context['envelopeFaces'][faces].any():domain[(domain==0)&(context['height']<context['level'])]=2
+                for label in np.unique(domain[faces]):
+                    selected=np.zeros(len(source.triangles),bool);selected[faces[domain[faces]==label]]=True;parts.extend(components(len(selected),surface['pairs'],selected))
+                if len(parts)>1:yield sorted(parts,key=lambda f:int(f.min())),dict(method='shared-cloth-ownership-proposal',resolution=3,rigThreshold=threshold)
         limb=context.get('symmetricLimbMass')
         if limb is not None and np.ptp(limb[faces])>.3:
             for threshold in [.4,.6,.8]:
@@ -138,22 +153,27 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=N
     # Flatness alone does not prove stiffness. Retain a rigid hypothesis as
     # unresolved evidence rather than silently calling flat cloth armour.
     rigid=.3+plane_defect+dispersion
-    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) for n in source.bone_names])
+    armor_columns=np.array(['armor' in n.lower() for n in source.bone_names])
+    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) for n in source.bone_names])|armor_columns
     limb_mass=float(weighted(weights[:,limb_columns].sum(1),area))
+    armor_mass=float(weighted(weights[:,armor_columns].sum(1),area))
     points=source.position[np.unique(source.triangles[faces])];cov=(points-points.mean(0)).T@(points-points.mean(0))/max(len(points),1);spectrum=np.linalg.eigvalsh(cov)
     elongation=float(np.sqrt(max(spectrum[-1],0)/max(spectrum[-2],1e-8)))
     shell=.12+.25*proximity+.3*articulation+.4*(1-limb_mass)+.25*max(0,1.5-elongation)+.3*max(0,np.linalg.norm(normal_mean)-.55) if limb_mass>.75 else 1e6
+    # Explicit armor-driver ownership is evidence that a broad, short plate
+    # belongs to an articulated assembly; elongation is not required for it.
+    if limb_mass>.75:shell=max(.02,shell-.65*armor_mass)
     descriptor={}
     if context is not None:
         descriptor=shape(source,surface,faces,context)
         if descriptor['encirclingWrap']:body*=.15;hanging+=.55
-        elif context['sparseFaces'][faces].any():body+=.65*float(weighted(context['sparseFaces'][faces],area))
+        elif context['sparseFaces'][faces].any():body+=.65*(1-contact**12)*float(weighted(context['sparseFaces'][faces],area))
         if context['level'] is not None:
             envelope=context['envelopeFaces'][faces];upper=context['height'][faces]>=context['level']
             hanging+=2.*float(weighted(envelope&upper,area));body+=1.2*float(weighted(envelope&~upper,area))
     models=sorted([(body,'body-relative'),(hanging,'supported-sheet'),(shell,'articulated-shell')]);cost,chosen=models[0]
     return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>0,supportOrientationUnderdetermined=len(roots)<3,structuralShape=descriptor,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,selected=chosen,
-                evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,limbRigMass=limb_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
+                evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,limbRigMass=limb_mass,armorJointMass=armor_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
 
 
 def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up,context=None):
@@ -223,10 +243,11 @@ def analyze(source,body_triangles,up=(0,1,0),max_zones=6):
     distance,body_face,bary=closest_surface(centre,body_triangles)
     context=discover(source,surface,body_triangles,distance,up)
     symmetry_pairs,symmetry=detect_symmetry(source,surface,context)
-    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) for n in source.bone_names])
+    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) or 'armor' in n.lower() for n in source.bone_names])
     context['symmetricLimbMass']=shared_scalar(source.weights[:,limb_columns].sum(1),symmetry_pairs,surface['area'])
     # Source rig semantics are evidence only, not zone boundaries or a body target.
     articulated=np.array([name.startswith(('j_sk_','n_suso','j_suso')) for name in source.bone_names]);cloth_mass=source.weights[:,articulated].sum(1)
+    context['symmetricClothMass']=shared_scalar(cloth_mass,symmetry_pairs,surface['area'])
     labels=np.full(len(source.triangles),-1,int);zones=[];hypotheses=[];work=[]
     for sheet_id,faces in enumerate(surface['sheets']):
         if source.skin[faces].all():

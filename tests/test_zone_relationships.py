@@ -23,6 +23,42 @@ def zone(i,faces,model,area):return dict(id=i,sheet=i,sourceFaces=faces,model=mo
 
 
 class Relationships(unittest.TestCase):
+    def test_embedded_support_band_separates_thick_bodice_from_drape(self):
+        n=16;p=[];bp=[];t=[]
+        for y in np.linspace(0,200,21):
+            radius=80+.3*max(0,y-100);gear=radius+20+.5*max(0,90-y)
+            for a in np.linspace(0,2*np.pi,n,endpoint=False):
+                p.append([gear*np.cos(a),y,gear*np.sin(a)]);bp.append([radius*np.cos(a),y,radius*np.sin(a)])
+        for i in range(20):
+            for j in range(n):a=i*n+j;b=i*n+(j+1)%n;t.extend([[a,b,a+n],[b,b+n,a+n]])
+        p=np.array(p);t=np.array(t);height=p[t].mean(1)[:,1]
+        weights=np.zeros((len(t),3));weights[height>110,0]=1;weights[(height<=110)&(height>=90),1]=1;weights[height<90,2]=1
+        s=source(p,t,weights=weights,names=['j_sebo_b','j_kosi','j_sk_f_a_l']);r,d=analyze(s,np.array(bp)[t],max_zones=4)
+        self.assertTrue(any(f['evidence']=='lower boundary of source encircling support band' for f in r['structuralFeatures']))
+        models=np.array([r['zones'][i].get('effectiveModel',r['zones'][i]['model']) for i in d['zone']])
+        self.assertGreater(np.mean(models[height>130]=='body-relative'),.95);self.assertGreater(np.mean(models[height<70]=='supported-sheet'),.95)
+
+    def test_body_contact_overrides_sparse_accessory_penalty(self):
+        s=source([[-10,0,2],[10,0,2],[-10,40,2],[10,40,2]],[[0,1,2],[1,3,2]])
+        surface=recover(s);f=np.arange(2);ctx=dict(origin=np.zeros(3),a=np.array([1,0,0]),b=np.array([0,0,1]),up=np.array([0,1,0]),sparseFaces=np.ones(2,bool),level=None)
+        support=boundary_for(s,surface,f,np.zeros(2),ctx['up'])
+        scores=model_scores(s,surface,f,support,np.full(2,2.),np.zeros(2),ctx)
+        self.assertEqual(scores['selected'],'body-relative')
+        far=model_scores(s,surface,f,support,np.full(2,30.),np.zeros(2),ctx)
+        self.assertEqual(far['selected'],'supported-sheet')
+        partial=model_scores(s,surface,f,support,np.array([2.,20.]),np.zeros(2),ctx)
+        self.assertEqual(partial['selected'],'supported-sheet')
+
+    def test_explicit_armor_joint_supports_short_plate_shell(self):
+        s=source([[-10,0,30],[10,0,30],[-10,20,30],[10,20,30]],[[0,1,2],[1,3,2]],weights=[[.5,.5],[.5,.5]],names=['n_hkata_l','n_kataarmor_l'])
+        surface=recover(s);f=np.arange(2);support=boundary_for(s,surface,f,np.zeros(2),np.array([0,1,0]))
+        scores=model_scores(s,surface,f,support,np.full(2,30.),np.zeros(2))
+        self.assertEqual(scores['selected'],'articulated-shell');self.assertEqual(scores['evidence']['armorJointMass'],.5)
+        # The same geometry without shell-driver evidence remains unresolved cloth.
+        s.bone_names=['j_sebo_b','j_sebo_c']
+        scores=model_scores(s,surface,f,support,np.full(2,30.),np.zeros(2))
+        self.assertEqual(scores['selected'],'supported-sheet');self.assertFalse(scores['rigidityIdentifiable'])
+
     def test_cuff_carrier_is_independent_of_angular_zone_partition(self):
         n=16;p=[];t=[]
         for y in [0,100,100,120]:
