@@ -1,0 +1,206 @@
+{
+  "model": "c0201e0649_dwn",
+  "name": "No.2 Type B Leggings \u2014 Aetherform",
+  "installedMod": "D:\\Games\\Mods\\Penumbra\\AF Vanilla Fit c0201e0649_dwn",
+  "installedModel": "D:\\Games\\Mods\\Penumbra\\AF Vanilla Fit c0201e0649_dwn\\Body Retarget\\Yiggle - Medium + Yiggle - Medium - B + Hip Dips + Soft Butt [f0da0eaf5f7c] Motion Fit 5 7c9a621f0b7c\\chara\\equipment\\e0649\\model\\c0201e0649_dwn.mdl",
+  "installedOption": "Yiggle - Medium + Yiggle - Medium - B + Hip Dips + Soft Butt [f0da0eaf5f7c] Motion Fit 5 7c9a621f0b7c",
+  "bodySettings": {
+    "chest": "Yiggle - Medium",
+    "legs": "Yiggle - Medium - B",
+    "toggles": [
+      "Hip Dips",
+      "Soft Butt"
+    ],
+    "targets": {
+      "_top": "D:\\Games\\Mods\\Penumbra\\Aetherform\\files\\9171914b3b62aac5e0e3dab4.mdl",
+      "_dwn": "D:\\Games\\Mods\\Penumbra\\Aetherform\\files\\0d9ee444cef54b74e9a5705f.mdl"
+    }
+  },
+  "inputHashes": {
+    "D:\\Games\\Mods\\Penumbra\\AF Vanilla Fit c0201e0649_dwn\\meta.json": "06550c900c57c84904fecc0f8d1b4b962c244d41a449ccac8c14c99322afc42c",
+    "D:\\Games\\Mods\\Penumbra\\Aetherform\\meta.json": "63dae25c6769eaa182aca26f95310b137dc236e0e1066363259816122fb63283",
+    "D:\\Games\\Mods\\Penumbra\\AF Vanilla Fit c0201e0649_dwn\\Body Retarget\\Yiggle - Medium + Yiggle - Medium - B + Hip Dips + Soft Butt [f0da0eaf5f7c] Motion Fit 5 7c9a621f0b7c\\chara\\equipment\\e0649\\model\\c0201e0649_dwn.mdl": "d9ccc8f77d7d7d0c16a37906d0c4bcfc01cfd7503c42efaf87f1e2b127a7f8dd",
+    "E:\\Projects\\FFXIV Dalamud Setup\\.work\\garment-source\\support-trial\\c0201e0649_dwn.mdl": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\uniform-one-density-ten-v2\\1x\\new\\c0201e0649_dwn\\config.json": "7441ad64038d778d92912e5bd1028d6a102f9dc5abfb738d3366115b9bbf5eef",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\legacy-settings.json": "be0486e25dfd86087dec5b1c250d52f1cfe115b99af7ff17239352fc77c7e76b",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\refit-routing-v1\\ten-inputs\\c0201e0649_dwn.json": "6831e3a225f4e2342aa4f51bbc1175fbb3223f3174e728c00ed01ba0afa12de2",
+    "D:\\Games\\Mods\\Penumbra\\Aetherform\\files\\9171914b3b62aac5e0e3dab4.mdl": "9171914b3b62aac5e0e3dab43920d173cdc1b5dd389bc692acb0b04ff30c6876",
+    "D:\\Games\\Mods\\Penumbra\\Aetherform\\files\\0d9ee444cef54b74e9a5705f.mdl": "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+  },
+  "jobs": {
+    "without-analysis": {
+      "result": {
+        "schema": 1,
+        "source": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\garment-source\\support-trial\\c0201e0649_dwn.mdl",
+        "sourceSha256": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+        "model": "c0201e0649_dwn",
+        "route": {
+          "mode": "runtime",
+          "requestedSolver": "legacy",
+          "executableSolver": "legacy",
+          "density": null,
+          "analysisReason": "missing-analysis",
+          "analysisRevision": "",
+          "readinessReason": ""
+        },
+        "livePluginUpdated": false,
+        "status": "exported-game-model",
+        "finalModel": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\penumbra-runtime-comparison-v1\\without-analysis\\fit.mdl",
+        "outputSha256": "fcb53c2fbec25a440cdf68a70e9d5d734d6d1b23acf40abc735a8433bcd4a36e"
+      },
+      "wallSeconds": 23.54517759999726
+    },
+    "with-analysis": {
+      "result": {
+        "schema": 1,
+        "source": "E:\\Projects\\FFXIV Dalamud Setup\\.work\\garment-source\\support-trial\\c0201e0649_dwn.mdl",
+        "sourceSha256": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+        "model": "c0201e0649_dwn",
+        "route": {
+          "mode": "runtime",
+          "requestedSolver": "analyzed",
+          "executableSolver": "analyzed",
+          "density": 1,
+          "analysisReason": "usable-analysis",
+          "analysisRevision": "6831e3a225f4e2342aa4f51bbc1175fbb3223f3174e728c00ed01ba0afa12de2",
+          "readinessReason": ""
+        },
+        "livePluginUpdated": false,
+        "status": "exported-game-model",
+        "finalModel": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\penumbra-runtime-comparison-v1\\with-analysis\\native\\fit.mdl",
+        "outputSha256": "53ccfe0adddbc4a339459b4d184d3ed155cdbc7a1068bbcd4b53bcaecdf6bf7b",
+        "nativeGameExportAvailable": true,
+        "movementMethod": "Existing BodyMotionTransfer at new fit native corners; exact source lineage interpolation; shared contact weights"
+      },
+      "wallSeconds": 20.1623724999954
+    }
+  },
+  "installedFilesUnchanged": true,
+  "independentReadback": [
+    {
+      "id": "installed",
+      "sourceSha256": "d9ccc8f77d7d7d0c16a37906d0c4bcfc01cfd7503c42efaf87f1e2b127a7f8dd",
+      "populatedLods": 3,
+      "shapes": 1,
+      "shapeValues": 28365,
+      "streamsEqual": true,
+      "metadataEqual": true
+    },
+    {
+      "id": "without-analysis",
+      "sourceSha256": "fcb53c2fbec25a440cdf68a70e9d5d734d6d1b23acf40abc735a8433bcd4a36e",
+      "populatedLods": 3,
+      "shapes": 1,
+      "shapeValues": 26771,
+      "streamsEqual": true,
+      "metadataEqual": true
+    },
+    {
+      "id": "with-analysis",
+      "sourceSha256": "53ccfe0adddbc4a339459b4d184d3ed155cdbc7a1068bbcd4b53bcaecdf6bf7b",
+      "populatedLods": 1,
+      "shapes": 1,
+      "shapeValues": 8519,
+      "streamsEqual": true,
+      "metadataEqual": true
+    }
+  ],
+  "geometry": {
+    "installed": {
+      "triangles": 14570,
+      "vertices": 43710,
+      "collapsedFaces": 13,
+      "surfaceAreaMm2": 683135.6100305903,
+      "skinAreaMm2": 161416.34557453025,
+      "clothAreaMm2": 521719.26445606,
+      "properSkinClothCrossingPairs": 6,
+      "crossingSkinAreaMm2": 18.048266815058447,
+      "crossingClothAreaMm2": 7.914677094767912
+    },
+    "without-analysis": {
+      "triangles": 14191,
+      "vertices": 42573,
+      "collapsedFaces": 13,
+      "surfaceAreaMm2": 692894.9554965025,
+      "skinAreaMm2": 161781.77870778617,
+      "clothAreaMm2": 531113.1767887163,
+      "properSkinClothCrossingPairs": 9,
+      "crossingSkinAreaMm2": 13.45381556857017,
+      "crossingClothAreaMm2": 30.326848916908045
+    },
+    "with-analysis": {
+      "triangles": 7680,
+      "vertices": 23040,
+      "collapsedFaces": 0,
+      "surfaceAreaMm2": 694404.1097843517,
+      "skinAreaMm2": 164875.7655109506,
+      "clothAreaMm2": 529528.3442734012,
+      "properSkinClothCrossingPairs": 0,
+      "crossingSkinAreaMm2": 0.0,
+      "crossingClothAreaMm2": 0.0
+    }
+  },
+  "sampledDifferenceFromInstalledMm": {
+    "without-analysis": {
+      "skin": {
+        "count": 12000,
+        "mean": 1.3372386789052664,
+        "rms": 1.8894023807767268,
+        "median": 1.025875614554564,
+        "p95": 3.50457685967686,
+        "max": 17.502789365458856
+      },
+      "clothing": {
+        "count": 12000,
+        "mean": 1.9522725157103646,
+        "rms": 2.6033602448511597,
+        "median": 1.4719603727933237,
+        "p95": 5.1554349336825,
+        "max": 18.405924422244208
+      }
+    },
+    "with-analysis": {
+      "skin": {
+        "count": 12000,
+        "mean": 2.0431261197353634,
+        "rms": 2.603961344017774,
+        "median": 1.7057442189530425,
+        "p95": 4.860511129154129,
+        "max": 19.508446182620254
+      },
+      "clothing": {
+        "count": 12000,
+        "mean": 2.884864380724613,
+        "rms": 3.6143971059280395,
+        "median": 2.4986975938943043,
+        "p95": 7.296975239563875,
+        "max": 21.174560693658233
+      }
+    }
+  },
+  "reviewScope": "Decoded native game models, LOD0 rest pose. Same body settings as saved installed Fit default. Original clothing normal textures with actual stored UV/TBN. AF skin maps disabled consistently. Diagnostic lighting, no game PBR/alpha/animation. Sampled symmetric surface distances are differences from an older fit, not errors against ground truth. Proper crossing pair counts depend on mesh density and are not visible penetration depths.",
+  "schema": 1,
+  "date": "2026-12-01",
+  "artifacts": {
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\penumbra-runtime-comparison-v1\\report.json": "6ab32dc83acfcd74faa61a8be59330c2ada8d6971dda02caf3414c85c4829036",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\penumbra-runtime-comparison-v1\\comparison.png": "e1f40bb87af7235b5db200ac5533e540bbbdd049d0145be8d2ed248c474a9275",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\penumbra-runtime-comparison-v1\\geometry.png": "065f7ff5f4b09e95276fa8b1ffba8b76b9447e0a8cc646ab2aafe08470355726",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\penumbra-runtime-comparison-v1\\closeups.png": "8b8accb950e3f28cda4e0faad98d101c8565fe1b871b9501451e97138e02c938",
+    "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\outputs\\penumbra-runtime-comparison-v1\\snapshots\\bridge-report.json": "8df7e1d30a452d2fe53d529a567e58cc3310507006cce29c7c2e95ac0dd942fb"
+  },
+  "comparisonScript": {
+    "path": "E:\\Projects\\FFXIV Dalamud Setup\\Aetherform Refit Tool\\compare_installed_refit.py",
+    "sha256": "8c5f843e20ff0fb90feca601127736df3df90482fce915643e76ac8169e6f258"
+  },
+  "observations": [
+    "Both requested runtime routes executed without analyzed fallback.",
+    "Installed selected Fit default and both fresh runs use matching Yiggle Medium / Medium-B / Hip Dips / Soft Butt body inputs.",
+    "No installed Penumbra file was replaced; all recorded installed input hashes remain unchanged.",
+    "All three native models passed independent lossless stream/table round trips.",
+    "Analysis output has 7680 LOD0 triangles; fallback has 14191; installed reference has 14570.",
+    "The same 13 zero-area skin face indices are present in installed and fallback meshes; analyzed output has zero.",
+    "Analyzed rest-pose output has zero proper skin/clothing crossing pairs; baseline has 6 and fallback 9. Pair counts are density-dependent and not a visible clipping magnitude.",
+    "Broad static shapes remain comparable. The known deferred 2B custom shape issue is not repaired by this check.",
+    "This is a rest-pose native-output test, not live Penumbra installation or animation/physics playback."
+  ]
+}
