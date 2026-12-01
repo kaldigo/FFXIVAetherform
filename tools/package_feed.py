@@ -17,7 +17,7 @@ url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
                 IconUrl=f"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{tag}/assets/icon.png",
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
-                Changelog="Adds analysis-aware 1x runtime refits with native model export, updated vanilla-to-Aetherform fallback mapping, and shared movement conversion. Generated Penumbra mods now use Sizes and Options tabs; sizes include Hip Dips/Soft Butt, and selectable customization choices use [AL]. Source option menus are replaced by the selected appearance. The optional checked runtime downloads once; existing fitting stays available during setup and offline. Seven validated source analyses are bundled; other items use the updated existing solver.")
+                Changelog="Fixes native submesh index ordering that could corrupt rendering or crash the game when outfit shapes changed. Alternate outfit shapes now follow the analyzed deformation instead of retaining legacy-morphed replacement positions. Adds source-matched analyses for Alternative Ruffled Dress and Diadochos Bottoms of Scouting/Striking. Existing Sizes/Options layout and no-analysis fallback are retained. In-game fit and animation review remains necessary.")
 package = out / "Aetherform.zip"
 with ZipFile(package, "w", ZIP_DEFLATED) as archive:
     add_solver(archive, root, build)

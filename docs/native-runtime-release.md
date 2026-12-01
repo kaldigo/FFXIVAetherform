@@ -1,10 +1,11 @@
-# Native runtime and standard mod layout — 0.4.0.38
+# Native runtime and standard mod layout — 0.4.0.39
 
 Usable, source-hash-matched construction analysis selects the new 1x method.
 Inputs without compatible complete analysis use the existing solver with the
-updated vanilla-template morph and skin correspondence. The seven bundled
+updated vanilla-template morph and skin correspondence. The nine bundled
 analyses cover 2B leggings, Ao Dai, Etoile, Scorpion, Lunar Envoy and the other
-validated catalog entries listed in the validation receipt.
+validated catalog entries listed in the validation receipt, plus Alternative Ruffled Dress
+and Diadochos Bottoms of Scouting/Striking.
 
 Native body inspection, movement conversion and final MDL emission execute
 inside the plugin. The Python geometry worker and Node reduction runtime are
@@ -31,3 +32,11 @@ CLI paths removed, archive relocation/import/analysis checks, and all required
 plugin regressions. Native output hashes and runtime asset identity are recorded
 in native-runtime-validation.json. Controlled movement checks are not a blanket
 live animation or PHYB approval.
+
+Alternate outfit shapes now extend the analyzed source-triangle deformation to
+replacement vertices, including shared replacement targets. There is no legacy
+shape-position fallback. Complete submesh records are ordered by index range
+before native output; masks and bone-map references travel with each record.
+The two live-failure fixtures reproduce the former backwards index jumps.
+Independent checks cover 28,762 shape occurrences with errors below 0.001 mm.
+These checks do not replace an in-game rendering and animation review.

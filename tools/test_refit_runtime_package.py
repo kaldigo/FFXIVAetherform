@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
     manifest=json.loads((target/'package-manifest.json').read_text())
     for name,sha in manifest['files'].items():
         assert hashlib.sha256((target/name).read_bytes()).hexdigest()==sha,name
-    command="import json,numpy,scipy,PIL,psutil;numpy.testing.assert_allclose([1],[1]);from refit_routing import inspect_analysis;r=json.load(open('analysis-index.json'))['entries'];assert len(r)==7;assert all(inspect_analysis(e['analysis'],e['model'],e['sourceSha256']).usable for e in r);print('Relocated Python imports and all source analysis receipts passed')"
+    expected=descriptor['package']['sources']
+    command="import json,numpy,scipy,PIL,psutil;numpy.testing.assert_allclose([1],[1]);from refit_routing import inspect_analysis;r=json.load(open('analysis-index.json'))['entries'];assert {e['model']:e['sourceSha256'] for e in r}=="+repr(expected)+";assert all(inspect_analysis(e['analysis'],e['model'],e['sourceSha256']).usable for e in r);print('Relocated Python imports and all source analysis receipts passed')"
     subprocess.run([str(target/'python/python.exe'),'-c',command],cwd=target/'engine',check=True)
 print('Runtime archive hashes, safe paths, isolated imports and analysis registrations passed.')

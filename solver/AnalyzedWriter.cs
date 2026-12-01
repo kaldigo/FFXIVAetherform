@@ -32,6 +32,27 @@ public static class AnalyzedWriter
 
     private static readonly JsonSerializerOptions Json=new(){PropertyNameCaseInsensitive=true,WriteIndented=true};
     private static Vector3 V(double[] a)=>new((float)a[0],(float)a[1],(float)a[2]);
+    // The native shape updater walks adjacent submesh index offsets. Reordered
+    // draw ranges require the complete records (including masks and bone maps)
+    // to follow that order, or its unsigned copy length can underflow.
+    internal static void OrderSubmeshes(byte[] data)
+    {
+        var layout=SecondSkinWriter.Parse(data);
+        for(int mesh=layout.Lod0MeshIndex;mesh<layout.Lod0MeshIndex+layout.Lod0MeshCount;mesh++)
+        {
+            int h=layout.MeshStart+36*mesh,first=BitConverter.ToUInt16(data,h+10),count=BitConverter.ToUInt16(data,h+12);
+            var records=Enumerable.Range(0,count).Select(i=>data.AsSpan(layout.SubmeshStart+16*(first+i),16).ToArray())
+                .OrderBy(r=>BitConverter.ToUInt32(r,0)).ToArray();
+            long end=BitConverter.ToUInt32(data,h+16),limit=end+BitConverter.ToUInt32(data,h+4);
+            for(int i=0;i<records.Length;i++)
+            {
+                long start=BitConverter.ToUInt32(records[i],0),length=BitConverter.ToUInt32(records[i],4);
+                if(start<end || start+length>limit || length%3!=0)
+                    throw new InvalidDataException("Overlapping or out-of-range native submesh index span");
+                end=start+length;records[i].CopyTo(data,layout.SubmeshStart+16*(first+i));
+            }
+        }
+    }
     private static Quaternion Rotation(Vector3 a,Vector3 b)
     {
         a=Vector3.Normalize(a);b=Vector3.Normalize(b);float dot=Vector3.Dot(a,b);
@@ -72,7 +93,17 @@ public static class AnalyzedWriter
         if(Convert.ToHexStringLower(SHA256.HashData(original))!=job.SourceSha256)throw new InvalidDataException("Native source changed");
         if(File.Exists(job.Output))throw new IOException("Native output already exists");
         var source=SecondSkinWriter.Parse(original);var bodies=job.Targets.ToDictionary(p=>p.Key,p=>File.ReadAllBytes(p.Value));GarmentFit.ApplyLegShapes(bodies["_dwn"],job.LegOptions);
-        var morph=new NativeMorph(bodies,job.ChestOption,job.LegOption);byte[] posed=morph.Apply(original);
+        var morph=new NativeMorph(bodies,job.ChestOption,job.LegOption);byte[] posed=(byte[])original.Clone();
+        int analyzedShapeVertices=0;
+        foreach(var d in job.Meshes)
+        {
+            int h=source.MeshStart+36*d.Mesh,first=BitConverter.ToInt32(original,h+16),count=BitConverter.ToInt32(original,h+4);
+            var geometry=new GarmentClearance.Mesh(source,d.Mesh);
+            var indices=Enumerable.Range(0,count).Select(i=>(int)BitConverter.ToUInt16(original,source.Ib+2*(first+i))).ToArray();
+            var replacements=source.Shapes.Values.SelectMany(s=>s.Where(e=>e.MeshIndexOffset==first))
+                .SelectMany(e=>e.Values.Select(v=>((int)v.Base,(int)v.Replace))).ToArray();
+            analyzedShapeVertices+=AnalyzedShapeTransfer.Fill(geometry.P,indices,job.NativePositions[d.Mesh],replacements);
+        }
         foreach(var (mesh,positions) in job.NativePositions)
         {
             int h=source.MeshStart+36*mesh,count=BitConverter.ToUInt16(original,h);var field=source.Decls[mesh].First(e=>e.Usage==0);
@@ -216,6 +247,7 @@ public static class AnalyzedWriter
         }
         byte[] output=LodMeshWriter.Replace(rebound,draws);
         if(ModelLodTrimmer.LodCount(output)>1)output=ModelLodTrimmer.KeepLod0(output,out var refusal)??throw new InvalidDataException("Cannot emit fitted LOD0 alone: "+refusal);
+        OrderSubmeshes(output);
         if(ModelPartReader.Read(output)==null)throw new InvalidDataException("Analyzed model failed native read-back");
         var check=SecondSkinWriter.Parse(output);
         if(!check.AttrNames.SequenceEqual(source.AttrNames)||!check.Shapes.Keys.Order().SequenceEqual(source.Shapes.Keys.Order()))throw new InvalidDataException("Native attributes or shape names were lost");
@@ -237,7 +269,8 @@ public static class AnalyzedWriter
             int originalHeader=source.MeshStart+36*d.Mesh,newHeader=check.MeshStart+36*d.Mesh;
             int count=BitConverter.ToUInt16(original,originalHeader+12),start=BitConverter.ToUInt16(original,originalHeader+10),newStart=BitConverter.ToUInt16(output,newHeader+10);
             if(count!=BitConverter.ToUInt16(output,newHeader+12))throw new InvalidDataException("Native submesh count changed");
-            for(int i=0;i<count;i++)if(BitConverter.ToUInt32(original,source.SubmeshStart+16*(start+i)+8)!=BitConverter.ToUInt32(output,check.SubmeshStart+16*(newStart+i)+8))throw new InvalidDataException("Native submesh attribute masks changed");
+            var submeshOrder=draws.Single(draw=>draw.Mesh==d.Mesh).Submeshes.Select((span,i)=>(span.First,i)).OrderBy(x=>x.First).Select(x=>x.i).ToArray();
+            for(int i=0;i<count;i++)if(BitConverter.ToUInt32(original,source.SubmeshStart+16*(start+submeshOrder[i])+8)!=BitConverter.ToUInt32(output,check.SubmeshStart+16*(newStart+i)+8))throw new InvalidDataException("Native submesh attribute masks changed");
         }
         if(positionError>1.0||normalError>.025)throw new InvalidDataException("Native encoding exceeds the fitted geometry/frame error budget");
         var minimum=outputPoints.Aggregate(new Vector3(float.PositiveInfinity),Vector3.Min);var maximum=outputPoints.Aggregate(new Vector3(float.NegativeInfinity),Vector3.Max);
@@ -267,7 +300,7 @@ public static class AnalyzedWriter
         var snapshot=new{schema=1,modelToMm=1000,sourcePath=Path.GetFullPath(job.Output),sha256=hash,exportAuditOnly=true,
             levels=new[]{new{id=0,meshes=Enumerable.Range(check.Lod0MeshIndex,check.Lod0MeshCount).Select(MeshSnapshot)}},tables=new{Bones=check.BoneNames,Materials=check.MatNames,Attributes=check.AttrNames}};
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(job.Report)!,"native-snapshot.json"),JsonSerializer.Serialize(snapshot,Json));
-        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",movementMethod="Existing BodyMotionTransfer at new fit native corners; exact source lineage interpolation; shared contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
+        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,movementMethod="Existing BodyMotionTransfer at new fit native corners; exact source lineage interpolation; shared contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
             readback=new{checkedCorners,maximumPositionErrorMm=positionError,maximumNormalVectorError=normalError,weightsAndSubmeshMasksVerified=true},
             faceOrder=emitted.Chunk(3).Select(c=>new{mesh=c[0].Mesh,face=c[0].Face})};
         File.WriteAllText(job.Report,JsonSerializer.Serialize(report,Json));return report;
