@@ -32,8 +32,12 @@ def run(analysis_root,output,sizes,selected,attempt,reuse):
             if not original.exists():original=resources/'ten-piece-generic-v1'/case['model']/'assets/materials.json'
             if not original.exists():original=portable/'data/analysis'/case['model']/'materials/materials.json'
             shutil.copyfile(original,assets/'materials.json')
-            for constants in original.parent.glob('*.constants'):shutil.copyfile(constants,assets/constants.name)
-            shutil.copyfile(original.parent/'model-hashes.json',assets/'model-hashes.json')
+            auxiliary=original.parent
+            if not (auxiliary/'model-hashes.json').exists():auxiliary=resources/'ten-piece-generic-v1'/case['model']/'assets'
+            hashes=json.loads((auxiliary/'model-hashes.json').read_text())
+            if hashes['gear']!=data['sha256']:raise ValueError('Material constants belong to another native source')
+            for constants in auxiliary.glob('*.constants'):shutil.copyfile(constants,assets/constants.name)
+            shutil.copyfile(auxiliary/'model-hashes.json',assets/'model-hashes.json')
             prepared=folder/'prepared-source'
             for root in reuse:
                 previous=Path(root)/case['id']/'prepared-source'
@@ -48,11 +52,15 @@ def run(analysis_root,output,sizes,selected,attempt,reuse):
             prepare_source(snapshot,assets,portable/'data/assets/d4eb28c38b260da5097e-fitting-density-reference.npz',zones,prepared)
             for size in sizes:
                 destination=folder/attempt/size;result_path=destination/'result.json'
+                if destination.exists() and not result_path.exists():
+                    sequence=1
+                    while destination.with_name(size+f'-interrupted-{sequence}').exists():sequence+=1
+                    destination.rename(destination.with_name(size+f'-interrupted-{sequence}'))
                 result=json.loads(result_path.read_text()) if result_path.exists() else refit(prepared,resources/f'runtime-body-{size}-v1/atlas.npz',destination)
                 record=dict(case=case['id'],size=size,status=result['status'],reasons=result.get('declineReasons',[]),seconds=result['seconds'])
                 records.append(record);print(json.dumps(record),flush=True)
-                if size=='medium':render(prepared,destination)
-                if size=='medium':probe(prepared,destination,resources/'motion-assets/vanilla-c0201-rig.json',load_graph(prepared),zones)
+                if size=='medium' and not (destination/'comparison.png').exists():render(prepared,destination)
+                if size=='medium' and not (destination/'pose-probes.json').exists():probe(prepared,destination,resources/'motion-assets/vanilla-c0201-rig.json',load_graph(prepared),zones)
         except Exception as error:
             traceback.print_exc();record=dict(case=case['id'],status='preparation-declined',error=str(error));records.append(record);print(json.dumps(record),flush=True)
         (out/'summary.json').write_text(json.dumps(dict(experimental=True,installedFilesChanged=False,cases=records),indent=2))
