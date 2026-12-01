@@ -26,7 +26,6 @@ internal sealed class EquipRefits : IDisposable
     private readonly string cache;
     private readonly string familyCache;
     private readonly ClassificationStore classifications;
-    private readonly RuntimeRefitService runtime;
     private readonly CustomFitStore customFits;
     private CustomFitLibrary customCurrent=CustomFitLibrary.Empty;
     private readonly string gameVersion;
@@ -36,9 +35,9 @@ internal sealed class EquipRefits : IDisposable
     private readonly Dictionary<string,string> defaults = [];
     private readonly HashSet<string> failures = [];
     private sealed record Item(string Path, string Output, string Slot, ushort Race, ClassificationStore.Entry Classification,
-        FamilyRefit.Input? Family = null,string CustomRevision="",RuntimeRefitService.Entry? Runtime=null)
+        FamilyRefit.Input? Family = null,string CustomRevision="")
     {
-        internal string Revision => Family?.Revision ?? Hash(Classification.Revision+CustomRevision+Runtime?.Revision);
+        internal string Revision => Family?.Revision ?? (CustomRevision.Length==0?Classification.Revision:Hash(Classification.Revision+CustomRevision));
     }
     private Dictionary<string,string> installed = [];
     private Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)> collectionSettings = [];
@@ -67,7 +66,6 @@ internal sealed class EquipRefits : IDisposable
     {
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
-        runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
         familyCache=Path.Combine(config,"refits","YAB-Rue","Aetherform");
@@ -81,7 +79,7 @@ internal sealed class EquipRefits : IDisposable
     {
         string path=$"chara/equipment/e{stem.Substring(6,4)}/model/{stem}.mdl";
         var revision=classifications.Get(path).Revision;var custom=customCurrent.Revision([path]);
-        return Hash(revision+custom+runtime.Get(path).Revision);
+        return custom.Length==0?revision:Hash(revision+custom);
     }
     private static bool GeneratedFit(string directory) => directory.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal) ||
         directory.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal) || directory.StartsWith("AF Family Fit ",StringComparison.Ordinal) || directory.StartsWith("Vanilla to Aetherform ",StringComparison.Ordinal);
@@ -111,7 +109,7 @@ internal sealed class EquipRefits : IDisposable
     {
         priority=configuredPriority;
         customFits.Poll();customCurrent=customFits.Current;
-        classifications.Poll();runtime.Poll();
+        classifications.Poll();
         var current = Capture(root, body, disabled, out bool drawing);
         if (drawing) return;
         if (job != null && jobKey != current?.Key) jobStop?.Cancel();
@@ -139,7 +137,7 @@ internal sealed class EquipRefits : IDisposable
             return;
         }
         if (current.Key == committed || job != null) return;
-        Status = current.Items.Any(i=>i.Family!=null) ? "Fitting gear and option variants…" : "Fitting equipped gear…";
+        Status = current.Items.Any(i=>i.Family!=null) ? "Fitting gear and option variantsâ€¦" : "Fitting equipped gearâ€¦";
         jobStop = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
         jobKey = current.Key;
         var token = jobStop.Token;
@@ -231,9 +229,9 @@ internal sealed class EquipRefits : IDisposable
                     if(!Directory.Exists(Path.Combine(root,originalDirectory))) continue;
                     if(ProtectedOverride(directory)) continue;
                     var active=collectionSettings.GetValueOrDefault(directory).Options ?? [];
-                    var sourceSettings=metadata.TryGetProperty("AetherformLayoutVersion",out _)?RefitModLayout.SourceSettings(metadata):active;
-                    var input=FamilySource(root,originalDirectory,path,true,sourceSettings);
-                    if(input!=null && !RefitModLayout.HasSize(metadata,RefitModLayout.SizeFromPreset(preset),shape,input.Revision,Path.Combine(root,directory)))
+                    var input=FamilySource(root,originalDirectory,path,true,active);
+                    if(input!=null && (metadata.GetProperty("AetherformShape").GetString()!=shape ||
+                        metadata.GetProperty("AetherformRevision").GetString()!=input.Revision))
                         pieces[path]=new(path,path,slot,race,ClassificationStore.Unclassified,
                             input with {SourcePriority=collectionSettings.GetValueOrDefault(directory).Priority});
                     continue;
@@ -248,7 +246,7 @@ internal sealed class EquipRefits : IDisposable
             if (race != 101 && race is not (201 or 401 or 601 or 801 or 1001 or 1401 or 1601 or 1801)) continue;
             string output = race == 101 ? path.Replace("/c0101e", "/c0201e") : path;
             if (output != path && !Vanilla(id, output)) continue;
-            pieces[output] = new(path, output, slot, race, classifications.Get(path),CustomRevision:customCurrent.Revision([path]),Runtime:runtime.Get(path));
+            pieces[output] = new(path, output, slot, race, classifications.Get(path),CustomRevision:customCurrent.Revision([path]));
         }
         var items = pieces.Values.OrderBy(x => x.Path).ToArray();
         var key = Hash(id + "|" + root + "|" + shape + "|" + string.Join('|',items.Select(i => i.Path + i.Revision + JsonSerializer.Serialize(i.Family?.Settings) + i.Family?.SourcePriority)));
@@ -256,11 +254,14 @@ internal sealed class EquipRefits : IDisposable
     }
 
     private static string Option(string preset,string shape,string slot,string revision,bool family=false) =>
-        RefitModLayout.SizeFromPreset(preset);
+        preset.Replace(" / ", " + ") + " [" + shape[..12] + "]" + (family ? " Family Fit 1 " : slot switch
+        {
+            "_top" or "_dwn" => " Motion Fit 5 ", "_glv" => " Skin Contact 4 ", "_sho" => " Skin Contact 1 ", _ => " "
+        }) + revision[..Math.Min(12,revision.Length)];
 
     private bool SyncOptions(string root,Guid collection,string? shape,string? preset)
     {
-        string key=root+"|"+collection+"|"+shape+"|"+priority+"|"+classifications.Generation+"|"+runtime.Generation;
+        string key=root+"|"+collection+"|"+shape+"|"+priority+"|"+classifications.Generation;
         bool changed=false;
         var mods=pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc();
         foreach(string directory in mods.Keys.Where(d=>d.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal) ||
@@ -295,8 +296,6 @@ internal sealed class EquipRefits : IDisposable
             .OrderBy(p=>p.Key).Select(p=>p.Key+p.Value.Priority+JsonSerializer.Serialize(p.Value.Options))));
         key+="|custom:"+customCurrent.CatalogRevision;
         if(key==synced) return false;
-        foreach(string directory in mods.Keys.Where(d=>d.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal)))
-            changed|=SyncStandaloneSize(root,collection,directory,shape,preset);
         foreach(var dir in mods.Keys.Where(s=>s.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal) || familyStates.ContainsKey(s)))
         {
             var file=Path.Combine(root,dir,"meta.json");
@@ -322,7 +321,7 @@ internal sealed class EquipRefits : IDisposable
                 }
                 foreach (var group in groups.EnumerateArray())
                 {
-                    if (group.GetProperty("Name").GetString() != RefitModLayout.Sizes || !RefitModLayout.HasSize(meta,option,shape,revision)) continue;
+                    if (group.GetProperty("Name").GetString() != "Fit") continue;
                     foreach (var candidate in group.GetProperty("Options").EnumerateArray())
                     {
                         if (candidate.GetProperty("Name").GetString() != option ||
@@ -338,23 +337,6 @@ internal sealed class EquipRefits : IDisposable
         synced=key;
         if(changed) pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(0,0);
         return changed;
-    }
-
-    private bool SyncStandaloneSize(string root,Guid collection,string directory,string? shape,string? preset)
-    {
-        if(shape==null||preset==null||!collectionSettings.GetValueOrDefault(directory).Enabled||ProtectedOverride(directory))return false;
-        string file=Path.Combine(root,directory,"meta.json");if(!File.Exists(file))return false;
-        using var doc=JsonDocument.Parse(File.ReadAllBytes(file));var meta=doc.RootElement;
-        if(!meta.TryGetProperty("AetherformLayoutVersion",out var layout)||layout.GetInt32()!=RefitModLayout.Version||
-            !meta.TryGetProperty("Identifier",out var identifier)||identifier.GetGuid()!=StandaloneRefit.Identity(directory)||
-            !meta.TryGetProperty("AetherformRefittedGamePaths",out var paths))return false;
-        string original=meta.GetProperty("AetherformSource").GetString()!;
-        var path=paths.EnumerateArray().Select(p=>p.GetString()!).FirstOrDefault();if(path==null)return false;
-        var source=FamilySource(root,original,path,true,RefitModLayout.SourceSettings(meta));string size=RefitModLayout.SizeFromPreset(preset);
-        if(source==null||!RefitModLayout.HasSize(meta,size,shape,source.Revision,Path.Combine(root,directory)))return false;
-        if(collectionSettings.GetValueOrDefault(directory).Options?.GetValueOrDefault(RefitModLayout.Sizes)?.FirstOrDefault()==size)return false;
-        Ok(pi.GetIpcSubscriber<Guid,string,string,string,string,int>("Penumbra.TrySetModSetting.V5").InvokeFunc(collection,directory,"",RefitModLayout.Sizes,size));
-        return true;
     }
 
     private int FamilyPriority(FamilyRefit.Input source)
@@ -386,8 +368,8 @@ internal sealed class EquipRefits : IDisposable
         {
             if(current?.Item2!=fitPriority)
             { Ok(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(collection,dir,"",fitPriority)); changed=true; }
-            if(current?.Item3.GetValueOrDefault(RefitModLayout.Sizes)?.FirstOrDefault()!=option)
-            { Ok(pi.GetIpcSubscriber<Guid,string,string,string,string,int>("Penumbra.TrySetModSetting.V5").InvokeFunc(collection,dir,"",RefitModLayout.Sizes,option)); changed=true; }
+            if(current?.Item3.GetValueOrDefault("Fit")?.FirstOrDefault()!=option)
+            { Ok(pi.GetIpcSubscriber<Guid,string,string,string,string,int>("Penumbra.TrySetModSetting.V5").InvokeFunc(collection,dir,"","Fit",option)); changed=true; }
         }
         if((current?.Item1??false)!=(option!=null))
         { Ok(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(collection,dir,"",option!=null)); changed=true; }
@@ -431,7 +413,7 @@ internal sealed class EquipRefits : IDisposable
                 var paths=StandaloneRefit.GamePaths(folder);
                 foreach(var path in paths) customFits.Request(path);
                 string customRevision=customCurrent.Revision(paths);
-                string revision=Hash("standalone-standard-layout-v2|"+sourceBodyRevision+"|"+sourceStamp.Revision+(customRevision.Length==0?"":"|custom:"+customRevision));
+                string revision=Hash("standalone-shader-weights-v5|"+sourceBodyRevision+"|"+sourceStamp.Revision+(customRevision.Length==0?"":"|custom:"+customRevision));
                 source=input with {Revision=revision};
             }
         }
@@ -510,7 +492,7 @@ internal sealed class EquipRefits : IDisposable
                     Write(output,fit.Model);
                     log.Information("[Aetherform] Standalone {Path}: {Option}",model.GamePath,fit.Option);
                     return fit.Model;
-                },token,meta=>variants.Append(meta,family.Directory,request.Custom),RefitModLayout.Size(request.ChestOption,request.LegOption,request.LegOptions));
+                },token,meta=>variants.Append(meta,family.Directory,request.Custom));
                 exports.Add(new(directory,family,family.SourcePriority));
                 // Activate this complete mod on the main thread now. The next
                 // snapshot excludes it and starts the remaining source mods,
@@ -570,10 +552,10 @@ internal sealed class EquipRefits : IDisposable
         }
         var source=Game(item.Path);var bundle=chosen??request.Custom.Match(item.Path,"vanilla",source);
         string rig=item.Race==101?"0201":item.Race.ToString("D4");
-        byte[] Solve(byte[] prepared,GarmentClassification? classification)=>runtime.Generate(item.Runtime,item.Path,prepared,item.Slot,item.Race,originals,selected,request.LegOptions,
+        byte[] Solve(byte[] prepared,GarmentClassification? classification)=>GarmentFit.Generate(prepared,item.Slot,item.Race,originals,selected,request.LegOptions,
             item.Race==201?null:Game("chara/xls/boneDeformer/human.pbd"),
             item.Race==201?null:Game($"chara/human/c{rig}/skeleton/base/b0001/skl_c{rig}b0001.sklb"),
-            Path.Combine(cache,"bindings"),classification,log,request.ChestOption,request.LegOption,token);
+            Path.Combine(cache,"bindings"),classification,log,request.ChestOption,request.LegOption);
         byte[] result;
         try
         {
@@ -620,7 +602,7 @@ internal sealed class EquipRefits : IDisposable
             string folder = Path.Combine(snapshot.Root,dir);
             int category = item.Slot switch { "_top" => 4, "_glv" => 5, "_dwn" => 7, "_sho" => 8, _ => 0 };
             var label = names?.Invoke(category,int.Parse(Equipment.Match(item.Path).Groups["set"].Value)) ?? stem;
-            string name = label + " — Aetherform";
+            string name = label + " â€” Aetherform";
             var identity = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(dir)).AsSpan(0,16));
             string meta = Path.Combine(folder,"meta.json");
             if (!Directory.Exists(folder))
@@ -640,9 +622,9 @@ internal sealed class EquipRefits : IDisposable
             // If the user edited a previously published 0.4.0.1 model, migrate those bytes.
             string legacy = Path.Combine(snapshot.Root,"Vanilla to Aetherform " + snapshot.Collection.ToString("N"),
                 "models",Path.GetFileName(fit.Model));
-            bool added = RefitModLayout.SaveVanilla(folder,item.Output,item.Path,item.Slot,snapshot.BodyDirectory,
-                option,snapshot.Preset,targets,File.Exists(legacy) ? legacy : fit.Model,snapshot.Shape,item.Revision);
-            added|=RefitModLayout.SaveCustom(folder,item.Output,(fit.Variants??[]).Select(v=>new CustomFitOptions.VanillaVariant(v.Id,v.Name,v.Model)).ToArray());
+            bool added = GarmentFit.SaveEditable(folder,item.Output,item.Path,item.Slot,snapshot.BodyDirectory,
+                option,snapshot.Preset,targets,File.Exists(legacy) ? legacy : fit.Model);
+            added|=CustomFitOptions.SaveVanilla(folder,item.Output,(fit.Variants??[]).Select(v=>new CustomFitOptions.VanillaVariant(v.Id,v.Name,v.Model)).ToArray());
             if (!mods.ContainsKey(dir))
             {
                 Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(dir));
@@ -667,11 +649,8 @@ internal sealed class EquipRefits : IDisposable
         {
             Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(directory));
         }
-        else Ok(pi.GetIpcSubscriber<string,string,int>("Penumbra.ReloadMod.V5").InvokeFunc(directory,""));
         PlaceFamilyMod(snapshot.Root,directory);
-        var previousSettings=collectionSettings.GetValueOrDefault(directory).Options??export.Source.Settings;
-        var settings=CustomFitOptions.Selections(StandaloneRefit.ReadManifest(Path.Combine(snapshot.Root,directory)),previousSettings,snapshot.Custom);
-        settings[RefitModLayout.Sizes]=[RefitModLayout.Size(snapshot.ChestOption,snapshot.LegOption,snapshot.LegOptions)];
+        var settings=CustomFitOptions.Selections(StandaloneRefit.ReadManifest(Path.Combine(snapshot.Root,directory)),export.Source.Settings,snapshot.Custom);
         void Enabled(string mod,bool enabled)
         {
             Ok(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5")
@@ -728,7 +707,7 @@ internal sealed class EquipRefits : IDisposable
     public void Dispose()
     {
         stop.Cancel();
-        customFits.Dispose();runtime.Dispose();
+        customFits.Dispose();
         try { job?.GetAwaiter().GetResult(); }
         catch (OperationCanceledException) { }
         finally { jobStop?.Dispose(); stop.Dispose(); }

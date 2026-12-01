@@ -11,7 +11,7 @@ runs:
       uses: actions/checkout@v4
       with:
         repository: kaldigo/FFXIV-AetherglassUI
-        ref: 9cd6071415e471690d5af68883805374ed3b0685
+        ref: f3960c317f9c35e7ddba82310aad2e7e240b92d1
         path: vendor/AetherglassUI
         persist-credentials: false
     - uses: actions/setup-dotnet@v4
@@ -47,31 +47,6 @@ runs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         python tools/test_custom_fits.py
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        dotnet run --project tools/analyzed-shape-check/Check.csproj -c Release
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        dotnet run --project tools/morph-clearance-check/Check.csproj -c Release -- src/bin/Release/net10.0-windows
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        dotnet run --project tools/runtime-registration-check/Check.csproj -c Release -- src/bin/Release/net10.0-windows/Aetherform.dll
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         $actual=[Reflection.AssemblyName]::GetAssemblyName((Resolve-Path src/bin/Release/net10.0-windows/Aetherform.dll)).Version
         if ($actual.ToString() -ne $env:RELEASE_VERSION) { throw "Incorrect assembly version: $actual" }
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
-    - name: Validate versioned refit runtime asset
-      shell: pwsh
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        $runtime=Get-Content assets/refit-runtime-release.json -Raw | ConvertFrom-Json
-        New-Item -ItemType Directory -Force artifacts | Out-Null
-        gh release download ("v"+$runtime.package.version) --repo $env:GITHUB_REPOSITORY --pattern AFRefitRuntime.zip --dir artifacts --clobber
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        if ((Get-FileHash artifacts/AFRefitRuntime.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $runtime.package.sha256) { throw 'Runtime asset checksum mismatch' }
-        python tools/test_refit_runtime_package.py artifacts/AFRefitRuntime.zip
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
-    - name: Check runtime preparation and failure handling
-      shell: pwsh
-      run: |
-        dotnet run --project tools/runtime-bootstrap-check/Check.csproj -c Release
         if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -17,13 +17,12 @@ url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
                 IconUrl=f"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{tag}/assets/icon.png",
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
-                Changelog="Fixes analysis registration when Dalamud loads the plugin from memory, enabling the installed source-matched analyses for Alternative Ruffled Dress and Diadochos Bottoms. The established no-analysis handler now restores lost authored exterior clearance against the selected AF body, including Hip Dips and Soft Butt, while keeping shared cloth/skin joins together. Validated on Diadochos Bottoms and Summer Sunset Beach Cover-up. Existing fits are retained; regenerate a fit to apply geometry corrections. In-game animation and physics review remains necessary.")
+                Changelog="Restores the known-good 0.4.0.37 plugin and fitting behavior. The newer analysis-aware refit pipeline is retained on the opt-in testing branch. This rollback uses a newer package version so existing installations can update normally.")
 package = out / "Aetherform.zip"
 with ZipFile(package, "w", ZIP_DEFLATED) as archive:
     add_solver(archive, root, build)
     archive.writestr("Aetherform.json", json.dumps(manifest))
     archive.write(root / "assets/icon.png", "images/icon.png")
-    archive.write(build / "runtime-refit.json", "runtime-refit.json")
     for name in ("Aetherform.dll", "Aetherform.deps.json", "AetherglassUI.dll"):
         archive.write(build / name, name)
 with ZipFile(package) as archive:
@@ -31,3 +30,4 @@ with ZipFile(package) as archive:
     assert not any(p.startswith("tools/") or p.endswith((".py", ".pyc")) for p in archive.namelist())
 (out / "pluginmaster.json").write_text(json.dumps([manifest], indent=2) + "\n", encoding="utf-8")
 (out / "SHA256SUMS.txt").write_text(f"{hashlib.sha256(package.read_bytes()).hexdigest()}  Aetherform.zip\n")
+

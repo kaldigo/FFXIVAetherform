@@ -128,14 +128,12 @@ internal static class CustomFitCheck
                 var binding=optionsType.GetMethod("For")!.Invoke(exportOptions,[engineModel]);
                 if(binding!=null) {customized++;return replacement;}
                 return File.ReadAllBytes(m.File);
-            },augment:node=>optionsType.GetMethod("Append")!.Invoke(exportOptions,[node,sourceMod,library]),size:"Medium | Medium");
+            },augment:node=>optionsType.GetMethod("Append")!.Invoke(exportOptions,[node,sourceMod,library]));
             if(converted!=2 || customized!=1) throw new Exception("Standalone custom variant did not reach its own conversion context");
             var export=JsonNode.Parse(File.ReadAllText(Path.Combine(output,"meta.json")))!;
-            var customGroup=export["Groups"]!.AsArray().OfType<JsonObject>().Single(g=>g["Name"]!.GetValue<string>().StartsWith("Custom fits"));
-            if(export["PageNames"]!["0"]!.GetValue<string>()!="Sizes"||export["PageNames"]!["1"]!.GetValue<string>()!="Options"||
-                !customGroup["Options"]![1]!["Name"]!.GetValue<string>().StartsWith("[AL] ")||
-                !File.ReadAllBytes(Path.Combine(output,customGroup["Options"]![1]!["Files"]![game]!.GetValue<string>())).SequenceEqual(replacement))
-                throw new Exception("Standalone custom model or standard tabs were lost");
+            if(!JsonNode.DeepEquals(export["PageNames"],original["PageNames"]) ||
+                !File.ReadAllBytes(Path.Combine(output,export["Groups"]![0]!["Options"]![1]!["Files"]![game]!.GetValue<string>())).SequenceEqual(replacement))
+                throw new Exception("Standalone export lost a custom model or original tabs");
             // Combining containers stay untouched; variants get their own page.
             var combining=original.DeepClone().AsObject();combining["Groups"]![0]!["Type"]="Multi";
             combining["DefaultData"]=new JsonObject {["Files"]=new JsonObject {[game]="source.mdl"}};

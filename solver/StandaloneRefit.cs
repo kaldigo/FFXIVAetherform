@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 
 namespace Aetherform.Geometry;
 
-// Read source manifests losslessly; publish selected appearance through the
-// shared Sizes/Options contract instead of cloning source option menus.
+// Clone manifests rather than reconstructing option groups. Unknown metadata,
+// IMC edits, combining containers, priorities and option IDs survive unchanged.
 public static class StandaloneRefit
 {
     public const string Prefix = "AF Standalone Fit ";
@@ -16,7 +16,7 @@ public static class StandaloneRefit
     private static readonly Regex Equipment = new(@"^chara/equipment/e(?<set>\d{4})/model/c(?<race>\d{4})e\k<set>(?<slot>_top|_dwn|_glv|_sho)\.mdl$",RegexOptions.Compiled);
     private static readonly JsonSerializerOptions Json = new() { WriteIndented=true };
     private static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    public static string DirectoryName(string source,string shape,string revision) => Prefix+Hash(Path.GetFullPath(source))[..12];
+    public static string DirectoryName(string source,string shape,string revision) => Prefix+Hash(Path.GetFullPath(source))[..12]+" "+Hash(shape+revision)[..16];
     public static Guid Identity(string directory) => new(SHA256.HashData(Encoding.UTF8.GetBytes(directory)).AsSpan(0,16));
 
     public static JsonObject ReadManifest(string directory)
@@ -118,7 +118,120 @@ public static class StandaloneRefit
     }
 
     public static void Build(string source,string destination,string shape,string revision,
-        Dictionary<string,List<string>> selected,Func<Model,byte[]> convert,CancellationToken token=default,Action<JsonObject>? augment=null,string? size=null)
-        => StandardStandalonePublisher.Build(source,destination,shape,revision,selected,convert,token,augment,
-            size??throw new InvalidDataException("A standard standalone export requires its AF size label"));
+        Dictionary<string,List<string>> selected,Func<Model,byte[]> convert,CancellationToken token=default,Action<JsonObject>? augment=null)
+    {
+        if(Directory.Exists(destination))
+        {
+            var existing=ReadManifest(destination);
+            if(existing["Identifier"]?.GetValue<string>()!=Identity(Path.GetFileName(destination)).ToString() ||
+                existing["AetherformShape"]?.GetValue<string>()!=shape || existing["AetherformRevision"]?.GetValue<string>()!=revision)
+                throw new IOException("The standalone output directory belongs to another mod or revision.");
+            // A complete export is immutable. Preserve any later user edits.
+            foreach(var obj in Objects(existing).Where(o=>o["Files"] is JsonObject))
+            foreach(var file in (JsonObject)obj["Files"]!)
+                if(!File.Exists(Path.Combine(destination,file.Value!.GetValue<string>())))
+                    throw new IOException("An existing standalone mod has a missing asset: "+file.Key);
+            return;
+        }
+        string staging=destination+".building-"+Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(staging);
+        try
+        {
+            string sourceRevision=Revision(source);
+            var meta=ReadManifest(source);
+            augment?.Invoke(meta);
+            var defaults=Defaults(meta);
+            var contexts=new Dictionary<JsonObject,Dictionary<string,List<string>>>();
+            Dictionary<string,List<string>> Context()=>defaults.ToDictionary(p=>p.Key,p=>p.Value.ToList());
+            if(meta["DefaultData"] is JsonObject data) contexts[data]=Context();
+            foreach(var group in ((JsonArray)meta["Groups"]!).OfType<JsonObject>())
+            {
+                if(group["Options"] is not JsonArray options || group["Name"] is not JsonValue groupName) continue;
+                string name=groupName.GetValue<string>();
+                if(group["Containers"] is JsonArray containers)
+                {
+                    for(int i=0;i<containers.Count;i++) if(containers[i] is JsonObject container)
+                    {
+                        var settings=Context();
+                        settings[name]=options.Where((o,j)=>j<31 && (i & (1<<j))!=0).Select(o=>o!["Name"]!.GetValue<string>()).ToList();
+                        contexts[container]=settings;
+                    }
+                }
+                else foreach(var option in options.OfType<JsonObject>())
+                {
+                    var settings=Context();settings[name]=[option["Name"]!.GetValue<string>()];contexts[option]=settings;
+                }
+                // Preserve schema and option indices, with the user's active selection as the portable default.
+                if(selected.TryGetValue(name,out var active))
+                {
+                    bool multi=group["Type"]?.GetValue<string>() is "Multi" or "Combining" or "Imc";
+                    ulong setting=0;
+                    for(int i=0;i<options.Count;i++) if(active.Contains(options[i]!["Name"]!.GetValue<string>()))
+                        setting=multi ? setting | (i<64 ? 1UL<<i : 0) : (ulong)i;
+                    group["DefaultSettings"]=setting;
+                }
+            }
+            var copied=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            var converted=new Dictionary<string,string>(StringComparer.Ordinal);
+            foreach(var obj in Objects(meta).ToArray())
+            {
+                token.ThrowIfCancellationRequested();
+                if(obj["Image"] is JsonValue image && image.GetValue<string>() is {Length:>0} imagePath)
+                {
+                    string path=Path.GetFullPath(Path.Combine(source,imagePath));
+                    if(File.Exists(path))
+                    {
+                        string preview="images/"+Hash(path)+Path.GetExtension(path);
+                        Directory.CreateDirectory(Path.Combine(staging,"images"));
+                        File.Copy(path,Path.Combine(staging,preview),true);
+                        obj["Image"]=preview;
+                    }
+                }
+                if(obj["FileSwaps"] is JsonObject swaps && swaps.Any(p=>IsSupported(p.Key,out _,out _)))
+                    throw new InvalidDataException("An equipment model file swap must be resolved before standalone conversion.");
+                if(obj["Files"] is not JsonObject files) continue;
+                foreach(var entry in files.ToArray())
+                {
+                    string path=Path.GetFullPath(Path.Combine(source,entry.Value!.GetValue<string>()));
+                    if(!File.Exists(path)) throw new FileNotFoundException("A source mod asset is missing.",path);
+                    string relative;
+                    if(IsSupported(entry.Key,out var slot,out var race))
+                    {
+                        var settings=contexts.GetValueOrDefault(obj) ?? Context();
+                        string key=entry.Key+"|"+path+"|"+JsonSerializer.Serialize(settings.OrderBy(p=>p.Key));
+                        if(!converted.TryGetValue(key,out relative!))
+                        {
+                            relative="models/"+Hash(key)+".mdl";
+                            Directory.CreateDirectory(Path.Combine(staging,"models"));
+                            var model=convert(new(entry.Key,path,slot,race,settings));
+                            if(model.Length==0) throw new InvalidDataException("An option produced an empty model: "+entry.Key);
+                            token.ThrowIfCancellationRequested();
+                            File.WriteAllBytes(Path.Combine(staging,relative),model);
+                            converted.Add(key,relative);
+                        }
+                    }
+                    else if(!copied.TryGetValue(path,out relative!))
+                    {
+                        relative="files/"+Hash(path)+Path.GetExtension(path);
+                        Directory.CreateDirectory(Path.Combine(staging,"files"));
+                        File.Copy(path,Path.Combine(staging,relative));copied.Add(path,relative);
+                    }
+                    files[entry.Key]=relative;
+                }
+            }
+            meta["Identifier"]=Identity(Path.GetFileName(destination)).ToString();
+            meta["Name"]=(meta["Name"]?.GetValue<string>() ?? Path.GetFileName(source))+" — Aetherform";
+            meta["AetherformSource"]=Path.GetFileName(source);
+            meta["AetherformShape"]=shape;
+            meta["AetherformRevision"]=revision;
+            meta["AetherformStandaloneVersion"]=1;
+            foreach(string cover in new[]{"cover.jpg","cover.png"})
+                if(File.Exists(Path.Combine(source,cover))) File.Copy(Path.Combine(source,cover),Path.Combine(staging,cover));
+            File.WriteAllText(Path.Combine(staging,"meta.json"),meta.ToJsonString(Json));
+            token.ThrowIfCancellationRequested();
+            if(Revision(source)!=sourceRevision) throw new IOException("The source mod changed during standalone conversion.");
+            Directory.Move(staging,destination);
+        }
+        finally { if(Directory.Exists(staging)) Directory.Delete(staging,true); }
+    }
 }
