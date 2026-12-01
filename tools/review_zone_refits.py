@@ -51,7 +51,7 @@ def run(analysis_root,output,sizes,selected,attempt,reuse):
                 result=json.loads(result_path.read_text()) if result_path.exists() else refit(prepared,resources/f'runtime-body-{size}-v1/atlas.npz',destination)
                 record=dict(case=case['id'],size=size,status=result['status'],reasons=result.get('declineReasons',[]),seconds=result['seconds'])
                 records.append(record);print(json.dumps(record),flush=True)
-                render(prepared,destination)
+                if size=='medium':render(prepared,destination)
                 if size=='medium':probe(prepared,destination,resources/'motion-assets/vanilla-c0201-rig.json',load_graph(prepared),zones)
         except Exception as error:
             traceback.print_exc();record=dict(case=case['id'],status='preparation-declined',error=str(error));records.append(record);print(json.dumps(record),flush=True)
