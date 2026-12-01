@@ -6,6 +6,16 @@ from compare_af_bases import point_triangle
 MODES={'body-relative':0,'supported-sheet':1,'articulated-shell':2,'skin':3}
 
 
+def balanced_disagreement(a,b,weight):
+    """Large bodices must not dilute symmetry evidence for a small sleeve."""
+    mismatch=a!=b;terms=[]
+    for mode in np.unique(np.r_[a,b]):
+        if mode<0 or mode==MODES['skin']:continue
+        present=(a==mode)|(b==mode);mass=weight[present].sum()
+        if mass>0:terms.append(float(weight[present&mismatch].sum()/mass))
+    return float(np.mean(terms)) if terms else 0.
+
+
 def detect(source,surface,context):
     normal=context['a'];origin=context['origin'];tri=source.position[source.triangles];centre=tri.mean(1);side=(centre-origin)@normal
     reflected=centre-2*side[:,None]*normal;nr=surface['normal']-2*(surface['normal']@normal)[:,None]*normal
@@ -21,7 +31,11 @@ def detect(source,surface,context):
     sheet_area=np.zeros(len(tri))
     for faces in surface['sheets']:sheet_area[faces]=surface['area'][faces].sum()
     ratio=sheet_area[:,None]/np.maximum(sheet_area[ids],1e-12);valid&=(ratio>.25)&(ratio<4.)
-    costs=np.where(valid,distance/tol[:,None]+.4*(1-dot)+.5*rig,np.inf);choice=costs.argmin(1);pairs={}
+    # Surface distance alone ties on neighbouring coplanar triangles. Prefer
+    # the corresponding reflected face centre instead of an arbitrary nearby
+    # face, which can sit on the other side of a valid behaviour boundary.
+    centre_distance=np.linalg.norm(centre[ids]-reflected[:,None],axis=2)/np.maximum(.5*(edge[:,None]+edge[ids]),1e-9)
+    costs=np.where(valid,distance/tol[:,None]+.4*(1-dot)+.5*rig+.35*centre_distance,np.inf);choice=costs.argmin(1);pairs={}
     for f in np.flatnonzero(np.isfinite(costs[np.arange(len(tri)),choice])&surface['active']):
         g=int(ids[f,choice[f]])
         if not surface['active'][g]:continue
@@ -65,12 +79,12 @@ def choose(source,surface,work,pairs):
             pp=p[touch];ww=weight[touch];scores=[]
             for i,candidate in enumerate(row['candidates']):
                 a=state[pp[:,0]].copy();b=state[pp[:,1]].copy();own_a=inside[pp[:,0]];own_b=inside[pp[:,1]];a[own_a]=candidate[4][pp[own_a,0]];b[own_b]=candidate[4][pp[own_b,1]]
-                scores.append(candidate[0]+.6*float(np.sum(ww*(a!=b))/max(ww.sum(),1e-12)))
+                scores.append(candidate[0]+.6*balanced_disagreement(a,b,ww))
             best=int(np.argmin(scores));old=selected[row['sheet']]
             if scores[best]<scores[old]-1e-9:
                 selected[row['sheet']]=best;state[faces]=row['candidates'][best][4][faces];changed=True;changes+=1
         if not changed:break
-    return selected,dict(changedSheets=sum(i!=0 for i in selected.values()),coordinateUpdates=changes,disagreementAreaFractionBefore=before,disagreementAreaFractionAfter=disagreement())
+    return selected,dict(changedSheets=sum(i!=0 for i in selected.values()),coordinateUpdates=changes,disagreementAreaFractionBefore=before,disagreementAreaFractionAfter=disagreement(),selectionCoupling='model-balanced verified area')
 
 
 def audit_effective(zones,labels,pairs,surface):

@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[1];sys.path[:0]=[str(root/'tools/zone-anal
 from zone_surfaces import Source,recover
 from garment_zones import analyze,model_scores,boundary_for
 from zone_structure import frame,shape,discover
-from zone_symmetry import detect,choose
+from zone_symmetry import detect,choose,balanced_disagreement
 from zone_carriers import resolve
 
 
@@ -23,6 +23,20 @@ def zone(i,faces,model,area):return dict(id=i,sheet=i,sourceFaces=faces,model=mo
 
 
 class Relationships(unittest.TestCase):
+    def test_large_fitted_region_does_not_hide_small_shell_symmetry_error(self):
+        a=np.array([0,0,2]);b=np.array([0,0,0]);weight=np.array([100.,100.,1.])
+        self.assertGreater(balanced_disagreement(a,b,weight),.4)
+        self.assertEqual(balanced_disagreement(a,a,weight),0.)
+
+    def test_coplanar_symmetry_prefers_corresponding_triangle_not_overlapping_layer(self):
+        right_large=np.array([[30,0,0],[50,0,0],[30,20,0.]])
+        right_small=np.array([[31,2,0],[43,2,0],[31,12,0.]])
+        def reflected(t):return (t*np.array([-1,1,1]))[[0,2,1]]
+        points=np.concatenate([reflected(right_large),reflected(right_small),right_small,right_large])
+        s=source(points,np.arange(12).reshape(4,3));o,a,b=frame(plane(),np.array([0.,1.,0.]))
+        pairs,_=detect(s,recover(s),dict(origin=o,a=a,b=b));matches={tuple(sorted((f,g))) for f,g,_ in pairs}
+        self.assertEqual(matches,{(0,3),(1,2)})
+
     def test_ordered_support_to_hem_rig_transition_is_not_mixed_behaviour(self):
         p=[];t=[]
         for y in np.linspace(0,100,6):p.extend([[-20,y,40],[20,y,40]])
