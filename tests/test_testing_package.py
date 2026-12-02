@@ -3,9 +3,14 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from package_testing import candidate_manifest,release_by_tag
+from package_testing import candidate_manifest,release_by_tag,verify_plugin_contents
 
 class TestingPackage(unittest.TestCase):
+    def test_body_package_is_not_bundled(self):
+        verify_plugin_contents(['Aetherform.dll', 'Aetherform.json', 'images/icon.png', 'runtime-refit.json'])
+        for forbidden in ['Aetherform.pmp', 'Body/Aetherform.PMP', 'payload/Aetherform.zip', 'Aetherform.ttmp2']:
+            with self.subTest(path=forbidden), self.assertRaises(ValueError):
+                verify_plugin_contents(['Aetherform.dll', forbidden])
     def test_drafts_use_authenticated_release_listing(self):
         calls=[]
         def read(*args):

@@ -29,7 +29,11 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly Dictionary<Guid, (string Key, int Priority)> active = [];
     private Dictionary<Guid, string> collections = [];
     private string? body;
-    private readonly Dictionary<string, (DateTime LastWrite, bool Current)> versions = [];
+    private string? installedBodyVersion;
+    private bool bodyNeedsUpdate;
+    private sealed record BodySettings(bool Enabled, int Priority, Dictionary<string, List<string>> Options);
+    private Dictionary<Guid, BodySettings>? bodyUpdateSettings;
+    private readonly Dictionary<string, (DateTime LastWrite, string? Version)> versions = [];
     private Guid selected;
     private Guid? installing;
     private readonly CancellationTokenSource downloadLifetime = new();
@@ -90,7 +94,7 @@ public sealed partial class Plugin : IDalamudPlugin
                 Select(selected);
             }
             var mods = pi.GetIpcSubscriber<Dictionary<string, string>>("Penumbra.GetModList");
-            if (!mods.HasFunction) { collections.Clear(); active.Clear(); fits.Reset(); body = null; return; }
+            if (!mods.HasFunction) { collections.Clear(); active.Clear(); fits.Reset(); body = null; installedBodyVersion = null; bodyNeedsUpdate = false; return; }
             collections = pi.GetIpcSubscriber<Dictionary<Guid, string>>("Penumbra.GetCollections.V5").InvokeFunc();
             if (!collections.ContainsKey(selected))
             {
@@ -98,21 +102,27 @@ public sealed partial class Plugin : IDalamudPlugin
                 Select(player.Item1 ? player.Item3.Item1 : Guid.Empty);
             }
             var root = pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
-            body = mods.InvokeFunc().Where(m => m.Value == "Aetherform").Select(m => m.Key)
-                .FirstOrDefault(dir => CurrentBody(Path.Combine(root, dir, "meta.json")));
+            var bodies = mods.InvokeFunc().Where(m => m.Value == "Aetherform")
+                .Select(m => (Directory: m.Key, Version: BodyVersion(Path.Combine(root, m.Key, "meta.json"))))
+                .OrderByDescending(m => BodySetup.IsCurrentVersion(m.Version))
+                .ThenByDescending(m => Version.TryParse(m.Version, out var value) ? value : new Version(0, 0))
+                .ToArray();
+            body = bodies.FirstOrDefault().Directory;
+            installedBodyVersion = bodies.FirstOrDefault().Version;
+            bodyNeedsUpdate = body != null && !BodySetup.IsCurrentVersion(installedBodyVersion);
             if (download is { IsCompleted: true } finished)
             {
                 download = null;
                 var package = finished.GetAwaiter().GetResult();
                 if (!collections.ContainsKey(downloadCollection))
                     status = "Body downloaded. Select a collection to install it.";
-                else if (body != null) Enable(downloadCollection);
+                else if (body != null && !bodyNeedsUpdate) Enable(downloadCollection);
                 else Import(package, downloadCollection);
             }
             if (installing is Guid target)
             {
-                if (body != null) { installing = null; Enable(target); }
-                else if (Environment.TickCount64 > deadline) { installing = null; status = "Import timed out. Check the import in Penumbra."; }
+                if (body != null && !bodyNeedsUpdate) { RestoreBodySettings(root); installing = null; fits.Reset(); Enable(target); }
+                else if (Environment.TickCount64 > deadline) { installing = null; bodyUpdateSettings = null; status = "Import timed out. Check the import in Penumbra."; }
             }
             fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
             foreach (var id in active.Keys.Except(collections.Keys).ToArray()) active.Remove(id);
@@ -125,31 +135,69 @@ public sealed partial class Plugin : IDalamudPlugin
         catch (Exception ex) { Report(ex); nextPoll += 8000; }
     }
 
-    private bool CurrentBody(string path)
+    private string? BodyVersion(string path)
     {
-        if (!File.Exists(path)) return false;
+        if (!File.Exists(path)) return null;
         var modified = File.GetLastWriteTimeUtc(path);
-        if (versions.TryGetValue(path, out var cached) && cached.LastWrite == modified) return cached.Current;
+        if (versions.TryGetValue(path, out var cached) && cached.LastWrite == modified) return cached.Version;
         using var meta = JsonDocument.Parse(File.ReadAllBytes(path));
-        var current = meta.RootElement.TryGetProperty("Version", out var version) && version.GetString() == "0.3.0";
-        versions[path] = (modified, current);
-        return current;
+        var installed = meta.RootElement.TryGetProperty("Version", out var version) && version.ValueKind == JsonValueKind.String ? version.GetString() : null;
+        versions[path] = (modified, installed);
+        return installed;
     }
 
     private void Install()
     {
-        if (body != null) { Enable(selected); return; }
+        if (body != null && !bodyNeedsUpdate) { Enable(selected); return; }
         downloadCollection = selected;
         download = BodySetup.GetPackage(payloadDirectory, downloadLifetime.Token);
-        status = "Preparing body package…";
+        status = "Preparing body packageâ€¦";
         nextPoll = 0;
     }
     private void Import(string package, Guid collection)
     {
+        bodyUpdateSettings = null;
+        if (bodyNeedsUpdate && body != null)
+        {
+            bodyUpdateSettings = [];
+            var read = pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
+                (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp");
+            foreach (var id in collections.Keys)
+            {
+                var result = read.InvokeFunc(id, body, "", false, false, 0);
+                if (result.Item1 == 0 && result.Item2 is { Item4: false } value)
+                    bodyUpdateSettings[id] = new(value.Item1, value.Item2,
+                        value.Item3.ToDictionary(p => p.Key, p => p.Value.ToList()));
+            }
+        }
         Check(pi.GetIpcSubscriber<string,int>("Penumbra.InstallMod.V5").InvokeFunc(package));
         installing = collection;
         deadline = Environment.TickCount64 + 300000;
         status = "Import queued. Complete any import prompt in Penumbra.";
+    }
+    private void RestoreBodySettings(string root)
+    {
+        if (bodyUpdateSettings == null || body == null) return;
+        using var meta = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, body, "meta.json")));
+        var options = meta.RootElement.GetProperty("Groups").EnumerateArray()
+            .Where(g => g.TryGetProperty("Options", out _))
+            .ToDictionary(g => g.GetProperty("Name").GetString()!,
+                g => g.GetProperty("Options").EnumerateArray().Select(o => o.GetProperty("Name").GetString()!).ToHashSet());
+        foreach (var (id, saved) in bodyUpdateSettings)
+        {
+            if (!collections.ContainsKey(id)) continue;
+            foreach (var (group, choices) in saved.Options)
+            {
+                if (!options.TryGetValue(group, out var available)) continue;
+                var upgraded = choices.Select(o => BodySetup.UpgradeOption(group, o)).Where(available.Contains).Distinct().ToArray();
+                if (choices.Count != 0 && upgraded.Length == 0) continue;
+                Check(pi.GetIpcSubscriber<Guid,string,string,string,IReadOnlyList<string>,int>("Penumbra.TrySetModSettings.V5")
+                    .InvokeFunc(id, body, "", group, upgraded));
+            }
+            Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id, body, "", saved.Priority));
+            Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(id, body, "", saved.Enabled));
+        }
+        bodyUpdateSettings = null;
     }
     private void Enable(Guid id)
     {

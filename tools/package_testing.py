@@ -10,6 +10,10 @@ from solver_package import add_solver
 
 REPO = 'kaldigo/FFXIVAetherform'
 
+def verify_plugin_contents(names):
+    if any(name.lower().endswith(('.pmp', '.ttmp', '.ttmp2')) or name.lower().startswith('payload/') for name in names):
+        raise ValueError('Penumbra body packages must be downloaded separately, not bundled with the plugin')
+
 def release_by_tag(tag, read):
     # Drafts may be absent from the public tag endpoint even for the owner.
     rows=json.loads(read('api',f'repos/{REPO}/releases?per_page=100'))
@@ -29,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: incoming gear is inspected and analyzed at runtime without a model whitelist or saved gear-analysis assets. All runtime fits use the new neutral 1x zone solver; failures are reported without falling back to the old solver. Regenerate existing fits to use the new process. Stable is unchanged; in-game review remains pending.')
+                Changelog='Opt-in testing: adds separately downloaded YAS-only body 0.3.1 with YAS Tre breast weights for AF Small/Medium and Buff variants, retaining YAB torso weighting. The body installer detects older versions, offers an update, verifies cached downloads, and migrates collection choices to YAS by option name. The body removes skeleton Off and non-Yiggle variants. Gear continues to use the neutral 1x zone solver. In-game animation and physics review remains pending.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
@@ -40,6 +44,7 @@ def main():
         add_solver(z,root,build);z.writestr('Aetherform.json',json.dumps(manifest));z.write(root/'assets/icon.png','images/icon.png')
         for name in ['Aetherform.dll','Aetherform.deps.json','AetherglassUI.dll','runtime-refit.json']:z.write(build/name,name)
     with ZipFile(archive) as z:
+        verify_plugin_contents(z.namelist())
         if z.testzip() or json.loads(z.read('Aetherform.json'))!=manifest:raise ValueError('Archive verification failed')
     (out/'testing-release.json').write_text(json.dumps(manifest,indent=2)+'\n')
     (out/'SHA256SUMS.txt').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  Aetherform.zip\n')

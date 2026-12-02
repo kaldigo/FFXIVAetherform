@@ -4,6 +4,12 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args.Length==1 && args[0]=="--body-setup")
+{
+    BodySetupCheck.Run().GetAwaiter().GetResult();
+    return;
+}
+
 if(args.Length==1 && args[0]=="--standalone-controls")
 {
     StandaloneRefitCheck.Run();

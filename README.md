@@ -8,6 +8,8 @@ In Dalamud custom plugin repositories, add https://raw.githubusercontent.com/kal
 
 The physics configurator includes Tiramisu2 motion sources by Amatiramisu. Choose a chest style and variation, then select height, collision, butt, belly, thighs, genitals, ears and tail independently. All choices are available immediately after installing the plugin.
 
+On the testing branch, body 0.3.1 uses YAS only and transfers YAS Tre breast weights to AF Small/Medium (including Buff), retaining YAB torso influence proportions. The installer compares the installed body version with the plugin's body release and offers **Update body to 0.3.1** for older copies. The existing body stays usable during preparation. Body models are downloaded separately from the `body-testing-0.3.1` release, never bundled in the testing plugin ZIP; cached downloads are verified by size and SHA-256 before reuse. Complete Penumbra's import prompt to replace the earlier body. Explicit collection settings are restored by option name; non-YAS choices move to their Yiggle counterparts, and skeleton Off moves to Animation/General Usage. The body no longer offers non-Yiggle variants or a skeleton Off option.
+
 ## Development bundle
 
 Extract the entire plugin ZIP to a dedicated folder. In Dalamud settings, open **Experimental**, add the extracted folder to **Dev Plugin Locations**, then load **Aetherform** under **Dev Tools → Installed Dev Plugins**. Load Penumbra.
