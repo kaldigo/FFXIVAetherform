@@ -9,6 +9,7 @@ internal static class BodyConfigurationCheck
         JsonObject Group(string name,int page,string[] options,int defaults=0,string type="Single") => new()
         {
             ["Name"]=name,["Page"]=page,["Type"]=type,["DefaultSettings"]=defaults,
+            ["Containers"]=type=="Combining"?new JsonArray(new JsonObject(),new JsonObject(),new JsonObject(),new JsonObject()):null,
             ["Options"]=new JsonArray(options.Select(o=>(JsonNode)new JsonObject{["Name"]=o,["Files"]=new JsonObject{["game/"+name]=o+".mdl"}}).ToArray())
         };
         return new JsonObject{["Name"]="Aetherform",["DefaultData"]=new JsonObject{["Files"]=new JsonObject{["skin"]="native.mdl"}},
@@ -31,36 +32,26 @@ internal static class BodyConfigurationCheck
         Check(config.Migrate(missing).Choices["Chest - Smallclothes"].Single()=="Yiggle - Buff - Medium","Closest migration lost Buff in favor of a size match.");
         Check(config.Migrate(missing).Choices["Leg Options"].Count==0,"Empty multi choice reverted to flags.");
         missing["Chest - Smallclothes"]=["None"];Check(config.Migrate(missing).Choices["Chest - Smallclothes"].Single()=="Yiggle - Medium","Removed None did not use the authored default.");
-        var a=Guid.NewGuid();var b=Guid.NewGuid();var profiles=new Dictionary<Guid,Dictionary<string,List<string>>>{{a,migrated.Choices},{b,config.Migrate(new Dictionary<string,List<string>>()).Choices}};
-        var names=new Dictionary<Guid,string>{{a,"Default"},{b,"Other"}};var summary=config.Summarize(metadata,profiles,names);
-        var groups=summary["Groups"]!.AsArray().OfType<JsonObject>().ToArray();
-        Check(groups.Length==config.Groups.Length*3,"Per-collection summaries missing.");
-        Check(JsonNode.DeepEquals(summary["DefaultData"],metadata["DefaultData"]),"Notes changed body defaults/assets.");
-        for(int i=0;i<config.Groups.Length;i++)
-        {
-            var normalized=groups[i].DeepClone().AsObject();var options=normalized["Options"]!.AsArray();
-            foreach(var option in options.OfType<JsonObject>().Where(o=>o["Name"]?.GetValue<string>()==BodySelection.Game).ToArray())options.Remove(option);
-            Check(JsonNode.DeepEquals(normalized,metadata["Groups"]![i]),"Notes changed native choice data.");
-        }
-        foreach(var note in groups.Skip(config.Groups.Length))
-            Check(note["Type"]!.GetValue<string>()=="Single"&&note["Options"]!.AsArray().Count==1&&note["Options"]![0]?["Files"]==null,"Applied notes redirect assets or expose competing choices.");
-        Check(JsonNode.DeepEquals(summary,config.Summarize(summary,profiles,names)),"Repeated notes duplicate or change records.");
-        Check(new BodyConfiguration(summary).Groups.Length==config.Groups.Length,"Applied notes were imported as editable controls.");
+        var book=new PresetBook();var preset=book.Add("Default");preset.Body=BodyConfiguration.Copy(migrated.Choices);
+        var record=ManagedBody.Record(metadata,book);var flattened=ManagedBody.Flatten(metadata);
+        Check(flattened["Groups"]!.AsArray().Count==0&&flattened["PageNames"]==null,"Managed body retained Penumbra settings pages.");
+        Check(record["Catalogue"]!["Groups"]!.AsArray().Count==config.Groups.Length&&record["Presets"]!["Items"]![preset.Id.ToString()]!=null,"JSON record lost the source catalogue or preset choices.");
+        Check(new BodyConfiguration(record["Catalogue"]!.AsObject()).Groups.Length==config.Groups.Length,"Moving choices to JSON lost configurable controls.");
         var copy=BodyConfiguration.Copy(migrated.Choices);copy["Leg Options"].Clear();Check(migrated.Choices["Leg Options"].Count==2,"Staged edit mutated saved settings.");
         string dir=Path.Combine(Path.GetTempPath(),"af-body-config-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
         try
         {
             string path=Path.Combine(dir,"meta.json"),asset=Path.Combine(dir,"native.mdl");File.WriteAllText(path,metadata.ToJsonString());File.WriteAllText(asset,"unchanged body asset");byte[] old=File.ReadAllBytes(path);
             int recoveries=0;bool failed=false;
-            try{BodyConfiguration.Commit(path,summary,()=>throw new IOException("Rejected collection selection"),()=>recoveries++);}catch(IOException){failed=true;}
+            try{BodyConfiguration.Commit(path,flattened,()=>throw new IOException("Rejected collection selection"),()=>recoveries++);}catch(IOException){failed=true;}
             Check(failed&&recoveries==1&&File.ReadAllBytes(path).SequenceEqual(old),"Rejected apply did not restore original metadata.");
-            BodyConfiguration.Commit(path,summary,()=>{},()=>throw new Exception("Unneeded rollback"));
+            BodyConfiguration.Commit(path,flattened,()=>{},()=>throw new Exception("Unneeded rollback"));
             Check(File.ReadAllText(asset)=="unchanged body asset"&&Directory.GetFiles(dir).Length==2,"Applying settings rewrote body assets or left temporary files.");
         }
         finally{Directory.Delete(dir,true);}
         var baseline=BodySetup.Package;Check(BodySetup.AcceptRelease(baseline,baseline)==baseline,"Pinned body release rejected.");
         foreach(var bad in new[]{baseline with{Url="https://example.com/body.pmp"},baseline with{Version="0.0.1"},baseline with{Sha256="no"},baseline with{Size=-1}})
         {bool rejected=false;try{BodySetup.AcceptRelease(bad,baseline);}catch(InvalidDataException){rejected=true;}Check(rejected,"Invalid or downgraded release accepted.");}
-        Console.WriteLine("Body pages, staging, migration, closest-size traits, collection summaries, metadata rollback and release validation passed.");
+        Console.WriteLine("Page-free body layout, JSON catalogue/presets, staging, migration, closest-size traits, metadata rollback and release validation passed.");
     }
 }

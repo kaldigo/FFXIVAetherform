@@ -9,7 +9,7 @@ controls live in Aetherglass rather than this plugin.
 
 Body combines the former first two body pages into breast size/Buff, butt size,
 anatomy, leg modifiers and outfit replacement controls. Body detail contains
-race-specific hair, materials, nail shape and separate finger/toe paint toggles
+a separate style row for each existing race-material group, materials, nail shape and separate finger/toe paint toggles
 with two custom colors each. Skeleton and seams remain under Advanced. There is
 no dye browser, match toggle, or Customize+ integration.
 
@@ -57,7 +57,7 @@ Linking renews that selected copy’s UUID and keeps saved preset references and
 pre-takeover snapshots attached to it.
 Enabled state, priority, options and inheritance are captured per collection
 before takeover and restored when management is released. Apply rolls back
-collection changes and metadata if Penumbra rejects an operation.
+collection changes and the JSON record if Penumbra rejects an operation.
 
 ## Validation
 
@@ -75,13 +75,31 @@ plugin, connects to Penumbra, or changes user settings. Pass the body PMP, page 
 (`body`, `details`, `physics`, `refits`, `integrations`), capture PNG and optional
 `--compact`. This validates layout, not in-game IPC or visual nail behavior.
 
-## Reload compatibility
+## Mod-local JSON and page-free body
 
-Penumbra 1.7.2.1 validates old group-indexed settings before resizing them on
-reload. A body update that replaces applied-summary groups can shorten the group
-list and cause a null reference in its collection reload handler. Aetherform
-snapshots explicit settings, temporarily detaches them for the reload, then
-rebuilds valid selections by name and restores enabled state and priority.
-Inherited collections remain inherited. Restoration also runs after a rejected
-reload. The same guard covers body and generated-gear reloads; physics-only Apply
-does not use it. The wiring regression checks these success and failure paths.
+The installed body has no Penumbra configuration groups or pages. Its catalogue,
+preset choices, collection assignments and integration choices are stored in
+`aetherform-settings.json` inside the installed body directory. This file can be
+updated atomically without rewriting `meta.json` or reloading the body mod.
+The plugin config also retains its preset book.
+
+One migration reload removes the old option pages and applied-summary groups.
+Ordinary Apply updates the mod-local JSON and collection-scoped redirects using
+Penumbra IPC, then redraws affected characters. Body redirects keep the body mod's
+priority; physics redirects stay one priority above it. Physics-only edits do
+not regenerate body redirects. The plugin restores these redirects on load and
+removes them on unload; the installed mod retains the required shared resources.
+Automatic refits read the saved catalogue and collection's selected body choices.
+
+Asset upgrades still replace package-owned files transactionally and reload once.
+The JSON is included in rollback. Penumbra 1.7.2.1 validates old group-indexed
+settings before resizing them, so Aetherform detaches explicit settings across
+migration/reload and restores valid selections by name. Inherited collections
+remain inherited. Regular settings edits do not take this reload path.
+
+The real-package check verifies all authored model selections, replacement-off
+behavior, unchanged source assets, JSON round-tripping and unchanged page-free
+metadata. The wiring check verifies file application, refit target discovery,
+shared presets, separate body/physics priorities, no-reload Apply and rejected
+write rollback. `tools/native-meta-check` can additionally validate the generated
+metadata payload against an installed Penumbra DLL without starting the plugin.

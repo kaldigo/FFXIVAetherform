@@ -25,6 +25,7 @@ internal sealed class BodyModUpdate : IDisposable
         Directory.CreateDirectory(transaction.backup);
         try
         {
+            transaction.Preserve(transaction.Target(ManagedBody.FileName));
             using var zip = ZipFile.OpenRead(package);
             var entry = zip.GetEntry("meta.json") ?? throw new InvalidDataException("Missing body metadata.");
             using var reader = new StreamReader(entry.Open());
@@ -62,6 +63,12 @@ internal sealed class BodyModUpdate : IDisposable
         return path;
     }
 
+    private void Preserve(string target)
+    {
+        string? saved=null;
+        if(File.Exists(target)){saved=Path.Combine(backup,changed.Count.ToString());File.Copy(target,saved);}
+        changed.Add((target,saved));
+    }
     private void Replace(string target, Stream input)
     {
         string? saved = null;

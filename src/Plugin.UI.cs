@@ -15,7 +15,6 @@ public sealed partial class Plugin
     private bool visible;
     private string presetError="";
     private string presetName="";
-    private string detailRace="";
     private Guid? pendingPreset;
     private bool removingPreset;
     private Guid? removalReplacement;
@@ -125,10 +124,8 @@ public sealed partial class Plugin
         var hair=bodyCatalog!.Groups.Where(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)).ToArray();
         if(hair.Length>0)
         {
-            if(!hair.Any(g=>g.Name==detailRace))detailRace=hair[0].Name;
-            groups.Add(new("hair","Body hair",new Topic("Hair",
-                new Setting("race","Race",()=>detailRace=ChoiceControls.Select("##race",detailRace,hair.Select(g=>new ChoiceOption(g.Name,g.Name.Replace("Pubes - ","").Replace(" Pubes",""))).ToArray())),
-                new Setting("hair-style","Style",()=>Control(hair.Single(g=>g.Name==detailRace),"Style").Draw()))));
+            groups.Add(new("hair","Body hair",new Topic("Race",hair.Select(group=>Control(group,
+                group.Name.Replace("Pubes - ","",StringComparison.Ordinal).Replace(" Pubes","",StringComparison.Ordinal))).ToArray())));
         }
         var materials=bodyCatalog.Groups.Where(g=>g.Name is "Skin Materials" or "Fur Materials").Select(g=>Control(g,g.Name=="Skin Materials"?"Skin":"Fur")).ToArray();
         if(materials.Length>0)groups.Add(new("materials","Materials",new Topic("Materials",materials)));

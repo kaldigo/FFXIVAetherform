@@ -77,6 +77,8 @@ runs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         python tools/check_body_release.py artifacts/body-validation/Aetherform.pmp
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --body-options artifacts/body-validation/Aetherform.pmp artifacts/managed-body-validation
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
     - name: Validate versioned refit runtime asset
       shell: pwsh

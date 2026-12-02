@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace Aetherform;
@@ -79,32 +78,6 @@ internal sealed class BodyConfiguration
         return new(choices,changes.ToArray());
     }
     internal static Dictionary<string,List<string>> Copy(IReadOnlyDictionary<string,List<string>> choices)=>choices.ToDictionary(p=>p.Key,p=>p.Value.ToList());
-    internal JsonObject Summarize(JsonObject meta, IReadOnlyDictionary<Guid,Dictionary<string,List<string>>> profiles, IReadOnlyDictionary<Guid,string> names)
-    {
-        var result=(JsonObject)meta.DeepClone();BodySelection.EnsureReplacementOptions(result);var groups=result["Groups"]!.AsArray();
-        foreach(var old in groups.OfType<JsonObject>().Where(g=>g["Name"]!.GetValue<string>().StartsWith(NotePrefix,StringComparison.Ordinal)).ToArray())groups.Remove(old);
-        foreach(var (id,profile) in profiles.OrderBy(p=>p.Key))
-        {
-            if (!names.TryGetValue(id,out var collection)) continue;
-            var normalized=Migrate(profile).Choices;
-            foreach(var group in Groups)
-            {
-                var selected=normalized[group.Name];
-                string identity="af-body-note|"+id+"|"+group.Name;
-                groups.Add(new JsonObject
-                {
-                    ["Id"]=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(identity)).AsSpan(0,16)).ToString(),
-                    ["Name"]=NotePrefix+collection+" ["+id.ToString("N")[..8]+"] / "+group.Name,["Type"]="Single",["Page"]=3,["Priority"]=0,["DefaultSettings"]=0,
-                    ["Description"]="Applied choices for collection "+id+". Configure in /aetherform.",
-                    ["Options"]=new JsonArray(new JsonObject{["Name"]=BodySelection.Replacement(group.Name) is {} replacement&&!BodySelection.Enabled(normalized,replacement)?"Game body (saved: "+string.Join(" + ",selected)+")":selected.Count==0?"Off":string.Join(" + ",selected)})
-                });
-            }
-        }
-        var pages=result["PageNames"] as JsonObject;
-        if(pages==null) result["PageNames"]=pages=new JsonObject();
-        pages["3"]="Applied settings";
-        return result;
-    }
     internal static void Commit(string path,JsonObject meta,Action apply,Action rollback)
     {
         byte[] old=File.ReadAllBytes(path);

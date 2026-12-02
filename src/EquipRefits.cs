@@ -75,10 +75,12 @@ internal sealed class EquipRefits : IDisposable
         return names?.Invoke(category, int.Parse(Equipment.Match(item.Path).Groups["set"].Value)) ?? Path.GetFileNameWithoutExtension(item.Path);
     }
 
-    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config)
+    private readonly Func<Guid,Dictionary<string,List<string>>?> configuredBody;
+    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody)
     {
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
+        this.configuredBody=configuredBody;
         runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
@@ -100,11 +102,11 @@ internal sealed class EquipRefits : IDisposable
 
     private void ReadChoices(string folder)
     {
-        var path = Path.Combine(folder, "meta.json");
+        var path = ManagedBody.CataloguePath(folder);
         var stamp = File.GetLastWriteTimeUtc(path);
         if (manifestPath == path && manifestTime == stamp) return;
         var found = new Dictionary<string,Dictionary<string,string>>();
-        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        using var doc = JsonDocument.Parse(ManagedBody.ReadCatalogue(folder).ToJsonString());
         foreach (var (slot, groupName) in Groups)
         {
             var group = doc.RootElement.GetProperty("Groups").EnumerateArray().First(g => g.GetProperty("Name").GetString() == groupName);
@@ -174,11 +176,13 @@ internal sealed class EquipRefits : IDisposable
             (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp").InvokeFunc(id, body, "", false, false, 0);
         if (code != 0 || setting is not { Item1: true } effective) return Inactive();
         ReadChoices(Path.Combine(root,body));
+        var bodySettings=ManagedBody.IsManaged(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(root,body,"meta.json")))!.AsObject())?configuredBody(id):effective.Item3;
+        if(bodySettings==null)return Inactive();
         var targets = new Dictionary<string,string>();
         var labels = new Dictionary<string,string>();
         foreach (var (slot, group) in Groups)
         {
-            var selected = effective.Item3.GetValueOrDefault(group)?.FirstOrDefault() ?? defaults[slot];
+            var selected = BodySelection.Replacement(group) is {} replace&&!BodySelection.Enabled(bodySettings,replace)?BodySelection.Game:bodySettings.GetValueOrDefault(group)?.FirstOrDefault() ?? defaults[slot];
             if (choices[slot].TryGetValue(selected, out var path)) targets[slot] = path;
             if (slot is "_top" or "_dwn") labels[slot] = selected;
         }
@@ -186,7 +190,7 @@ internal sealed class EquipRefits : IDisposable
         if (!Supplied("_top") || !Supplied("_dwn")) return Inactive();
         foreach (string end in new[] { "_glv", "_sho" })
             if (!Supplied(end)) targets.Remove(end);
-        var legs = effective.Item3.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
+        var legs = bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
         var rigs=rigResources.Capture(path=>Resolved(id,path));
         var shape = Hash("Vanilla/Aetherform/native-skin-v2|" + rigs.Revision + "|" + gameVersion + "|" + string.Join('|', legs) + "|" +
             string.Join('|', targets.Select(t => t.Key + t.Value + File.GetLastWriteTimeUtc(t.Value).Ticks)));

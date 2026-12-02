@@ -7,7 +7,8 @@ public sealed partial class Plugin
     private BodyConfiguration? bodyCatalog;
     private string bodyCatalogPath = "";
     private DateTime bodyCatalogStamp;
-    private bool bodyHasNailColors;
+    private string bodyDataRevision="";
+    private readonly Dictionary<int,int> bodyImcVariants=[];
     private string[] bodyMigrationNotes = [];
     private readonly HashSet<string> automaticBodyAttempts = [];
     private bool automaticBodyUpdate;
@@ -25,22 +26,24 @@ public sealed partial class Plugin
     private void LoadBodyChoices(string root)
     {
         if (body == null) { bodyCatalog=null;return; }
-        string path=Path.Combine(root,body,"meta.json");var stamp=File.GetLastWriteTimeUtc(path);
+        string folder=Path.Combine(root,body);string path=ManagedBody.CataloguePath(folder);var stamp=File.GetLastWriteTimeUtc(path);
         bool changed=path!=bodyCatalogPath || stamp!=bodyCatalogStamp;
         if(changed)
         {
-            var metadata=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
-            bodyCatalog=new(metadata);bodyHasNailColors=metadata["Groups"]!.AsArray().Any(g=>g!["Name"]?.GetValue<string>()==NailMaterials.GroupName);
+            var metadata=ManagedBody.ReadCatalogue(folder);
+            bodyCatalog=new(metadata);bodyDataRevision=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(metadata.ToJsonString())));
             bodyCatalogPath=path;bodyCatalogStamp=stamp;
         }
         InitializePresets();
-        if(profiles.Presets.Migrated && !Busy && !bodyHasNailColors)RecordBodyChoices(root);
+        if(profiles.Presets.Migrated && !Busy)ConvertBodyLayout(root,true);
         if (editBook!=null && bodyCatalog!=null)
         {
             if(changed)
             {
                 foreach(var preset in profiles.Presets.Items.Values.Concat(editBook.Items.Values))
                 {preset.Body=bodyCatalog.Migrate(preset.Body).Choices;BodySelection.Unify(bodyCatalog,preset.Body);}
+                foreach(var (id,preset) in profiles.Presets.Assignments)
+                    if(preset.HasValue&&collections.ContainsKey(id))profiles.Body[id]=BodyConfiguration.Copy(profiles.Presets.Items[preset.Value].Body);
                 Save();
             }
         }
@@ -48,6 +51,8 @@ public sealed partial class Plugin
 
     private void SetBodyChoices(Guid collection,IReadOnlyDictionary<string,List<string>> desired)
     {
+        string folder=Path.Combine(pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),body!);
+        if(ManagedBody.IsManaged(JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,"meta.json")))!.AsObject()))return;
         var mapped=desired.ContainsKey(BodySelection.Smallclothes)
             ?BodySelection.ToMod(new BodyConfiguration(JsonNode.Parse(File.ReadAllBytes(Path.Combine(pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),body!,"meta.json")))!.AsObject()),desired)
             :desired;
@@ -56,20 +61,43 @@ public sealed partial class Plugin
                 .InvokeFunc(collection,body!,"",group,values));
     }
     private void ReloadBody() => PenumbraReload.Run(pi,body!);
+    private int BodyVariantCount(int primary)
+    {
+        if(bodyImcVariants.TryGetValue(primary,out int count))return count;
+        byte[]? bytes=gameData.GetFile($"chara/equipment/e{primary:D4}/e{primary:D4}.imc")?.Data;
+        if(bytes==null||bytes.Length<4)return bodyImcVariants[primary]=0;
+        return bodyImcVariants[primary]=BitConverter.ToUInt16(bytes,0);
+    }
+    private void ConvertBodyLayout(string root,bool reload)
+    {
+        if(body==null)return;string folder=Path.Combine(root,body),path=Path.Combine(folder,"meta.json"),record=Path.Combine(folder,ManagedBody.FileName);
+        var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();if(ManagedBody.IsManaged(meta))return;
+        var catalogue=ManagedBody.Clean(meta);var controls=new BodyConfiguration(catalogue);
+        foreach(var preset in profiles.Presets.Items.Values){preset.Body=controls.Migrate(preset.Body).Choices;BodySelection.Unify(controls,preset.Body);}
+        byte[]? old=File.Exists(record)?File.ReadAllBytes(record):null;
+        try
+        {
+            ManagedBody.Write(record,ManagedBody.Record(catalogue,profiles.Presets));var flattened=ManagedBody.Flatten(catalogue,BodyVariantCount);
+            if(reload)BodyConfiguration.Commit(path,flattened,ReloadBody,ReloadBody);else ManagedBody.Write(path,flattened);
+        }
+        catch{if(old==null)File.Delete(record);else File.WriteAllBytes(record,old);throw;}
+        foreach(var (id,preset) in profiles.Presets.Assignments)
+            if(preset.HasValue&&collections.ContainsKey(id))
+            {profiles.Body[id]=BodyConfiguration.Copy(profiles.Presets.Items[preset.Value].Body);profiles.Applied[id]=[..profiles.Presets.Items[preset.Value].Physics];}
+        Save();versions.Clear();bodyCatalogStamp=default;foreach(Guid id in active.Keys.Union(bodyActive.Keys).ToArray())Remove(id);
+    }
     private void RecordBodyChoices(string root)
     {
-        if(body==null)return;
-        string path=Path.Combine(root,body,"meta.json");var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();var catalog=new BodyConfiguration(meta);
-        var summary=catalog.Summarize(meta,profiles.Body,collections);
-        if(profiles.Presets.Migrated)NailMaterials.AddOptions(Path.GetDirectoryName(path)!,summary,profiles.Presets.Items.Values);
-        BodyConfiguration.Commit(path,summary,()=>{ReloadBody();if(profiles.Presets.Migrated)foreach(var (collection,preset) in profiles.Presets.Assignments)if(preset.HasValue&&collections.ContainsKey(collection))SetOption(collection,body,NailMaterials.GroupName,[preset.Value.ToString("N")]);},ReloadBody);
-        versions.Clear();bodyCatalogStamp=default;
+        if(body==null)return;string folder=Path.Combine(root,body);
+        ManagedBody.Write(Path.Combine(folder,ManagedBody.FileName),ManagedBody.Record(ManagedBody.ReadCatalogue(folder),profiles.Presets));
     }
     private void FinishBodyUpdate(string root,BodyModUpdate update)
     {
         var originalSettings=bodyUpdateSettings;
         var originalProfiles=profiles.Body.ToDictionary(p=>p.Key,p=>BodyConfiguration.Copy(p.Value));
-        update.Complete(()=>{ReloadBody();RestoreBodySettings(root);RecordBodyChoices(root);},()=>
+        var originalPhysics=profiles.Applied.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
+        var originalBook=CopyBook(profiles.Presets);
+        update.Complete(()=>{ConvertBodyLayout(root,false);ReloadBody();RestoreBodySettings(root);RecordBodyChoices(root);foreach(var id in profiles.Applied.Keys.Where(collections.ContainsKey))Sync(id);},()=>
         {
             ReloadBody();
             if(originalSettings!=null) foreach(var (id,saved) in originalSettings)
@@ -79,7 +107,7 @@ public sealed partial class Plugin
                 Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id,body!,"",saved.Priority));
                 Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(id,body!,"",saved.Enabled));
             }
-            profiles.Body=originalProfiles;bodyUpdateSettings=null;Save();
+            foreach(var id in active.Keys.Union(bodyActive.Keys).ToArray())Remove(id);profiles.Body=originalProfiles;profiles.Applied=originalPhysics;profiles.Presets=originalBook;bodyUpdateSettings=null;Save();
         });
     }
     private void RedrawCollection(Guid collection) => RedrawCollections([collection]);

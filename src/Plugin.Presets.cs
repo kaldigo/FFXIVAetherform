@@ -83,8 +83,9 @@ public sealed partial class Plugin
             if(affected.Any(id=>after.Assignments.GetValueOrDefault(id)==preset.Id))
                 foreach(string integration in IntegrationIds.All)ValidateIntegration(integration,preset.Integration(integration));
         }
-        bool metadataChanged=PresetPlan.BodyChanged(before,after);
-        string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),path=Path.Combine(root,body,"meta.json");
+        bool bodyChanged=PresetPlan.BodyChanged(before,after);
+        string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),folder=Path.Combine(root,body);
+        string path=Path.Combine(folder,ManagedBody.FileName);byte[]? oldRecord=File.Exists(path)?File.ReadAllBytes(path):null;
         var oldBody=profiles.Body;var oldPhysics=profiles.Applied;var oldDisabled=profiles.RefitDisabled.ToHashSet();var oldBackups=new Dictionary<string,ModSnapshot>(profiles.IntegrationBackups);
         var snapshots=new Dictionary<(Guid,string),ModSnapshot>();
         foreach(Guid id in affected)
@@ -100,37 +101,42 @@ public sealed partial class Plugin
         }
         void ApplyChanges()
         {
-            if(metadataChanged)ReloadBody();
             foreach(Guid id in affected)
             {
                 if(after.Assignments.GetValueOrDefault(id) is {} assigned)
                 {
                     var preset=after.Items[assigned];var previousId=before.Assignments.GetValueOrDefault(id);
-                    bool bodyChanged=metadataChanged||previousId!=assigned;
-                    if(bodyChanged){SetBodyChoices(id,preset.Body);SetOption(id,body,NailMaterials.GroupName,[assigned.ToString("N")]);SetMod(id,body,true);}
+                    if(previousId!=assigned)SetMod(id,body,true);
                     if(preset.Refits)profiles.RefitDisabled.Remove(id);else profiles.RefitDisabled.Add(id);
                     if(previousId!=assigned || !before.Items.TryGetValue(assigned,out var original) || JsonSerializer.Serialize(original.Integrations)!=JsonSerializer.Serialize(preset.Integrations))ApplyIntegrations(id,preset);
                 }
                 else{SetMod(id,body,false);profiles.RefitDisabled.Add(id);ReleaseIntegrations(id);Remove(id);}
             }
             profiles.Body=nextBody;profiles.Applied=nextPhysics;profiles.Presets=after;profiles.RefitPriority=after.RefitPriority;
+            RecordBodyChoices(root);
             foreach(Guid id in affected)if(nextPhysics.ContainsKey(id))Sync(id);
             Save();
         }
         void Rollback()
         {
-            if(metadataChanged)ReloadBody();
-            foreach(var ((id,mod),snapshot) in snapshots)RestoreMod(id,mod,snapshot);
+            foreach(var ((id,mod),snapshot) in snapshots)
+            {
+                if(mod==body)
+                {
+                    if(snapshot.Inherited)Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TryInheritMod.V5").InvokeFunc(id,mod,"",true));
+                    else {Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id,mod,"",snapshot.Priority));SetMod(id,mod,snapshot.Enabled);}
+                }
+                else RestoreMod(id,mod,snapshot);
+            }
             profiles.Body=oldBody;profiles.Applied=oldPhysics;profiles.RefitDisabled=oldDisabled;profiles.IntegrationBackups=oldBackups;profiles.Presets=before;profiles.RefitPriority=before.RefitPriority;
             foreach(Guid id in affected){Remove(id);if(oldPhysics.ContainsKey(id))Sync(id);}Save();
         }
-        if(metadataChanged)
+        try{ApplyChanges();}
+        catch
         {
-            var metadata=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();var summary=bodyCatalog.Summarize(metadata,nextBody,collections);
-            NailMaterials.AddOptions(Path.GetDirectoryName(path)!,summary,after.Items.Values);
-            BodyConfiguration.Commit(path,summary,ApplyChanges,Rollback);bodyCatalogStamp=default;
+            if(oldRecord==null)File.Delete(path);else File.WriteAllBytes(path,oldRecord);
+            Rollback();throw;
         }
-        else try{ApplyChanges();}catch{Rollback();throw;}
-        DiscardPreset();if(metadataChanged)fits.Reset();nextPoll=0;RedrawCollections(affected);status="Applied presets to "+affected.Length+" collection(s).";
+        DiscardPreset();if(bodyChanged)fits.Reset();nextPoll=0;RedrawCollections(affected);status="Applied presets to "+affected.Length+" collection(s).";
     }
 }

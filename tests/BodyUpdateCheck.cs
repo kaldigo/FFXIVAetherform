@@ -36,10 +36,39 @@ internal static class BodyUpdateCheck
             using var sourceMaterial=before.GetEntry(relative)!.Open();using var dest=File.Create(target);sourceMaterial.CopyTo(dest);
         }
         var colorPreset=new AetherPreset();colorPreset.Nails.Finger1="#FF0000";colorPreset.Nails.Finger2="#00FF00";
-        NailMaterials.AddOptions(materialRoot,meta,[colorPreset]);
-        var colorGroup=meta["Groups"]!.AsArray().OfType<JsonObject>().Single(g=>g["Name"]?.GetValue<string>()==NailMaterials.GroupName);
-        Check(colorGroup["Options"]![1]!["Files"]!.AsObject().Count>0,"The real material did not receive color variants.");
-        Check(new BodyConfiguration(meta).Groups.All(g=>g.Name!=NailMaterials.GroupName),"Managed nail variants leaked into editable body controls.");
+        var colorFiles=NailMaterials.Files(materialRoot,meta,colorPreset);
+        Check(colorFiles.Count>0,"The real material did not receive color variants.");
+        Check(new BodyConfiguration(meta).Groups.All(g=>g.Name!=NailMaterials.GroupName),"Managed nail variants leaked into body controls.");
+        var book=new PresetBook();var preset=book.Add("Defaults");preset.Body=catalog.Migrate(new Dictionary<string,List<string>>()).Choices;
+        var clean=ManagedBody.Clean(meta);var flat=ManagedBody.Flatten(clean);
+        Check(flat["Groups"]!.AsArray().Count==0&&flat["PageNames"]==null,"Real body still exposes configuration pages.");
+        var withModifiers=BodyConfiguration.Copy(preset.Body);withModifiers["Leg Options"]=["Hip Dips","Soft Butt"];
+        foreach(string name in withModifiers.Keys.Where(k=>k.Contains("nail Options")).ToArray())withModifiers[name]=["Painted Nails"];
+        var baseline=ManagedBody.Resolve(clean,withModifiers);
+        foreach(var group in clean["Groups"]!.AsArray().OfType<JsonObject>().Where(g=>g["Type"]?.GetValue<string>()=="Single"))
+            foreach(var option in group["Options"]!.AsArray().OfType<JsonObject>())
+            {
+                var desired=BodyConfiguration.Copy(preset.Body);desired[group["Name"]!.GetValue<string>()]=[option["Name"]!.GetValue<string>()];var data=ManagedBody.Resolve(clean,desired).Data;
+                foreach(var pair in flat["DefaultData"]!["Files"]!.AsObject())Check(data["Files"]![pair.Key]!=null||data["FileSwaps"]![pair.Key]!=null,"Fallback resources leak an optional body setting: "+group["Name"]);
+            }
+        File.WriteAllText(Path.Combine(output,"managed-manipulations.base64"),baseline.Manipulations());
+        foreach(string part in new[]{"Chest","Legs","Hands","Feet"})
+            foreach(string outfit in new[]{"Smallclothes","Emperor's"})
+            {
+                string name=part+" - "+outfit;var group=clean["Groups"]!.AsArray().OfType<JsonObject>().Single(g=>g["Name"]!.GetValue<string>()==name);
+                foreach(var option in group["Options"]!.AsArray().OfType<JsonObject>().Where(o=>o["Name"]!.GetValue<string>()!=BodySelection.Game))
+                {
+                    var desired=BodyConfiguration.Copy(preset.Body);desired[name]=[option["Name"]!.GetValue<string>()];var resolved=ManagedBody.Resolve(clean,desired);
+                    foreach(var pair in option["Files"]!.AsObject())Check(resolved.Data["Files"]![pair.Key]!.GetValue<string>()==pair.Value!.GetValue<string>(),"Resolved body file differs from the authored choice: "+name);
+                }
+            }
+        var noReplacement=BodyConfiguration.Copy(preset.Body);noReplacement[BodySelection.Smallclothes]=["Off"];noReplacement[BodySelection.Emperors]=["Off"];
+        Check(!ManagedBody.Resolve(clean,noReplacement).Data["Files"]!.AsObject().Any(p=>p.Key.Contains("/model/c0201e0000_")||p.Key.Contains("/model/c0201e0279_")),"Disabling replacements retained body model overrides.");
+        string recordPath=Path.Combine(materialRoot,ManagedBody.FileName),metaPath=Path.Combine(materialRoot,"meta.json");
+        ManagedBody.Write(recordPath,ManagedBody.Record(clean,book));ManagedBody.Write(metaPath,flat);var originalMeta=File.ReadAllBytes(metaPath);
+        preset.Nails.Finger1="#FF0000";ManagedBody.Write(recordPath,ManagedBody.Record(clean,book));
+        Check(File.ReadAllBytes(metaPath).SequenceEqual(originalMeta)&&ManagedBody.ReadCatalogue(materialRoot)["Groups"]!.AsArray().Count==clean["Groups"]!.AsArray().Count,"JSON-only settings update changed Penumbra metadata or lost the catalogue.");
+        Console.WriteLine("Real body: all authored part choices resolve from JSON; replacement-off removes model redirects; JSON updates leave page-free metadata unchanged.");
         int count=0;
         foreach(var entry in before.Entries.Where(e=>e.FullName!="meta.json"))
         {
@@ -72,10 +101,16 @@ internal static class BodyUpdateCheck
             Package();var original=File.ReadAllBytes(Path.Combine(folder,"meta.json"));
             using(var update=BodyModUpdate.Apply(package,mods,"My existing AF",stage,CancellationToken.None))
             {
-                int calls=0;bool failed=false;try{update.Complete(()=>{if(++calls==1)throw new IOException("reload rejected");});}catch(IOException){failed=true;}
-                Check(failed&&calls==2,"Rejected reload did not restore and reload the original body.");
+                int calls=0;bool failed=false;try{update.Complete(()=>{if(++calls==1){File.WriteAllText(Path.Combine(folder,ManagedBody.FileName),"failed new configuration");throw new IOException("reload rejected");}});}catch(IOException){failed=true;}
+                Check(failed&&calls==2&&!File.Exists(Path.Combine(folder,ManagedBody.FileName)),"Rejected reload did not restore metadata/configuration and reload the original body.");
             }
             Check(File.ReadAllBytes(Path.Combine(folder,"meta.json")).SequenceEqual(original)&&File.ReadAllText(Path.Combine(folder,"shared.mdl"))=="old"&&!File.Exists(Path.Combine(folder,"new.mdl")),"Rollback did not restore the installed mod.");
+            File.WriteAllText(Path.Combine(folder,ManagedBody.FileName),"saved body configuration");
+            using(var update=BodyModUpdate.Apply(package,mods,"My existing AF",stage,CancellationToken.None))
+            {
+                bool failed=false;try{update.Complete(()=>{File.WriteAllText(Path.Combine(folder,ManagedBody.FileName),"rejected replacement");throw new IOException("reload failed");},()=>{});}catch(IOException){failed=true;}
+                Check(failed&&File.ReadAllText(Path.Combine(folder,ManagedBody.FileName))=="saved body configuration","Rejected asset update lost the existing mod-local JSON.");
+            }
             Package(true);bool declined=false;try{using var update=BodyModUpdate.Apply(package,mods,"My existing AF",stage,CancellationToken.None);}catch(InvalidDataException){declined=true;}
             Check(declined&&!File.Exists(Path.Combine(mods,"escape.txt"))&&File.ReadAllText(Path.Combine(folder,"shared.mdl"))=="old","Unsafe archive changed installed files.");
             Package();using(var update=BodyModUpdate.Apply(package,mods,"My existing AF",stage,CancellationToken.None))update.Complete(()=>{});

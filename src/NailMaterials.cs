@@ -30,20 +30,11 @@ internal static class NailMaterials
             return srgb<=.04045f?srgb/12.92f:MathF.Pow((srgb+.055f)/1.055f,2.4f);
         }).ToArray();
     }
-    internal static void AddOptions(string directory,JsonObject metadata,IEnumerable<AetherPreset> presets)
+    internal static JsonObject Files(string directory,JsonObject metadata,AetherPreset preset)
     {
-        var groups=metadata["Groups"]!.AsArray();
-        var original=groups.OfType<JsonObject>().FirstOrDefault(g=>g["Name"]?.GetValue<string>()==GroupName);
-        var group=original??new JsonObject{["Name"]=GroupName,["Id"]="9f5af4d2-e152-4ddf-ab77-036617f11b07",["Type"]="Single",["Priority"]=100,["Page"]=3,["DefaultSettings"]=0,["Options"]=new JsonArray(new JsonObject{["Name"]="Original"})};
-        if(original==null)groups.Add(group);
-        var options=group["Options"]!.AsArray();
-        var required=groups.OfType<JsonObject>().First(g=>g["Name"]?.GetValue<string>()=="Required Files")["Options"]![0]!["Files"]!.AsObject();
-        foreach(var preset in presets)
-        {
-            string name=preset.Id.ToString("N");var option=options.OfType<JsonObject>().FirstOrDefault(o=>o["Name"]?.GetValue<string>()==name);
-            if(option==null){option=new JsonObject{["Name"]=name};options.Add(option);}
-            var files=new JsonObject();
-            foreach(var pair in required.Where(p=>p.Key.Contains("_yafinger.mtrl",StringComparison.Ordinal)||p.Key.Contains("_yatoe.mtrl",StringComparison.Ordinal)))
+        var required=metadata["Groups"]!.AsArray().OfType<JsonObject>().First(g=>g["Name"]?.GetValue<string>()=="Required Files")["Options"]![0]!["Files"]!.AsObject();
+        var files=new JsonObject();
+        foreach(var pair in required.Where(p=>p.Key.Contains("_yafinger.mtrl",StringComparison.Ordinal)||p.Key.Contains("_yatoe.mtrl",StringComparison.Ordinal)))
             {
                 bool finger=pair.Key.Contains("_yafinger",StringComparison.Ordinal);
                 string file=Path.GetFullPath(Path.Combine(directory,pair.Value!.GetValue<string>()));
@@ -52,7 +43,7 @@ internal static class NailMaterials
                 string relative="aetherform/nails/"+Convert.ToHexStringLower(SHA256.HashData(bytes))+".mtrl",target=Path.Combine(directory,relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);if(!File.Exists(target))File.WriteAllBytes(target,bytes);files[pair.Key]=relative;
             }
-            option["Files"]=files;
-        }
+        return files;
     }
+
 }
