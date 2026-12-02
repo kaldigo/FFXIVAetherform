@@ -66,7 +66,8 @@ internal sealed class Preview:Form
         }
         var profiles=New("Profiles");Prop(profiles,"Presets",JsonSerializer.Deserialize(JsonSerializer.Serialize(book),Type("PresetBook"))!);
         var fits=RuntimeHelpers.GetUninitializedObject(Type("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"<Status>k__BackingField","");
-        Field(plugin,"profiles",profiles);Field(plugin,"editBook",book);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyEditor",New("BodyEditor"));Field(plugin,"detailsPage",new SettingsPage());
+        Field(plugin,"profiles",profiles);Field(plugin,"editBook",book);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyEditor",New("BodyEditor"));Field(plugin,"detailsPage",new SettingsPage());Field(plugin,"physicsPage",new SettingsPage());Field(plugin,"integrationsPage",new SettingsPage());
+        var installationPage=new SettingsPage();installationPage.SetCollapsed("advanced",true);installationPage.SetCollapsed("migration",true);Field(plugin,"installationPage",installationPage);
         Field(plugin,"bank",bank);Field(plugin,"draft",physics);Field(plugin,"fits",fits);Field(plugin,"integrationMods",mods);Field(plugin,"integrationLinks",new Dictionary<string,string>());Field(plugin,"installedIntegrationChoices",new Dictionary<string,string>{{"Aetherstripe","Aetherstripe"},{"Aethertuft","Aethertuft"}});
         Field(plugin,"detailRace","");Field(plugin,"presetName","");Field(plugin,"status","");Field(plugin,"bodyMigrationNotes",Array.Empty<string>());Field(plugin,"body","Aetherform");Field(plugin,"installedBodyVersion","0.3.1 + nails");
         Field(plugin,"selected",collection);Field(plugin,"collections",new Dictionary<Guid,string>{{collection,"Default"},{second,"Screenshots"}});

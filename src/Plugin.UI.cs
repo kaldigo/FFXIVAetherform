@@ -9,6 +9,9 @@ public sealed partial class Plugin
     private readonly WindowShell shell=new();
     private readonly BodyEditor bodyEditor=new();
     private readonly SettingsPage detailsPage=new();
+    private readonly SettingsPage physicsPage=new();
+    private readonly SettingsPage installationPage=new();
+    private readonly SettingsPage integrationsPage=new();
     private bool visible;
     private string presetError="";
     private string presetName="";
@@ -176,83 +179,107 @@ public sealed partial class Plugin
     {
         if(!Ready()||bank==null)return;
         draft=Editing.Physics;
+        var chest=new List<Setting>();var bodyPhysics=new List<Setting>();var earsTail=new List<Setting>();
         for(int i=0;i<bank.Index.Areas.Length;i++)
         {
             int index=i;var area=bank.Index.Areas[i];
             if(i==0&&bank.HasMotion)
             {
                 var style=bank.ChestStyles.Single(s=>s.Indices.Contains(draft[0]));
-                Controls.Row("chest","Chest","",()=>{string name=Controls.Choice("##style",style.Name,bank.ChestStyles.Select(s=>s.Name).ToArray());if(name!=style.Name){style=bank.ChestStyles.Single(s=>s.Name==name);draft[0]=style.Indices[Math.Max(0,Array.IndexOf(style.Variations,"Standard"))];}});
-                if(style.Indices.Length>1)Controls.Row("variation","Chest variation","",()=>{int j=Array.IndexOf(style.Indices,draft[0]);string value=Controls.Choice("##variation",style.Variations[j],style.Variations);draft[0]=style.Indices[Array.IndexOf(style.Variations,value)];});
+                chest.Add(new("chest","Chest",()=>
+                {
+                    string name=Controls.Choice("##style",style.Name,bank.ChestStyles.Select(s=>s.Name).ToArray());
+                    if(name!=style.Name){style=bank.ChestStyles.Single(s=>s.Name==name);draft[0]=style.Indices[Math.Max(0,Array.IndexOf(style.Variations,"Standard"))];}
+                }));
+                if(style.Indices.Length>1)chest.Add(new("variation","Chest variation",()=>
+                {
+                    int j=Array.IndexOf(style.Indices,draft[0]);string value=Controls.Choice("##variation",style.Variations[j],style.Variations);draft[0]=style.Indices[Array.IndexOf(style.Variations,value)];
+                }));
+                continue;
             }
-            else Controls.Row(area.Name,area.Name,"",()=>{var value=Controls.Choice("##choice",area.Values[draft[index]],area.Values);draft[index]=Array.IndexOf(area.Values,value);});
+            var row=new Setting(area.Name,area.Name,()=>{var value=Controls.Choice("##choice",area.Values[draft[index]],area.Values);draft[index]=Array.IndexOf(area.Values,value);});
+            if(i<3)chest.Add(row);
+            else if(area.Name.Contains("ear",StringComparison.OrdinalIgnoreCase)||area.Name.Contains("tail",StringComparison.OrdinalIgnoreCase))earsTail.Add(row);
+            else bodyPhysics.Add(row);
         }
-        if(Controls.ActionButton("Load body defaults"))Editing.Physics=bank.Defaults;
+        var groups=new List<AetherglassUI.Group>();
+        if(chest.Count>0)groups.Add(new("chest","Chest",new Topic("Motion",chest.ToArray())));
+        if(bodyPhysics.Count>0)groups.Add(new("body","Body physics",new Topic("Motion",bodyPhysics.ToArray())));
+        if(earsTail.Count>0)groups.Add(new("ears-tail","Ears and tail",new Topic("Motion",earsTail.ToArray())));
+        groups.Add(new("defaults","Defaults",new Topic("Defaults",new Setting("restore","Restore physics",()=>{if(Controls.ActionButton("Load body defaults"))Editing.Physics=bank.Defaults;}))));
+        physicsPage.Draw("physics-settings",groups,false);
     }
     private void DrawInstallation()
     {
-        ImGui.TextWrapped("Body files update automatically when an older installed version is found.");
-        ImGui.TextUnformatted("Installed body: "+(installedBodyVersion??"Not installed"));
-        if(bodyReleaseCheck!=null)ImGui.TextUnformatted("Checking for body updates…");
-        if(bodyNeedsUpdate)ImGui.TextUnformatted("Available body: "+bodyRelease.Version);
-        if(body==null&&collections.Count>0)Controls.Row("install-target","Initial collection","",()=>
+        var setup=new List<Setting>
+        {
+            new("version","Installed body",()=>ImGui.TextWrapped(installedBodyVersion??"Not installed"),Detail:"Older body files update automatically.")
+        };
+        if(bodyReleaseCheck!=null||bodyNeedsUpdate)setup.Add(new("update-status","Body update",()=>ImGui.TextWrapped(bodyReleaseCheck!=null?"Checking for updates…":"Available: "+bodyRelease.Version)));
+        if(body==null&&collections.Count>0)setup.Add(new("install-target","Initial collection",()=>
         {
             string value=ChoiceControls.Select("##collection",selected.ToString(),collections.Where(p=>p.Key!=Guid.Empty).Select(p=>new ChoiceOption(p.Key.ToString(),p.Value)).ToArray());if(Guid.TryParse(value,out var id))selected=id;
-        });
-        ImGui.BeginDisabled(Busy||selected==Guid.Empty);
-        try{if((bodyNeedsUpdate||body==null)&&Controls.ActionButton(bodyNeedsUpdate?"Update installed body":"Install body"))Install();}finally{ImGui.EndDisabled();}
-        if(status.Length>0)ImGui.TextWrapped(status);
-        if(bodyMigrationNotes.Length>0&&ImGui.CollapsingHeader("Migrated choices"))foreach(string note in bodyMigrationNotes)ImGui.TextWrapped(note);
+        }));
+        if(body==null||bodyNeedsUpdate)setup.Add(new("install","Body installation",()=>{if(Controls.ActionButton(bodyNeedsUpdate?"Update installed body":"Install body"))Install();})
+        {DisabledReason=()=>Busy?"Preparing body files…":selected==Guid.Empty?"Choose an initial collection.":null});
+        if(status.Length>0)setup.Add(new("status","Status",()=>ImGui.TextWrapped(status)));
+        var groups=new List<AetherglassUI.Group>{new("installation","Body installation",new Topic("Setup",setup.ToArray()))};
         if(editBook!=null)
         {
-            PageControls.Heading("Presets");
-            Controls.Row("preset-name","Preset name","",()=>Controls.Text(ref presetName,64));
-            bool validName=!string.IsNullOrWhiteSpace(presetName)&&!editBook.Items.Values.Any(p=>p.Name.Equals(presetName.Trim(),StringComparison.OrdinalIgnoreCase));
-            ImGui.BeginDisabled(!validName);
-            if(Controls.ActionButton("Add")){var preset=editBook.Add(presetName);preset.Body=bodyCatalog!.Migrate(new Dictionary<string,List<string>>()).Choices;preset.Physics=bank!.Defaults;foreach(string id in IntegrationIds.All)preset.Integration(id);SelectPreset(preset.Id);presetName="";}
-            ImGui.SameLine();if(Controls.ActionButton("Copy")){var preset=editBook.Add(presetName,Editing);SelectPreset(preset.Id);presetName="";}
-            ImGui.EndDisabled();
-            ImGui.SameLine();ImGui.BeginDisabled(editBook.Items.Count<2);try{if(Controls.ActionButton("Remove")){removingPreset=true;removalReplacement=null;}}finally{ImGui.EndDisabled();}
-            PageControls.Heading("Collections");
+            groups.Add(new("presets","Presets",new Topic("Manage",
+                new Setting("preset-name","Preset name",()=>Controls.Text(ref presetName,64)),
+                new Setting("preset-actions","Manage presets",()=>
+                {
+                    bool validName=!string.IsNullOrWhiteSpace(presetName)&&!editBook.Items.Values.Any(p=>p.Name.Equals(presetName.Trim(),StringComparison.OrdinalIgnoreCase));
+                    PageControls.Toolbar(
+                        new("add",65,()=>{ImGui.BeginDisabled(!validName);try{if(Controls.ActionButton("Add")){var preset=editBook.Add(presetName);preset.Body=bodyCatalog!.Migrate(new Dictionary<string,List<string>>()).Choices;preset.Physics=bank!.Defaults;foreach(string id in IntegrationIds.All)preset.Integration(id);SelectPreset(preset.Id);presetName="";}}finally{ImGui.EndDisabled();}}),
+                        new("copy",65,()=>{ImGui.BeginDisabled(!validName);try{if(Controls.ActionButton("Copy")){var preset=editBook.Add(presetName,Editing);SelectPreset(preset.Id);presetName="";}}finally{ImGui.EndDisabled();}}),
+                        new("remove",80,()=>{ImGui.BeginDisabled(editBook.Items.Count<2);try{if(Controls.ActionButton("Remove")){removingPreset=true;removalReplacement=null;}}finally{ImGui.EndDisabled();}}));
+                }))));
             var options=new[]{new ChoiceOption("disabled","Disabled")}.Concat(editBook.Items.Values.Select(p=>new ChoiceOption(p.Id.ToString(),p.Name))).ToArray();
-            foreach(var (id,name) in collections.Where(p=>p.Key!=Guid.Empty).OrderBy(p=>p.Value))Controls.Row("assignment-"+id,name,"",()=>
+            var assignments=collections.Where(p=>p.Key!=Guid.Empty).OrderBy(p=>p.Value).Select(pair=>new Setting("assignment-"+pair.Key,pair.Value,()=>
             {
-                string next=ChoiceControls.Select("##preset",editBook.Assignments.GetValueOrDefault(id)?.ToString()??"disabled",options);editBook.Assignments[id]=Guid.TryParse(next,out var value)?value:null;
-            });
+                string next=ChoiceControls.Select("##preset",editBook.Assignments.GetValueOrDefault(pair.Key)?.ToString()??"disabled",options);editBook.Assignments[pair.Key]=Guid.TryParse(next,out var value)?value:null;
+            })).ToArray();
+            if(assignments.Length>0)groups.Add(new("collections","Collections",new Topic("Assignments",assignments)));
         }
-        PageControls.Heading("Refit queue");
-        if(editBook!=null)Controls.Row("refits-enabled","Refit gear on equip","For collections using the selected preset.",()=>{bool value=Editing.Refits;if(ImGui.Checkbox("##enabled",ref value))Editing.Refits=value;});
-        var queue=fits.Queue;ImGui.TextWrapped(queue.Active==null?"No refit processing":"Processing: "+queue.Active.Name);
-        if(queue.Detail.Length>0)ImGui.TextWrapped(queue.Detail);ImGui.TextUnformatted($"Queued refits: {queue.Waiting.Length}");
-        foreach(var entry in queue.Waiting)ImGui.BulletText(entry.Name);
-        if(fits.Status.Length>0)ImGui.TextWrapped(fits.Status);
-        if(ImGui.CollapsingHeader("Advanced refit settings"))
-        {
-            if(editBook!=null){int priority=editBook.RefitPriority;if(ImGui.InputInt("Minimum generated refit priority",ref priority))editBook.RefitPriority=priority;}
-        }
+        var queue=fits.Queue;
+        var queueRows=new List<Setting>();
+        if(editBook!=null)queueRows.Add(new("refits-enabled","Refit gear on equip",()=>{bool value=Editing.Refits;if(ImGui.Checkbox("##enabled",ref value))Editing.Refits=value;},Detail:"For collections using the selected preset."));
+        queueRows.Add(new("processing","Processing",()=>ImGui.TextWrapped(queue.Active?.Name??"No refit processing")));
+        if(queue.Detail.Length>0)queueRows.Add(new("progress","Progress",()=>ImGui.TextWrapped(queue.Detail)));
+        queueRows.Add(new("queued-count","Queued refits",()=>ImGui.TextUnformatted(queue.Waiting.Length.ToString())));
+        foreach(var entry in queue.Waiting)queueRows.Add(new("queued-"+entry.Key,"Queued item",()=>ImGui.TextWrapped(entry.Name)));
+        if(fits.Status.Length>0)queueRows.Add(new("refit-status","Status",()=>ImGui.TextWrapped(fits.Status)));
+        groups.Add(new("queue","Refit queue",new Topic("Queue",queueRows.ToArray())));
+        if(editBook!=null)groups.Add(new("advanced","Advanced refit settings",new Topic("Priority",new Setting("priority","Minimum generated refit priority",()=>{int priority=editBook.RefitPriority;if(ImGui.InputInt("##priority",ref priority))editBook.RefitPriority=priority;}))));
+        if(bodyMigrationNotes.Length>0)groups.Add(new("migration","Migrated choices",new Topic("Changes",bodyMigrationNotes.Select((note,index)=>new Setting("note-"+index,"Change "+(index+1),()=>ImGui.TextWrapped(note))).ToArray())));
+        installationPage.Draw("installation-settings",groups,false);
     }
     private void DrawIntegrations()
     {
         if(!Ready())return;
-        ImGui.TextWrapped("Let Aetherform manage these mods per preset. Their appearance and enabled state are on Body detail.");
+        var groups=new List<AetherglassUI.Group>();
         foreach(string id in IntegrationIds.All)
         {
-            ImGui.PushID(id);
-            try
+            var choice=Editing.Integration(id);var mod=LinkedMod(id,choice);
+            var candidates=integrationMods.Where(m=>m.Family==id).ToArray();
+            string current=integrationLinks.GetValueOrDefault(id)??mod?.Directory??candidates.FirstOrDefault()?.Directory??"";
+            var options=candidates.Select(m=>new ChoiceOption(m.Directory,m.Name+" ("+m.Directory+")")).Concat(installedIntegrationChoices.Where(p=>!candidates.Any(m=>m.Directory==p.Key)).OrderBy(p=>p.Value).Select(p=>new ChoiceOption(p.Key,p.Value+" ("+p.Key+")"))).ToArray();
+            var rows=new List<Setting>
             {
-                PageControls.Heading(IntegrationIds.Name(id));var choice=Editing.Integration(id);
-                bool managed=choice.Managed;if(ImGui.Checkbox("Managed by Aetherform",ref managed))choice.Managed=managed;
-                var mod=LinkedMod(id,choice);ImGui.TextWrapped(mod==null?"No unique linked mod":"Linked: "+mod.Name);
-                var candidates=integrationMods.Where(m=>m.Family==id).ToArray();
-                if(installedIntegrationChoices.Count==0){ImGui.TextWrapped("Install the compatible mod in Penumbra first.");continue;}
-                string current=integrationLinks.GetValueOrDefault(id)??mod?.Directory??candidates.FirstOrDefault()?.Directory??"";
-                var options=candidates.Select(m=>new ChoiceOption(m.Directory,m.Name+" ("+m.Directory+")")).Concat(installedIntegrationChoices.Where(p=>!candidates.Any(m=>m.Directory==p.Key)).OrderBy(p=>p.Value).Select(p=>new ChoiceOption(p.Key,p.Value+" ("+p.Key+")"))).ToArray();
-                current=ChoiceControls.Select("##installed",current,options,"Choose installed mod");integrationLinks[id]=current;
-                ImGui.BeginDisabled(current.Length==0);
-                try{if(Controls.ActionButton("Link installed mod"))LinkIntegration(id,current);}finally{ImGui.EndDisabled();}
-                if(!choice.Managed)ImGui.TextWrapped("Apply to restore the settings saved before Aetherform took over.");
-            }
-            finally{ImGui.PopID();}
+                new("managed","Managed by Aetherform",()=>{bool managed=choice.Managed;if(ImGui.Checkbox("##managed",ref managed))choice.Managed=managed;},Detail:"Set enabled state and appearance on Body detail."),
+                new("linked","Linked mod",()=>ImGui.TextWrapped(mod?.Name??"No unique linked mod")),
+                new("installed","Installed mod",()=>
+                {
+                    if(options.Length==0){ImGui.TextWrapped("Install the compatible mod in Penumbra first.");return;}
+                    current=ChoiceControls.Select("##installed",current,options,"Choose installed mod");integrationLinks[id]=current;
+                }),
+                new("link","Mod identity",()=>{if(Controls.ActionButton("Link installed mod"))LinkIntegration(id,current);}){DisabledReason=()=>current.Length==0?"Choose an installed mod.":null}
+            };
+            if(!choice.Managed)rows.Add(new("restore","Release management",()=>ImGui.TextWrapped("Apply to restore the settings saved before Aetherform took over.")));
+            groups.Add(new(id,IntegrationIds.Name(id),new Topic("Management",rows.ToArray())));
         }
+        integrationsPage.Draw("integration-settings",groups,false);
     }
 }

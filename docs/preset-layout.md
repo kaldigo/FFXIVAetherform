@@ -3,7 +3,8 @@
 Aetherform uses five Aetherglass pages: Body, Body detail, Physics, Installation
 & refits, and Integrations. Each has a distinct shared icon. The fixed footer
 contains the preset selector, unapplied-change count, Apply and Discard. The
-Aetherglass theme is unchanged. New choice, checkbox-flow, color-pair and footer
+Aetherglass theme is unchanged. All five pages use the same shared SettingsPage
+sections, row dividers, control alignment and responsive spacing. New choice, checkbox-flow, color-pair and footer
 controls live in Aetherglass rather than this plugin.
 
 Body combines the former first two body pages into breast size/Buff, butt size,

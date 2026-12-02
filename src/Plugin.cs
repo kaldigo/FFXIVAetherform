@@ -68,6 +68,8 @@ public sealed partial class Plugin : IDalamudPlugin
         fits = new(pi, data, objects, log, config);
         draft = [];
         shell.Close = () => visible = false;
+        installationPage.SetCollapsed("advanced",true);
+        installationPage.SetCollapsed("migration",true);
         commands.AddHandler("/aetherform", new CommandInfo((_, _) => Open()) { HelpMessage = "Open the Aetherform installer and physics builder." });
         pi.UiBuilder.Draw += Draw;
         pi.UiBuilder.OpenMainUi += Open;
