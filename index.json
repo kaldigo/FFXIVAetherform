@@ -7,7 +7,9 @@
       "SourceKind": "vanilla",
       "SourceHash": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
       "Recipe": "recipes/no2-type-b-leggings-4x.json",
-      "Sha256": "e7b6c8370e3e29e1232a0a1f304819c3ce5a624b144050b13071350e0b60e325"
+      "Sha256": "e7b6c8370e3e29e1232a0a1f304819c3ce5a624b144050b13071350e0b60e325",
+      "FitKind": "manual",
+      "SourceBody": "Vanilla"
     }
   ]
 }

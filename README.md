@@ -142,3 +142,9 @@ The native AF options keep the same weights and joints. The refit retains its ap
 [Medium option renders](previews/0649-morph-options-medium.png) | [Large option renders](previews/0649-morph-options-large.png)
 
 [Baking-support release](https://github.com/kaldigo/FFXIVAetherform/releases/tag/testing-v0.4.0.55) | [Compact morph archive](https://github.com/kaldigo/FFXIVAetherform/releases/tag/refit-2b-morphs-2026.12.02)
+
+## Manual and automatic refits
+
+The index includes `FitKind` (`manual` or `automatic`) and `SourceBody` (the source topology family). The existing 2B fit is manual/Vanilla. Legacy curated recipes default to manual, preserving their recipe and asset hashes. Aetherform testing 0.4.0.56 or later organises manual outputs under `Aetherform/Refits` and automatic outputs under `Aetherform/AutoRefits/Vanilla` or `Aetherform/AutoRefits/YAB`. Rue shares the YAB topology folder; AF body shape stays in the size options. Existing managed mods migrate in place, and manual classifications are retained so removing automatic outputs does not remove them together.
+
+New shared automatic results can use the same finished `Baked` format and exact source/target checks, marked `FitKind: "automatic"`. The authoring tool supports `--fit-kind automatic --source-body Vanilla` (or `--kind family --source-body YAB`). See [classification and storage details](.catalog/refit-storage.md). This is provenance metadata, separate from garment solver masks.

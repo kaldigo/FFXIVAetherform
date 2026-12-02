@@ -58,6 +58,10 @@ def validate(root, build=False):
         assert match and match[1] not in ("0000", "9903")
         assert match[2] in ("0101", "0201", "0401", "0601", "0801", "1001", "1401", "1601", "1801")
         assert r["SourceKind"] in ("vanilla", "family")
+        fit_kind = r.get("FitKind", "manual")
+        source_body = r.get("SourceBody", "")
+        assert fit_kind in ("manual", "automatic")
+        assert isinstance(source_body, str) and (not source_body or re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9 _+.-]{0,59}", source_body))
         assert re.fullmatch(r"[0-9a-f]{64}", r["SourceHash"])
         key = (r["GamePath"], r["SourceKind"], r["SourceHash"])
         assert key not in keys and r["Id"] not in ids, "Duplicate source/recipe"
@@ -110,7 +114,8 @@ def validate(root, build=False):
                 if (w := e.get("Weights")) is not None:
                     assert w and all(n and isinstance(v, (int, float)) and 0 < v < float("inf") for n, v in w.items())
         entries.append(dict(Id=r["Id"], GamePath=r["GamePath"], SourceKind=r["SourceKind"],
-                            SourceHash=r["SourceHash"], Recipe=path.relative_to(root).as_posix(), Sha256=digest(data)))
+                            SourceHash=r["SourceHash"], Recipe=path.relative_to(root).as_posix(), Sha256=digest(data),
+                            FitKind=fit_kind, SourceBody=source_body or ("Vanilla" if r["SourceKind"] == "vanilla" else "YAB")))
     index = dict(Schema=1, Entries=entries)
     if build:
         (root / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
@@ -126,6 +131,8 @@ def main():
     parser.add_argument("--id")
     parser.add_argument("--game-path")
     parser.add_argument("--kind", choices=("vanilla", "family"))
+    parser.add_argument("--fit-kind", choices=("manual", "automatic"), default="manual")
+    parser.add_argument("--source-body", help="Source topology family (defaults to Vanilla or YAB)")
     parser.add_argument("--source", type=Path)
     parser.add_argument("--mesh", type=Path)
     parser.add_argument("--rules", type=Path)
@@ -144,6 +151,7 @@ def main():
             shutil.copyfile(args.mesh, target)
             plan["Mesh"] = dict(Path=relative, Sha256=digest(data))
         r = dict(Schema=1, Id=args.id, GamePath=args.game_path, SourceKind=args.kind,
+                 FitKind=args.fit_kind, SourceBody=args.source_body or ("Vanilla" if args.kind == "vanilla" else "YAB"),
                  SourceHash=digest(args.source.read_bytes()), Default=plan, Variants=[])
         path = root / "recipes" / (args.id + ".json")
         path.parent.mkdir(exist_ok=True)
