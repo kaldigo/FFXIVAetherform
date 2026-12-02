@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Testing: shows the active refit, model/variant progress and waiting queue in the Body installer UI. Body updates now reuse the installed mod and restore collection choices, priorities and enabled state, with rollback on reload failure. Removes None from chest, legs, hands and feet choices for fresh installs and updated bodies. Retains the .49 refit runtime and its known Summer Trunks skin/strap limitation. Native UI and update behavior require in-game testing.')
+                Changelog='Testing: body configuration is now in the plugin. Body and setup combines the first two Penumbra pages; Body hair and Physics have separate pages. Apply saves collection choices, records applied settings in Penumbra, reloads and redraws. Older bodies update automatically on startup with verified downloads, settings migration and rollback. Physics-only changes leave body files and metadata unchanged. Retains the .49 refit runtime and its known Summer Trunks skin/strap limitation. Native UI and update behavior require in-game testing.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
