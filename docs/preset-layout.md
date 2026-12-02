@@ -74,3 +74,14 @@ state and the shared Aetherglass OpenGL preview renderer. It never starts the
 plugin, connects to Penumbra, or changes user settings. Pass the body PMP, page ID
 (`body`, `details`, `physics`, `refits`, `integrations`), capture PNG and optional
 `--compact`. This validates layout, not in-game IPC or visual nail behavior.
+
+## Reload compatibility
+
+Penumbra 1.7.2.1 validates old group-indexed settings before resizing them on
+reload. A body update that replaces applied-summary groups can shorten the group
+list and cause a null reference in its collection reload handler. Aetherform
+snapshots explicit settings, temporarily detaches them for the reload, then
+rebuilds valid selections by name and restores enabled state and priority.
+Inherited collections remain inherited. Restoration also runs after a rejected
+reload. The same guard covers body and generated-gear reloads; physics-only Apply
+does not use it. The wiring regression checks these success and failure paths.

@@ -666,7 +666,7 @@ internal sealed class EquipRefits : IDisposable
                     .InvokeFunc(dir,"",VanillaToAetherform.Folder + "/" + name + " (" + stem + ")"));
             }
             else if (added)
-                Ok(pi.GetIpcSubscriber<string,string,int>("Penumbra.ReloadMod.V5").InvokeFunc(dir,""));
+                PenumbraReload.Run(pi,dir);
             ApplySettings(snapshot.Collection,dir,option);
         }
         committed = snapshot.Key;
@@ -683,7 +683,7 @@ internal sealed class EquipRefits : IDisposable
         {
             Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(directory));
         }
-        else Ok(pi.GetIpcSubscriber<string,string,int>("Penumbra.ReloadMod.V5").InvokeFunc(directory,""));
+        else PenumbraReload.Run(pi,directory);
         PlaceFamilyMod(snapshot.Root,directory);
         var previousSettings=collectionSettings.GetValueOrDefault(directory).Options??export.Source.Settings;
         var settings=CustomFitOptions.Selections(StandaloneRefit.ReadManifest(Path.Combine(snapshot.Root,directory)),previousSettings,snapshot.Custom);

@@ -43,9 +43,11 @@ try
     T("NailMaterials").GetMethod("AddOptions",flags)!.Invoke(null,[directory,metadata,Get(book,"Items").GetType().GetProperty("Values")!.GetValue(Get(book,"Items"))]);
     T("BodySelection").GetMethod("EnsureReplacementOptions",flags)!.Invoke(null,[metadata]);File.WriteAllText(metadataPath,metadata.ToJsonString());
     var state=new FakePenumbra(root,a,metadataPath);
-    foreach(Guid id in new[]{a,b})state.Mods[(id,"AF")]=new(true,0,new(choices),false);
+    foreach(Guid id in new[]{a,b})state.Mods[(id,"AF")]=new(true,0,choices.Where(p=>!p.Key.StartsWith("Replace ")).ToDictionary(p=>p.Key,p=>p.Value.ToList()),false);
     state.Mods[(a,"Stripe")]=new(true,7,new(){{"Face and body mark color",["Hair"]}},false);
     state.Mods[(b,"Stripe")]=new(false,9,new(){{"Face and body mark color",["Hair"]}},true);
+    Guid inheritedCollection=Guid.NewGuid();state.Mods[(inheritedCollection,"AF")]=new(true,3,new(choices),true);
+    var originalInherited=state.Mods[(inheritedCollection,"AF")].Copy();
     var originalStripe=state.Mods.Where(p=>p.Key.Item2=="Stripe").ToDictionary(p=>p.Key,p=>p.Value.Copy());
     object api=DispatchProxy.Create(T("Plugin").GetField("pi",flags)!.FieldType,typeof(ApiProxy));((ApiProxy)api).State=state;
     var plugin=RuntimeHelpers.GetUninitializedObject(T("Plugin"));var profiles=New("Profiles");Prop(profiles,"Presets",book);
@@ -58,6 +60,13 @@ try
     var objectTable=DispatchProxy.Create(objectTableType,typeof(TestObjects));
     var actorType=objectTableType.GetInterfaces().Single(t=>t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(IEnumerable<>)).GetGenericArguments()[0];
     ((TestObjects)objectTable).Actor=DispatchProxy.Create(actorType,typeof(TestActor));Field(plugin,"objects",objectTable);
+    // Reproduce the installed Penumbra's shorter-group-list bug with old saved indices.
+    state.RequireDetachedReload=true;
+    Call(plugin,"ReloadBody");
+    Check(state.Mods[(inheritedCollection,"AF")].Same(originalInherited),"Reload changed an inherited collection's effective settings or left it explicit.");
+    state.FailReload=true;bool reloadRejected=false;
+    try{Call(plugin,"ReloadBody");}catch(IOException){reloadRejected=true;}
+    Check(reloadRejected&&state.Mods[(inheritedCollection,"AF")].Same(originalInherited),"Failed reload did not restore collection inheritance.");
     Call(plugin,"DiscardPreset");
     object Editing()=>Get(plugin,"Editing");
     void Apply()=>Call(plugin,"ApplyPresets");
@@ -66,7 +75,7 @@ try
     var picks=(int[])Get(Editing(),"Physics");picks[1]=picks[1]==0?1:0;ResetCalls();Apply();
     Check(Count("reload")==0&&Count("option:AF")==0&&Count("enable:AF")==0&&Count("physics-add")==2&&Count("redraw")==1,"Physics-only Apply touched the body or missed shared collections.");
     var editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Chest - Smallclothes"]=["Yiggle - Large"];editedChoices["Chest - Emperor's"]=["Yiggle - Large"];ResetCalls();Apply();
-    Check(Count("reload")==1&&Count("enable:AF")==2&&new[]{a,b}.All(id=>state.Mods[(id,"AF")].Options["Chest - Smallclothes"].Single()=="Yiggle - Large"),"Body Apply did not reload and select the new fit for every assigned collection.");
+    Check(Count("reload")==1&&Count("enable:AF")>=2&&new[]{a,b}.All(id=>state.Mods[(id,"AF")].Options["Chest - Smallclothes"].Single()=="Yiggle - Large"),"Body Apply did not reload and select the new fit for every assigned collection.");
     var integration=Call(Editing(),"Integration",stripe)!;Prop(integration,"Managed",true);Prop(integration,"Enabled",true);Prop(integration,"ModIdentity","stripe-instance");Prop(integration,"Choice","Highlights");ResetCalls();Apply();
     Check(Count("reload")==0&&Count("option:AF")==0&&new[]{a,b}.All(id=>state.Mods[(id,"Stripe")].Options["Face and body mark color"].Single()=="Highlights"&&state.Mods[(id,"Stripe")].Enabled),"Integration takeover missed options/enabled state or reloaded the body.");
     Prop(Call(Editing(),"Integration",stripe)!,"Enabled",false);Apply();Check(new[]{a,b}.All(id=>!state.Mods[(id,"Stripe")].Enabled),"Integration disable did not disable the actual mods.");
@@ -81,7 +90,7 @@ try
     Check(!state.Mods[(a,"AF")].Enabled&&state.Mods[(b,"AF")].Enabled&&Count("physics-remove")==1&&((HashSet<Guid>)Get(profiles,"RefitDisabled")).Contains(a),"Disabled collection did not stop its body, physics and refits independently.");
     Check(File.ReadAllBytes(Path.Combine(directory,"finger.mtrl")).SequenceEqual(material),"Apply changed a source material.");
     ((IDisposable)bank).Dispose();
-    Console.WriteLine("Actual plugin Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, integration takeover/disable/release, inheritance, rejected-write rollback and independent collection disable.");
+    Console.WriteLine("Actual plugin Apply/Discard IPC wiring and guarded reload restoration passed: shared presets, physics-only isolation, body reload/options, integration takeover/disable/release, inheritance, rejected-write rollback and independent collection disable.");
 }
 finally{Directory.Delete(root,true);}
 
@@ -124,10 +133,12 @@ public sealed record Mod(bool Enabled,int Priority,Dictionary<string,List<string
 }
 public sealed class FakePenumbra(string root,Guid actorCollection,string metadata)
 {
-    public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public Guid? FailCollection;
+    public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public Guid? FailCollection;public bool FailReload;public bool RequireDetachedReload;
     public object? Invoke(string label,object?[] args)
     {
         if(label=="Penumbra.GetModDirectory")return root;
+        if(label=="Penumbra.GetAvailableModSettings.V5")return (IReadOnlyDictionary<string,(string[],int)>)JsonNode.Parse(File.ReadAllBytes(metadata))!["Groups"]!.AsArray().ToDictionary(g=>g!["Name"]!.GetValue<string>(),g=>(g!["Options"]!.AsArray().Select(o=>o!["Name"]!.GetValue<string>()).ToArray(),0));
+        if(label=="Penumbra.GetCollections.V5")return Mods.Keys.Select(k=>k.Item1).Distinct().Append(Guid.Empty).ToDictionary(id=>id,id=>id.ToString());
         if(label=="Penumbra.GetCollectionForObject.V5")return (true,true,(actorCollection,"Default"));
         if(label=="Penumbra.RedrawObject.V5"){Calls.Add("redraw");return null;}
         if(label=="Penumbra.GetCurrentModSettingsWithTemp")
@@ -135,7 +146,13 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
             var value=Mods[((Guid)args[0]!, (string)args[1]!)];
             return (0,((bool,int,Dictionary<string,List<string>>,bool,bool)?)(value.Enabled,value.Priority,value.Copy().Options,value.Inherited,false));
         }
-        if(label=="Penumbra.ReloadMod.V5"){Calls.Add("reload");JsonNode.Parse(File.ReadAllBytes(metadata));return 0;}
+        if(label=="Penumbra.ReloadMod.V5")
+        {
+            Calls.Add("reload");
+            if(RequireDetachedReload&&Mods.Any(p=>p.Key.Item2==(string)args[0]!&&!p.Value.Inherited))throw new NullReferenceException("Penumbra validates stale saved group indices before resizing on reload.");
+            if(FailReload){FailReload=false;throw new IOException("Synthetic reload rejection");}
+            JsonNode.Parse(File.ReadAllBytes(metadata));return 0;
+        }
         if(label=="Penumbra.AddTemporaryMod.V5"){Calls.Add("physics-add");return 0;}
         if(label=="Penumbra.RemoveTemporaryMod.V5"){Calls.Add("physics-remove");return 0;}
         var key=((Guid)args[0]!, (string)args[1]!);var state=Mods[key];

@@ -55,7 +55,7 @@ public sealed partial class Plugin
             Check(pi.GetIpcSubscriber<Guid,string,string,string,IReadOnlyList<string>,int>("Penumbra.TrySetModSettings.V5")
                 .InvokeFunc(collection,body!,"",group,values));
     }
-    private void ReloadBody() => Check(pi.GetIpcSubscriber<string,string,int>("Penumbra.ReloadMod.V5").InvokeFunc(body!,""));
+    private void ReloadBody() => PenumbraReload.Run(pi,body!);
     private void RecordBodyChoices(string root)
     {
         if(body==null)return;

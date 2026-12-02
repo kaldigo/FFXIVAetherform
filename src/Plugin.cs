@@ -283,8 +283,8 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private void Report(Exception ex)
     {
-        status = ex.Message;
-        presetError=ex.Message;
+        status = ex.GetBaseException().Message;
+        presetError=status;
         log.Warning(ex, "Aetherform operation failed.");
     }
     public void Dispose()
