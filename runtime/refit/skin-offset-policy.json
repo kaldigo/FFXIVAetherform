@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "default": "off",
+  "sources": {
+    "6e68b70361433ca31df4c64d551532c9ec520bc9bddbbd156c840221a27f69b4": {
+      "mode": "broad",
+      "description": "Holy Rainbow Coatee: preserve authored broad breast shaping",
+      "radiusMm": 30.0
+    }
+  }
+}

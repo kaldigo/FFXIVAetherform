@@ -56,6 +56,17 @@ def prepare(case,legacy,output):
         pinned=blocked[native_high[native_t[cursor:cursor+count]]]
         held[str(mid)]=np.unique(ids[pinned]).tolist();cursor+=count
     payload=dict(schema=1,sourceSha256=snapshot['sha256'],source=str(Path(snapshot['sourcePath']).resolve()),nativePositions=native_positions,heldNative=held,meshes=[])
+    render_face=np.full(low['triangles'].shape,-1,int);render_bary=np.zeros((*low['triangles'].shape,3))
+    if 'skinRenderFace' in binding and preserve:
+        if not np.array_equal(low['triangles'],high['triangles']):raise ValueError('Runtime skin render lineage changed')
+        render_face[:]=binding['skinRenderFace'];render_bary[:]=binding['skinRenderBary']
+    else:
+        from garment_binding import lookup
+        roles=analysis['materialRoles'];skin_faces=np.flatnonzero([roles[str(int(m))]['role']=='skin' for m in low['material']])
+        if len(skin_faces):
+            f,b,amb=lookup(atlas['targetUv'],low['uv'][skin_faces].reshape(-1,2),atlas['mappedPosition'][atlas['bodyTriangles']])
+            if amb or (f<0).any():raise ValueError('Final skin render chart unresolved')
+            render_face[skin_faces]=f.reshape(-1,3);render_bary[skin_faces]=b.reshape(-1,3,3)
     low_parts=low['sourcePart'];low_tri=low['triangles'];normal=low['normal'];nf=low['cornerNativeFace'];nb=low['cornerNativeBarycentric']
     for m in meshes:
         mid=m['id'];faces=np.flatnonzero(low_parts==mid);mat=np.unique(low['material'][faces]);skin=all(analysis['materialRoles'][str(int(x))]['role']=='skin' for x in mat)
@@ -73,6 +84,9 @@ def prepare(case,legacy,output):
                     ref=targets['afTargetBarycentric'][vertex]@interface_normals[targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
                     emitted_normal=(1-blend)*emitted_normal+blend*ref;emitted_normal/=np.linalg.norm(emitted_normal)
                 corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),sourcePositionMm=high['position'][high_vertex].tolist(),sourceBodyAnchorMm=binding['sourceAnchor'][high_vertex].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
+                if skin:
+                    if render_face[face,k]<0:raise ValueError('Missing skin render address')
+                    corners[-1].update(renderAfFace=int(render_face[face,k]),renderAfBary=render_bary[face,k].tolist())
             rows.append(dict(id=int(face),submesh=int(low['nativeSubmesh'][face]),shaped=shape>=0,corners=corners))
         payload['meshes'].append(dict(mesh=mid,skin=skin,faces=rows))
     payload.update(legacy);payload['output']=str((out/'fit.mdl').resolve());payload['report']=str((out/'native-report.json').resolve())

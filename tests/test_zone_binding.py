@@ -69,7 +69,24 @@ class SeamBinding(unittest.TestCase):
             result,_=bind(mesh,dict(skinFace=[0],inputHashes={str(path):'lineage'}),atlas,'identity')
         final=result['effectiveTargetAnchor']+np.einsum('nij,nj->ni',result['bodyRotation'],result['offsetSourcePosition']-result['sourceAnchor'])
         self.assertAlmostEqual(final[0,0],0.,places=10)
-        self.assertGreater(abs(final[0,2]-result['targetAnchor'][0,2]),.1)
+        np.testing.assert_allclose(final,result['targetAnchor'],atol=1e-10)
+
+    def test_bilateral_chart_flanks_use_physical_centre_seam_without_merging_render_uvs(self):
+        from garment_skin_mapping import reconcile
+        p=np.array([[-1.,0,0],[-1,1,0],[-2,0,0],[1,0,0],[2,0,0],[1,1,0],[0,0,0],[0,1,0],[0,0,1]])
+        t=np.array([[0,1,2],[3,4,5],[6,7,8]])
+        n=np.tile([0.,0,1],(3,3,1));controls,_=patches(p[t],n,t)
+        f=np.array([0,1]);b=np.array([[.5,.5,0],[.5,0,.5]]);render=f.copy()
+        source,target,records=reconcile(np.array([0,0]),f,b,dict(bodyTriangles=t,mappedPosition=p,targetPosition=p),controls,controls,np.array([[0.,.5,0]]))
+        np.testing.assert_allclose(source,[[0,.5,0],[0,.5,0]],atol=1e-10)
+        np.testing.assert_array_equal(f,[2,2]);np.testing.assert_array_equal(render,[0,1])
+        self.assertEqual(records[0]['method'],'source-proven bilateral centre seam')
+
+    def test_shaping_registry_requires_exact_source_hash(self):
+        from garment_skin_mapping import policy
+        self.assertEqual(policy({})['mode'],'off')
+        self.assertEqual(policy(dict(sourceModelHash=np.array('custom-coatee')))['mode'],'off')
+        self.assertEqual(policy(dict(sourceModelHash=np.array('6e68b70361433ca31df4c64d551532c9ec520bc9bddbbd156c840221a27f69b4')))['mode'],'broad')
 
     def test_body_without_shared_cuts_has_no_interface_blend(self):
         from zone_binding import skin_interface_blend
@@ -87,8 +104,10 @@ class SeamBinding(unittest.TestCase):
             result,meta=bind(mesh,dict(skinFace=[0],inputHashes={str(path):'lineage'}),atlas,'identity')
         np.testing.assert_array_equal(result['canonicalBodyCutVertex'],[True,True,False])
         np.testing.assert_allclose(result['offsetSourcePosition'][:2],raw[:2],atol=1e-10)
-        np.testing.assert_allclose((result['offsetSourcePosition']-result['sourceAnchor'])[:2],[[0,0,1],[0,0,1]],atol=1e-10)
-        np.testing.assert_allclose(result['offsetSourcePosition'][2],p[2],atol=1e-10)
+        np.testing.assert_allclose((result['offsetSourcePosition']-result['sourceAnchor'])[:2],[[0,0,0],[0,0,0]],atol=1e-10)
+        np.testing.assert_allclose(result['offsetSourcePosition'][2],raw[2],atol=1e-10)
+        self.assertEqual(meta['skinOffsetPolicy'],'off')
+        self.assertEqual(meta['estimatedSkinUvCorners'],0)
         self.assertEqual(meta['canonicalBodyCutVertices'],2)
         np.testing.assert_allclose(result['skinInterfaceBlend'][:2],1.)
 

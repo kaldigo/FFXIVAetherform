@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
         for source in [*(root/'tools/zone-analysis').glob('zone_*.py'),root/'tools/zone-analysis/garment_zones.py']:
             packaged=zip.read('engine/'+source.name).decode('utf-8').replace('\r\n','\n')
             assert source.read_text(encoding='utf-8')==packaged,'Zone source differs from release source: '+source.name
+        assert zip.read('engine/skin-offset-policy.json')==(root/'runtime/refit/skin-offset-policy.json').read_bytes()
     manifest=json.loads((target/'package-manifest.json').read_text())
     for name,sha in manifest['files'].items():
         assert hashlib.sha256((target/name).read_bytes()).hexdigest()==sha,name

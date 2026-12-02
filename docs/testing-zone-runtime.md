@@ -191,3 +191,50 @@ unchanged. All 110 zone tests pass, including boundary/overlap and waist-region
 regressions. Testing 0.4.0.48 includes this correction; existing installed fits
 are preserved and need regeneration. Stable and main remain unchanged; in-game
 validation is pending.
+
+
+## Testing 0.4.0.49: completed mapping and broad shaping
+
+Skin geometry and movement now use the completed AF/vanilla surface correspondence,
+including donor-covered areas. Source native UV validity no longer discards that
+coverage. Physical aliases reconcile on their common AF edge while export retains
+per-corner render addresses for texture, tangent and skin shader sampling. The
+older authoring binder uses the same implementation.
+
+Authored skin offsets default to off. `runtime/refit/skin-offset-policy.json`
+registers source hashes for broad or full retention; it is a shaping policy, not
+an analysis whitelist. Holy Rainbow Coatee uses the accepted 30 mm broad field,
+retaining the vanilla push-up while filtering fine surface deviations. Broad
+shaping measures source-native geometry against our mapped source surface, never
+against an unrelated native-body UV layout. A changed/custom source stays off
+unless explicitly registered. No 2B exception is enabled.
+
+The accepted skin-relative clothing correction extends coherently across analyzed
+body-relative zones, with fixed attachments and hanging zones excluded. Removing
+skin offsets also carries the correction through adjoining body-relative cloth,
+so shared skin/clothing vertices cannot move in isolation. Exact source joins,
+separation, orientation and layer acceptance remain enforced.
+
+The integrated coatee reproduces the accepted prototype exactly (0 mm maximum
+position difference), with static geometry acceptance passing. The user's final
+visual acceptance supersedes the prototype's provisional ripple warning.
+AF skin-patch replacement remains a separate experiment; no additional body skin
+is inserted underneath garments. AF/Bibo-compatible skin textures continue to use
+the selected body material routing.
+
+Runtime analysis remains universal. `run_refit.plan` already rejects missing zone
+configuration and old runtime solver selection; an earlier diagnostic suggestion
+that it could silently take the old authoring route was incorrect.
+
+
+Release regression checks: 128 Python checks plus native geometry, movement,
+shape, clearance, registration and bootstrap checks pass. The coatee matches the
+accepted trial exactly. Summer Top passes static acceptance and native packed
+read-back with 25,764 explicitly addressed skin corners. Summer Trunks retains
+one independent skin/strap crossing in this setting; its crossing vertex is
+approximately 0.68 mm behind the skin triangle plane. Static acceptance correctly
+declines that candidate, preserving an existing installed fit. This is recorded
+for the next fitting/skin-patch investigation; no acceptance threshold was relaxed
+and no failed candidate was installed. Native bilateral cleft aliases now use
+the actual body centre edge for physical correspondence, preserving both render
+charts. Existing fits require regeneration for the new release.

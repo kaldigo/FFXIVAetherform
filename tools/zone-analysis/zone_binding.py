@@ -1,6 +1,6 @@
 """Experimental zone bindings with source-proven geometric UV seam addresses.
 
-The published runtime binder remains untouched. Distinct material UV corners
+Distinct material UV corners
 are retained; a shared geometric seam gets one address on its common AF edge.
 """
 import argparse,json
@@ -138,7 +138,7 @@ def reconcile_seams(vertex,known,source,target,body_face,body_bary,atlas,control
     return records
 
 
-def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
+def _bind_charts(mesh,analysis,atlas,uv_convention='identity',region_override=None):
     from garment_pipeline import validate_analysis_mesh
     validate_analysis_mesh(mesh,analysis)
     p=mesh['position'];t=mesh['triangles'];sv=atlas['sourcePosition'];st=atlas['sourceTriangles'];bv=atlas['mappedPosition'];bt=atlas['bodyTriangles'];av=atlas['targetPosition']
@@ -160,7 +160,6 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
     texture_face=np.full(len(query),-1,int);texture_bary=np.zeros((len(query),3));boundary_corners=[]
     for label in np.unique(corner_region):
         ids=np.flatnonzero(corner_region==label);fs=np.flatnonzero((source_region==label)&atlas['sourceUvValid']);ft=np.flatnonzero(body_region==label)
-        if not len(fs):continue
         f,b,ambs=lookup(atlas['sourceUv'][fs],query[ids],sv[st[fs]]);g,c,ambt=lookup(atlas['alignedUv'][ft],query[ids],bv[bt[ft]])
         tg,tc,recovered=boundary_lookup(atlas['alignedUv'][ft],query[ids],bv[bt[ft]],g,c,ambt)
         texture_ids=ids[tg>=0];texture_face[texture_ids]=ft[tg[tg>=0]];texture_bary[texture_ids]=tc[tg>=0]
@@ -259,6 +258,10 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
         residual=np.einsum('nij,nj->ni',R[centre],offset_source[centre]-anchor[centre]);residual[:,0]=0.
         offset_source[centre]=anchor[centre]+np.einsum('nji,nj->ni',R[centre],residual)
     skin_blend=np.zeros(len(p));skin_blend[skin_vertices]=interface
-    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),recoveredUvBoundaryCorners=boundary_corners,estimatedTextureCorners=int((texture_face<0).sum()),skinUvPolicy='Per-corner AF texture charts, including bounded UV boundary recovery; physical body cuts never merge render chart addresses')
+    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,skinMappedCorner=(texture_face>=0),canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),recoveredUvBoundaryCorners=boundary_corners,estimatedTextureCorners=int((texture_face<0).sum()),skinUvPolicy='Per-corner AF texture charts, including bounded UV boundary recovery; physical body cuts never merge render chart addresses')
 
 
+def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
+    binding,report=_bind_charts(mesh,analysis,atlas,uv_convention,region_override)
+    from garment_skin_mapping import apply
+    return apply(mesh,analysis,atlas,binding,report)

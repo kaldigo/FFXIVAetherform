@@ -74,7 +74,7 @@ public static class AnalyzedWriter
         }
         File.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
     }
-    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm);
+    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null);
     public sealed record Face(int Id,int Submesh,bool Shaped,Vertex[] Corners);
     public sealed record Draw(int Mesh,bool Skin,Face[] Faces);
     public sealed record Job(string Source,string SourceSha256,string Output,string Report,string ChestOption,string LegOption,string[] LegOptions,
@@ -263,7 +263,9 @@ public static class AnalyzedWriter
                 SecondSkinWriter.ReadTyped(oldRow,at,pe.Type,value);before=new(value[0],value[1],value[2]);
                 if(d.Skin)
                 {
-                    string slot=v.AfFace<upper?"_top":"_dwn";int face=v.AfFace-(slot=="_top"?0:upper);var point=new Point(v.AfBary[1],v.AfBary[2]);var basis=charts[slot].Evaluate(face,point);
+                    int renderFace=v.RenderAfFace??v.AfFace;var renderBary=v.RenderAfBary??v.AfBary;
+                    if(v.RenderAfFace.HasValue!=(v.RenderAfBary is not null))throw new InvalidDataException("Incomplete skin render address");
+                    string slot=renderFace<upper?"_top":"_dwn";int face=renderFace-(slot=="_top"?0:upper);var point=new Point(renderBary[1],renderBary[2]);var basis=charts[slot].Evaluate(face,point);
                     var payload=new NativeSkinChart.Payload(position*1000,basis.Normal,new Point(v.Uv[0],v.Uv[1]),weights);
                     // AF top/lower skin share the same declaration and texture atlas.
                     if(!formats[slot].Declaration.SequenceEqual(decl))throw new InvalidDataException("AF skin formats differ across body regions");
@@ -355,9 +357,10 @@ public static class AnalyzedWriter
                 normalError=Math.Max(normalError,Vector3.Distance(Vector3.Normalize(decoded.N[vertex]),Vector3.Normalize(V(e.Vertex.Normal))));
                 if(d.Skin)
                 {
-                    string slot=e.Vertex.AfFace<upper?"_top":"_dwn";int face=e.Vertex.AfFace-(slot=="_top"?0:upper);
+                    int renderFace=e.Vertex.RenderAfFace??e.Vertex.AfFace;var renderBary=e.Vertex.RenderAfBary??e.Vertex.AfBary;
+                    string slot=renderFace<upper?"_top":"_dwn";int face=renderFace-(slot=="_top"?0:upper);
                     int header=check.MeshStart+36*d.Mesh;
-                    foreach(var channel in formats[slot].ShaderChannels(face,new Point(e.Vertex.AfBary[1],e.Vertex.AfBary[2])))
+                    foreach(var channel in formats[slot].ShaderChannels(face,new Point(renderBary[1],renderBary[2])))
                     {
                         var expectedUv=channel.Values;
                         if(channel.Usage==4&&channel.Index==0){expectedUv[0]=(float)e.Vertex.Uv[0];expectedUv[1]=(float)e.Vertex.Uv[1];}

@@ -29,6 +29,7 @@ def build(base,body,output,version):
     for p in (ROOT/'tools/zone-analysis').glob('zone_*.py'):shutil.copy2(p,engine/p.name)
     shutil.copy2(ROOT/'tools/zone-analysis/garment_zones.py',engine/'garment_zones.py')
     (bundle/'runtime-refit.json').write_text(json.dumps(dict(schema=1,backendRoot='engine',python='python/python.exe',pythonPaths=[],pipeline='engine/data/runtime-pipeline.json'),indent=2)+'\n')
+    shutil.copy2(ROOT/'runtime/refit/skin-offset-policy.json',engine/'skin-offset-policy.json')
     finish(out,version)
 
 def finish(output,version):

@@ -75,7 +75,7 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
     mesh=dict(np.load(folder/'source.npz'));p=mesh['position'];t=mesh['triangles'];zones=json.loads((folder/'zones.json').read_text());graph=load_graph(folder)
     # The shared UV binder needs only skin membership and hashed cell lineage.
     skin=np.array([zones['zones'][z].get('effectiveModel',zones['zones'][z]['model'])=='skin' for z in graph['faceZone']])
-    analysis=dict(skinFace=np.flatnonzero(skin).tolist(),inputHashes={str(folder/'source.npz'):digest(folder/'source.npz')})
+    analysis=dict(bodyRelativeFace=np.flatnonzero([zones['zones'][z]['model']=='body-relative' for z in graph['faceZone']]).tolist(),skinFace=np.flatnonzero(skin).tolist(),inputHashes={str(folder/'source.npz'):digest(folder/'source.npz')})
     mark('load')
     binding,meta=bind(mesh,analysis,np.load(atlas),uv_convention)
     initial=binding['effectiveTargetAnchor']+np.einsum('nij,nj->ni',binding['bodyRotation'],binding.get('offsetSourcePosition',p)-binding['sourceAnchor'])
@@ -87,9 +87,9 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         rotation=project_rotation(binding['bodyRotation'][verts].mean(1)) if len(verts) else np.empty((0,3,3))
         desired=np.einsum('nij,nj->ni',rotation,spacing['offset'])
         fixed=binding['uvBackedVertex'].copy();fixed[np.unique(t[skin])]=True
-        from garment_skin_guides import guides as skin_guides
+        from garment_skin_guides import coherent_guides as skin_guides
         body_cloth=np.array([zones['zones'][z]['model']=='body-relative' for z in graph['faceZone']])
-        guides=skin_guides(p,t,initial,skin,body_cloth,fixed)
+        guides=skin_guides(p,t,initial,skin,body_cloth,fixed) if meta['skinOffsetPolicy']!='off' else None
         corrected,spacing_report=project_spacing(p,t,initial,spacing,fixed,desired,point_guides=guides)
         binding['effectiveTargetAnchor']+=corrected-initial;initial=corrected
         meta['boundarySpacingContacts']=spacing_report['contacts'];meta['boundarySpacingMaximumErrorMm']=spacing_report['maximumSpacingErrorMm']

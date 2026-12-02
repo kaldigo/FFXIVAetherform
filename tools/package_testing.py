@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: fixes skin UV boundary lookup and per-face texture-region selection at shared waist seams, including Summer Top and Trunks. Converts movement at final fitted vertices against the selected YAS body and effective collection rigs while retaining garment-owned influences. Includes prior neutral 1x reconstruction, skin/contact, authored-normal and waist fixes, standardized Penumbra options, and the separately downloaded YAS-only body 0.3.1. Regenerate existing fits to apply corrections. In-game fit, animation and physics review remains pending.')
+                Changelog='Opt-in testing: unifies skin geometry, movement and per-corner shader correspondence through the completed AF/vanilla surface map. Defaults authored skin offsets off, with source-verified broad coatee shaping and coherent body-relative clothing guidance. Includes all .48 UV, movement, neutral 1x and standardized Penumbra layout fixes. Regenerate existing fits; in-game review is the next stage. Known test limitation: Summer Trunks may be declined for a remaining skin/strap intersection; existing fits remain intact.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
@@ -59,7 +59,7 @@ def main():
         if release['draft'] or {x['name']:x.get('digest') for x in release['assets']}!=digests:
             raise ValueError('Existing candidate differs; allocate a new version')
         print('Existing immutable candidate verified');return
-    notes=out/'notes.txt';notes.write_text(f'Opt-in Aetherform testing build. Stable is unchanged.\n\nSource: https://github.com/{REPO}/commit/{commit}\n')
+    notes=out/'notes.txt';notes.write_text(f'Opt-in Aetherform testing build. Stable is unchanged.\n\n{manifest["Changelog"]}\n\nSource: https://github.com/{REPO}/commit/{commit}\n')
     gh('release','create',a.tag,'--repo',REPO,'--target',commit,'--draft','--prerelease','--title','Aetherform '+a.tag,'--notes-file',str(notes))
     gh('release','upload',a.tag,'--repo',REPO,*(str(out/name) for name in files))
     release=release_by_tag(a.tag,gh)
