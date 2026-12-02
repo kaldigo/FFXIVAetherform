@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "package": {
-    "version": "0.4.0.45",
-    "url": "https://github.com/kaldigo/FFXIVAetherform/releases/download/testing-runtime-v0.4.0.45/AFRefitRuntime.zip",
-    "sha256": "6b5793fd8c342c8f2138b3bb8badb1674dc8cd9bde22cf2b8095444efbf4a5ea"
+    "version": "0.4.0.47",
+    "url": "https://github.com/kaldigo/FFXIVAetherform/releases/download/testing-runtime-v0.4.0.47/AFRefitRuntime.zip",
+    "sha256": "e8d47398836cb48fd3c05483f8342a90d44c0258ead6eb1b374721347618a2e5"
   }
 }

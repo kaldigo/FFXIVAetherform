@@ -15,11 +15,13 @@ def prepare(case,legacy,output):
     cfg=json.loads((case/'config.json').read_text());g=case/'geometry';run=json.loads((g/'run.json').read_text())
     snapshot,raw,meshes=load_snapshot(cfg['snapshot']);high=dict(np.load(g/'reconstruction/normal-map-reference.npz'));mesh=dict(np.load(run['finalMesh']))
     high.update(face_domains(snapshot,meshes));analysis=json.loads((g/'analysis.json').read_text());attachments=np.load(g/'refit/attachments.npz');af=np.load(cfg['finalDensityReference']);binding=np.load(g/'bindings/bindings.npz');atlas=np.load(cfg['bodyAtlas'])
-    low=dict(np.load(case/'reduction/mesh.npz'));history=[]
+    preserve=cfg.get('nativeMeshMode')=='preserve-1x'
+    low=dict(np.load(case/'native-mesh.npz' if preserve else case/'reduction/mesh.npz'));history=[]
     metadata_ok='nativeSubmesh' in low and 'nativeShapeDomain' in low
     if metadata_ok:
         metadata_ok=np.all(high['sourceSubmesh'][low['cornerNativeFace']]==low['nativeSubmesh'][:,None]) and np.all(high['sourceShapeFace'][low['cornerNativeFace']]==low['nativeShapeDomain'][:,None])
     if not metadata_ok:
+        if preserve:raise ValueError('Runtime 1x export requires exact native domains; simplification is disabled')
         extra=np.array([],int)
         for attempt in range(10):
             low,reduction=simplify(high,mesh,af,cfg.get('densityGroups'),out/('reduce-'+str(attempt+1)),attachments,analysis=analysis,extra_locked=extra)
@@ -67,7 +69,8 @@ def prepare(case,legacy,output):
                 emitted_normal=normal[face,k]
                 high_vertex=int(low['sourceHighVertex'][vertex]);blend=float(binding['skinInterfaceBlend'][high_vertex]) if skin and 'skinInterfaceBlend' in binding else 0.
                 if blend>0:
-                    ref=targets['afTargetBarycentric'][vertex]@atlas['targetNormal'][targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
+                    interface_normals=atlas['nativeTargetNormal'] if 'nativeTargetNormal' in atlas else atlas['targetNormal']
+                    ref=targets['afTargetBarycentric'][vertex]@interface_normals[targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
                     emitted_normal=(1-blend)*emitted_normal+blend*ref;emitted_normal/=np.linalg.norm(emitted_normal)
                 corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
             rows.append(dict(id=int(face),submesh=int(low['nativeSubmesh'][face]),shaped=shape>=0,corners=corners))

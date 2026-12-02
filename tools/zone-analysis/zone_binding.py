@@ -191,7 +191,18 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
             _,rest_tri=weld(rest);shared,_=patches(rest,atlas['sourceRestNormals'],rest_tri)
             flat=np.einsum('ni,nij->nj',b,rest[f]);common=evaluate(shared,f,b)+(raw[ids]-flat)
             alpha=interface[interface>0]
-            offset_source[ids]=p[ids]+alpha[:,None]*(common-p[ids])
+            if 'nativeTargetPosition' in atlas:
+                # At a cross-item skin join use the selected body's actual
+                # surface, not its underwear-neutralized fitting envelope.
+                # Keep only the garment's native deviation from the original
+                # body; a vanilla-to-clean-envelope offset is not garment relief.
+                native_controls,_=patches(atlas['nativeTargetPosition'][bt],atlas['nativeTargetNormal'],bt)
+                native_target=evaluate(native_controls,bf[ids],bb[ids])
+                native_target[canonical[ids]&(abs(raw[ids,0])<1e-4),0]=0.
+                effective[ids]+=alpha[:,None]*(native_target-effective[ids])
+                offset_source[ids]=p[ids]+alpha[:,None]*(anchor[ids]+raw[ids]-flat-p[ids])
+            else:
+                offset_source[ids]=p[ids]+alpha[:,None]*(common-p[ids])
     centre=np.flatnonzero(canonical&(abs(offset_source[:,0])<1e-4))
     if len(centre):
         residual=np.einsum('nij,nj->ni',R[centre],offset_source[centre]-anchor[centre]);residual[:,0]=0.

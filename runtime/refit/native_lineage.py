@@ -2,6 +2,22 @@
 import numpy as np
 
 
+def preserve_mesh(high,mesh):
+    """Pack a 1x mesh for native emission without collapse, welding or resampling."""
+    t=mesh['triangles'];p=mesh['position'];parent=high['sourceFace']
+    if not np.array_equal(t,high['triangles']):raise ValueError('Native 1x export changed source topology')
+    if not np.isfinite(p).all():raise ValueError('Native 1x export has nonfinite positions')
+    if len(parent)!=len(t):raise ValueError('Incomplete native face lineage')
+    first=np.full(len(p),-1,int);ids,corner=np.unique(t.ravel(),return_index=True);first[ids]=corner
+    return dict(position=p.copy(),triangles=t.copy(),uv=mesh['uv'].copy(),normal=mesh['normal'].copy(),
+                weights=mesh['weights'].copy(),boneNames=mesh['boneNames'],group=mesh['group'],
+                material=high['sourceMaterial'][parent],sourcePart=high['sourceMesh'][parent],
+                sourceHighVertex=np.arange(len(p)),sourceHighCorner=first,
+                cornerNativeFace=np.repeat(parent[:,None],3,axis=1),
+                cornerNativeBarycentric=high['sourceBarycentric'].copy(),
+                nativeSubmesh=high['sourceSubmesh'][parent],nativeShapeDomain=high['sourceShapeFace'][parent])
+
+
 def face_domains(snapshot,meshes):
     submeshes=[];shape_faces=[];offset=0
     shape_entries=[]

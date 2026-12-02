@@ -7,6 +7,19 @@ from zone_binding import reconcile_seams,bind
 from reference_surface import patches,evaluate
 
 class SeamBinding(unittest.TestCase):
+    def test_native_target_at_a_skin_join_does_not_inherit_clean_envelope_offset(self):
+        raw=np.array([[0.,0,0],[10,0,0],[0,30,0]]);t=np.array([[0,1,2]]);uv=np.array([[[.1,.2],[.4,.2],[.1,.5]]])
+        mesh=dict(position=raw+[0,0,2],triangles=t,uv=uv,sourceUv=uv,sourcePosition=raw[t],sourceFace=np.array([0]),sourceBarycentric=np.eye(3)[None])
+        normal=np.tile([0.,0,1],(1,3,1))
+        atlas=dict(sourcePosition=raw-[0,0,1],sourceTriangles=t,mappedPosition=raw,bodyTriangles=t,targetPosition=raw+[0,0,5],targetNormal=normal,sourceRegion=np.array(['top']),bodyRegion=np.array(['top']),sourceUvValid=np.array([False]),sourceUv=uv,alignedUv=uv,targetUv=uv,sourceInterfaceEdges=np.array([[raw[0],raw[1]]]),sourceRestTriangles=raw[t],sourceRestNormals=normal,nativeTargetPosition=raw+[0,0,8],nativeTargetNormal=normal)
+        with tempfile.TemporaryDirectory() as temporary:
+            path=Path(temporary)/'mesh.npz';np.savez(path,**mesh)
+            result,_=bind(mesh,dict(skinFace=[0],inputHashes={str(path):'lineage'}),atlas,'identity')
+        final=result['effectiveTargetAnchor']+np.einsum('nij,nj->ni',result['bodyRotation'],result['offsetSourcePosition']-result['sourceAnchor'])
+        np.testing.assert_allclose(final[:2],atlas['nativeTargetPosition'][:2],atol=1e-10)
+        # Away from the join the authored offset and original transfer remain.
+        np.testing.assert_allclose(final[2],raw[2]+[0,0,8],atol=1e-10)
+
     def test_rotating_a_shared_native_cut_offset_keeps_the_body_centreline(self):
         raw=np.array([[0.,0,0],[10,0,0],[0,10,0]]);t=np.array([[0,1,2]]);uv=np.array([[[.1,.2],[.4,.2],[.1,.5]]])
         angle=.5;rotation=np.array([[np.cos(angle),0,np.sin(angle)],[0,1,0],[-np.sin(angle),0,np.cos(angle)]])

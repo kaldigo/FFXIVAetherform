@@ -12,9 +12,8 @@ def run(config,case):
     from zone_surfaces import read_source
     from garment_zones import analyze,read_body_map
     from zone_refit import prepare_source,refit,load_graph
-    from native_lineage import face_domains
+    from native_lineage import face_domains,preserve_mesh
     from reference_surface import load_snapshot
-    from garment_simplification import simplify,geometry_audit,refinement_locks,require_reduction_quality
     case=Path(case);start=time.perf_counter();geometry=case/'geometry'
     source=read_source(config['snapshot']);zones,_=analyze(source,read_body_map(config['zoneBodyReference']))
     body=np.load(config['bodyAtlas']);interfaces=body['sourceInterfaceEdges'] if 'sourceInterfaceEdges' in body else None
@@ -40,17 +39,13 @@ def run(config,case):
     (geometry/'bindings').mkdir();np.savez_compressed(geometry/'bindings/bindings.npz',**binding)
     (geometry/'refit').mkdir();attachments=dict(contactFixedVertex=binding['uvBackedVertex'])
     np.savez_compressed(geometry/'refit/attachments.npz',**attachments)
-    af=np.load(config['finalDensityReference']);extra=np.array([],int);history=[]
-    reduction=case/'reduction';reduction.mkdir()
-    for attempt in range(10):
-        low,report=simplify(high,mesh,af,config.get('densityGroups'),reduction/('pass-'+str(attempt)),attachments,analysis=analysis,extra_locked=extra)
-        audit=geometry_audit(high,mesh,low);updated=refinement_locks(high,mesh,low,audit,report,extra)
-        history.append(dict(reduction=report,audit=audit))
-        if np.array_equal(extra,updated):break
-        extra=updated
-    require_reduction_quality(audit,report)
-    np.savez_compressed(reduction/'mesh.npz',**low)
+    from garment_shading import corner_normals
+    authored_faces=np.array([analysis['materialRoles'][str(int(x))]['role']!='skin' for x in high['sourceMaterial'][high['sourceFace']]])
+    mesh['normal']=corner_normals(high,mesh['position'],authored_faces)
+    low=preserve_mesh(high,mesh)
+    np.savez_compressed(case/'native-mesh.npz',**low)
     (geometry/'run.json').write_text(json.dumps(dict(finalMesh=str((case/'zones/zone-candidate/mesh.npz').resolve()))))
     (case/'result.json').write_text(json.dumps(dict(status='zone-runtime-candidate',analysis='source-zones',
-        density=1,geometryAcceptance=True,reductionHistory=history,seconds=time.perf_counter()-start)))
+        density=1,geometryAcceptance=True,simplificationSkipped=True,finalMeshMethod='lossless-native-lineage',
+        triangles=len(mesh['triangles']),seconds=time.perf_counter()-start)))
     return result

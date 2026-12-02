@@ -25,6 +25,7 @@ class ZoneRuntime(unittest.TestCase):
         request=dict(nativeParent=True,output=str(root/'out'),pipeline=dict(snapshot=str(snapshot),assets=str(assets),zoneBodyReference='body.gz'),legacy=dict(targets={'_top':'selected-medium.mdl'}))
         route=Route('runtime','analyzed','analyzed',1,'usable-source-zone-analysis','receipt','')
         def zones(cfg,case):
+            self.assertEqual(cfg['nativeMeshMode'],'preserve-1x')
             self.assertEqual(json.loads(Path(cfg['snapshot']).read_text())['sourcePath'],str(source))
             self.assertEqual((Path(cfg['snapshot']).parent/'materials/materials.json').read_text(),'[]')
             if fail:raise ValueError('source-frame-triangle-reversal')

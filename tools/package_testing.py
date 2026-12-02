@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: adds separately downloaded YAS-only body 0.3.1 with YAS Tre breast weights for AF Small/Medium and Buff variants, retaining YAB torso weighting. The body installer detects older versions, offers an update, verifies cached downloads, and migrates collection choices to YAS by option name. The body removes skeleton Off and non-Yiggle variants. Gear continues to use the neutral 1x zone solver. In-game animation and physics review remains pending.')
+                Changelog='Opt-in testing: runtime 1x now skips simplification, releases false skin reconstruction pins, retains source sheet contacts and skin-relative clothing offsets, and uses the native AF surface at waist joins. Authored clothing normals follow deformation instead of being discarded. Includes the separately downloaded YAS-only body 0.3.1 and versioned installer. Regenerate existing fits to use the solver corrections. Broader fitting and in-game animation/physics review remain pending.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

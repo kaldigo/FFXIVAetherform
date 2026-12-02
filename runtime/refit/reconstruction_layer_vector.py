@@ -26,7 +26,7 @@ def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
     raise ValueError('Vector clearance did not converge: '+str((primal,dual)))
 
 
-def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,tolerance=1e-4,maximum_iterations=6000,directions=None,repair_vertices=None,**unused):
+def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,tolerance=1e-4,maximum_iterations=6000,directions=None,repair_vertices=None,spacing=None,**unused):
     from reconstruction_layers import gaps
     count=len(candidate);free=np.repeat(~fixed,3);m=len(w['normal'])
     if directions is None:
@@ -39,7 +39,11 @@ def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,to
     vertex=np.c_[t[w['clothFace']],t[w['skinFace']]];bary=np.c_[w['clothBary'],-w['skinBary']]
     values=bary[:,:,None]*w['normal'][:,None,:];columns=vertex[:,:,None]*3+np.arange(3)
     C=coo_matrix((values.ravel(),(np.repeat(np.arange(m),18),columns.ravel())),shape=(m,3*count)).tocsr()@B
-    deficit=w['sourceGapMm']-gaps(candidate,t,w);authority=np.sqrt(np.asarray(C.multiply(C).sum(1)).ravel());used=authority>1e-12
+    deficit=w['sourceGapMm']-gaps(candidate,t,w)
+    if spacing is not None and len(spacing['vertices']):
+        from garment_boundary_spacing import vector_rows
+        A,r=vector_rows(spacing,candidate);A=A@B;C=vstack((C,A,-A),format='csr');deficit=np.r_[deficit,r-.001,-r-.001]
+    authority=np.sqrt(np.asarray(C.multiply(C).sum(1)).ravel());used=authority>1e-12
     if np.any(~used&(deficit>tolerance)):raise ValueError('Vector source clearance conflicts with fixed controls')
     C=diags(1/authority[used])@C[used];b=deficit[used]/authority[used]
     L,mass=operator(flat,t);sv=np.zeros(count,bool);sv[np.unique(t[skin])]=True
@@ -75,9 +79,10 @@ def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,to
         current=accepted;delta=trial;result=candidate+delta
         remaining=w['sourceGapMm']-gaps(result,t,w)
         history.append(dict(passNumber=step+1,acceptedFraction=alpha,minimumAreaRatio=float(ratio.min()),maximumClearanceDeficitMm=float(max(0,remaining.max())),iterations=it))
-        if remaining.max()<=2*tolerance:break
+        if remaining.max()<=2*tolerance and np.maximum(b-C@current,0).max(initial=0)<=2*tolerance:break
         print('vector orientation refinement',step+1,'faces',int(active.sum()),'step',alpha,'gap',float(remaining.max()),flush=True)
     else:raise ValueError('Vector clearance/orientation did not converge')
     remaining=w['sourceGapMm']-gaps(result,t,w)
     if remaining.max()>2*tolerance:raise ValueError('Vector clearance validation failed')
+    if np.maximum(b-C@current,0).max(initial=0)>2*tolerance:raise ValueError('Vector contact spacing validation failed')
     return result,w,dict(method='vector-clearance-with-actual-area-step-control',constraints=m,iterations=iterations,orientationPasses=step+1,orientationConstrainedFaces=int(active.sum()),minimumProjectedAreaRatio=float(ratio.min()),maximumClearanceDeficitMm=float(max(0,remaining.max())),minimumGapMm=float(gaps(result,t,w).min()),primalResidualMm=primal,dualResidual=dual,lineSearchHistory=history,warmStartedQuadraticSolves=True)

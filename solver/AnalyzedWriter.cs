@@ -253,7 +253,7 @@ public static class AnalyzedWriter
             }
             ushort Intern(byte[] row,Vector3 before,Vector3 normal)
             {
-                string key=Convert.ToBase64String(row)+"/"+before.ToString("R");if(intern.TryGetValue(key,out ushort old))return old;
+                string key=Convert.ToBase64String(row)+"/"+before.ToString("R")+"/"+normal.ToString("R");if(intern.TryGetValue(key,out ushort old))return old;
                 ushort id=checked((ushort)rows.Count);intern[key]=id;rows.Add(row);rest.Add(before);normals.Add(normal);
                 int pe=Enumerable.Range(0,17).Select(i=>8*i).First(i=>decl[i]!=255&&decl[i+3]==0);var values=new float[4];SecondSkinWriter.ReadTyped(row,strides.Take(decl[pe]).Sum()+decl[pe+1],decl[pe+2],values);after.Add(new(values[0],values[1],values[2]));return id;
             }
