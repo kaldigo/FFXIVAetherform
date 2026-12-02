@@ -7,19 +7,35 @@ from zone_binding import reconcile_seams,bind
 from reference_surface import patches,evaluate
 
 class SeamBinding(unittest.TestCase):
+    def test_rotating_a_shared_native_cut_offset_keeps_the_body_centreline(self):
+        raw=np.array([[0.,0,0],[10,0,0],[0,10,0]]);t=np.array([[0,1,2]]);uv=np.array([[[.1,.2],[.4,.2],[.1,.5]]])
+        angle=.5;rotation=np.array([[np.cos(angle),0,np.sin(angle)],[0,1,0],[-np.sin(angle),0,np.cos(angle)]])
+        mesh=dict(position=raw+[0,0,2],triangles=t,uv=uv,sourceUv=uv,sourcePosition=raw[t],sourceFace=np.array([0]),sourceBarycentric=np.eye(3)[None])
+        atlas=dict(sourcePosition=raw-[0,0,1],sourceTriangles=t,mappedPosition=raw,bodyTriangles=t,targetPosition=raw@rotation.T,targetNormal=np.tile(rotation@[0.,0,1],(1,3,1)),sourceRegion=np.array(['top']),bodyRegion=np.array(['top']),sourceUvValid=np.array([False]),sourceUv=uv,alignedUv=uv,targetUv=uv,sourceInterfaceEdges=np.array([[raw[0],raw[1]]]))
+        with tempfile.TemporaryDirectory() as temporary:
+            path=Path(temporary)/'mesh.npz';np.savez(path,**mesh)
+            result,_=bind(mesh,dict(skinFace=[0],inputHashes={str(path):'lineage'}),atlas,'identity')
+        final=result['effectiveTargetAnchor']+np.einsum('nij,nj->ni',result['bodyRotation'],result['offsetSourcePosition']-result['sourceAnchor'])
+        self.assertAlmostEqual(final[0,0],0.,places=10)
+        self.assertGreater(abs(final[0,2]-result['targetAnchor'][0,2]),.1)
+
     def test_body_without_shared_cuts_has_no_interface_blend(self):
         from zone_binding import skin_interface_blend
         np.testing.assert_array_equal(skin_interface_blend(dict(sourceInterfaceEdges=np.empty((0,2,3))),np.zeros((2,3))),[0,0])
 
-    def test_native_shared_body_cut_does_not_retain_garment_reconstruction_offset(self):
-        raw=np.array([[0.,0,0],[10,0,0],[0,10,0]]);p=raw+[0,0,2];t=np.array([[0,1,2]])
+    def test_native_shared_body_cut_keeps_native_shape_without_garment_reconstruction_offset(self):
+        raw=np.array([[0.,0,0],[10,0,0],[0,30,0]]);p=raw+[0,0,2];t=np.array([[0,1,2]])
         uv=np.array([[[.1,.2],[.4,.2],[.1,.5]]]);mesh=dict(position=p,triangles=t,uv=uv,sourceUv=uv,sourcePosition=raw[t],sourceFace=np.array([0]),sourceBarycentric=np.eye(3)[None])
         atlas=dict(sourcePosition=raw,sourceTriangles=t,mappedPosition=raw,bodyTriangles=t,targetPosition=raw+[0,0,5],targetNormal=np.tile([0.,0,1],(1,3,1)),sourceRegion=np.array(['top']),bodyRegion=np.array(['top']),sourceUvValid=np.array([False]),sourceUv=uv,alignedUv=uv,targetUv=uv,sourceInterfaceEdges=np.array([[raw[0],raw[1]]]))
+        atlas['sourcePosition']=raw-[0,0,1]  # cleaned reference is inside native skin
+        atlas['sourceRestTriangles']=raw[t]
+        atlas['sourceRestNormals']=np.tile([0.,0,1],(1,3,1))
         with tempfile.TemporaryDirectory() as temporary:
             path=Path(temporary)/'mesh.npz';np.savez(path,**mesh)
             result,meta=bind(mesh,dict(skinFace=[0],inputHashes={str(path):'lineage'}),atlas,'identity')
         np.testing.assert_array_equal(result['canonicalBodyCutVertex'],[True,True,False])
-        np.testing.assert_allclose(result['offsetSourcePosition'][:2],result['sourceAnchor'][:2],atol=1e-10)
+        np.testing.assert_allclose(result['offsetSourcePosition'][:2],raw[:2],atol=1e-10)
+        np.testing.assert_allclose((result['offsetSourcePosition']-result['sourceAnchor'])[:2],[[0,0,1],[0,0,1]],atol=1e-10)
         np.testing.assert_allclose(result['offsetSourcePosition'][2],p[2],atol=1e-10)
         self.assertEqual(meta['canonicalBodyCutVertices'],2)
         np.testing.assert_allclose(result['skinInterfaceBlend'][:2],1.)

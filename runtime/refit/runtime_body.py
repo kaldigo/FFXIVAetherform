@@ -46,6 +46,9 @@ def prepare(config,legacy,output):
     modified={**atlas,'targetPosition':target['position'],'targetNormal':target['normal']}
     if bodies.get('sourceInterfaces'):
         modified['sourceInterfaceEdges']=np.asarray(bodies['sourceInterfaces'],float)
+    if bodies.get('sourceSkinSurface'):
+        modified['sourceRestTriangles']=np.asarray([f['position'] for f in bodies['sourceSkinSurface']],float)
+        modified['sourceRestNormals']=np.asarray([f['normal'] for f in bodies['sourceSkinSurface']],float)
     np.savez_compressed(out/'fitting-body.npz',**target);np.savez_compressed(out/'atlas.npz',**modified)
     for p,sha in inputs.items():
         if digest(p)!=sha:raise ValueError('Body input changed during preparation')

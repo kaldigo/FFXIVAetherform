@@ -145,9 +145,9 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
         k=hits[0];fixed[vertex]=True;anchor[vertex]=sa[k];target[vertex]=ta[k];sf[vertex]=corner_sf[k];sb[vertex]=corner_sb[k];bf[vertex]=corner_bf[k];bb[vertex]=corner_bb[k]
     canonical=np.zeros(len(p),bool)
     if 'sourceInterfaceEdges' in atlas:
-        # A point on a native shared body cut has no authored garment offset.
-        # Its physical identity is stronger evidence than a gear-specific UV
-        # chart, or the curved scaffold reconstructed separately per garment.
+        # The shared native body cut has a common rest shape. Its physical
+        # identity is stronger evidence than a garment-specific UV chart or
+        # scaffold, but it may sit off the cleaned wrapping reference.
         raw_corner=np.einsum('fci,fij->fcj',mesh['sourceBarycentric'],mesh['sourcePosition'][mesh['sourceFace']])
         raw=np.zeros_like(p);count=np.zeros(len(p));np.add.at(raw,t.ravel(),raw_corner.reshape(-1,3));np.add.at(count,t.ravel(),1);raw/=np.maximum(count,1)[:,None]
         skin_vertices=np.unique(corner_vertex)
@@ -178,7 +178,24 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
     cut=canonical[corner_vertex]
     uv_corners[cut]=np.einsum('ni,nij->nj',bb[corner_vertex[cut]],atlas['targetUv'][bf[corner_vertex[cut]]])
     uv[skinfaces]=uv_corners.reshape(-1,3,2)
-    offset_source=p.copy();offset_source[canonical]=anchor[canonical]
+    offset_source=p.copy()
+    if canonical.any():offset_source[canonical]=raw[canonical]
+    if 'sourceInterfaceEdges' in atlas and 'sourceRestTriangles' in atlas and len(atlas['sourceRestTriangles']):
+        # A shared source strip supplies the same slope on either side of a
+        # body cut. Preserve the garment's native deviation from that strip;
+        # remove only the independently reconstructed scaffold deviation.
+        ids=skin_vertices[interface>0]
+        if len(ids):
+            rest=atlas['sourceRestTriangles'];_,f,b=closest_surface(raw[ids],rest)
+            from reference_surface import weld
+            _,rest_tri=weld(rest);shared,_=patches(rest,atlas['sourceRestNormals'],rest_tri)
+            flat=np.einsum('ni,nij->nj',b,rest[f]);common=evaluate(shared,f,b)+(raw[ids]-flat)
+            alpha=interface[interface>0]
+            offset_source[ids]=p[ids]+alpha[:,None]*(common-p[ids])
+    centre=np.flatnonzero(canonical&(abs(offset_source[:,0])<1e-4))
+    if len(centre):
+        residual=np.einsum('nij,nj->ni',R[centre],offset_source[centre]-anchor[centre]);residual[:,0]=0.
+        offset_source[centre]=anchor[centre]+np.einsum('nji,nj->ni',R[centre],residual)
     skin_blend=np.zeros(len(p));skin_blend[skin_vertices]=interface
     return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),skinUvPolicy='AF body addresses for every skin corner; native shared body cuts use a common physical correspondence')
 
