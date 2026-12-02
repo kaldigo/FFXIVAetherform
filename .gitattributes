@@ -2,3 +2,4 @@
 *.json -text
 *.mdl -text
 *.png -text
+*.gz -text

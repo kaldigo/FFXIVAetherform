@@ -1,7 +1,9 @@
 """Author and validate the data-only custom-fits branch. Uses Python's standard library."""
 import argparse
 import hashlib
+import gzip
 import json
+import math
 import re
 import shutil
 from pathlib import Path
@@ -19,6 +21,30 @@ def asset_path(root, relative):
     return path
 
 
+def validate_morph(data, base):
+    limit = 32 * 1024 * 1024
+    assert len(data) <= limit
+    import io
+    with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+        raw = stream.read(limit + 1)
+    assert len(raw) <= limit
+    morph = json.loads(raw)
+    assert morph['Schema'] == 1 and morph['BaseSha256'] == digest(base)
+    vertices = morph['Vertices']
+    assert isinstance(vertices, list) and len(vertices) <= 262144
+    seen = set()
+    for v in vertices:
+        assert type(v['Mesh']) is int and v['Mesh'] >= 0
+        assert type(v['Index']) is int and v['Index'] >= 0
+        key = (v['Mesh'], v['Index'])
+        assert key not in seen
+        seen.add(key)
+        for field, length in [('DeltaMm', 3), ('Rotation', 4)]:
+            assert isinstance(v[field], list) and len(v[field]) == length
+            assert all(type(x) in (int, float) and math.isfinite(x) for x in v[field])
+        assert abs(sum(x*x for x in v['Rotation']) - 1) <= .001
+
+
 def validate(root, build=False):
     entries = []
     keys = set()
@@ -26,7 +52,7 @@ def validate(root, build=False):
     for path in sorted((root / "recipes").rglob("*.json")):
         data = path.read_bytes()
         r = json.loads(data)
-        assert r["Schema"] in (1, 2)
+        assert r["Schema"] in (1, 2, 3)
         assert re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", r["Id"])
         match = re.fullmatch(r"chara/equipment/e(\d{4})/model/c(\d{4})e\1_(top|dwn|glv|sho)\.mdl", r["GamePath"])
         assert match and match[1] not in ("0000", "9903")
@@ -45,7 +71,7 @@ def validate(root, build=False):
             assert isinstance(v["Name"], str) and v["Name"].strip() and len(v["Name"]) <= 100
             baked = v.get("Baked", [])
             assert isinstance(baked, list) and len(baked) <= 128
-            assert not baked or (r["Schema"] == 2 and r["SourceKind"] == "vanilla")
+            assert not baked or (r["Schema"] in (2, 3) and r["SourceKind"] == "vanilla")
             fit_keys = set()
             for f in baked:
                 assert f["Chest"] in ("XS", "Small", "Medium", "Large") and f["Legs"] in ("Medium", "Large")
@@ -62,6 +88,11 @@ def validate(root, build=False):
                 b = asset_path(root, a["Path"]).read_bytes()
                 assert re.fullmatch(r"[0-9a-f]{64}", a["Sha256"]) and digest(b) == a["Sha256"]
                 assert len(b) <= 64 * 1024 * 1024
+                if a := f.get("Morph"):
+                    assert r["Schema"] == 3
+                    morph = asset_path(root, a["Path"]).read_bytes()
+                    assert re.fullmatch(r"[0-9a-f]{64}", a["Sha256"]) and digest(morph) == a["Sha256"]
+                    validate_morph(morph, b)
             for field in ("Mesh", "Classification"):
                 if a := v.get(field):
                     assert field != "Classification" or r["SourceKind"] == "vanilla"
