@@ -1,4 +1,13 @@
 {
   "Schema": 1,
-  "Entries": []
+  "Entries": [
+    {
+      "Id": "no2-type-b-leggings-4x",
+      "GamePath": "chara/equipment/e0649/model/c0201e0649_dwn.mdl",
+      "SourceKind": "vanilla",
+      "SourceHash": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+      "Recipe": "recipes/no2-type-b-leggings-4x.json",
+      "Sha256": "6bdbcc85048632fadb585cf087fd6107a07151ab7d7329830925b036c7307a09"
+    }
+  ]
 }

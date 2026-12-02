@@ -1,0 +1,157 @@
+{
+  "Schema": 2,
+  "Id": "no2-type-b-leggings-4x",
+  "GamePath": "chara/equipment/e0649/model/c0201e0649_dwn.mdl",
+  "SourceKind": "vanilla",
+  "SourceHash": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+  "Default": {
+    "Id": "default",
+    "Name": "Custom fit (4x)",
+    "Baked": [
+      {
+        "Chest": "XS",
+        "Legs": "Medium",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        }
+      },
+      {
+        "Chest": "XS",
+        "Legs": "Large",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        }
+      },
+      {
+        "Chest": "Small",
+        "Legs": "Medium",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        }
+      },
+      {
+        "Chest": "Small",
+        "Legs": "Large",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        }
+      },
+      {
+        "Chest": "Medium",
+        "Legs": "Medium",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        }
+      },
+      {
+        "Chest": "Medium",
+        "Legs": "Large",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        }
+      },
+      {
+        "Chest": "Large",
+        "Legs": "Medium",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        }
+      },
+      {
+        "Chest": "Large",
+        "Legs": "Large",
+        "LegOptions": [],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        }
+      }
+    ],
+    "Edits": []
+  },
+  "Variants": [
+    {
+      "Id": "original-automatic",
+      "Name": "Original automatic fit",
+      "Edits": []
+    }
+  ]
+}

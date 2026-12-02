@@ -1,8 +1,7 @@
-# Custom fits temporarily disabled
-
-All three custom fits (No.2 Type B Leggings, Summer Sunset Beach Cover-up and White Moonfire Happi) are disabled following in-game reports of rendering and UV issues. The active index is empty; clients fall back to the automatic resolver after refreshing the catalog. Recipes remain under disabled/recipes for corrective work and are not served as active fits. Existing manual overrides retain their normal protection.
-
 # Custom fit catalog
+
+The custom **No.2 Type B Leggings 4x refit** is active for the reviewed AF Yiggle Medium B and Large B targets, with Hip Dips and Soft Butt off. The superseded 2B review recipe and its four model revisions have been removed from the current catalog tree. Summer Sunset Beach Cover-up and White Moonfire Happi remain disabled pending their separate corrections.
+
 
 The `custom-fits` branch is a data-only catalog, separate from plugin releases.
 The plugin checks its small `index.json` in the background at startup and at most
@@ -121,12 +120,17 @@ The first catalog entries are White Moonfire Happi and Summer Sunset Beach Cover
 | White Moonfire Happi | [View](previews/6092-front.png) | [View](previews/6092-back.png) | [View](previews/6092-three-quarter.png) | [View](previews/6092-rear-three-quarter.png) |
 | Summer Sunset Beach Cover-up | [View](previews/6137-front.png) | [View](previews/6137-back.png) | [View](previews/6137-three-quarter.png) | [View](previews/6137-rear-three-quarter.png) |
 
-## No.2 Type B Leggings: weighted review
 
-The default now includes the current custom 2B leggings review for AF Medium and Large lower bodies, across the four supported chest selections. It is pinned to the original vanilla `c0201e0649_dwn.mdl`, exact native Yiggle body files, and Hip Dips + Soft Butt. Genital A/B/C hashes share the same covered fit. Existing manual overrides remain protected. Other body/shape settings keep the automatic fallback; Original automatic fit is available as an alternative.
+## No.2 Type B Leggings: custom 4x
 
-The accepted outer thigh includes the extra 0.8 mm fullness. The inner contour is blended and the skin/panty boundary has matching geometry and weights. Skin uses eight influence lanes; clothing retains its four-influence shader format. Stocking boot-hiding attributes are preserved. The source equipment corrective is transferred to the new topology; sub-0.3 mm corrections are smoothly faded to fit the MDL shape-value budget. The reviewed default surface is unchanged by that compatibility work.
+This is the rebuilt custom fit, derived from the approved edited garment and AF skin. Medium has 41,054 triangles; Large has 40,996, including clothing and exposed skin. Both use measured native-AF 4x surface density. The old high-resolution authoring meshes are not shipped.
 
-This is a **review**, not movement-cleared final geometry. Controlled leg swings and deeper sitting/crouching tests still report crotch contacts. Prescribed thigh/butt physics-bone sweeps do not replace live in-game physics validation. [Movement review](previews/0649-weighted-review.png). Static fit, normalized weights, matching contact weights, shader limits and source/target recipe selection are checked before publication.
+The schema-2 recipe pins the original vanilla source, exact reviewed native body hashes and empty Hip Dips/Soft Butt modifiers. Four current chest selections share each reviewed lower-body fit. The current review targets genital option B; A/C and other unreviewed targets retain the automatic fallback. Aetherform and its YAS/skin materials are required.
 
-The 2B review export was corrected after in-game missing-skin reports: the second skin draw now has a complete submesh bone map, including equipment-shape vertices. Regression checks reject the original broken export and accept both corrected sizes; default surface, normals, UVs and weights remain byte-identical. Live in-game confirmation is pending.
+The native files retain boot-hiding attribute masks and the original `shp_mom` equipment correction. Skin has eight influence lanes; clothing has four. Pose-space native byte packing keeps the controlled clothing motion difference below 0.9 mm; the stocking join has identical positions and packed weights in both surfaces. Native readback accounts for every selected triangle, UV, normal and packed weight. The installed Aetherform 0.4.0.52 consumer selects the exact models and rejects unreviewed modifiers.
+
+Controlled offline poses and binary checks are complete. **Live in-game animation/physics validation remains pending.** See [.catalog/no2-type-b-4x-receipt.json](.catalog/no2-type-b-4x-receipt.json).
+
+[Native preview](previews/0649-custom-4x.png) · [Medium movement](previews/0649-custom-4x-medium-motion.gif) · [Large movement](previews/0649-custom-4x-large-motion.gif)
+
+[Installable package](https://github.com/kaldigo/FFXIVAetherform/releases/tag/refit-2b-4x-2026.12.02)

@@ -1,0 +1,471 @@
+{
+  "recipe": "no2-type-b-leggings-4x",
+  "version": "2026.12.02.1",
+  "status": "published-data-candidate",
+  "density": 4,
+  "sizes": [
+    {
+      "size": "medium",
+      "sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad",
+      "bytes": 2500688,
+      "vertexBufferBytes": 2084788,
+      "indexBufferBytes": 246332,
+      "shapeValues": 41658,
+      "bones": 26,
+      "triangles": 41054,
+      "nativeReadbackValid": true,
+      "weightsNormalized": true,
+      "activeDrawBoneMapsComplete": true,
+      "draws": [
+        {
+          "draw": 0,
+          "role": "panties-band",
+          "material": 1,
+          "vertices": 4846,
+          "baseVertices": 3245,
+          "triangles": 5517,
+          "mask": 0,
+          "shapeValues": 8414
+        },
+        {
+          "draw": 1,
+          "role": "stocking",
+          "material": 2,
+          "vertices": 6220,
+          "baseVertices": 3524,
+          "triangles": 5079,
+          "mask": 0,
+          "shapeValues": 13370
+        },
+        {
+          "draw": 2,
+          "role": "stocking",
+          "material": 2,
+          "vertices": 8677,
+          "baseVertices": 6629,
+          "triangles": 12285,
+          "mask": 1,
+          "shapeValues": 10533
+        },
+        {
+          "draw": 3,
+          "role": "stocking",
+          "material": 2,
+          "vertices": 4628,
+          "baseVertices": 4628,
+          "triangles": 8819,
+          "mask": 2,
+          "shapeValues": 0
+        },
+        {
+          "draw": 4,
+          "role": "skin",
+          "material": 0,
+          "vertices": 6746,
+          "baseVertices": 4997,
+          "triangles": 9354,
+          "mask": 0,
+          "shapeValues": 9341
+        }
+      ]
+    },
+    {
+      "size": "large",
+      "sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6",
+      "bytes": 2491650,
+      "vertexBufferBytes": 2074992,
+      "indexBufferBytes": 245978,
+      "shapeValues": 41936,
+      "bones": 26,
+      "triangles": 40996,
+      "nativeReadbackValid": true,
+      "weightsNormalized": true,
+      "activeDrawBoneMapsComplete": true,
+      "draws": [
+        {
+          "draw": 0,
+          "role": "panties-band",
+          "material": 1,
+          "vertices": 4961,
+          "baseVertices": 3289,
+          "triangles": 5632,
+          "mask": 0,
+          "shapeValues": 8866
+        },
+        {
+          "draw": 1,
+          "role": "stocking",
+          "material": 2,
+          "vertices": 5871,
+          "baseVertices": 3305,
+          "triangles": 4790,
+          "mask": 0,
+          "shapeValues": 12781
+        },
+        {
+          "draw": 2,
+          "role": "stocking",
+          "material": 2,
+          "vertices": 8634,
+          "baseVertices": 6628,
+          "triangles": 12321,
+          "mask": 1,
+          "shapeValues": 10412
+        },
+        {
+          "draw": 3,
+          "role": "stocking",
+          "material": 2,
+          "vertices": 4561,
+          "baseVertices": 4561,
+          "triangles": 8678,
+          "mask": 2,
+          "shapeValues": 0
+        },
+        {
+          "draw": 4,
+          "role": "skin",
+          "material": 0,
+          "vertices": 6954,
+          "baseVertices": 5109,
+          "triangles": 9575,
+          "mask": 0,
+          "shapeValues": 9877
+        }
+      ]
+    }
+  ],
+  "nativeValidation": {
+    "passed": true,
+    "sizes": [
+      {
+        "size": "medium",
+        "checks": [
+          {
+            "part": "cloth",
+            "triangles": 31700,
+            "maximumPositionErrorMm": 0.00015343092163970252,
+            "maximumNormalComponentError": 5.8965365590246677e-08,
+            "maximumPrimaryUvError": 5.921989587598375e-08,
+            "maximumPackedWeightError": 0.0,
+            "allSelectedTrianglesExactlyAccountedFor": true
+          },
+          {
+            "part": "skin",
+            "triangles": 9354,
+            "maximumPositionErrorMm": 0.00012402796035864438,
+            "maximumNormalComponentError": 5.8930364810194646e-08,
+            "maximumPrimaryUvError": 5.949897763368739e-08,
+            "maximumPackedWeightError": 0.0,
+            "allSelectedTrianglesExactlyAccountedFor": true
+          }
+        ],
+        "nativeStockingSeamPairs": 204,
+        "nativeStockingSeamPositionGapMm": 0.0,
+        "nativeStockingSeamWeightsExact": true,
+        "poses": [
+          {
+            "pose": "spread60",
+            "stockingSeamMaximumGapMm": 0.0
+          },
+          {
+            "pose": "sitting",
+            "stockingSeamMaximumGapMm": 0.0
+          }
+        ],
+        "liveGameTested": false
+      },
+      {
+        "size": "large",
+        "checks": [
+          {
+            "part": "cloth",
+            "triangles": 31421,
+            "maximumPositionErrorMm": 0.00013697574806556366,
+            "maximumNormalComponentError": 5.8965365590246677e-08,
+            "maximumPrimaryUvError": 5.8700231453379104e-08,
+            "maximumPackedWeightError": 0.0,
+            "allSelectedTrianglesExactlyAccountedFor": true
+          },
+          {
+            "part": "skin",
+            "triangles": 9575,
+            "maximumPositionErrorMm": 0.00014317916986814232,
+            "maximumNormalComponentError": 5.8519163737003055e-08,
+            "maximumPrimaryUvError": 5.958900450853122e-08,
+            "maximumPackedWeightError": 0.0,
+            "allSelectedTrianglesExactlyAccountedFor": true
+          }
+        ],
+        "nativeStockingSeamPairs": 206,
+        "nativeStockingSeamPositionGapMm": 0.0,
+        "nativeStockingSeamWeightsExact": true,
+        "poses": [
+          {
+            "pose": "spread60",
+            "stockingSeamMaximumGapMm": 0.0
+          },
+          {
+            "pose": "sitting",
+            "stockingSeamMaximumGapMm": 0.0
+          }
+        ],
+        "liveGameTested": false
+      }
+    ]
+  },
+  "consumerValidation": {
+    "passed": true,
+    "runtime": "Installed Aetherform 0.4.0.52",
+    "nativeBodyCompatibility": [
+      {
+        "size": "Medium",
+        "genitalVariant": "B",
+        "defaultMainSkinStreamsIdentical": true
+      },
+      {
+        "size": "Large",
+        "genitalVariant": "B",
+        "defaultMainSkinStreamsIdentical": true
+      }
+    ],
+    "selectionChecks": [
+      {
+        "chest": "XS",
+        "legs": "Medium",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      },
+      {
+        "chest": "XS",
+        "legs": "Large",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      },
+      {
+        "chest": "Small",
+        "legs": "Medium",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      },
+      {
+        "chest": "Small",
+        "legs": "Large",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      },
+      {
+        "chest": "Medium",
+        "legs": "Medium",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      },
+      {
+        "chest": "Medium",
+        "legs": "Large",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      },
+      {
+        "chest": "Large",
+        "legs": "Medium",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      },
+      {
+        "chest": "Large",
+        "legs": "Large",
+        "genitalVariant": "B",
+        "correctNativeBytesSelected": true,
+        "unreviewedModifiersFallBack": true
+      }
+    ]
+  },
+  "motionPacking": [
+    {
+      "size": "medium",
+      "candidates": 2500,
+      "improvedVertices": 594,
+      "method": "Four-influence byte packing selected by pose-space constrained fits, with ten-mm independent secondary-driver probes. Positions, UVs, normals and topology unchanged.",
+      "controlledPoseErrors": [
+        {
+          "pose": "torso_bend",
+          "phase": 0.5,
+          "maxMm": 0.4431981705499526,
+          "p95Mm": 0.0026439949285526304
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "maxMm": 0.33557250552294304,
+          "p95Mm": 0.15247635909543938
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "maxMm": 0.33576763368425633,
+          "p95Mm": 0.15247639427375373
+        },
+        {
+          "pose": "wide_step",
+          "phase": 0.5,
+          "maxMm": 0.21882105190834367,
+          "p95Mm": 0.09965607201947171
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "maxMm": 0.8884780014377391,
+          "p95Mm": 0.38968677460416096
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "maxMm": 0.6578276203840754,
+          "p95Mm": 0.30748105355210276
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "maxMm": 0.7518675581606958,
+          "p95Mm": 0.26342610474734823
+        },
+        {
+          "pose": "spread20",
+          "phase": 0.5,
+          "maxMm": 0.21882105190834367,
+          "p95Mm": 0.09965607201947171
+        },
+        {
+          "pose": "spread40",
+          "phase": 0.5,
+          "maxMm": 0.4309933368832184,
+          "p95Mm": 0.20023804107456167
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "maxMm": 0.6300701074103962,
+          "p95Mm": 0.2961088127602454
+        }
+      ],
+      "maximumL1WeightChange": 0.22411050293697402,
+      "maximumIndependent10mmDriverDepartureMm": 0.9101970280050209
+    },
+    {
+      "size": "large",
+      "candidates": 2544,
+      "improvedVertices": 619,
+      "method": "Four-influence byte packing selected by pose-space constrained fits, with ten-mm independent secondary-driver probes. Positions, UVs, normals and topology unchanged.",
+      "controlledPoseErrors": [
+        {
+          "pose": "torso_bend",
+          "phase": 0.5,
+          "maxMm": 0.2003356148567877,
+          "p95Mm": 0.0026653030470709283
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "maxMm": 0.33555698198363404,
+          "p95Mm": 0.15137460353107035
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "maxMm": 0.3355571560247517,
+          "p95Mm": 0.15141858138750008
+        },
+        {
+          "pose": "wide_step",
+          "phase": 0.5,
+          "maxMm": 0.2088909128742845,
+          "p95Mm": 0.09867566852666625
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "maxMm": 0.8884780014370574,
+          "p95Mm": 0.3828572580605919
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "maxMm": 0.6578276203835703,
+          "p95Mm": 0.30150914453171335
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "maxMm": 0.7518675581600336,
+          "p95Mm": 0.2586361311157048
+        },
+        {
+          "pose": "spread20",
+          "phase": 0.5,
+          "maxMm": 0.2088909128742845,
+          "p95Mm": 0.09867566852666625
+        },
+        {
+          "pose": "spread40",
+          "phase": 0.5,
+          "maxMm": 0.41143478106485104,
+          "p95Mm": 0.1972846331773374
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "maxMm": 0.6014774116287314,
+          "p95Mm": 0.29083411178907803
+        }
+      ],
+      "maximumL1WeightChange": 0.21222359829005535,
+      "maximumIndependent10mmDriverDepartureMm": 0.8698808429905868
+    }
+  ],
+  "sourceGameHash": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
+  "bodyCompatibility": "Reviewed Yiggle Medium B and Large B; Hip Dips off, Soft Butt off. Other genital/shape targets use the automatic fallback.",
+  "sourceTriangles": {
+    "medium": 41054,
+    "large": 40996
+  },
+  "liveGameTested": false,
+  "old2bFilesRemoved": [
+    {
+      "path": "disabled/recipes/no2-type-b-leggings-custom-review.json",
+      "bytes": 6865
+    },
+    {
+      "path": ".catalog/no2-type-b-review-receipt.json",
+      "bytes": 3120
+    },
+    {
+      "path": "previews/0649-weighted-review.png",
+      "bytes": 541373
+    },
+    {
+      "path": "meshes/44292ed259a6d71340a5fcafd00f3c21d4cd34f345a8caf5242c7c1bcffb248f.mdl",
+      "bytes": 9419296
+    },
+    {
+      "path": "meshes/9a6e2481061601c20d91c295b00a66cdafe9964562cf40c18f03514bb767179d.mdl",
+      "bytes": 9515252
+    },
+    {
+      "path": "meshes/07507c35e66a2dc208d55abb0a981e40ef99a8d7054ed23d4d2f90bf4376d3fc.mdl",
+      "bytes": 9419312
+    },
+    {
+      "path": "meshes/dcb9526e7b6cbd3dfa29f3d321b27b6332fc2bff8bbd68f04d61aef88c90fcab.mdl",
+      "bytes": 9515268
+    }
+  ],
+  "pluginBinaryUpdated": false
+}
