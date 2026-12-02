@@ -1,6 +1,6 @@
 # Custom fit catalog
 
-The custom **No.2 Type B Leggings 4x refit** is active for the reviewed AF Yiggle Medium B and Large B targets, with Hip Dips and Soft Butt off. The superseded 2B review recipe and its four model revisions have been removed from the current catalog tree. Summer Sunset Beach Cover-up and White Moonfire Happi remain disabled pending their separate corrections.
+The custom **No.2 Type B Leggings 4x refit** is active for the reviewed AF Yiggle Medium B and Large B targets, with plain, Hip Dips, Soft Butt, and combined options (morph baking requires Aetherform testing 0.4.0.55 or later). The superseded 2B review recipe and its four model revisions have been removed from the current catalog tree. Summer Sunset Beach Cover-up and White Moonfire Happi remain disabled pending their separate corrections.
 
 
 The `custom-fits` branch is a data-only catalog, separate from plugin releases.
@@ -125,12 +125,20 @@ The first catalog entries are White Moonfire Happi and Summer Sunset Beach Cover
 
 This is the rebuilt custom fit, derived from the approved edited garment and AF skin. Medium has 41,054 triangles; Large has 40,996, including clothing and exposed skin. Both use measured native-AF 4x surface density. The old high-resolution authoring meshes are not shipped.
 
-The schema-2 recipe pins the original vanilla source, exact reviewed native body hashes and empty Hip Dips/Soft Butt modifiers. Four current chest selections share each reviewed lower-body fit. The current review targets genital option B; A/C and other unreviewed targets retain the automatic fallback. Aetherform and its YAS/skin materials are required.
+The schema-3 recipe pins the original vanilla source, exact reviewed native body hashes and each of the four Hip Dips/Soft Butt combinations. Six sparse, checksum-pinned morphs reuse the same two plain base MDLs. Aetherform testing 0.4.0.55 or later bakes the selected morph into the generated MDL; older clients retain their last supported recipe. Four current chest selections share each reviewed lower-body fit. The current review targets genital option B; A/C and other unreviewed targets retain the automatic fallback. Aetherform and its YAS/skin materials are required.
 
-The native files retain boot-hiding attribute masks and the original `shp_mom` equipment correction. Skin has eight influence lanes; clothing has four. Pose-space native byte packing keeps the controlled clothing motion difference below 0.9 mm; the stocking join has identical positions and packed weights in both surfaces. Native readback accounts for every selected triangle, UV, normal and packed weight. The installed Aetherform 0.4.0.52 consumer selects the exact models and rejects unreviewed modifiers.
+The native files retain boot-hiding attribute masks and the original `shp_mom` equipment correction. Skin has eight influence lanes; clothing has four. Pose-space native byte packing keeps the controlled clothing motion difference below 0.9 mm; the stocking join has identical positions and packed weights in both surfaces. Native readback accounts for every selected triangle, UV, normal and packed weight. The 0.4.0.55 baking path verifies all 32 size/chest/option selections and retains exact topology, UVs, byte weights, visibility masks and equipment-shape offsets. Shading frames and conservative bounds follow the morph.
 
 Controlled offline poses and binary checks are complete. **Live in-game animation/physics validation remains pending.** See [.catalog/no2-type-b-4x-receipt.json](.catalog/no2-type-b-4x-receipt.json).
 
-[Native preview](previews/0649-custom-4x.png) · [Medium movement](previews/0649-custom-4x-medium-motion.gif) · [Large movement](previews/0649-custom-4x-large-motion.gif)
+[Native preview](previews/0649-custom-4x.png) Â· [Medium movement](previews/0649-custom-4x-medium-motion.gif) Â· [Large movement](previews/0649-custom-4x-large-motion.gif)
 
 [Installable package](https://github.com/kaldigo/FFXIVAetherform/releases/tag/refit-2b-4x-2026.12.02)
+
+## Hip Dips and Soft Butt morph review
+
+The native AF options keep the same weights and joints. The refit retains its approved band-transition weights rather than introducing option-specific reweighting. Hip Dips movement closely matches native AF (maximum incremental difference 0.206 mm). Soft Butt retains the existing lower-butt transition difference: up to 6.387 mm relative to standalone AF in the controlled sitting pose. The shared skin/stocking seam remains closed; the rendered contour is smooth. This is a known comparison limit, and in-game physics remains unverified. See [.catalog/no2-type-b-morph-weight-review.json](.catalog/no2-type-b-morph-weight-review.json).
+
+[Medium option renders](previews/0649-morph-options-medium.png) | [Large option renders](previews/0649-morph-options-large.png)
+
+[Baking-support release](https://github.com/kaldigo/FFXIVAetherform/releases/tag/testing-v0.4.0.55) | [Compact morph archive](https://github.com/kaldigo/FFXIVAetherform/releases/tag/refit-2b-morphs-2026.12.02)

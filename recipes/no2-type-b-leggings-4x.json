@@ -1,5 +1,5 @@
 {
-  "Schema": 2,
+  "Schema": 3,
   "Id": "no2-type-b-leggings-4x",
   "GamePath": "chara/equipment/e0649/model/c0201e0649_dwn.mdl",
   "SourceKind": "vanilla",
@@ -27,6 +27,76 @@
       },
       {
         "Chest": "XS",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
+          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+        }
+      },
+      {
+        "Chest": "XS",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
+          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+        }
+      },
+      {
+        "Chest": "XS",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
+          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+        }
+      },
+      {
+        "Chest": "XS",
         "Legs": "Large",
         "LegOptions": [],
         "Targets": {
@@ -43,6 +113,76 @@
         }
       },
       {
+        "Chest": "XS",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
+          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+        }
+      },
+      {
+        "Chest": "XS",
+        "Legs": "Large",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
+          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+        }
+      },
+      {
+        "Chest": "XS",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "959fd9bf7b0a883bf0843069d5e794be13e0b9c319f1241f6cf6e5afe0a016c3"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
+          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
+        }
+      },
+      {
         "Chest": "Small",
         "Legs": "Medium",
         "LegOptions": [],
@@ -61,6 +201,76 @@
       },
       {
         "Chest": "Small",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
+          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+        }
+      },
+      {
+        "Chest": "Small",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
+          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+        }
+      },
+      {
+        "Chest": "Small",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
+          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+        }
+      },
+      {
+        "Chest": "Small",
         "Legs": "Large",
         "LegOptions": [],
         "Targets": {
@@ -74,6 +284,76 @@
         "Mesh": {
           "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        }
+      },
+      {
+        "Chest": "Small",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
+          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+        }
+      },
+      {
+        "Chest": "Small",
+        "Legs": "Large",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
+          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+        }
+      },
+      {
+        "Chest": "Small",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "bbc54811bd3ec7e88a7e2c7cc0ac8f284fdf5b685983401fa685f6a97042354d"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
+          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
         }
       },
       {
@@ -95,6 +375,76 @@
       },
       {
         "Chest": "Medium",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
+          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+        }
+      },
+      {
+        "Chest": "Medium",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
+          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+        }
+      },
+      {
+        "Chest": "Medium",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
+          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+        }
+      },
+      {
+        "Chest": "Medium",
         "Legs": "Large",
         "LegOptions": [],
         "Targets": {
@@ -108,6 +458,76 @@
         "Mesh": {
           "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        }
+      },
+      {
+        "Chest": "Medium",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
+          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+        }
+      },
+      {
+        "Chest": "Medium",
+        "Legs": "Large",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
+          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+        }
+      },
+      {
+        "Chest": "Medium",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "57a309233de3e72b404296bdb6385ce4e9b3055f335e21ee4d2d84be8eff93df"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
+          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
         }
       },
       {
@@ -129,6 +549,76 @@
       },
       {
         "Chest": "Large",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
+          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+        }
+      },
+      {
+        "Chest": "Large",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
+          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+        }
+      },
+      {
+        "Chest": "Large",
+        "Legs": "Medium",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "0d9ee444cef54b74e9a5705fe89d1b92eede842be2ded230282bd6d223d0cff8"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
+          "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
+          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+        }
+      },
+      {
+        "Chest": "Large",
         "Legs": "Large",
         "LegOptions": [],
         "Targets": {
@@ -142,6 +632,76 @@
         "Mesh": {
           "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        }
+      },
+      {
+        "Chest": "Large",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips"
+        ],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
+          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+        }
+      },
+      {
+        "Chest": "Large",
+        "Legs": "Large",
+        "LegOptions": [
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
+          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+        }
+      },
+      {
+        "Chest": "Large",
+        "Legs": "Large",
+        "LegOptions": [
+          "Hip Dips",
+          "Soft Butt"
+        ],
+        "Targets": {
+          "_top": [
+            "5532d2ecf0106c3e211382124ece426cbef6f46d81e4e3ef3e8e5cbbe423b31a"
+          ],
+          "_dwn": [
+            "bff904fceaef40a59122075185582deb85c87a4a29c3d00ef11d0688312b07d5"
+          ]
+        },
+        "Mesh": {
+          "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
+          "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
+          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
         }
       }
     ],

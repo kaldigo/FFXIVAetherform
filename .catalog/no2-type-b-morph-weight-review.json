@@ -1,0 +1,572 @@
+{
+  "method": "Compare the incremental option displacement after native YAS skinning with the actual baked cut-skin displacement, using exact original AF face/corner lineage. Removes the existing approved fit offset from this comparison.",
+  "results": [
+    {
+      "size": "medium",
+      "option": "hip",
+      "nativeOptionWeightsAndJointsIdentical": true,
+      "nativeOptionUvsIdentical": true,
+      "archiveWeightDifference": 0.0,
+      "garmentAndSkinByteWeightsPreserved": true,
+      "poses": [
+        {
+          "pose": "rest",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 4.8657691722042945e-05,
+          "p95NativeOptionMotionDifferenceMm": 3.890779995789873e-05,
+          "worstRestPositionMm": [
+            -91.15102,
+            953.0286,
+            82.26145
+          ]
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.20523659755257645,
+          "p95NativeOptionMotionDifferenceMm": 0.16521697178559636,
+          "worstRestPositionMm": [
+            151.10299,
+            894.987,
+            43.278467
+          ]
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.06433228634361822,
+          "p95NativeOptionMotionDifferenceMm": 0.05821678635126162,
+          "worstRestPositionMm": [
+            -142.00337,
+            914.3137999999999,
+            56.544058
+          ]
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.04396855218488911,
+          "p95NativeOptionMotionDifferenceMm": 0.039791198754560504,
+          "worstRestPositionMm": [
+            -142.00337,
+            914.3137999999999,
+            56.544058
+          ]
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.04685558395344693,
+          "p95NativeOptionMotionDifferenceMm": 0.032173789471409864,
+          "worstRestPositionMm": [
+            142.00337,
+            914.3137999999999,
+            56.544058
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.02464875378732422,
+          "p95NativeOptionMotionDifferenceMm": 0.022305196189409925,
+          "worstRestPositionMm": [
+            -142.00337,
+            914.3137999999999,
+            56.544058
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.02464875378732422,
+          "p95NativeOptionMotionDifferenceMm": 0.022306227552085337,
+          "worstRestPositionMm": [
+            142.00337,
+            914.3137999999999,
+            56.544058
+          ]
+        }
+      ]
+    },
+    {
+      "size": "medium",
+      "option": "soft",
+      "nativeOptionWeightsAndJointsIdentical": true,
+      "nativeOptionUvsIdentical": true,
+      "archiveWeightDifference": 0.0,
+      "garmentAndSkinByteWeightsPreserved": true,
+      "poses": [
+        {
+          "pose": "rest",
+          "phase": 0.5,
+          "changedSkinVertices": 2035,
+          "maximumNativeOptionMotionDifferenceMm": 0.0001300789799116474,
+          "p95NativeOptionMotionDifferenceMm": 5.077560125639299e-05,
+          "worstRestPositionMm": [
+            83.703406,
+            1020.0381999999998,
+            -52.922953
+          ]
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "changedSkinVertices": 2035,
+          "maximumNativeOptionMotionDifferenceMm": 4.257608461928151,
+          "p95NativeOptionMotionDifferenceMm": 2.634700720773849,
+          "worstRestPositionMm": [
+            105.89909999999999,
+            874.09854,
+            -97.33725
+          ]
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "changedSkinVertices": 2035,
+          "maximumNativeOptionMotionDifferenceMm": 6.386703300600008,
+          "p95NativeOptionMotionDifferenceMm": 3.927742040479082,
+          "worstRestPositionMm": [
+            -105.35575,
+            865.5294,
+            -94.464496
+          ]
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "changedSkinVertices": 2035,
+          "maximumNativeOptionMotionDifferenceMm": 4.3651511383927835,
+          "p95NativeOptionMotionDifferenceMm": 2.684511527994249,
+          "worstRestPositionMm": [
+            -105.35575,
+            865.5294,
+            -94.464496
+          ]
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "changedSkinVertices": 2035,
+          "maximumNativeOptionMotionDifferenceMm": 5.079974782813632,
+          "p95NativeOptionMotionDifferenceMm": 2.2674714274687173,
+          "worstRestPositionMm": [
+            105.35575,
+            865.5294,
+            -94.4645
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "changedSkinVertices": 2035,
+          "maximumNativeOptionMotionDifferenceMm": 2.446752854227207,
+          "p95NativeOptionMotionDifferenceMm": 1.5047212010175406,
+          "worstRestPositionMm": [
+            105.35575,
+            865.5294,
+            -94.4645
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "changedSkinVertices": 2035,
+          "maximumNativeOptionMotionDifferenceMm": 2.44675536821999,
+          "p95NativeOptionMotionDifferenceMm": 1.504719259122164,
+          "worstRestPositionMm": [
+            -105.35575,
+            865.5294,
+            -94.464496
+          ]
+        }
+      ]
+    },
+    {
+      "size": "medium",
+      "option": "both",
+      "nativeOptionWeightsAndJointsIdentical": true,
+      "nativeOptionUvsIdentical": true,
+      "archiveWeightDifference": 0.0,
+      "garmentAndSkinByteWeightsPreserved": true,
+      "poses": [
+        {
+          "pose": "rest",
+          "phase": 0.5,
+          "changedSkinVertices": 2131,
+          "maximumNativeOptionMotionDifferenceMm": 0.0001300789799116474,
+          "p95NativeOptionMotionDifferenceMm": 4.977360545791002e-05,
+          "worstRestPositionMm": [
+            83.703406,
+            1020.0381999999998,
+            -52.922953
+          ]
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "changedSkinVertices": 2131,
+          "maximumNativeOptionMotionDifferenceMm": 4.257608461928151,
+          "p95NativeOptionMotionDifferenceMm": 2.614859328397188,
+          "worstRestPositionMm": [
+            105.89909999999999,
+            874.09854,
+            -97.33725
+          ]
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "changedSkinVertices": 2131,
+          "maximumNativeOptionMotionDifferenceMm": 6.386703300600008,
+          "p95NativeOptionMotionDifferenceMm": 3.875498232959875,
+          "worstRestPositionMm": [
+            -105.35575,
+            865.5294,
+            -94.464496
+          ]
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "changedSkinVertices": 2131,
+          "maximumNativeOptionMotionDifferenceMm": 4.3651511383927835,
+          "p95NativeOptionMotionDifferenceMm": 2.648807554173099,
+          "worstRestPositionMm": [
+            -105.35575,
+            865.5294,
+            -94.464496
+          ]
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "changedSkinVertices": 2131,
+          "maximumNativeOptionMotionDifferenceMm": 5.079974782813632,
+          "p95NativeOptionMotionDifferenceMm": 2.1791528274598955,
+          "worstRestPositionMm": [
+            105.35575,
+            865.5294,
+            -94.4645
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "changedSkinVertices": 2131,
+          "maximumNativeOptionMotionDifferenceMm": 2.446752854227207,
+          "p95NativeOptionMotionDifferenceMm": 1.4847097576225932,
+          "worstRestPositionMm": [
+            105.35575,
+            865.5294,
+            -94.4645
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "changedSkinVertices": 2131,
+          "maximumNativeOptionMotionDifferenceMm": 2.44675536821999,
+          "p95NativeOptionMotionDifferenceMm": 1.4846965173431426,
+          "worstRestPositionMm": [
+            -105.35575,
+            865.5294,
+            -94.464496
+          ]
+        }
+      ]
+    },
+    {
+      "size": "large",
+      "option": "hip",
+      "nativeOptionWeightsAndJointsIdentical": true,
+      "nativeOptionUvsIdentical": true,
+      "archiveWeightDifference": 0.0,
+      "garmentAndSkinByteWeightsPreserved": true,
+      "poses": [
+        {
+          "pose": "rest",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 5.7254084928462955e-05,
+          "p95NativeOptionMotionDifferenceMm": 3.433635517204327e-05,
+          "worstRestPositionMm": [
+            -143.60487,
+            894.2056,
+            58.55265300000001
+          ]
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.20519981524125142,
+          "p95NativeOptionMotionDifferenceMm": 0.16521992276592193,
+          "worstRestPositionMm": [
+            -151.10299999999998,
+            894.987,
+            43.27847
+          ]
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.06433228610318172,
+          "p95NativeOptionMotionDifferenceMm": 0.058217050539490584,
+          "worstRestPositionMm": [
+            -142.00339,
+            914.3137999999999,
+            56.544043
+          ]
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.04396855183319142,
+          "p95NativeOptionMotionDifferenceMm": 0.03979151287720028,
+          "worstRestPositionMm": [
+            142.00339,
+            914.3137999999999,
+            56.544043
+          ]
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.04685490185079692,
+          "p95NativeOptionMotionDifferenceMm": 0.03217354142070605,
+          "worstRestPositionMm": [
+            142.00339,
+            914.3137999999999,
+            56.544043
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.024648753160008047,
+          "p95NativeOptionMotionDifferenceMm": 0.022304862184966932,
+          "worstRestPositionMm": [
+            -142.00339,
+            914.3137999999999,
+            56.544043
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "changedSkinVertices": 114,
+          "maximumNativeOptionMotionDifferenceMm": 0.024648753160008047,
+          "p95NativeOptionMotionDifferenceMm": 0.022306287829020558,
+          "worstRestPositionMm": [
+            142.00339,
+            914.3137999999999,
+            56.544043
+          ]
+        }
+      ]
+    },
+    {
+      "size": "large",
+      "option": "soft",
+      "nativeOptionWeightsAndJointsIdentical": true,
+      "nativeOptionUvsIdentical": true,
+      "archiveWeightDifference": 0.0,
+      "garmentAndSkinByteWeightsPreserved": true,
+      "poses": [
+        {
+          "pose": "rest",
+          "phase": 0.5,
+          "changedSkinVertices": 2123,
+          "maximumNativeOptionMotionDifferenceMm": 0.00012610465865090612,
+          "p95NativeOptionMotionDifferenceMm": 5.4294759761330427e-05,
+          "worstRestPositionMm": [
+            -73.970646,
+            1010.7915,
+            -68.10005
+          ]
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "changedSkinVertices": 2123,
+          "maximumNativeOptionMotionDifferenceMm": 4.257602210599711,
+          "p95NativeOptionMotionDifferenceMm": 2.6638956165437984,
+          "worstRestPositionMm": [
+            105.94383,
+            872.4109,
+            -104.30594
+          ]
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "changedSkinVertices": 2123,
+          "maximumNativeOptionMotionDifferenceMm": 6.386704728696511,
+          "p95NativeOptionMotionDifferenceMm": 3.8924757552708553,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "changedSkinVertices": 2123,
+          "maximumNativeOptionMotionDifferenceMm": 4.365151234852797,
+          "p95NativeOptionMotionDifferenceMm": 2.6604118784685213,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "changedSkinVertices": 2123,
+          "maximumNativeOptionMotionDifferenceMm": 5.079977196664466,
+          "p95NativeOptionMotionDifferenceMm": 2.1908813619436347,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "changedSkinVertices": 2123,
+          "maximumNativeOptionMotionDifferenceMm": 2.446754346032478,
+          "p95NativeOptionMotionDifferenceMm": 1.4912177179635073,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "changedSkinVertices": 2123,
+          "maximumNativeOptionMotionDifferenceMm": 2.446751528292115,
+          "p95NativeOptionMotionDifferenceMm": 1.491195839037657,
+          "worstRestPositionMm": [
+            -105.21631,
+            863.4100999999999,
+            -100.7084
+          ]
+        }
+      ]
+    },
+    {
+      "size": "large",
+      "option": "both",
+      "nativeOptionWeightsAndJointsIdentical": true,
+      "nativeOptionUvsIdentical": true,
+      "archiveWeightDifference": 0.0,
+      "garmentAndSkinByteWeightsPreserved": true,
+      "poses": [
+        {
+          "pose": "rest",
+          "phase": 0.5,
+          "changedSkinVertices": 2219,
+          "maximumNativeOptionMotionDifferenceMm": 0.00012610465865090612,
+          "p95NativeOptionMotionDifferenceMm": 5.3879970381371404e-05,
+          "worstRestPositionMm": [
+            -73.970646,
+            1010.7915,
+            -68.10005
+          ]
+        },
+        {
+          "pose": "spread60",
+          "phase": 0.5,
+          "changedSkinVertices": 2219,
+          "maximumNativeOptionMotionDifferenceMm": 4.257602210599711,
+          "p95NativeOptionMotionDifferenceMm": 2.607033968495701,
+          "worstRestPositionMm": [
+            105.94383,
+            872.4109,
+            -104.30594
+          ]
+        },
+        {
+          "pose": "sit",
+          "phase": 0.5,
+          "changedSkinVertices": 2219,
+          "maximumNativeOptionMotionDifferenceMm": 6.386704728696511,
+          "p95NativeOptionMotionDifferenceMm": 3.8057365274616295,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "crouch",
+          "phase": 0.5,
+          "changedSkinVertices": 2219,
+          "maximumNativeOptionMotionDifferenceMm": 4.365151234852797,
+          "p95NativeOptionMotionDifferenceMm": 2.6011281350020354,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "lunge",
+          "phase": 0.5,
+          "changedSkinVertices": 2219,
+          "maximumNativeOptionMotionDifferenceMm": 5.079977196664466,
+          "p95NativeOptionMotionDifferenceMm": 2.135213552738131,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.25,
+          "changedSkinVertices": 2219,
+          "maximumNativeOptionMotionDifferenceMm": 2.446754346032478,
+          "p95NativeOptionMotionDifferenceMm": 1.4579650121064718,
+          "worstRestPositionMm": [
+            105.21631,
+            863.4100999999999,
+            -100.70841
+          ]
+        },
+        {
+          "pose": "walk_cycle",
+          "phase": 0.75,
+          "changedSkinVertices": 2219,
+          "maximumNativeOptionMotionDifferenceMm": 2.446751528292115,
+          "p95NativeOptionMotionDifferenceMm": 1.4579883960470936,
+          "worstRestPositionMm": [
+            -105.21631,
+            863.4100999999999,
+            -100.7084
+          ]
+        }
+      ]
+    }
+  ],
+  "weightsChanged": false,
+  "inGamePhysicsValidationPending": true,
+  "assessment": "Native AF option UVs, weights and joints are identical. Keep the approved custom refit weights. Hip Dips incremental skin movement differs from native AF by at most 0.206 mm in the controlled poses. Soft Butt and combined differ by up to 6.387 mm at the lower butt during sitting, inheriting the approved custom band-transition weights. No seam opening was found. No option-specific weight change is indicated by native source or rendered pose review; in-game physics remains unverified."
+}

@@ -1,0 +1,16 @@
+{
+  "recipe": "no2-type-b-leggings-4x",
+  "schema": 3,
+  "baseMeshesUnchanged": true,
+  "morphAssets": 6,
+  "bakedSelections": 32,
+  "minimumTestingVersion": "0.4.0.55",
+  "sourceCommit": "71a517084dc5036a8580eaa0da821b8cfd6eef8c",
+  "recipeSha256": "e7b6c8370e3e29e1232a0a1f304819c3ce5a624b144050b13071350e0b60e325",
+  "renderApproved": true,
+  "weightsPreserved": true,
+  "skinStockingSeamMaximumGapMm": 0,
+  "liveInGameTested": false,
+  "releaseChecks": "https://github.com/kaldigo/FFXIVAetherform/actions/runs/46882838063",
+  "knownSoftButtSittingIncrementDifferenceFromStandaloneAfMm": 6.387
+}
