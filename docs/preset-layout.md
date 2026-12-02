@@ -62,6 +62,10 @@ collection changes and metadata if Penumbra rejects an operation.
 ## Validation
 
 `--preset-layout`, `--body-configuration` and `--body-setup` are headless checks.
+`tools/preset-wiring-check` invokes the actual plugin Apply/Discard methods with
+simulated Penumbra IPC to verify shared collections, body settings/reload,
+physics-only isolation, integration enable/disable and restoration, inherited
+settings, rejected-write rollback and independent collection disabling.
 `--body-options INPUT.pmp OUTPUT_DIRECTORY` verifies the real body archive,
 existing asset hashes, nail controls and generated material variants.
 

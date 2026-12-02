@@ -1,0 +1,158 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Collections;
+
+// Invoke the real plugin Apply/Discard methods against a simulated Penumbra IPC boundary.
+// No plugin constructor, installed configuration, game connection or native ImGui is used.
+string pluginPath=Path.GetFullPath(args[0]);
+AssemblyLoadContext.Default.Resolving+=(_,name)=>
+{
+    foreach(string folder in new[]{Path.GetDirectoryName(pluginPath)!,Environment.GetEnvironmentVariable("DALAMUD_HOME")??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"XIVLauncher/addon/Hooks/dev")})
+    {string file=Path.Combine(folder,name.Name+".dll");if(File.Exists(file))return AssemblyLoadContext.Default.LoadFromAssemblyPath(file);}
+    return null;
+};
+var assembly=AssemblyLoadContext.Default.LoadFromAssemblyPath(pluginPath);
+const BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
+Type T(string name)=>assembly.GetType("Aetherform."+name,true)!;
+object New(string name,params object?[] values)=>Activator.CreateInstance(T(name),flags,null,values,null)!;
+object? Call(object target,string name,params object?[] values)
+{try{return target.GetType().GetMethod(name,flags)!.Invoke(target,values);}catch(TargetInvocationException ex)when(ex.InnerException!=null){System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();throw;}}
+object Get(object target,string name)=>target.GetType().GetProperty(name,flags)!.GetValue(target)!;
+void Prop(object target,string name,object value)=>target.GetType().GetProperty(name,flags)!.SetValue(target,value);
+void Field(object target,string name,object? value)=>target.GetType().GetField(name,flags)!.SetValue(target,value);
+void Check(bool condition,string message){if(!condition)throw new Exception(message);}
+string root=Path.Combine(Path.GetTempPath(),"af-preset-wiring-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+try
+{
+    string directory=Path.Combine(root,"AF");Directory.CreateDirectory(directory);string metadataPath=Path.Combine(directory,"meta.json");
+    JsonObject Group(string name,string[] options)=>new(){["Name"]=name,["Type"]="Single",["DefaultSettings"]=0,["Options"]=new JsonArray(options.Select(o=>(JsonNode)new JsonObject{["Name"]=o,["Files"]=new JsonObject()}).ToArray())};
+    var groups=new JsonArray(Group("Required Files",["Required"]));groups[0]!["Options"]![0]!["Files"]=new JsonObject{["game/mt_yafinger.mtrl"]="finger.mtrl",["game/mt_yatoe.mtrl"]="toe.mtrl"};
+    foreach(string part in new[]{"Chest","Legs","Hands","Feet"})foreach(string outfit in new[]{"Smallclothes","Emperor's"})groups.Add(Group(part+" - "+outfit,part=="Chest"?["Yiggle - Medium","Yiggle - Large"]:part=="Legs"?["Yiggle - Medium - B","Yiggle - Large - B"]:["Yiggle - "+part]));
+    var metadata=new JsonObject{["Name"]="Aetherform",["Version"]="0.3.1",["Groups"]=groups,["DefaultData"]=new JsonObject{["Files"]=new JsonObject()}};
+    var material=new byte[20+2176];BitConverter.GetBytes((ushort)2176).CopyTo(material,6);material[15]=4;BitConverter.GetBytes(0xCu).CopyTo(material,16);
+    for(int i=0;i<32;i++)BitConverter.GetBytes(1u|((uint)(i%2)<<27)).CopyTo(material,20+2048+i*4);
+    File.WriteAllBytes(Path.Combine(directory,"finger.mtrl"),material);File.WriteAllBytes(Path.Combine(directory,"toe.mtrl"),material);
+    var catalog=New("BodyConfiguration",metadata);var migration=Call(catalog,"Migrate",new Dictionary<string,List<string>>())!;var choices=(Dictionary<string,List<string>>)Get(migration,"Choices");
+    var bank=New("PhysicsBank","",Path.Combine(root,"physics"));var defaults=(int[])Get(bank,"Defaults");
+    var book=New("PresetBook");var preset=Call(book,"Add","Everyday",null)!;Prop(preset,"Body",choices);Prop(preset,"Physics",defaults);Prop(book,"Migrated",true);
+    const string stripe="aetherform.integration.aetherstripe",tuft="aetherform.integration.aethertuft";Call(preset,"Integration",stripe);Call(preset,"Integration",tuft);
+    Guid presetId=(Guid)Get(preset,"Id"),a=Guid.NewGuid(),b=Guid.NewGuid();var assignments=(Dictionary<Guid,Guid?>)Get(book,"Assignments");assignments[a]=presetId;assignments[b]=presetId;
+    T("NailMaterials").GetMethod("AddOptions",flags)!.Invoke(null,[directory,metadata,Get(book,"Items").GetType().GetProperty("Values")!.GetValue(Get(book,"Items"))]);
+    T("BodySelection").GetMethod("EnsureReplacementOptions",flags)!.Invoke(null,[metadata]);File.WriteAllText(metadataPath,metadata.ToJsonString());
+    var state=new FakePenumbra(root,a,metadataPath);
+    foreach(Guid id in new[]{a,b})state.Mods[(id,"AF")]=new(true,0,new(choices),false);
+    state.Mods[(a,"Stripe")]=new(true,7,new(){{"Face and body mark color",["Hair"]}},false);
+    state.Mods[(b,"Stripe")]=new(false,9,new(){{"Face and body mark color",["Hair"]}},true);
+    var originalStripe=state.Mods.Where(p=>p.Key.Item2=="Stripe").ToDictionary(p=>p.Key,p=>p.Value.Copy());
+    object api=DispatchProxy.Create(T("Plugin").GetField("pi",flags)!.FieldType,typeof(ApiProxy));((ApiProxy)api).State=state;
+    var plugin=RuntimeHelpers.GetUninitializedObject(T("Plugin"));var profiles=New("Profiles");Prop(profiles,"Presets",book);
+    Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
+    Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
+    foreach(string name in new[]{"active","versions"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
+    var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(plugin,"fits",fits);
+    var mods=Array.CreateInstance(T("Plugin+IntegrationMod"),1);mods.SetValue(New("Plugin+IntegrationMod",stripe,"Stripe","Renamed stripe","stripe-instance",new Dictionary<string,string[]>{{"Face and body mark color",["Hair","Highlights"]}}),0);Field(plugin,"integrationMods",mods);
+    var objectTableType=T("Plugin").GetField("objects",flags)!.FieldType;
+    var objectTable=DispatchProxy.Create(objectTableType,typeof(TestObjects));
+    var actorType=objectTableType.GetInterfaces().Single(t=>t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(IEnumerable<>)).GetGenericArguments()[0];
+    ((TestObjects)objectTable).Actor=DispatchProxy.Create(actorType,typeof(TestActor));Field(plugin,"objects",objectTable);
+    Call(plugin,"DiscardPreset");
+    object Editing()=>Get(plugin,"Editing");
+    void Apply()=>Call(plugin,"ApplyPresets");
+    void ResetCalls()=>state.Calls.Clear();
+    int Count(string label)=>state.Calls.Count(c=>c==label);
+    var picks=(int[])Get(Editing(),"Physics");picks[1]=picks[1]==0?1:0;ResetCalls();Apply();
+    Check(Count("reload")==0&&Count("option:AF")==0&&Count("enable:AF")==0&&Count("physics-add")==2&&Count("redraw")==1,"Physics-only Apply touched the body or missed shared collections.");
+    var editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Chest - Smallclothes"]=["Yiggle - Large"];editedChoices["Chest - Emperor's"]=["Yiggle - Large"];ResetCalls();Apply();
+    Check(Count("reload")==1&&Count("enable:AF")==2&&new[]{a,b}.All(id=>state.Mods[(id,"AF")].Options["Chest - Smallclothes"].Single()=="Yiggle - Large"),"Body Apply did not reload and select the new fit for every assigned collection.");
+    var integration=Call(Editing(),"Integration",stripe)!;Prop(integration,"Managed",true);Prop(integration,"Enabled",true);Prop(integration,"ModIdentity","stripe-instance");Prop(integration,"Choice","Highlights");ResetCalls();Apply();
+    Check(Count("reload")==0&&Count("option:AF")==0&&new[]{a,b}.All(id=>state.Mods[(id,"Stripe")].Options["Face and body mark color"].Single()=="Highlights"&&state.Mods[(id,"Stripe")].Enabled),"Integration takeover missed options/enabled state or reloaded the body.");
+    Prop(Call(Editing(),"Integration",stripe)!,"Enabled",false);Apply();Check(new[]{a,b}.All(id=>!state.Mods[(id,"Stripe")].Enabled),"Integration disable did not disable the actual mods.");
+    Prop(Call(Editing(),"Integration",stripe)!,"Managed",false);Apply();
+    Check(state.Mods[(a,"Stripe")].Same(originalStripe[(a,"Stripe")])&&state.Mods[(b,"Stripe")].Inherited,"Releasing management failed to restore options, enabled state, priority or inheritance.");
+    var beforeMetadata=File.ReadAllBytes(metadataPath);string beforeBook=JsonSerializer.Serialize(Get(profiles,"Presets"));var beforeMods=state.Mods.ToDictionary(p=>p.Key,p=>p.Value.Copy());
+    editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Chest - Smallclothes"]=["Yiggle - Medium"];state.FailCollection=b;bool rejected=false;
+    try{Apply();}catch(InvalidOperationException){rejected=true;}
+    Check(rejected&&File.ReadAllBytes(metadataPath).SequenceEqual(beforeMetadata)&&JsonSerializer.Serialize(Get(profiles,"Presets"))==beforeBook&&beforeMods.All(p=>state.Mods[p.Key].Same(p.Value)),"A rejected Apply did not restore metadata, preset settings and every affected mod.");
+    Call(plugin,"DiscardPreset");Check(Get(Editing(),"Body") is Dictionary<string,List<string>> restored&&restored["Chest - Smallclothes"].Single()=="Yiggle - Large","Discard kept rejected edits.");
+    var editedBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;ResetCalls();Apply();
+    Check(!state.Mods[(a,"AF")].Enabled&&state.Mods[(b,"AF")].Enabled&&Count("physics-remove")==1&&((HashSet<Guid>)Get(profiles,"RefitDisabled")).Contains(a),"Disabled collection did not stop its body, physics and refits independently.");
+    Check(File.ReadAllBytes(Path.Combine(directory,"finger.mtrl")).SequenceEqual(material),"Apply changed a source material.");
+    ((IDisposable)bank).Dispose();
+    Console.WriteLine("Actual plugin Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, integration takeover/disable/release, inheritance, rejected-write rollback and independent collection disable.");
+}
+finally{Directory.Delete(root,true);}
+
+public class ApiProxy:DispatchProxy
+{
+    public FakePenumbra State=null!;
+    protected override object? Invoke(MethodInfo? method,object?[]? args)
+    {
+        if(method!.Name=="GetIpcSubscriber"){var gate=DispatchProxy.Create(method.ReturnType,typeof(GateProxy));((GateProxy)gate).State=State;((GateProxy)gate).Label=(string)args![0]!;return gate;}
+        throw new NotSupportedException(method.Name);
+    }
+}
+public class GateProxy:DispatchProxy
+{
+    public FakePenumbra State=null!;public string Label="";
+    protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name=="get_HasFunction"?true:State.Invoke(Label,args??[]);
+}
+public class TestActor:DispatchProxy
+{
+    protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name=="get_ObjectIndex"?(ushort)0:throw new NotSupportedException(method.Name);
+}
+public class TestObjects:DispatchProxy
+{
+    public object Actor=null!;
+    protected override object? Invoke(MethodInfo? method,object?[]? args)
+    {
+        if(method!.Name=="GetEnumerator")
+        {
+            var element=method.ReturnType.GetGenericArguments().FirstOrDefault();
+            if(element==null)return Array.Empty<object>().GetEnumerator();
+            var list=Activator.CreateInstance(typeof(List<>).MakeGenericType(element))!;list.GetType().GetMethod("Add")!.Invoke(list,[Actor]);return list.GetType().GetMethod("GetEnumerator")!.Invoke(list,null);
+        }
+        throw new NotSupportedException(method.Name);
+    }
+}
+public sealed record Mod(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited)
+{
+    public Mod Copy()=>new(Enabled,Priority,Options.ToDictionary(p=>p.Key,p=>p.Value.ToList()),Inherited);
+    public bool Same(Mod other)=>Enabled==other.Enabled&&Priority==other.Priority&&Inherited==other.Inherited&&Options.Count==other.Options.Count&&Options.All(p=>other.Options.TryGetValue(p.Key,out var values)&&values.SequenceEqual(p.Value));
+}
+public sealed class FakePenumbra(string root,Guid actorCollection,string metadata)
+{
+    public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public Guid? FailCollection;
+    public object? Invoke(string label,object?[] args)
+    {
+        if(label=="Penumbra.GetModDirectory")return root;
+        if(label=="Penumbra.GetCollectionForObject.V5")return (true,true,(actorCollection,"Default"));
+        if(label=="Penumbra.RedrawObject.V5"){Calls.Add("redraw");return null;}
+        if(label=="Penumbra.GetCurrentModSettingsWithTemp")
+        {
+            var value=Mods[((Guid)args[0]!, (string)args[1]!)];
+            return (0,((bool,int,Dictionary<string,List<string>>,bool,bool)?)(value.Enabled,value.Priority,value.Copy().Options,value.Inherited,false));
+        }
+        if(label=="Penumbra.ReloadMod.V5"){Calls.Add("reload");JsonNode.Parse(File.ReadAllBytes(metadata));return 0;}
+        if(label=="Penumbra.AddTemporaryMod.V5"){Calls.Add("physics-add");return 0;}
+        if(label=="Penumbra.RemoveTemporaryMod.V5"){Calls.Add("physics-remove");return 0;}
+        var key=((Guid)args[0]!, (string)args[1]!);var state=Mods[key];
+        if(label=="Penumbra.TrySetModSettings.V5")
+        {
+            if(FailCollection==key.Item1&&key.Item2=="AF"){FailCollection=null;return 5;}
+            string group=(string)args[3]!;var options=((IReadOnlyList<string>)args[4]!).ToList();
+            if(key.Item2=="AF")
+            {
+                var native=JsonNode.Parse(File.ReadAllBytes(metadata))!["Groups"]!.AsArray().Single(g=>g!["Name"]!.GetValue<string>()==group)!;
+                if(options.Any(value=>!native["Options"]!.AsArray().Any(o=>o!["Name"]!.GetValue<string>()==value)))throw new Exception("UI sent unavailable body option: "+group);
+            }
+            var updated=state.Copy();updated.Options[group]=options;Mods[key]=updated with{Inherited=false};Calls.Add("option:"+key.Item2);return 0;
+        }
+        if(label=="Penumbra.TrySetMod.V5"){Mods[key]=state with{Enabled=(bool)args[3]!,Inherited=false};Calls.Add("enable:"+key.Item2);return 0;}
+        if(label=="Penumbra.TrySetModPriority.V5"){Mods[key]=state with{Priority=(int)args[3]!,Inherited=false};return 0;}
+        if(label=="Penumbra.TryInheritMod.V5"){Mods[key]=state with{Inherited=(bool)args[3]!};return 0;}
+        throw new NotSupportedException(label);
+    }
+}
