@@ -23,6 +23,10 @@
         "Mesh": {
           "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878.gz",
+          "Sha256": "48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878"
         }
       },
       {
@@ -44,8 +48,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
-          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+          "Path": "morphs/5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60.gz",
+          "Sha256": "5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60"
         }
       },
       {
@@ -67,8 +71,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
-          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+          "Path": "morphs/5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb.gz",
+          "Sha256": "5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb"
         }
       },
       {
@@ -91,8 +95,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
-          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+          "Path": "morphs/38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3.gz",
+          "Sha256": "38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3"
         }
       },
       {
@@ -110,6 +114,10 @@
         "Mesh": {
           "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea.gz",
+          "Sha256": "f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea"
         }
       },
       {
@@ -131,8 +139,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
-          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+          "Path": "morphs/d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b.gz",
+          "Sha256": "d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b"
         }
       },
       {
@@ -154,8 +162,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
-          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+          "Path": "morphs/f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279.gz",
+          "Sha256": "f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279"
         }
       },
       {
@@ -178,8 +186,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
-          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
+          "Path": "morphs/eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf.gz",
+          "Sha256": "eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf"
         }
       },
       {
@@ -197,6 +205,10 @@
         "Mesh": {
           "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878.gz",
+          "Sha256": "48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878"
         }
       },
       {
@@ -218,8 +230,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
-          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+          "Path": "morphs/5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60.gz",
+          "Sha256": "5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60"
         }
       },
       {
@@ -241,8 +253,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
-          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+          "Path": "morphs/5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb.gz",
+          "Sha256": "5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb"
         }
       },
       {
@@ -265,8 +277,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
-          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+          "Path": "morphs/38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3.gz",
+          "Sha256": "38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3"
         }
       },
       {
@@ -284,6 +296,10 @@
         "Mesh": {
           "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea.gz",
+          "Sha256": "f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea"
         }
       },
       {
@@ -305,8 +321,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
-          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+          "Path": "morphs/d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b.gz",
+          "Sha256": "d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b"
         }
       },
       {
@@ -328,8 +344,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
-          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+          "Path": "morphs/f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279.gz",
+          "Sha256": "f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279"
         }
       },
       {
@@ -352,8 +368,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
-          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
+          "Path": "morphs/eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf.gz",
+          "Sha256": "eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf"
         }
       },
       {
@@ -371,6 +387,10 @@
         "Mesh": {
           "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878.gz",
+          "Sha256": "48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878"
         }
       },
       {
@@ -392,8 +412,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
-          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+          "Path": "morphs/5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60.gz",
+          "Sha256": "5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60"
         }
       },
       {
@@ -415,8 +435,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
-          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+          "Path": "morphs/5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb.gz",
+          "Sha256": "5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb"
         }
       },
       {
@@ -439,8 +459,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
-          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+          "Path": "morphs/38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3.gz",
+          "Sha256": "38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3"
         }
       },
       {
@@ -458,6 +478,10 @@
         "Mesh": {
           "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea.gz",
+          "Sha256": "f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea"
         }
       },
       {
@@ -479,8 +503,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
-          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+          "Path": "morphs/d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b.gz",
+          "Sha256": "d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b"
         }
       },
       {
@@ -502,8 +526,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
-          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+          "Path": "morphs/f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279.gz",
+          "Sha256": "f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279"
         }
       },
       {
@@ -526,8 +550,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
-          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
+          "Path": "morphs/eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf.gz",
+          "Sha256": "eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf"
         }
       },
       {
@@ -545,6 +569,10 @@
         "Mesh": {
           "Path": "meshes/9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad.mdl",
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
+        },
+        "Morph": {
+          "Path": "morphs/48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878.gz",
+          "Sha256": "48b60d74f30b59c615d84d3d342e7407378d028796f7af18bf5faeaa0a03d878"
         }
       },
       {
@@ -566,8 +594,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9.gz",
-          "Sha256": "15261b965078166e1a99fbe497d82bb8be5c96d29d4885a6156bc217d4f00cd9"
+          "Path": "morphs/5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60.gz",
+          "Sha256": "5efbf1fab314ac41b80be71cad55ff64b52ab23af8ccd293ae4a836dbb77fe60"
         }
       },
       {
@@ -589,8 +617,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d.gz",
-          "Sha256": "c0508017cb158a8ab925417e3be31a06aad256720839eaa058a411105d74cd2d"
+          "Path": "morphs/5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb.gz",
+          "Sha256": "5ed17cf1858c5e353778e0cff46d24e97fd4ac9201c2ee588001ed83749d3cfb"
         }
       },
       {
@@ -613,8 +641,8 @@
           "Sha256": "9005967e0dbfbfcc62f4e7577c572207aa173bd0b24ee8f27cbbaf859e1226ad"
         },
         "Morph": {
-          "Path": "morphs/76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd.gz",
-          "Sha256": "76c8c81c3a21528cfa2f5a97121e80f774a9aa8af6ed3aeb6edbacbc48ceecbd"
+          "Path": "morphs/38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3.gz",
+          "Sha256": "38a1f69028b83b0c2fba616406987fd3ebf4ae3b20f8292bccf46521d5200da3"
         }
       },
       {
@@ -632,6 +660,10 @@
         "Mesh": {
           "Path": "meshes/8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6.mdl",
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
+        },
+        "Morph": {
+          "Path": "morphs/f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea.gz",
+          "Sha256": "f7f7bc0bde1fae3a55c3dd69061019aa00ab984b5fb0360b2309c928e2a656ea"
         }
       },
       {
@@ -653,8 +685,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46.gz",
-          "Sha256": "794c6a091296f1660827f03efd59c5fb57aa28d5d90be1aa1cd412d00c742f46"
+          "Path": "morphs/d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b.gz",
+          "Sha256": "d28b0bb8cba4afa56ff30da76806e05932f587418dd81c6f031ce944aa74399b"
         }
       },
       {
@@ -676,8 +708,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c.gz",
-          "Sha256": "d53049b889cd1d21d9340d41cc9de67e027eb4ceb3999fbb5f2ea1976044927c"
+          "Path": "morphs/f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279.gz",
+          "Sha256": "f7fa2a8602b34cca41569456f27800e47ea654660caadd2e2ff822cdc2ffe279"
         }
       },
       {
@@ -700,8 +732,8 @@
           "Sha256": "8f5fa961135e77f8ab6c67d8294e0ece89e856b14ee31c4873cd86f793615cb6"
         },
         "Morph": {
-          "Path": "morphs/5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c.gz",
-          "Sha256": "5c0d1ffe3230eee7530859cd089c154b8a3d5c090ae07c6df0475161c4631d0c"
+          "Path": "morphs/eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf.gz",
+          "Sha256": "eae84d5122ee77801fdc06cc6cb6958cacc755c4efec566c7e31c2d09746f0bf"
         }
       }
     ],
@@ -713,5 +745,7 @@
       "Name": "Original automatic fit",
       "Edits": []
     }
-  ]
+  ],
+  "FitKind": "manual",
+  "SourceBody": "Vanilla"
 }

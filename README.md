@@ -148,3 +148,11 @@ The native AF options keep the same weights and joints. The refit retains its ap
 The index includes `FitKind` (`manual` or `automatic`) and `SourceBody` (the source topology family). The existing 2B fit is manual/Vanilla. Legacy curated recipes default to manual, preserving their recipe and asset hashes. Aetherform testing 0.4.0.56 or later organises manual outputs under `Aetherform/Refits` and automatic outputs under `Aetherform/AutoRefits/Vanilla` or `Aetherform/AutoRefits/YAB`. Rue shares the YAB topology folder; AF body shape stays in the size options. Existing managed mods migrate in place, and manual classifications are retained so removing automatic outputs does not remove them together.
 
 New shared automatic results can use the same finished `Baked` format and exact source/target checks, marked `FitKind: "automatic"`. The authoring tool supports `--fit-kind automatic --source-body Vanilla` (or `--kind family --source-body YAB`). See [classification and storage details](.catalog/refit-storage.md). This is provenance metadata, separate from garment solver masks.
+
+## Approved upper-hip transition (2026.12.02.3)
+
+The active 2B recipe includes the approved hip transition for both sizes and all four leg-option combinations. The front turn eases into a level side section, with apex positions referenced to vanilla around the waist. Main front/rear openings remain fixed outside the upper-hip transition. Skin, stockings, crotch, UVs, topology, weights and equipment cuts are preserved.
+
+Eight compact morphs now carry the plain and modified results against the same two original base MDLs. All 32 recipe selections and 24 controlled-pose checks passed; exported hip positions match the approved trial within 0.0002 mm. In-game animation/physics review remains pending. This is a data-only update; existing morph-capable clients refresh the catalog automatically (up to ten minutes). The 0.4.0.56 testing plugin also retains its manual folder classification.
+
+[Medium comparison](previews/0649-hip-transition-medium.png) | [Large comparison](previews/0649-hip-transition-large.png) | [Release and optional PMP](https://github.com/kaldigo/FFXIVAetherform/releases/tag/refit-2b-hip-transition-2026.12.02) | [Validation receipt](.catalog/no2-type-b-hip-transition-receipt.json)
