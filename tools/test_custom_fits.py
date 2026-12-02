@@ -1,4 +1,5 @@
 import json
+import gzip
 from pathlib import Path
 import subprocess
 import sys
@@ -9,6 +10,17 @@ import custom_fits
 
 
 class CatalogTests(unittest.TestCase):
+    def test_sparse_morph_validation(self):
+        base = b'finished model'
+        vertex = dict(Mesh=0, Index=1, DeltaMm=[0, 1, 0], Rotation=[0, 0, 0, 1])
+        morph = dict(Schema=1, BaseSha256=custom_fits.digest(base), Vertices=[vertex])
+        def check(m): custom_fits.validate_morph(gzip.compress(json.dumps(m).encode()), base)
+        check(morph)
+        with self.assertRaises(AssertionError): check(dict(morph, BaseSha256='0'*64))
+        with self.assertRaises(AssertionError): check(dict(morph, Vertices=[vertex, vertex]))
+        with self.assertRaises(AssertionError): check(dict(morph, Vertices=[dict(vertex, Rotation=[0, 0, 0, 0])]))
+        with self.assertRaises(AssertionError): check(dict(morph, Vertices=[dict(vertex, DeltaMm=[float('inf'), 0, 0])]))
+
     def test_authoring_and_checksum_validation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

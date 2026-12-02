@@ -51,7 +51,7 @@ internal sealed class CustomFitStore : IDisposable
         return bytes;
     }
     private static IEnumerable<CustomFitAsset> Assets(CustomFitRecipe r)=>r.Variants.Concat(r.Default==null?[]:new[]{r.Default})
-        .SelectMany(v=>new[]{v.Mesh,v.Classification}.OfType<CustomFitAsset>().Concat(v.Baked.Select(f=>f.Mesh))).DistinctBy(a=>a.Sha256);
+        .SelectMany(CustomFitRecipe.Assets).DistinctBy(a=>a.Sha256);
     private CustomFitBundle Bundle(Entry e)
     {
         var recipe=CustomFitRecipe.Read(Cached(e.Sha256));

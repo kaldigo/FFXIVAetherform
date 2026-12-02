@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Testing: removes all configuration and applied-settings pages from the installed Penumbra body mod. Stores the catalogue and preset records in aetherform-settings.json inside the mod. Ordinary Apply updates per-collection body files, metadata manipulations and nail materials without reloading or rewriting body metadata; physics stays separate at its existing priority. Migrates installed bodies in place with rollback and keeps automatic refits reading the saved catalogue. Body hair shows a separate style row for each existing race-material group. Retains the .49 refit runtime and its known Summer Trunks skin/strap limitation. Live visual behavior requires in-game testing.')
+                Changelog='Testing: adds compact finished-fit morph assets and bakes the selected morph into generated models. The custom 4x No.2 Type B Leggings fit supports Medium and Large Yiggle B with Hip Dips, Soft Butt, or both. Reuses the reviewed plain meshes and preserves topology, UVs, weights, materials and equipment cuts. Keeps the .54 body configuration and .49 refit runtime. Render review and controlled movement checks passed; in-game animation and physics remain unverified.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

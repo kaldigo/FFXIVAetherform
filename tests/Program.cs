@@ -4,6 +4,20 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args.Length==2 && args[0]=="--custom-fits")
+{
+    string directory=Path.GetFullPath(args[1]);
+    AssemblyLoadContext.Default.Resolving+=(_,name)=>
+    {
+        foreach(string root in new[]{directory,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"XIVLauncher/addon/Hooks/dev")})
+        {
+            string path=Path.Combine(root,name.Name+".dll");if(File.Exists(path))return AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+        }
+        return null;
+    };
+    CustomFitCheck.Run(Assembly.LoadFrom(Path.Combine(directory,"Aetherform.dll")),typeof(Aetherform.Geometry.CustomFitRecipe).Assembly);return;
+}
+
 if(args.Length==1 && args[0]=="--preset-layout")
 {
     PresetLayoutCheck.Run();return;
