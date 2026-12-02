@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using System.IO.Compression;
 using System.Text.Json;
 
 namespace Aetherform;
@@ -30,8 +32,57 @@ internal static class BodySetup
         return option;
     }
 
-    public static Task<string> GetPackage(string directory, CancellationToken token)
-        => GetPackage(directory, Package, Client, token);
+    internal static bool RequiredSlots(JsonObject meta) => meta["Groups"] is JsonArray groups &&
+        groups.OfType<JsonObject>().Where(g => BodyGroup(g["Name"]!.GetValue<string>()))
+            .Count() == 8 && groups.OfType<JsonObject>().Where(g => BodyGroup(g["Name"]!.GetValue<string>()))
+            .All(g => g["Options"] is JsonArray options && options.Count > 0 && options.OfType<JsonObject>().All(o => o["Name"]?.GetValue<string>() != "None"));
+
+    private static bool BodyGroup(string group) => new[] { "Chest - ", "Legs - ", "Hands - ", "Feet - " }.Any(group.StartsWith);
+
+    internal static void RequireSlots(JsonObject meta)
+    {
+        foreach (var group in meta["Groups"]!.AsArray().OfType<JsonObject>().Where(g => BodyGroup(g["Name"]!.GetValue<string>())))
+        {
+            var options = group["Options"]!.AsArray();
+            int selected = group["DefaultSettings"]?.GetValue<int>() ?? 0;
+            string? name = selected >= 0 && selected < options.Count ? options[selected]?["Name"]?.GetValue<string>() : null;
+            foreach (var option in options.OfType<JsonObject>().Where(o => o["Name"]?.GetValue<string>() == "None").ToArray()) options.Remove(option);
+            if (options.Count == 0) throw new InvalidDataException("Body group has no usable options.");
+            int index = options.Select((o, i) => (o, i)).Where(x => x.o?["Name"]?.GetValue<string>() == name).Select(x => x.i).DefaultIfEmpty(0).First();
+            group["DefaultSettings"] = index;
+        }
+        if (!RequiredSlots(meta)) throw new InvalidDataException("Body package is missing required body selectors.");
+    }
+
+    public static async Task<string> GetPackage(string directory, CancellationToken token)
+    {
+        string source = await GetPackage(directory, Package, Client, token);
+        return await Task.Run(() => PrepareInstallPackage(source, directory, token), token);
+    }
+
+    internal static string PrepareInstallPackage(string source, string directory, CancellationToken token)
+    {
+        string path = Path.Combine(directory, "Aetherform-required-slots.pmp"), temporary = path + "." + Guid.NewGuid().ToString("N") + ".part";
+        try
+        {
+            using (var input = ZipFile.OpenRead(source))
+            using (var output = ZipFile.Open(temporary, ZipArchiveMode.Create))
+            {
+                var metaEntry = input.GetEntry("meta.json") ?? throw new InvalidDataException("Missing body metadata.");
+                using var reader = new StreamReader(metaEntry.Open());
+                var meta = JsonNode.Parse(reader.ReadToEnd())!.AsObject(); RequireSlots(meta);
+                foreach (var entry in input.Entries)
+                {
+                    token.ThrowIfCancellationRequested();
+                    using var dest = output.CreateEntry(entry.FullName, CompressionLevel.Fastest).Open();
+                    if (entry.FullName == "meta.json") { using var text = new StreamWriter(dest); text.Write(meta.ToJsonString()); }
+                    else { using var data = entry.Open(); data.CopyTo(dest); }
+                }
+            }
+            File.Move(temporary, path, true); return path;
+        }
+        finally { File.Delete(temporary); }
+    }
 
     internal static async Task<string> GetPackage(string directory, Release release, HttpClient client, CancellationToken token)
     {

@@ -62,6 +62,17 @@ internal sealed class EquipRefits : IDisposable
     private readonly HashSet<Guid> migrated = [];
     private readonly HashSet<string> organizedFamilyMods = [];
     public string Status { get; private set; } = "";
+    private readonly RefitQueue queue = new();
+    internal RefitQueue.View Queue => queue.Snapshot;
+    private IGrouping<string,Item>[] FamilyQueue(Snapshot request) => request.Items.Where(i => i.Family != null)
+        .GroupBy(i => i.Family!.Directory, StringComparer.OrdinalIgnoreCase)
+        .OrderBy(g => ModelCost(g.Key)).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase).ToArray();
+    private static int ModelCost(string directory) { try { return StandaloneRefit.ModelCount(directory); } catch { return int.MaxValue; } }
+    private string ItemLabel(Item item)
+    {
+        int category = item.Slot switch { "_top" => 4, "_glv" => 5, "_dwn" => 7, "_sho" => 8, _ => 0 };
+        return names?.Invoke(category, int.Parse(Equipment.Match(item.Path).Groups["set"].Value)) ?? Path.GetFileNameWithoutExtension(item.Path);
+    }
 
     public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config)
     {
@@ -129,9 +140,9 @@ internal sealed class EquipRefits : IDisposable
                 }
             }
             catch (OperationCanceledException) when (jobStop?.IsCancellationRequested == true) { }
-            finally { job = null; jobStop?.Dispose(); jobStop = null; jobKey = null; }
+            finally { job = null; jobStop?.Dispose(); jobStop = null; jobKey = null; queue.Clear(); }
         }
-        if (current == null) { Status = ""; committed=""; return; }
+        if (current == null) { Status = ""; committed=""; if(job == null) queue.Clear(); return; }
         if (current.Items.Length == 0)
         {
             committed="";
@@ -139,10 +150,11 @@ internal sealed class EquipRefits : IDisposable
             return;
         }
         if (current.Key == committed || job != null) return;
-        Status = current.Items.Any(i=>i.Family!=null) ? "Fitting gear and option variants…" : "Fitting equipped gear…";
+        Status = current.Items.Any(i=>i.Family!=null) ? "Fitting gear and option variantsâ€¦" : "Fitting equipped gearâ€¦";
         jobStop = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
         jobKey = current.Key;
         var token = jobStop.Token;
+        names ??= GarmentFit.ItemLookup(data,log);
         job = Task.Run(() => Generate(current, token), token);
     }
 
@@ -469,16 +481,15 @@ internal sealed class EquipRefits : IDisposable
         var exports = new List<Export>();
         Directory.CreateDirectory(cache);
         Directory.CreateDirectory(familyCache);
-        int Cost(string directory)
-        {
-            try { return StandaloneRefit.ModelCount(directory); }
-            catch { return int.MaxValue; } // Report malformed manifests inside the normal per-mod failure path.
-        }
-        foreach(var group in request.Items.Where(i=>i.Family!=null).GroupBy(i=>i.Family!.Directory,StringComparer.OrdinalIgnoreCase)
-            .OrderBy(g=>Cost(g.Key)).ThenBy(g=>g.Key,StringComparer.OrdinalIgnoreCase))
+        var families = FamilyQueue(request);
+        queue.Set(families.Select(g => new RefitQueue.Entry(g.Key, Path.GetFileName(g.Key)))
+            .Concat(request.Items.Where(i => i.Family == null).Select(i => new RefitQueue.Entry(i.Path, ItemLabel(i)))));
+        foreach(var group in families)
         {
             token.ThrowIfCancellationRequested();
             var family=group.First().Family!;
+            int modelNumber = 0, totalModels = ModelCost(group.Key);
+            queue.Start(group.Key, "Preparing option variants");
             string directory=StandaloneRefit.DirectoryName(family.Directory,request.Shape,family.Revision);
             string destination=Path.Combine(request.Root,directory);
             try
@@ -488,6 +499,7 @@ internal sealed class EquipRefits : IDisposable
                 StandaloneRefit.Build(family.Directory,destination,request.Shape,family.Revision,family.Settings,model=>
                 {
                     token.ThrowIfCancellationRequested();
+                    queue.Detail($"Model {++modelNumber} of {(totalModels == int.MaxValue ? "unknown" : totalModels)}: {Path.GetFileNameWithoutExtension(model.GamePath)}");
                     var custom=variants.For(model);
                     var input=family with {File=model.File,Settings=CustomFitOptions.NormalizeKnown(model.Settings,request.Custom),
                         PinSource=custom!=null,PreparationKey=custom==null?"":custom.Bundle.Revision+custom.Variant.Id,
@@ -522,6 +534,7 @@ internal sealed class EquipRefits : IDisposable
         }
         foreach (var item in request.Items.Where(i=>i.Family==null))
         {
+            queue.Start(item.Path);
             token.ThrowIfCancellationRequested();
             var key = Hash((item.Slot switch { "_top" => "motion-top-v5|", "_dwn" => "motion-bottom-v5|", "_glv" => "skin-contact-glove-v4|", "_sho" => "skin-contact-shoe-v1|", _ => "" }) + request.Shape + item.Path + "|native-skin-v2|" + item.Revision);
             var output = Path.Combine(cache,key + ".mdl");
@@ -538,6 +551,7 @@ internal sealed class EquipRefits : IDisposable
                 var bundle=item.CustomRevision.Length==0?null:request.Custom.Match(item.Path,"vanilla",Game(item.Path));
                 if(bundle!=null) foreach(var variant in bundle.Recipe.Variants)
                 {
+                    queue.Detail("Option: " + variant.Name);
                     string variantOutput=Path.Combine(cache,Hash(key+"|"+bundle.Revision+"|"+variant.Id)+".mdl");
                     try
                     {
@@ -620,7 +634,7 @@ internal sealed class EquipRefits : IDisposable
             string folder = Path.Combine(snapshot.Root,dir);
             int category = item.Slot switch { "_top" => 4, "_glv" => 5, "_dwn" => 7, "_sho" => 8, _ => 0 };
             var label = names?.Invoke(category,int.Parse(Equipment.Match(item.Path).Groups["set"].Value)) ?? stem;
-            string name = label + " — Aetherform";
+            string name = label + " â€” Aetherform";
             var identity = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(dir)).AsSpan(0,16));
             string meta = Path.Combine(folder,"meta.json");
             if (!Directory.Exists(folder))
@@ -724,7 +738,7 @@ internal sealed class EquipRefits : IDisposable
         if (result is not (0 or 1)) throw new InvalidOperationException($"Penumbra refit registration returned {result}.");
     }
 
-    public void Reset() { synced=""; committed=""; }
+    public void Reset() { synced=""; committed=""; if(job == null) queue.Clear(); }
     public void Dispose()
     {
         stop.Cancel();

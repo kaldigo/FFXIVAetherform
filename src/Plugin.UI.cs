@@ -63,7 +63,7 @@ public sealed partial class Plugin
     {
         if (bank == null)
         {
-            ImGui.TextWrapped(status.Length == 0 ? "Loading Aetherform…" : status);
+            ImGui.TextWrapped(status.Length == 0 ? "Loading Aetherform..." : status);
             return false;
         }
         if (collections.Count == 0)
@@ -104,13 +104,25 @@ public sealed partial class Plugin
             nextPoll=0;
         }
         if (fits.Status.Length > 0) ImGui.TextWrapped(fits.Status);
-        ImGui.TextWrapped("Install the body in Penumbra and enable it in the selected collection. Choose your body shape, hands, feet and hair in the mod’s Penumbra settings.");
+        var queue = fits.Queue;
+        ImGui.Separator();
+        ImGui.TextUnformatted(queue.Active == null ? "No refit processing" : "Processing: " + queue.Active.Name);
+        if (queue.Detail.Length > 0) ImGui.TextWrapped(queue.Detail);
+        ImGui.TextUnformatted($"Queued refits: {queue.Waiting.Length}");
+        if (queue.Waiting.Length > 0 && ImGui.BeginChild("refitQueue", new Vector2(0, 140), true))
+        {
+            foreach (var entry in queue.Waiting) ImGui.TextWrapped(entry.Name);
+            ImGui.EndChild();
+        }
+        else if (queue.Waiting.Length > 0) ImGui.EndChild();
+        ImGui.Separator();
+        ImGui.TextWrapped("Install the body in Penumbra and enable it in the selected collection. Choose your body shape, hands, feet and hair in the mod settings.");
         if (bodyNeedsUpdate)
-            ImGui.TextWrapped($"Installed body: {installedBodyVersion ?? "unknown"}. Body {BodySetup.Version} is available. Your installed body stays usable while you update it.");
-        ImGui.BeginDisabled(installing != null || download != null);
+            ImGui.TextWrapped($"Installed body: {installedBodyVersion ?? "unknown"}. Update the existing mod to body {BodySetup.Version} with required body-part choices.");
+        ImGui.BeginDisabled(installing != null || download != null || bodyUpdate != null);
         try
         {
-            if (Controls.ActionButton(bodyNeedsUpdate ? $"Update body to {BodySetup.Version}" : body == null ? "Install body" : "Enable installed body")) Install();
+            if (Controls.ActionButton(bodyNeedsUpdate ? "Update installed body" : body == null ? "Install body" : "Enable installed body")) Install();
         }
         finally { ImGui.EndDisabled(); }
         if (status.Length > 0) ImGui.TextWrapped(status);

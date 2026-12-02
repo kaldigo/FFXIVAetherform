@@ -34,6 +34,8 @@ internal static class BodySetupCheck
         Check(BodySetup.UpgradeOption("Yet Another Skeleton", "Off") == "Animation/General Usage", "Skeleton Off was not migrated to YAS.");
         Check(BodySetup.UpgradeOption("Chest - Smallclothes", "None") == "None", "Slot omission was lost.");
 
+        BodyUpdateCheck.Run();
+
         byte[] good = [10, 20, 30, 40];
         var release = new BodySetup.Release("0.3.1", "https://body.invalid/Aetherform.pmp", Convert.ToHexStringLower(SHA256.HashData(good)), good.Length);
         using var server = new Server(good);

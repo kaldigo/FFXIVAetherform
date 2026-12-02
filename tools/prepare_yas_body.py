@@ -22,8 +22,8 @@ def prepare(source, output):
             if not group['Name'].startswith(('Chest - ', 'Legs - ', 'Hands - ', 'Feet - ')):
                 continue
             default_name = group['Options'][group['DefaultSettings']]['Name']
-            group['Options'] = [o for o in group['Options'] if o['Name'] == 'None' or o['Name'].startswith('Yiggle - ')]
-            group['DefaultSettings'] = next(i for i, o in enumerate(group['Options']) if o['Name'] == default_name)
+            group['Options'] = [o for o in group['Options'] if o['Name'].startswith('Yiggle - ')]
+            group['DefaultSettings'] = next((i for i, o in enumerate(group['Options']) if o['Name'] == default_name), 0)
         meta['Description'] += '\nYAS-only testing revision: no skeleton Off option or non-Yiggle body variants. Animation/general YAS is required by default; posing YAS remains selectable.'
         meta['Author'] += '; YAS Tre breast weights by skateboards'
         output.parent.mkdir(parents=True, exist_ok=True)

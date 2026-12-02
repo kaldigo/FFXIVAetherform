@@ -38,6 +38,8 @@ public sealed partial class Plugin : IDalamudPlugin
     private Guid? installing;
     private readonly CancellationTokenSource downloadLifetime = new();
     private Task<string>? download;
+    private Task<BodyModUpdate>? bodyUpdate;
+    private string? updatingBody;
     private Guid downloadCollection;
     private long deadline, nextPoll;
     private string status = "";
@@ -102,14 +104,35 @@ public sealed partial class Plugin : IDalamudPlugin
                 Select(player.Item1 ? player.Item3.Item1 : Guid.Empty);
             }
             var root = pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+            bool EnabledBody(string directory)
+            {
+                var result = pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
+                    (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp")
+                    .InvokeFunc(selected,directory,"",true,false,0);
+                return result.Item1 == 0 && result.Item2 is { Item1: true };
+            }
             var bodies = mods.InvokeFunc().Where(m => m.Value == "Aetherform")
                 .Select(m => (Directory: m.Key, Version: BodyVersion(Path.Combine(root, m.Key, "meta.json"))))
-                .OrderByDescending(m => BodySetup.IsCurrentVersion(m.Version))
+                .OrderByDescending(m => EnabledBody(m.Directory))
+                .ThenByDescending(m => BodySetup.IsCurrentVersion(m.Version))
                 .ThenByDescending(m => Version.TryParse(m.Version, out var value) ? value : new Version(0, 0))
                 .ToArray();
             body = bodies.FirstOrDefault().Directory;
             installedBodyVersion = bodies.FirstOrDefault().Version;
-            bodyNeedsUpdate = body != null && !BodySetup.IsCurrentVersion(installedBodyVersion);
+            bodyNeedsUpdate = body != null && (!BodySetup.IsCurrentVersion(installedBodyVersion) ||
+                installedBodyVersion == BodySetup.Version && !BodySetup.RequiredSlots(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(root,body,"meta.json")))!.AsObject()));
+            if (bodyUpdate != null)
+            {
+                if (!bodyUpdate.IsCompleted) return;
+                var completed = bodyUpdate; bodyUpdate = null;
+                using var update = completed.GetAwaiter().GetResult();
+                body = updatingBody!; updatingBody = null;
+                update.Complete(() => Check(pi.GetIpcSubscriber<string,string,int>("Penumbra.ReloadMod.V5").InvokeFunc(body,"")));
+                versions.Clear(); RestoreBodySettings(root); fits.Reset();
+                foreach (var id in active.Keys.ToArray()) Remove(id);
+                Enable(downloadCollection); status = "Updated the existing Aetherform body and restored collection settings.";
+                nextPoll = 0; return;
+            }
             if (download is { IsCompleted: true } finished)
             {
                 download = null;
@@ -151,7 +174,7 @@ public sealed partial class Plugin : IDalamudPlugin
         if (body != null && !bodyNeedsUpdate) { Enable(selected); return; }
         downloadCollection = selected;
         download = BodySetup.GetPackage(payloadDirectory, downloadLifetime.Token);
-        status = "Preparing body package…";
+        status = "Preparing body package...";
         nextPoll = 0;
     }
     private void Import(string package, Guid collection)
@@ -169,6 +192,15 @@ public sealed partial class Plugin : IDalamudPlugin
                     bodyUpdateSettings[id] = new(value.Item1, value.Item2,
                         value.Item3.ToDictionary(p => p.Key, p => p.Value.ToList()));
             }
+        }
+        if (bodyNeedsUpdate && body != null)
+        {
+            string root = pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+            updatingBody = body;
+            string directory = body;
+            var token = downloadLifetime.Token;
+            bodyUpdate = Task.Run(() => BodyModUpdate.Apply(package, root, directory, payloadDirectory, token));
+            status = "Updating the installed body..."; nextPoll = 0; return;
         }
         Check(pi.GetIpcSubscriber<string,int>("Penumbra.InstallMod.V5").InvokeFunc(package));
         installing = collection;
@@ -190,7 +222,15 @@ public sealed partial class Plugin : IDalamudPlugin
             {
                 if (!options.TryGetValue(group, out var available)) continue;
                 var upgraded = choices.Select(o => BodySetup.UpgradeOption(group, o)).Where(available.Contains).Distinct().ToArray();
-                if (choices.Count != 0 && upgraded.Length == 0) continue;
+                if (choices.Count != 0 && upgraded.Length == 0)
+                {
+                    // Removed slot omissions migrate to the authored default, never an old numeric index.
+                    if (!choices.Contains("None")) continue;
+                    var definition = meta.RootElement.GetProperty("Groups").EnumerateArray().First(g => g.GetProperty("Name").GetString() == group);
+                    var defaults = definition.GetProperty("Options");
+                    int index = definition.TryGetProperty("DefaultSettings", out var value) ? value.GetInt32() : 0;
+                    upgraded = [defaults[index].GetProperty("Name").GetString()!];
+                }
                 Check(pi.GetIpcSubscriber<Guid,string,string,string,IReadOnlyList<string>,int>("Penumbra.TrySetModSettings.V5")
                     .InvokeFunc(id, body, "", group, upgraded));
             }
@@ -257,7 +297,6 @@ public sealed partial class Plugin : IDalamudPlugin
     public void Dispose()
     {
         downloadLifetime.Cancel();
-        downloadLifetime.Dispose();
         framework.Update -= Tick;
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Unsubscribe(Reset);
         pi.UiBuilder.Draw -= Draw;
@@ -266,6 +305,9 @@ public sealed partial class Plugin : IDalamudPlugin
         commands.RemoveHandler("/aetherform");
         foreach (var id in active.Keys.ToArray())
             try { Remove(id); } catch (Exception ex) { Report(ex); }
+        if (bodyUpdate != null)
+            try { bodyUpdate.GetAwaiter().GetResult().Dispose(); } catch (OperationCanceledException) { } catch (Exception ex) { log.Warning(ex,"Body update cancelled while unloading."); }
+        downloadLifetime.Dispose();
         fits.Dispose();
         bank?.Dispose();
     }
