@@ -70,10 +70,10 @@ internal sealed class BodyModUpdate : IDisposable
         finally { File.Delete(temporary); }
     }
 
-    internal void Complete(Action reload)
+    internal void Complete(Action reload,Action? recover=null)
     {
         try { reload(); finished = true; }
-        catch { Rollback(); reload(); throw; }
+        catch { Rollback(); (recover ?? reload)(); throw; }
     }
     private void Rollback()
     {

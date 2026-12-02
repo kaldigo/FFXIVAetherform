@@ -21,7 +21,8 @@ public sealed partial class Plugin
             try
             {
                 if (open) shell.Draw("Aetherform", "", [
-                    new Destination("body", "Body installer", "", DrawBody) { DrawIcon = DrawBodyIcon },
+                    new Destination("body", "Body and setup", "", DrawBody) { DrawIcon = DrawBodyIcon },
+                    new Destination("hair", "Body hair", "", DrawBodyHair) { DrawIcon = DrawBodyIcon },
                     new Destination("physics", "Physics preset builder", "", DrawPhysics) { DrawIcon = DrawPhysicsIcon }
                 ], DrawHeaderMark);
             }
@@ -87,6 +88,7 @@ public sealed partial class Plugin
     private void DrawBody()
     {
         if (!Collection()) return;
+        DrawBodyControls(0);
         Controls.Row("refit", "Refit gear on equip", "Fits vanilla and YAB/Rue gear to this collection's Smallclothes body.", () =>
         {
             bool enabled = !profiles.RefitDisabled.Contains(selected);
@@ -116,16 +118,64 @@ public sealed partial class Plugin
         }
         else if (queue.Waiting.Length > 0) ImGui.EndChild();
         ImGui.Separator();
-        ImGui.TextWrapped("Install the body in Penumbra and enable it in the selected collection. Choose your body shape, hands, feet and hair in the mod settings.");
+        ImGui.TextWrapped("Body files update automatically when an older version is found. Edit choices here and apply them to the selected collection.");
+        if(bodyReleaseCheck!=null) ImGui.TextUnformatted("Checking for body updates...");
         if (bodyNeedsUpdate)
-            ImGui.TextWrapped($"Installed body: {installedBodyVersion ?? "unknown"}. Update the existing mod to body {BodySetup.Version} with required body-part choices.");
-        ImGui.BeginDisabled(installing != null || download != null || bodyUpdate != null);
+            ImGui.TextWrapped($"Installed body: {installedBodyVersion ?? "unknown"}. Update the existing mod to body {bodyRelease.Version} with required body-part choices.");
+        ImGui.BeginDisabled(installing != null || download != null || bodyUpdate != null || bodyReleaseCheck!=null);
         try
         {
             if (Controls.ActionButton(bodyNeedsUpdate ? "Update installed body" : body == null ? "Install body" : "Enable installed body")) Install();
         }
         finally { ImGui.EndDisabled(); }
         if (status.Length > 0) ImGui.TextWrapped(status);
+    }
+
+    private void DrawBodyHair()
+    {
+        if (!Collection()) return;
+        DrawBodyControls(1);
+        if(status.Length>0) ImGui.TextWrapped(status);
+    }
+
+    private void DrawBodyControls(int page)
+    {
+        if(bodyCatalog==null || bodyDraft==null) { ImGui.TextWrapped("Install the body to configure it here.");return; }
+        if(bodyDraftCollection!=selected) { ImGui.TextWrapped("Loading collection choices...");return; }
+        ImGui.BeginDisabled(download!=null || bodyUpdate!=null || installing!=null);
+        try
+        {
+            foreach(var group in bodyCatalog.Groups.Where(g=>g.Page==page))
+            {
+                Controls.Row("body-"+group.Name,group.Name,"",()=>
+                {
+                    var choices=bodyDraft[group.Name];
+                    if(group.Multiple)
+                    {
+                        foreach(string option in group.Options)
+                        {
+                            bool enabled=choices.Contains(option);
+                            if(ImGui.Checkbox(option+"##"+group.Name,ref enabled))
+                            {if(enabled)choices.Add(option);else choices.Remove(option);}
+                        }
+                    }
+                    else if(group.Options.Length==1) ImGui.TextUnformatted(group.Options[0]);
+                    else
+                    {
+                        string value=Controls.Choice("##body-choice",choices.FirstOrDefault()??group.Defaults[0],group.Options);
+                        bodyDraft[group.Name]=[value];
+                    }
+                });
+            }
+            if(Controls.ActionButton("Apply body settings")) ApplyBodyChoices();
+            ImGui.SameLine();
+            if(Controls.ActionButton("Load current mod settings"))
+                LoadBodyChoices(pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),true);
+        }
+        finally { ImGui.EndDisabled(); }
+        if(bodyMigrationNotes.Length>0 && ImGui.CollapsingHeader("Migrated choices"))
+            foreach(string note in bodyMigrationNotes) ImGui.TextWrapped(note);
+        ImGui.Separator();
     }
 
     private void DrawPhysics()

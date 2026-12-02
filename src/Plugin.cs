@@ -8,6 +8,7 @@ namespace Aetherform;
 internal sealed class Profiles
 {
     public Dictionary<Guid, int[]> Applied { get; set; } = [];
+    public Dictionary<Guid, Dictionary<string,List<string>>> Body { get; set; } = [];
     public int RefitPriority { get; set; } = -1;
     public HashSet<Guid> RefitDisabled { get; set; } = [];
     public Dictionary<string, int[]> Named { get; set; } = [];
@@ -21,6 +22,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly ICommandManager commands;
     private readonly IPluginLog log;
     private readonly ITextureProvider textures;
+    private readonly IObjectTable objects;
     private readonly EquipRefits fits;
     private readonly string settings;
     private PhysicsBank? bank;
@@ -52,6 +54,7 @@ public sealed partial class Plugin : IDalamudPlugin
         this.commands = commands;
         this.log = log;
         this.textures = textures;
+        this.objects = objects;
         var folder = pi.AssemblyLocation.DirectoryName!;
         
         var config = pi.GetPluginConfigDirectory();
@@ -68,6 +71,7 @@ public sealed partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenMainUi += Open;
         pi.UiBuilder.OpenConfigUi += Open;
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Subscribe(Reset);
+        bodyReleaseCheck=BodySetup.AvailableRelease(downloadLifetime.Token);
         framework.Update += Tick;
     }
 
@@ -90,6 +94,7 @@ public sealed partial class Plugin : IDalamudPlugin
         nextPoll = Environment.TickCount64 + 2000;
         try
         {
+            PollBodyRelease();
             if (bank == null)
             {
                 bank = new(payloadDirectory, cacheDirectory);
@@ -114,32 +119,36 @@ public sealed partial class Plugin : IDalamudPlugin
             var bodies = mods.InvokeFunc().Where(m => m.Value == "Aetherform")
                 .Select(m => (Directory: m.Key, Version: BodyVersion(Path.Combine(root, m.Key, "meta.json"))))
                 .OrderByDescending(m => EnabledBody(m.Directory))
-                .ThenByDescending(m => BodySetup.IsCurrentVersion(m.Version))
+                .ThenByDescending(m => BodySetup.IsCurrentVersion(m.Version,bodyRelease.Version))
                 .ThenByDescending(m => Version.TryParse(m.Version, out var value) ? value : new Version(0, 0))
                 .ToArray();
             body = bodies.FirstOrDefault().Directory;
             installedBodyVersion = bodies.FirstOrDefault().Version;
-            bodyNeedsUpdate = body != null && (!BodySetup.IsCurrentVersion(installedBodyVersion) ||
-                installedBodyVersion == BodySetup.Version && !BodySetup.RequiredSlots(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(root,body,"meta.json")))!.AsObject()));
+            bodyNeedsUpdate = body != null && (!BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version) ||
+                installedBodyVersion == bodyRelease.Version && !BodySetup.RequiredSlots(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(root,body,"meta.json")))!.AsObject()));
             if (bodyUpdate != null)
             {
                 if (!bodyUpdate.IsCompleted) return;
                 var completed = bodyUpdate; bodyUpdate = null;
                 using var update = completed.GetAwaiter().GetResult();
                 body = updatingBody!; updatingBody = null;
-                update.Complete(() => Check(pi.GetIpcSubscriber<string,string,int>("Penumbra.ReloadMod.V5").InvokeFunc(body,"")));
-                versions.Clear(); RestoreBodySettings(root); fits.Reset();
+                FinishBodyUpdate(root,update);
+                versions.Clear();LoadBodyChoices(root);fits.Reset();
                 foreach (var id in active.Keys.ToArray()) Remove(id);
-                Enable(downloadCollection); status = "Updated the existing Aetherform body and restored collection settings.";
+                if (!automaticBodyUpdate && collections.ContainsKey(downloadCollection)) Enable(downloadCollection);
+                RedrawCollections(collections.Keys);
+                automaticBodyUpdate=false;
+                status = "Updated the existing Aetherform body and restored collection settings.";
                 nextPoll = 0; return;
             }
             if (download is { IsCompleted: true } finished)
             {
                 download = null;
                 var package = finished.GetAwaiter().GetResult();
-                if (!collections.ContainsKey(downloadCollection))
+                if (automaticBodyUpdate && body!=null && bodyNeedsUpdate) Import(package,downloadCollection);
+                else if (!collections.ContainsKey(downloadCollection))
                     status = "Body downloaded. Select a collection to install it.";
-                else if (body != null && !bodyNeedsUpdate) Enable(downloadCollection);
+                else if (body != null && !bodyNeedsUpdate) { if(!automaticBodyUpdate) Enable(downloadCollection); automaticBodyUpdate=false; }
                 else Import(package, downloadCollection);
             }
             if (installing is Guid target)
@@ -147,6 +156,9 @@ public sealed partial class Plugin : IDalamudPlugin
                 if (body != null && !bodyNeedsUpdate) { RestoreBodySettings(root); installing = null; fits.Reset(); Enable(target); }
                 else if (Environment.TickCount64 > deadline) { installing = null; bodyUpdateSettings = null; status = "Import timed out. Check the import in Penumbra."; }
             }
+            LoadBodyChoices(root);
+            if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
+                automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
             fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
             foreach (var id in active.Keys.Except(collections.Keys).ToArray()) active.Remove(id);
             foreach (var id in profiles.Applied.Keys.Where(collections.ContainsKey))
@@ -169,11 +181,12 @@ public sealed partial class Plugin : IDalamudPlugin
         return installed;
     }
 
-    private void Install()
+    private void Install(bool automatic=false)
     {
+        automaticBodyUpdate=automatic;
         if (body != null && !bodyNeedsUpdate) { Enable(selected); return; }
         downloadCollection = selected;
-        download = BodySetup.GetPackage(payloadDirectory, downloadLifetime.Token);
+        download = BodySetup.GetPackage(payloadDirectory, bodyRelease, downloadLifetime.Token);
         status = "Preparing body package...";
         nextPoll = 0;
     }
@@ -211,32 +224,19 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         if (bodyUpdateSettings == null || body == null) return;
         using var meta = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, body, "meta.json")));
-        var options = meta.RootElement.GetProperty("Groups").EnumerateArray()
-            .Where(g => g.TryGetProperty("Options", out _))
-            .ToDictionary(g => g.GetProperty("Name").GetString()!,
-                g => g.GetProperty("Options").EnumerateArray().Select(o => o.GetProperty("Name").GetString()!).ToHashSet());
-        foreach (var (id, saved) in bodyUpdateSettings)
+        var catalog=new BodyConfiguration(System.Text.Json.Nodes.JsonNode.Parse(meta.RootElement.GetRawText())!.AsObject());
+        var notes=new List<string>();
+        foreach(var (id,saved) in bodyUpdateSettings)
         {
-            if (!collections.ContainsKey(id)) continue;
-            foreach (var (group, choices) in saved.Options)
-            {
-                if (!options.TryGetValue(group, out var available)) continue;
-                var upgraded = choices.Select(o => BodySetup.UpgradeOption(group, o)).Where(available.Contains).Distinct().ToArray();
-                if (choices.Count != 0 && upgraded.Length == 0)
-                {
-                    // Removed slot omissions migrate to the authored default, never an old numeric index.
-                    if (!choices.Contains("None")) continue;
-                    var definition = meta.RootElement.GetProperty("Groups").EnumerateArray().First(g => g.GetProperty("Name").GetString() == group);
-                    var defaults = definition.GetProperty("Options");
-                    int index = definition.TryGetProperty("DefaultSettings", out var value) ? value.GetInt32() : 0;
-                    upgraded = [defaults[index].GetProperty("Name").GetString()!];
-                }
-                Check(pi.GetIpcSubscriber<Guid,string,string,string,IReadOnlyList<string>,int>("Penumbra.TrySetModSettings.V5")
-                    .InvokeFunc(id, body, "", group, upgraded));
-            }
-            Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id, body, "", saved.Priority));
-            Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(id, body, "", saved.Enabled));
+            if(!collections.ContainsKey(id))continue;
+            var migration=catalog.Migrate(saved.Options);
+            SetBodyChoices(id,migration.Choices);
+            profiles.Body[id]=BodyConfiguration.Copy(migration.Choices);
+            notes.AddRange(migration.Changes.Select(c=>collections[id]+" / "+c));
+            Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id,body,"",saved.Priority));
+            Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(id,body,"",saved.Enabled));
         }
+        bodyMigrationNotes=notes.ToArray();Save();
         bodyUpdateSettings = null;
     }
     private void Enable(Guid id)
@@ -287,7 +287,8 @@ public sealed partial class Plugin : IDalamudPlugin
             else { profiles.Applied.Remove(selected); Remove(selected); }
             throw;
         }
-        status = "Applied to " + collections[selected] + ". Redraw your character to preview.";
+        RedrawCollection(selected);
+        status = "Physics applied to " + collections[selected] + ".";
     }
     private void Report(Exception ex)
     {

@@ -21,6 +21,10 @@ internal static class BodyUpdateCheck
         using var before=ZipFile.OpenRead(source); using var after=ZipFile.OpenRead(prepared);
         using var reader=new StreamReader(after.GetEntry("meta.json")!.Open());
         var meta=JsonNode.Parse(reader.ReadToEnd())!.AsObject();Check(BodySetup.RequiredSlots(meta),"Real package retains a None body selector.");
+        var catalog=new BodyConfiguration(meta);
+        Check(catalog.Groups.Where(g=>g.Page==1).All(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)),"The actual body hair page was mixed with body setup.");
+        var defaults=catalog.Migrate(new Dictionary<string,List<string>>());
+        Check(catalog.Migrate(defaults.Choices).Changes.Length==0,"Real body defaults do not round-trip.");
         int count=0;
         foreach(var entry in before.Entries.Where(e=>e.FullName!="meta.json"))
         {

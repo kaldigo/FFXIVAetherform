@@ -4,6 +4,11 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args.Length==1 && args[0]=="--body-configuration")
+{
+    BodyConfigurationCheck.Run();return;
+}
+
 if(args.Length==3 && args[0]=="--body-options")
 {
     BodyUpdateCheck.Package(args[1],args[2]); return;

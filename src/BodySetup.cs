@@ -20,8 +20,32 @@ internal static class BodySetup
             ?? throw new InvalidDataException("Body release information is invalid.");
     }
 
-    internal static bool IsCurrentVersion(string? installed) =>
-        System.Version.TryParse(installed, out var version) && version >= System.Version.Parse(Version);
+    internal static bool IsCurrentVersion(string? installed,string? required=null) =>
+        System.Version.TryParse(installed, out var version) && version >= System.Version.Parse(required ?? Version);
+
+    internal static Release AcceptRelease(Release candidate,Release minimum)
+    {
+        if(!System.Version.TryParse(candidate.Version,out var version) || version<System.Version.Parse(minimum.Version) ||
+           candidate.Sha256.Length!=64 || !candidate.Sha256.All(Uri.IsHexDigit) || candidate.Size<=0 || candidate.Size>1024L*1024*1024)
+            throw new InvalidDataException("Invalid body release descriptor.");
+        string prefix=minimum.Url.Contains("/body-testing-",StringComparison.Ordinal)?"body-testing-":"body-";
+        if(candidate.Url!=$"https://github.com/kaldigo/FFXIVAetherform/releases/download/{prefix}{candidate.Version}/Aetherform.pmp")
+            throw new InvalidDataException("Body release must use its immutable channel asset.");
+        return candidate;
+    }
+    internal static async Task<Release> AvailableRelease(CancellationToken token)
+    {
+        string channel=Package.Url.Contains("/body-testing-",StringComparison.Ordinal)?"testing":"main";
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        using var response=await Client.GetAsync($"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{channel}/assets/body-release.json",HttpCompletionOption.ResponseHeadersRead,timeout.Token);
+        response.EnsureSuccessStatusCode();
+        await using var data=await response.Content.ReadAsStreamAsync(timeout.Token);
+        var bytes=new byte[16385];int size=0,read;
+        while(size<bytes.Length && (read=await data.ReadAsync(bytes.AsMemory(size),timeout.Token))>0)size+=read;
+        if(size==bytes.Length)throw new InvalidDataException("Unexpected body descriptor size.");
+        var candidate=JsonSerializer.Deserialize<Release>(bytes.AsSpan(0,size),new JsonSerializerOptions{PropertyNameCaseInsensitive=true}) ?? throw new InvalidDataException("Missing body descriptor.");
+        return AcceptRelease(candidate,Package);
+    }
 
     internal static string UpgradeOption(string group, string option)
     {
@@ -54,9 +78,10 @@ internal static class BodySetup
         if (!RequiredSlots(meta)) throw new InvalidDataException("Body package is missing required body selectors.");
     }
 
-    public static async Task<string> GetPackage(string directory, CancellationToken token)
+    public static Task<string> GetPackage(string directory, CancellationToken token) => GetPackage(directory,Package,token);
+    internal static async Task<string> GetPackage(string directory,Release release,CancellationToken token)
     {
-        string source = await GetPackage(directory, Package, Client, token);
+        string source = await GetPackage(directory, release, Client, token);
         return await Task.Run(() => PrepareInstallPackage(source, directory, token), token);
     }
 
