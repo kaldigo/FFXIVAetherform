@@ -27,6 +27,7 @@ internal sealed class EquipRefits : IDisposable
     private readonly string familyCache;
     private readonly ClassificationStore classifications;
     private readonly RuntimeRefitService runtime;
+    private readonly RefitRigResources rigResources=new();
     private readonly CustomFitStore customFits;
     private CustomFitLibrary customCurrent=CustomFitLibrary.Empty;
     private readonly string gameVersion;
@@ -48,7 +49,7 @@ internal sealed class EquipRefits : IDisposable
     private string? sourceBodyRevision;
     private readonly Dictionary<string,(long Checked,string Revision)> sourceRevisions = [];
     private sealed record Snapshot(Guid Collection, string Root, string Shape, Dictionary<string,string> Targets,
-        string ChestOption, string LegOption, string[] LegOptions, string BodyDirectory, string Preset, Item[] Items, string Key,CustomFitLibrary Custom);
+        string ChestOption, string LegOption, string[] LegOptions, string BodyDirectory, string Preset, Item[] Items, string Key,CustomFitLibrary Custom,RefitRigResources.Captured Rig);
     private sealed record VariantFit(string Id,string Name,string Model);
     private sealed record Fit(Item Item, string Model,IReadOnlyList<VariantFit>? Variants=null);
     private sealed record Export(string Directory, FamilyRefit.Input Source, int Priority);
@@ -174,7 +175,8 @@ internal sealed class EquipRefits : IDisposable
         foreach (string end in new[] { "_glv", "_sho" })
             if (!Supplied(end)) targets.Remove(end);
         var legs = effective.Item3.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
-        var shape = Hash("Vanilla/Aetherform/native-skin-v2|" + gameVersion + "|" + string.Join('|', legs) + "|" +
+        var rigs=rigResources.Capture(path=>Resolved(id,path));
+        var shape = Hash("Vanilla/Aetherform/native-skin-v2|" + rigs.Revision + "|" + gameVersion + "|" + string.Join('|', legs) + "|" +
             string.Join('|', targets.Select(t => t.Key + t.Value + File.GetLastWriteTimeUtc(t.Value).Ticks)));
         var preset=string.Join(" / ",new[]{labels["_top"],labels["_dwn"]}.Concat(legs));
         installed = pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc();
@@ -252,7 +254,7 @@ internal sealed class EquipRefits : IDisposable
         }
         var items = pieces.Values.OrderBy(x => x.Path).ToArray();
         var key = Hash(id + "|" + root + "|" + shape + "|" + string.Join('|',items.Select(i => i.Path + i.Revision + JsonSerializer.Serialize(i.Family?.Settings) + i.Family?.SourcePriority)));
-        return new(id, root, shape, targets, labels["_top"], labels["_dwn"], legs, body, preset, items, key,customCurrent);
+        return new(id, root, shape, targets, labels["_top"], labels["_dwn"], legs, body, preset, items, key,customCurrent,rigs);
     }
 
     private static string Option(string preset,string shape,string slot,string revision,bool family=false) =>
@@ -497,8 +499,8 @@ internal sealed class EquipRefits : IDisposable
                     if(File.Exists(output)) return File.ReadAllBytes(output);
                     string rig=model.Race.ToString("D4");
                     FamilyRefit.Result Generate(FamilyRefit.Input candidate)=>FamilyRefit.GenerateCached(candidate,model.GamePath,model.Slot,request.Targets,request.LegOptions,log,token,model.Race,
-                        model.Race==201 ? null : Game("chara/xls/boneDeformer/human.pbd"),
-                        model.Race==201 ? null : Game($"chara/human/c{rig}/skeleton/base/b0001/skl_c{rig}b0001.sklb"),resolvedFits);
+                        model.Race==201 ? null : request.Rig.Read("chara/xls/boneDeformer/human.pbd",Game),
+                        model.Race==201 ? null : request.Rig.Read($"chara/human/c{rig}/skeleton/base/b0001/skl_c{rig}b0001.sklb",Game),resolvedFits);
                     FamilyRefit.Result fit;
                     try {fit=Generate(input);}
                     catch(Exception ex) when(ex is not OperationCanceledException && custom==null && input.Prepare!=null)
@@ -571,8 +573,8 @@ internal sealed class EquipRefits : IDisposable
         var source=Game(item.Path);var bundle=chosen??request.Custom.Match(item.Path,"vanilla",source);
         string rig=item.Race==101?"0201":item.Race.ToString("D4");
         byte[] Solve(byte[] prepared,GarmentClassification? classification)=>runtime.Generate(item.Runtime,item.Path,prepared,item.Slot,item.Race,originals,selected,request.LegOptions,
-            item.Race==201?null:Game("chara/xls/boneDeformer/human.pbd"),
-            item.Race==201?null:Game($"chara/human/c{rig}/skeleton/base/b0001/skl_c{rig}b0001.sklb"),
+            item.Race==201?null:request.Rig.Read("chara/xls/boneDeformer/human.pbd",Game),
+            item.Race==201?null:request.Rig.Read($"chara/human/c{rig}/skeleton/base/b0001/skl_c{rig}b0001.sklb",Game),
             Path.Combine(cache,"bindings"),classification,log,request.ChestOption,request.LegOption,token);
         byte[] result;
         try

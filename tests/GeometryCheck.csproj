@@ -7,6 +7,7 @@
   <ItemGroup><Compile Include="../solver/ThighMotionEnvelope.cs" Link="ThighMotionEnvelope.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../solver/SkirtMotionWeights.cs" Link="SkirtMotionWeights.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../src/RefitOverride.cs" Link="RefitOverride.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../src/RefitRigResources.cs" Link="RefitRigResources.cs" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../src/BodySetup.cs" Link="BodySetup.cs" />
     <EmbeddedResource Include="../assets/body-release.json" LogicalName="Aetherform.body-release.json" />

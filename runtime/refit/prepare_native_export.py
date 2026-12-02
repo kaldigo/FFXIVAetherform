@@ -72,7 +72,7 @@ def prepare(case,legacy,output):
                     interface_normals=atlas['nativeTargetNormal'] if 'nativeTargetNormal' in atlas else atlas['targetNormal']
                     ref=targets['afTargetBarycentric'][vertex]@interface_normals[targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
                     emitted_normal=(1-blend)*emitted_normal+blend*ref;emitted_normal/=np.linalg.norm(emitted_normal)
-                corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
+                corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),sourcePositionMm=high['position'][high_vertex].tolist(),sourceBodyAnchorMm=binding['sourceAnchor'][high_vertex].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
             rows.append(dict(id=int(face),submesh=int(low['nativeSubmesh'][face]),shaped=shape>=0,corners=corners))
         payload['meshes'].append(dict(mesh=mid,skin=skin,faces=rows))
     payload.update(legacy);payload['output']=str((out/'fit.mdl').resolve());payload['report']=str((out/'native-report.json').resolve())

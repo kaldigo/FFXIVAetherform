@@ -103,3 +103,62 @@ portable dependency bundle and shared body correspondence.
 absence of gear registrations and isolated imports after relocation. The plugin descriptor
 pins its immutable testing-runtime release asset by SHA-256. Testing publication
 does not update the Aetherform main branch or its stable release manifest.
+
+## Unpublished final-vertex movement conversion
+
+Movement conversion now evaluates the final fitted vertices rather than
+interpolating conversion results from the original coarse garment corners.
+The native payload carries reconstructed source positions and established source
+body anchors. The target is the exact selected AF face/barycentric address,
+including the actual YAS weights of body 0.3.1. Visible skin uses that body weight
+field, preserving separately owned garment mass; body-relative clothing retains
+the coefficient conversion. Supported/rigid controls and shared contact weights
+remain constrained, and alternate shape vertices use their own authored weights.
+
+Clothing remains limited to four readable influences; skin supports eight.
+Interpolated points can combine more garment branches than the shader allows.
+Capacity-aware packing retains the strongest branches and their aggregate
+garment/body mass split, with reductions reported in the native receipt.
+Zero barycentric contributions consume no influence slots. Native vertices that
+already fit their format retain their garment influences.
+
+Refitting now captures the effective collection's resolved PBD and skeleton
+resources before starting a worker. Their content hashes participate in the
+shape/cache revision. A missing redirected file fails explicitly; it does not
+silently substitute the vanilla rig. Captured byte arrays are isolated from
+worker mutation, and obsolete resource-cache entries are released.
+
+Local checks used the swimsuit top/bottom, Moonfire Happi and Diadochos bottoms
+at Medium / Medium, Hip Dips and Soft Butt against the published YAS 0.3.1 body.
+All four native exports passed; rest positions, UVs and shading normals were
+unchanged. In controlled YAS poses, swimsuit breast-rotation skin motion
+difference from its corresponding AF surface fell from p95 0.147 mm to about
+0.01 mm. Swimsuit and Diadochos leg-spread p95 differences fell from 2.09/1.29 mm
+to 0.13/0.11 mm. These measure reference motion differences, not guaranteed
+clothing clearance. Twelve top/bottom racial round-trips over the six other
+native female model/skeleton bases retained weights and palettes, with maximum
+position error below 0.0005 mm. Live animations, C+ and Havok remain unverified.
+
+### IVCS and YAS source guidance
+
+- [Aleks' YAS guide](https://docs.google.com/document/d/1l7G9gNFdMGjnvxm51zkoqRcC-leiZLrB9JMz62QM3Js/edit)
+  identifies Animation/General Usage as the general-purpose rig, distinguishes
+  its physics bones from IVCS animation controls, and documents the accompanying
+  racial PBD. The current body default is consistent with that guidance.
+- [Raykie's IVCS guide](https://docs.google.com/document/d/1yo-ynhqH-gMTN7SQv55x2yzOe_V2II9dSAJE8FnEghE/edit)
+  states that ordinary game models and animations remain usable with the extended
+  skeleton. Extra motion requires models weighted for the added bones.
+- [Kiwi Forma's non-IVCS gear conversion guide](https://docs.google.com/document/d/142KtKsewsGtBjhB_EIVkiKjqoJ-9UXCfyYvf4ql7u9c/edit)
+  explicitly retains vanilla garment rigs where added IVCS controls are not needed.
+  This supports preserving garment-owned influences rather than replacing them
+  all with body weights. No universal vanilla weight preset was established.
+
+The YAS guide separately documents C+ scale inheritance: some added bones need
+their parent's scaling applied explicitly, sometimes with swapped axes. It warns
+that inconsistent belly scaling or mixing rig types can create waist seams.
+That is a configuration consideration, not evidence that a particular reported
+seam was caused by C+. No user C+ settings were changed.
+
+These changes are local and unpublished. Releasing them requires a matching
+updated worker package because the native payload now requires source movement
+addresses. The .47 release assets and installed fits remain unchanged.
