@@ -8,4 +8,4 @@ The verified release archive remains intact in the download cache. A separate in
 
 Validation: plugin build succeeds with no warnings; `dotnet run --project tests/GeometryCheck.csproj -c Release -- --body-setup` covers version/cache behavior, required selectors, single-directory update, identity/assets, rollback, unsafe archive paths, fresh import preparation and queue lifecycle. Four testing-package checks pass. Preparing the real pinned 0.3.1 body verified eight required selectors and byte-identical contents for all 189 non-metadata assets.
 
-No live installation or publication was performed. Penumbra reload/collection restoration and the rendered UI still need in-game verification. Any subsequent testing release must preserve stable feed fields and register the candidate in the central DalamudPlugins installation feed.
+No live installation was performed during offline validation. Penumbra reload/collection restoration and the rendered UI still need in-game verification. Any subsequent testing release must preserve stable feed fields and register the candidate in the central DalamudPlugins installation feed.

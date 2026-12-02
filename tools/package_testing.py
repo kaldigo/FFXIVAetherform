@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: unifies skin geometry, movement and per-corner shader correspondence through the completed AF/vanilla surface map. Defaults authored skin offsets off, with source-verified broad coatee shaping and coherent body-relative clothing guidance. Includes all .48 UV, movement, neutral 1x and standardized Penumbra layout fixes. Regenerate existing fits; in-game review is the next stage. Known test limitation: Summer Trunks may be declined for a remaining skin/strap intersection; existing fits remain intact.')
+                Changelog='Testing: shows the active refit, model/variant progress and waiting queue in the Body installer UI. Body updates now reuse the installed mod and restore collection choices, priorities and enabled state, with rollback on reload failure. Removes None from chest, legs, hands and feet choices for fresh installs and updated bodies. Retains the .49 refit runtime and its known Summer Trunks skin/strap limitation. Native UI and update behavior require in-game testing.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
