@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Aetherform.Geometry;
 using Dalamud.Plugin;
@@ -61,7 +62,7 @@ internal sealed class EquipRefits : IDisposable
     private Func<int,int,string?>? names;
     private string committed = "";
     private readonly HashSet<Guid> migrated = [];
-    private readonly HashSet<string> organizedFamilyMods = [];
+    private readonly HashSet<string> organizedRefitMods = [];
     public string Status { get; private set; } = "";
     private readonly RefitQueue queue = new();
     internal RefitQueue.View Queue => queue.Snapshot;
@@ -284,7 +285,6 @@ internal sealed class EquipRefits : IDisposable
         foreach(string directory in mods.Keys.Where(d=>d.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal) ||
             d.StartsWith("AF Family Fit ",StringComparison.Ordinal)))
         {
-            if(organizedFamilyMods.Contains(Path.Combine(root,directory))) continue;
             string file=Path.Combine(root,directory,"meta.json");
             if(!File.Exists(file)) continue;
             using var metadata=JsonDocument.Parse(File.ReadAllBytes(file));
@@ -323,6 +323,7 @@ internal sealed class EquipRefits : IDisposable
             var meta=doc.RootElement;
             var identity=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(dir)).AsSpan(0,16));
             if(!meta.TryGetProperty("Identifier",out var identifier) || identifier.GetGuid()!=identity) continue;
+            if(dir.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal))PlaceRefit(root,dir,"vanilla");
             string? selected=null;
             int fitPriority=priority;
             if(shape!=null && meta.TryGetProperty("Groups",out var groups))
@@ -666,11 +667,10 @@ internal sealed class EquipRefits : IDisposable
             if (!mods.ContainsKey(dir))
             {
                 Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(dir));
-                Ok(pi.GetIpcSubscriber<string,string,string,int>("Penumbra.SetModPath.V5")
-                    .InvokeFunc(dir,"",VanillaToAetherform.Folder + "/" + name + " (" + stem + ")"));
             }
             else if (added)
                 PenumbraReload.Run(pi,dir);
+            PlaceRefit(snapshot.Root,dir,"vanilla");
             ApplySettings(snapshot.Collection,dir,option);
         }
         committed = snapshot.Key;
@@ -731,12 +731,43 @@ internal sealed class EquipRefits : IDisposable
     }
 
     private void PlaceFamilyMod(string root,string directory)
+        =>PlaceRefit(root,directory,"family");
+
+    private void PlaceRefit(string root,string directory,string sourceKind)
     {
-        string key=Path.Combine(root,directory);
-        if(organizedFamilyMods.Contains(key)) return;
+        string folder=Path.Combine(root,directory),key=folder+"|"+customCurrent.CatalogRevision;
+        if(organizedRefitMods.Contains(key))return;
+        string path=Path.Combine(folder,"meta.json");
+        var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
+        string fitKind=RefitStorage.Automatic,sourceBody=meta["AetherformSourceBody"]?.GetValue<string>()??RefitStorage.Topology(sourceKind);
+        string leaf=directory;
+        void ReadRecipe(CustomFitRecipe? recipe)
+        {
+            if(recipe==null)return;
+            sourceBody=RefitStorage.Topology(recipe.SourceKind,recipe.SourceBody);
+            if(recipe.FitKind==RefitStorage.Manual)fitKind=RefitStorage.Manual;
+        }
+        if(sourceKind=="vanilla")
+        {
+            string stem=directory["AF Vanilla Fit ".Length..],gamePath=$"chara/equipment/e{stem.Substring(6,4)}/model/{stem}.mdl";
+            if(customCurrent.Bundles.Any(b=>b.Recipe.GamePath==gamePath && b.Recipe.SourceKind=="vanilla"))
+                ReadRecipe(customCurrent.Match(gamePath,"vanilla",Game(gamePath))?.Recipe);
+            leaf=(meta["Name"]?.GetValue<string>()??stem)+" ("+stem+")";
+        }
+        else
+        {
+            string? original=meta["AetherformSource"]?.GetValue<string>()??meta["FamilySourceDirectory"]?.GetValue<string>();
+            if(original!=null && Directory.Exists(Path.Combine(root,original)))
+                foreach(var file in FamilyRefit.ResolveFiles(Path.Combine(root,original),RefitModLayout.SourceSettings(meta)))
+                    if(customCurrent.Bundles.Any(b=>b.Recipe.GamePath==file.Key && b.Recipe.SourceKind=="family") && File.Exists(file.Value))
+                        ReadRecipe(customCurrent.Match(file.Key,"family",File.ReadAllBytes(file.Value))?.Recipe);
+        }
+        if(RefitStorage.HasManualEdits(meta,folder))fitKind=RefitStorage.Manual;
+        if(RefitStorage.Stamp(meta,fitKind,sourceKind,sourceBody))Write(path,JsonSerializer.SerializeToUtf8Bytes(meta,new JsonSerializerOptions{WriteIndented=true}));
+        string destination=RefitStorage.Folder(meta["AetherformFitKind"]!.GetValue<string>(),sourceKind,meta["AetherformSourceBody"]!.GetValue<string>());
         Ok(pi.GetIpcSubscriber<string,string,string,int>("Penumbra.SetModPath.V5")
-            .InvokeFunc(directory,"",StandaloneRefit.Folder+"/"+directory));
-        organizedFamilyMods.Add(key);
+            .InvokeFunc(directory,"",destination+"/"+leaf));
+        organizedRefitMods.Add(key);
     }
 
     private static void Ok(int result)

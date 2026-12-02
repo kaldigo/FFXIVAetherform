@@ -7,7 +7,8 @@ namespace Aetherform;
 
 internal sealed class CustomFitStore : IDisposable
 {
-    internal sealed record Entry(string Id,string GamePath,string SourceKind,string SourceHash,string Recipe,string Sha256);
+    internal sealed record Entry(string Id,string GamePath,string SourceKind,string SourceHash,string Recipe,string Sha256,
+        string FitKind=RefitStorage.Manual,string SourceBody="");
     internal sealed record Index(int Schema,Entry[] Entries);
     private static readonly Uri Root=new("https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/custom-fits/");
     private readonly string directory;
@@ -37,7 +38,8 @@ internal sealed class CustomFitStore : IDisposable
         var index=JsonSerializer.Deserialize<Index>(bytes) ?? throw new InvalidDataException("Empty custom fit index.");
         if(index.Schema!=1 || index.Entries==null || index.Entries.Length>10000 || index.Entries.Any(e=>
             !CustomFitRecipe.IdValid(e.Id) || !CustomFitRecipe.PathValid(e.Recipe) || !CustomFitRecipe.HashValid(e.Sha256) ||
-            !CustomFitRecipe.HashValid(e.SourceHash) || e.SourceKind is not ("vanilla" or "family") || !CustomFitRecipe.GameValid(e.GamePath)) ||
+            !CustomFitRecipe.HashValid(e.SourceHash) || e.SourceKind is not ("vanilla" or "family") || !CustomFitRecipe.GameValid(e.GamePath) ||
+            !RefitStorage.KindValid(e.FitKind) || !RefitStorage.BodyValid(e.SourceBody)) ||
             index.Entries.Select(e=>e.Id).Distinct().Count()!=index.Entries.Length ||
             index.Entries.Select(e=>(e.GamePath,e.SourceKind,e.SourceHash)).Distinct().Count()!=index.Entries.Length)
             throw new InvalidDataException("Invalid custom fit index.");
@@ -55,7 +57,8 @@ internal sealed class CustomFitStore : IDisposable
     private CustomFitBundle Bundle(Entry e)
     {
         var recipe=CustomFitRecipe.Read(Cached(e.Sha256));
-        if(recipe.Id!=e.Id || recipe.GamePath!=e.GamePath || recipe.SourceKind!=e.SourceKind || recipe.SourceHash!=e.SourceHash)
+        if(recipe.Id!=e.Id || recipe.GamePath!=e.GamePath || recipe.SourceKind!=e.SourceKind || recipe.SourceHash!=e.SourceHash ||
+            recipe.FitKind!=e.FitKind || RefitStorage.Topology(recipe.SourceKind,recipe.SourceBody)!=RefitStorage.Topology(e.SourceKind,e.SourceBody))
             throw new InvalidDataException("Custom fit index and recipe disagree.");
         return new(recipe,e.Sha256,Assets(recipe).ToDictionary(a=>a.Sha256,a=>Cached(a.Sha256)));
     }
@@ -136,7 +139,7 @@ internal sealed class CustomFitStore : IDisposable
         var library=new CustomFitLibrary(ready.Values.GroupBy(b=>(b.Recipe.GamePath,b.Recipe.SourceKind,b.Recipe.SourceHash))
             .Select(g=>g.OrderByDescending(b=>index.Entries.Any(e=>e.Sha256==b.Revision)).ThenBy(b=>b.Recipe.Id,StringComparer.Ordinal).First()).ToArray());
         Write(Path.Combine(directory,"cached-index.json"),JsonSerializer.SerializeToUtf8Bytes(new Index(1,library.Bundles.Select(b=>new Entry(
-            b.Recipe.Id,b.Recipe.GamePath,b.Recipe.SourceKind,b.Recipe.SourceHash,"cached/"+b.Revision+".json",b.Revision)).ToArray())));
+            b.Recipe.Id,b.Recipe.GamePath,b.Recipe.SourceKind,b.Recipe.SourceHash,"cached/"+b.Revision+".json",b.Revision,b.Recipe.FitKind,b.Recipe.SourceBody)).ToArray())));
         return library;
     }
     private async Task Fetch(string path,string hash,int maximum,CancellationToken token)

@@ -39,6 +39,8 @@ public sealed class CustomFitRecipe
     public string Id { get; init; } = "";
     public string GamePath { get; init; } = "";
     public string SourceKind { get; init; } = "";
+    public string FitKind { get; init; } = RefitStorage.Manual;
+    public string SourceBody { get; init; } = "";
     public string SourceHash { get; init; } = "";
     public CustomFitVariant? Default { get; init; }
     public CustomFitVariant[] Variants { get; init; } = [];
@@ -54,6 +56,7 @@ public sealed class CustomFitRecipe
         var r=JsonSerializer.Deserialize<CustomFitRecipe>(bytes) ?? throw new InvalidDataException("Empty custom fit recipe.");
         if(r.Schema is not (1 or 2 or 3) || !IdValid(r.Id) || !HashValid(r.SourceHash) ||
             !GameValid(r.GamePath) || r.SourceKind is not ("vanilla" or "family") ||
+            !RefitStorage.KindValid(r.FitKind) || !RefitStorage.BodyValid(r.SourceBody) ||
             r.Variants==null || r.Variants.Length>32 || (r.Default==null && r.Variants.Length==0) ||
             r.Variants.Select(v=>v.Id).Distinct().Count()!=r.Variants.Length)
             throw new InvalidDataException("Invalid custom fit recipe.");

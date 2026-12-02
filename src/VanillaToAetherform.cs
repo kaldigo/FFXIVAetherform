@@ -6,7 +6,7 @@ internal static class VanillaToAetherform
     internal const string SourceBody = "Vanilla";
     internal const string TargetBody = "Aetherform";
     internal static string Cache(string config) => Path.Combine(config, "refits", SourceBody, TargetBody);
-    internal const string Folder = "Aetherform/Refits/Vanilla to Aetherform";
+    internal const string Folder = "Aetherform/AutoRefits/Vanilla";
     internal static string Bare(string slot, ushort race = 201) => $"chara/equipment/e0000/model/c{race:D4}e0000{slot}.mdl";
 
     internal static ushort Race(byte race, byte clan) => race switch

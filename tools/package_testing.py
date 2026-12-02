@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Testing: adds compact finished-fit morph assets and bakes the selected morph into generated models. The custom 4x No.2 Type B Leggings fit supports Medium and Large Yiggle B with Hip Dips, Soft Butt, or both. Reuses the reviewed plain meshes and preserves topology, UVs, weights, materials and equipment cuts. Keeps the .54 body configuration and .49 refit runtime. Render review and controlled movement checks passed; in-game animation and physics remain unverified.')
+                Changelog='Testing: separates curated/manual refits into Aetherform/Refits and automatic output into Aetherform/AutoRefits/Vanilla or Aetherform/AutoRefits/YAB. YAB and Rue share the topology folder; body shapes remain size options. Migrates managed Penumbra folder placement without moving model files or changing collection settings. Preserves manual classification and detected edited assets. Adds manual/automatic and source-topology fields to the shared refit catalogue for cached automatic uploads. Retains .55 morph baking, .54 body configuration and .49 runtime.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

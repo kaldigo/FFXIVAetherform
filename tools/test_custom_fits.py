@@ -35,6 +35,8 @@ class CatalogTests(unittest.TestCase):
             self.assertFalse((catalog / "source.mdl").exists())
             recipe = json.loads((catalog / "recipes/coat.json").read_text())
             self.assertEqual(recipe["SourceHash"], custom_fits.digest(source.read_bytes()))
+            self.assertEqual(recipe["FitKind"], "manual")
+            self.assertEqual(recipe["SourceBody"], "YAB")
             asset = catalog / recipe["Default"]["Mesh"]["Path"]
             asset.write_bytes(b"corrupted")
             with self.assertRaises(AssertionError):
@@ -56,6 +58,8 @@ class CatalogTests(unittest.TestCase):
             path.write_text(json.dumps(recipe))
             custom_fits.validate(root, build=True)
             custom_fits.validate(root)
+            entry = json.loads((root / "index.json").read_text())["Entries"][0]
+            self.assertEqual((entry["FitKind"], entry["SourceBody"]), ("manual", "Vanilla"))
             recipe["Default"]["Baked"].append(fit)
             path.write_text(json.dumps(recipe))
             with self.assertRaises(AssertionError):
@@ -75,6 +79,21 @@ class CatalogTests(unittest.TestCase):
             (root / "index.json").write_text('{"Schema":1,"Entries":[{}]}')
             with self.assertRaises(AssertionError):
                 custom_fits.validate(root)
+
+    def test_automatic_topology_classification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "recipes").mkdir()
+            recipe = dict(Schema=1, Id="automatic", GamePath="chara/equipment/e0649/model/c0201e0649_dwn.mdl",
+                          SourceKind="family", FitKind="automatic", SourceBody="YAB", SourceHash="a"*64,
+                          Default=dict(Id="default", Name="Shared automatic", Edits=[]))
+            path = root / "recipes/automatic.json"
+            path.write_text(json.dumps(recipe))
+            custom_fits.validate(root, build=True)
+            self.assertEqual(json.loads((root / "index.json").read_text())["Entries"][0]["FitKind"], "automatic")
+            for field, value in [("FitKind", "unknown"), ("SourceBody", "../../manual")]:
+                bad = dict(recipe, **{field: value});path.write_text(json.dumps(bad))
+                with self.assertRaises(AssertionError): custom_fits.validate(root, build=True)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ namespace Aetherform.Geometry;
 public static class StandaloneRefit
 {
     public const string Prefix = "AF Standalone Fit ";
-    public const string Folder = "Aetherform/Refits/YAB and Rue to Aetherform";
+    public const string Folder = "Aetherform/AutoRefits/YAB";
     public sealed record Model(string GamePath,string File,string Slot,ushort Race,Dictionary<string,List<string>> Settings);
     private static readonly Regex Equipment = new(@"^chara/equipment/e(?<set>\d{4})/model/c(?<race>\d{4})e\k<set>(?<slot>_top|_dwn|_glv|_sho)\.mdl$",RegexOptions.Compiled);
     private static readonly JsonSerializerOptions Json = new() { WriteIndented=true };
