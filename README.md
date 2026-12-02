@@ -14,16 +14,18 @@ On the testing branch, body 0.3.1 uses YAS only and transfers YAS Tre breast wei
 
 Extract the entire plugin ZIP to a dedicated folder. In Dalamud settings, open **Experimental**, add the extracted folder to **Dev Plugin Locations**, then load **Aetherform** under **Dev Tools → Installed Dev Plugins**. Load Penumbra.
 
-1. Open **/aetherform** and select your test collection on **Body installer**. Choose **Install body** and complete any import prompt in Penumbra. Aetherform enables the imported body in the collection you picked. Importing an update can replace an earlier copy of the body shared by other collections.
-2. Pick your chest and leg shape and other appearance options in the body mod's Penumbra settings. Assign your character to the test collection in Penumbra to preview it.
-3. Open **Physics preset builder**. Set chest motion, height, collision, butt, belly, thighs, genitals, Miqo’te ears and tail independently. Choose **Apply to collection**, then redraw your character in Penumbra. Named presets can be loaded into another collection and applied there.
-4. Switching your character back to its original collection restores that collection's appearance. Each applied preset is restored while the body is enabled and the plugin is loaded. Unloading the plugin removes its temporary physics redirects.
+1. Open **/aetherform**, go to **Installation & refits**, choose the initial collection and **Install body**. Complete any import prompt in Penumbra. Older installed bodies update in place automatically.
+2. Configure **Body**, **Body detail** and **Physics**. The footer preset selector and **Apply / Discard** are available from every page.
+3. Add, copy or remove presets on **Installation & refits**. Assign a preset or **Disabled** to each collection; multiple collections can share one preset. Apply updates the assigned collections and redraws their characters.
+4. Link compatible Aetherstripe/Aethertuft mods on **Integrations** to manage them per preset. Their actual enabled state and appearance choices are on **Body detail**.
+
+See [preset behavior, integration identities and validation](docs/preset-layout.md).
 
 The body ships with its own default physics. Custom presets resolve to one complete physics file per supported race at one priority above the body. The plugin assembles the selected simulators at runtime from 31 embedded sources. The catalog comes from the Aetherform physics bank with its reduced ear bounce and V1 tail. The pinned Proteus solver libraries are in vendor/proteus. Body assets are staged separately.
 
 ## Automatic refits on equip
 
-When Aetherform supplies both the selected chest and legs in your character’s effective collection, the plugin fits vanilla tops, bottoms, gloves and shoes as you wear them. The switch on **Body installer** is per collection and starts enabled. The target models come from the **Smallclothes** options, including the leg modifiers. Tops and bottoms bind to the embedded vanilla-to-AF map. **Cloth Detail 2** splits each triangle on a supported flexible equipment panel into four, interpolates its UVs and skinning weights, smooths the refit displacement and checks vertices and triangle interiors against the drawn skin in the rest pose. All supported panels in a garment share a bounded displacement field. The solver keeps vanilla waist attachments at the compatible body join, and distinguishes authored interior geometry from exterior cloth during clearance. The pass preserves original skin triangles and rigid single-bone islands. Meshes with active shape-replacement tables, unsupported vertex layouts, or a vertex count beyond the MDL limit retain their existing fit. Earlier editable fits remain available. Gloves and shoes keep their hand and foot shapes.
+When Aetherform supplies both the selected chest and legs in your character’s effective collection, the plugin fits vanilla tops, bottoms, gloves and shoes as you wear them. Assign a preset on **Installation & refits** to enable automatic refits for that collection. The target models come from the **Smallclothes** options, including the leg modifiers. Tops and bottoms bind to the embedded vanilla-to-AF map. **Cloth Detail 2** splits each triangle on a supported flexible equipment panel into four, interpolates its UVs and skinning weights, smooths the refit displacement and checks vertices and triangle interiors against the drawn skin in the rest pose. All supported panels in a garment share a bounded displacement field. The solver keeps vanilla waist attachments at the compatible body join, and distinguishes authored interior geometry from exterior cloth during clearance. The pass preserves original skin triangles and rigid single-bone islands. Meshes with active shape-replacement tables, unsupported vertex layouts, or a vertex count beyond the MDL limit retain their existing fit. Earlier editable fits remain available. Gloves and shoes keep their hand and foot shapes.
 
 Generated models appear under **Aetherform → Refits → Vanilla to Aetherform** in Penumbra. Each garment has its own mod with a Proteus Fit group, a separate option per target preset, and a Proteus/bodyretarget.json record. Choose the garment in Proteus to edit its fitted model. Previous outfit-cache files are reused on equip. The generated mod is enabled temporarily for the active collection at the lowest signed priority. Handmade model replacements win. Save upstream Proteus corrections as separate mods above the handmade fits. The local cache is separated by source and target under **refits/Vanilla/Aetherform**. Generated files are cached for reuse with the same shape and game version. The plugin watches the local player and leaves unsupported races, model layouts, and unrelated model replacements alone.
 
@@ -45,7 +47,7 @@ YAB and Rue gear prefers verified direct topology correspondence to the selected
 
 ## Build
 
-Requires Windows, .NET 10, Python 3, and the Dalamud API 15 development assemblies. Clone [AetherglassUI](https://github.com/kaldigo/FFXIV-AetherglassUI) into a sibling directory named AetherglassUI and check out revision f3960c317f9c35e7ddba82310aad2e7e240b92d1.
+Requires Windows, .NET 10, Python 3, and the Dalamud API 15 development assemblies. Clone [AetherglassUI](https://github.com/kaldigo/FFXIV-AetherglassUI) into a sibling directory named AetherglassUI and check out revision 3a566f2e80b4c9cdd4ec4bf78b74402c57b031af.
 
 From this repository, run:
 

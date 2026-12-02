@@ -36,7 +36,12 @@ internal static class BodyConfigurationCheck
         var groups=summary["Groups"]!.AsArray().OfType<JsonObject>().ToArray();
         Check(groups.Length==config.Groups.Length*3,"Per-collection summaries missing.");
         Check(JsonNode.DeepEquals(summary["DefaultData"],metadata["DefaultData"]),"Notes changed body defaults/assets.");
-        for(int i=0;i<config.Groups.Length;i++)Check(JsonNode.DeepEquals(groups[i],metadata["Groups"]![i]),"Notes changed native choice data.");
+        for(int i=0;i<config.Groups.Length;i++)
+        {
+            var normalized=groups[i].DeepClone().AsObject();var options=normalized["Options"]!.AsArray();
+            foreach(var option in options.OfType<JsonObject>().Where(o=>o["Name"]?.GetValue<string>()==BodySelection.Game).ToArray())options.Remove(option);
+            Check(JsonNode.DeepEquals(normalized,metadata["Groups"]![i]),"Notes changed native choice data.");
+        }
         foreach(var note in groups.Skip(config.Groups.Length))
             Check(note["Type"]!.GetValue<string>()=="Single"&&note["Options"]!.AsArray().Count==1&&note["Options"]![0]?["Files"]==null,"Applied notes redirect assets or expose competing choices.");
         Check(JsonNode.DeepEquals(summary,config.Summarize(summary,profiles,names)),"Repeated notes duplicate or change records.");

@@ -4,6 +4,11 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args.Length==1 && args[0]=="--preset-layout")
+{
+    PresetLayoutCheck.Run();return;
+}
+
 if(args.Length==1 && args[0]=="--body-configuration")
 {
     BodyConfigurationCheck.Run();return;

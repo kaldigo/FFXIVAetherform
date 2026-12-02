@@ -31,6 +31,8 @@ internal sealed class BodyModUpdate : IDisposable
             var meta = JsonNode.Parse(reader.ReadToEnd())!.AsObject();
             if (meta["Name"]?.GetValue<string>() != "Aetherform") throw new InvalidDataException("Unexpected body package.");
             BodySetup.RequireSlots(meta);
+            var nails=NailExtension.Apply(meta);
+            BodySelection.EnsureReplacementOptions(meta);
             if (previous["Identifier"] != null) meta["Identifier"] = previous["Identifier"]!.DeepClone();
             // Validate the complete archive before touching the installed mod.
             var files = zip.Entries.Where(e => !e.FullName.EndsWith('/')).ToArray();
@@ -41,6 +43,7 @@ internal sealed class BodyModUpdate : IDisposable
                 token.ThrowIfCancellationRequested();
                 using var data = file.Open(); transaction.Replace(paths[file], data);
             }
+            foreach(var (name,bytes) in nails){token.ThrowIfCancellationRequested();using var data=new MemoryStream(bytes);transaction.Replace(transaction.Target(name),data);}
             token.ThrowIfCancellationRequested();
             using var json = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(meta.ToJsonString()));
             transaction.Replace(metadata, json);

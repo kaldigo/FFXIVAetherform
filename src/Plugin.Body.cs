@@ -5,10 +5,9 @@ namespace Aetherform;
 public sealed partial class Plugin
 {
     private BodyConfiguration? bodyCatalog;
-    private Dictionary<string,List<string>>? bodyDraft;
     private string bodyCatalogPath = "";
     private DateTime bodyCatalogStamp;
-    private Guid bodyDraftCollection;
+    private bool bodyHasNailColors;
     private string[] bodyMigrationNotes = [];
     private readonly HashSet<string> automaticBodyAttempts = [];
     private bool automaticBodyUpdate;
@@ -23,40 +22,36 @@ public sealed partial class Plugin
         catch(Exception ex){log.Warning(ex,"Could not check the latest body release; retaining the bundled verified release.");}
     }
 
-    private Dictionary<string,List<string>> CurrentBodyChoices(Guid collection)
+    private void LoadBodyChoices(string root)
     {
-        if (body == null) return [];
-        var result=pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
-            (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp")
-            .InvokeFunc(collection,body,"",true,false,0);
-        if(result.Item1!=0)throw new IOException("Could not read the collection's body settings from Penumbra.");
-        if (result.Item2 is not {} saved) return [];
-        return BodyConfiguration.Copy(saved.Item3);
-    }
-    private void LoadBodyChoices(string root,bool fromPenumbra=false)
-    {
-        if (body == null) { bodyCatalog=null;bodyDraft=null;return; }
+        if (body == null) { bodyCatalog=null;return; }
         string path=Path.Combine(root,body,"meta.json");var stamp=File.GetLastWriteTimeUtc(path);
         bool changed=path!=bodyCatalogPath || stamp!=bodyCatalogStamp;
         if(changed)
         {
-            bodyCatalog=new(JsonNode.Parse(File.ReadAllBytes(path))!.AsObject());
+            var metadata=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
+            bodyCatalog=new(metadata);bodyHasNailColors=metadata["Groups"]!.AsArray().Any(g=>g!["Name"]?.GetValue<string>()==NailMaterials.GroupName);
             bodyCatalogPath=path;bodyCatalogStamp=stamp;
         }
-        if(selected==Guid.Empty || !collections.ContainsKey(selected)) return;
-        if (!fromPenumbra && !changed && bodyDraft!=null && bodyDraftCollection==selected) return;
-        var prior=!fromPenumbra && bodyDraftCollection==selected && bodyDraft!=null ? bodyDraft :
-            !fromPenumbra && profiles.Body.TryGetValue(selected,out var saved) ? saved : CurrentBodyChoices(selected);
-        var migrated=bodyCatalog!.Migrate(prior);
-        bodyDraft=migrated.Choices;
-        if(migrated.Changes.Length>0 || bodyDraftCollection!=selected)bodyMigrationNotes=migrated.Changes;
-        bodyDraftCollection=selected;
-        if(fromPenumbra || !profiles.Body.ContainsKey(selected))
-        {profiles.Body[selected]=BodyConfiguration.Copy(bodyDraft);Save();}
+        InitializePresets();
+        if(profiles.Presets.Migrated && !Busy && !bodyHasNailColors)RecordBodyChoices(root);
+        if (editBook!=null && bodyCatalog!=null)
+        {
+            if(changed)
+            {
+                foreach(var preset in profiles.Presets.Items.Values.Concat(editBook.Items.Values))
+                {preset.Body=bodyCatalog.Migrate(preset.Body).Choices;BodySelection.Unify(bodyCatalog,preset.Body);}
+                Save();
+            }
+        }
     }
+
     private void SetBodyChoices(Guid collection,IReadOnlyDictionary<string,List<string>> desired)
     {
-        foreach(var (group,values) in desired)
+        var mapped=desired.ContainsKey(BodySelection.Smallclothes)
+            ?BodySelection.ToMod(new BodyConfiguration(JsonNode.Parse(File.ReadAllBytes(Path.Combine(pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),body!,"meta.json")))!.AsObject()),desired)
+            :desired;
+        foreach(var (group,values) in mapped)
             Check(pi.GetIpcSubscriber<Guid,string,string,string,IReadOnlyList<string>,int>("Penumbra.TrySetModSettings.V5")
                 .InvokeFunc(collection,body!,"",group,values));
     }
@@ -66,7 +61,8 @@ public sealed partial class Plugin
         if(body==null)return;
         string path=Path.Combine(root,body,"meta.json");var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();var catalog=new BodyConfiguration(meta);
         var summary=catalog.Summarize(meta,profiles.Body,collections);
-        BodyConfiguration.Commit(path,summary,ReloadBody,ReloadBody);
+        if(profiles.Presets.Migrated)NailMaterials.AddOptions(Path.GetDirectoryName(path)!,summary,profiles.Presets.Items.Values);
+        BodyConfiguration.Commit(path,summary,()=>{ReloadBody();if(profiles.Presets.Migrated)foreach(var (collection,preset) in profiles.Presets.Assignments)if(preset.HasValue&&collections.ContainsKey(collection))SetOption(collection,body,NailMaterials.GroupName,[preset.Value.ToString("N")]);},ReloadBody);
         versions.Clear();bodyCatalogStamp=default;
     }
     private void FinishBodyUpdate(string root,BodyModUpdate update)
@@ -85,22 +81,6 @@ public sealed partial class Plugin
             }
             profiles.Body=originalProfiles;bodyUpdateSettings=null;Save();
         });
-    }
-    private void ApplyBodyChoices()
-    {
-        if(body==null || bodyCatalog==null || bodyDraft==null || bodyDraftCollection!=selected) return;
-        string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
-        string path=Path.Combine(root,body,"meta.json");var metadata=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
-        var previous=CurrentBodyChoices(selected);var desired=bodyCatalog.Migrate(bodyDraft);
-        var profilesAfter=profiles.Body.ToDictionary(p=>p.Key,p=>BodyConfiguration.Copy(p.Value));profilesAfter[selected]=BodyConfiguration.Copy(desired.Choices);
-        var summary=bodyCatalog.Summarize(metadata,profilesAfter,collections);
-        var beforeProfiles=profiles.Body;
-        BodyConfiguration.Commit(path,summary,
-            ()=>{ReloadBody();SetBodyChoices(selected,desired.Choices);profiles.Body=profilesAfter;Save();},
-            ()=>{ReloadBody();SetBodyChoices(selected,previous);profiles.Body=beforeProfiles;Save();});
-        bodyDraft=desired.Choices;bodyMigrationNotes=desired.Changes;
-        versions.Clear();bodyCatalogStamp=default;fits.Reset();nextPoll=0;
-        RedrawCollection(selected);status="Body settings applied to "+collections[selected]+".";
     }
     private void RedrawCollection(Guid collection) => RedrawCollections([collection]);
     private void RedrawCollections(IEnumerable<Guid> collectionsToRedraw)

@@ -95,14 +95,16 @@ internal static class BodySetup
             {
                 var metaEntry = input.GetEntry("meta.json") ?? throw new InvalidDataException("Missing body metadata.");
                 using var reader = new StreamReader(metaEntry.Open());
-                var meta = JsonNode.Parse(reader.ReadToEnd())!.AsObject(); RequireSlots(meta);
+                var meta = JsonNode.Parse(reader.ReadToEnd())!.AsObject(); RequireSlots(meta); var nails=NailExtension.Apply(meta); BodySelection.EnsureReplacementOptions(meta);
                 foreach (var entry in input.Entries)
                 {
                     token.ThrowIfCancellationRequested();
+                    if (nails.ContainsKey(entry.FullName)) continue;
                     using var dest = output.CreateEntry(entry.FullName, CompressionLevel.Fastest).Open();
                     if (entry.FullName == "meta.json") { using var text = new StreamWriter(dest); text.Write(meta.ToJsonString()); }
                     else { using var data = entry.Open(); data.CopyTo(dest); }
                 }
+                foreach(var (name,bytes) in nails){using var dest=output.CreateEntry(name,CompressionLevel.Fastest).Open();dest.Write(bytes);}
             }
             File.Move(temporary, path, true); return path;
         }

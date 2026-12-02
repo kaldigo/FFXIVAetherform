@@ -25,4 +25,5 @@
     <None Update="runtime-refit.json" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="Lumina" HintPath="$(DalamudDir)/Lumina.dll" Private="false"/>
   </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../assets/nail-options.zip" LogicalName="Aetherform.nail-options.zip" /></ItemGroup>
 </Project>

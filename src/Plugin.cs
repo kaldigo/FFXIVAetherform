@@ -7,6 +7,8 @@ namespace Aetherform;
 
 internal sealed class Profiles
 {
+    public PresetBook Presets { get; set; } = new();
+    public Dictionary<string, ModSnapshot> IntegrationBackups { get; set; } = [];
     public Dictionary<Guid, int[]> Applied { get; set; } = [];
     public Dictionary<Guid, Dictionary<string,List<string>>> Body { get; set; } = [];
     public int RefitPriority { get; set; } = -1;
@@ -98,7 +100,7 @@ public sealed partial class Plugin : IDalamudPlugin
             if (bank == null)
             {
                 bank = new(payloadDirectory, cacheDirectory);
-                Select(selected);
+                if (!profiles.Presets.Migrated) Select(selected);
             }
             var mods = pi.GetIpcSubscriber<Dictionary<string, string>>("Penumbra.GetModList");
             if (!mods.HasFunction) { collections.Clear(); active.Clear(); fits.Reset(); body = null; installedBodyVersion = null; bodyNeedsUpdate = false; return; }
@@ -125,7 +127,7 @@ public sealed partial class Plugin : IDalamudPlugin
             body = bodies.FirstOrDefault().Directory;
             installedBodyVersion = bodies.FirstOrDefault().Version;
             bodyNeedsUpdate = body != null && (!BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version) ||
-                installedBodyVersion == bodyRelease.Version && !BodySetup.RequiredSlots(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(root,body,"meta.json")))!.AsObject()));
+                installedBodyVersion == bodyRelease.Version && (!BodySetup.RequiredSlots(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(root,body,"meta.json")))!.AsObject()) || !NailExtension.IsPresent(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(root,body,"meta.json")))!.AsObject())));
             if (bodyUpdate != null)
             {
                 if (!bodyUpdate.IsCompleted) return;
@@ -157,6 +159,7 @@ public sealed partial class Plugin : IDalamudPlugin
                 else if (Environment.TickCount64 > deadline) { installing = null; bodyUpdateSettings = null; status = "Import timed out. Check the import in Penumbra."; }
             }
             LoadBodyChoices(root);
+            ScanIntegrations(root, mods.InvokeFunc());
             if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
                 automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
             fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
@@ -276,23 +279,10 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         if (result is not (0 or 1)) throw new InvalidOperationException($"Penumbra returned error {result}.");
     }
-    private void Apply()
-    {
-        profiles.Applied.TryGetValue(selected, out var prior);
-        profiles.Applied[selected] = [..draft];
-        try { Sync(selected, true); Save(); }
-        catch
-        {
-            if (prior != null) { profiles.Applied[selected] = prior; Sync(selected); }
-            else { profiles.Applied.Remove(selected); Remove(selected); }
-            throw;
-        }
-        RedrawCollection(selected);
-        status = "Physics applied to " + collections[selected] + ".";
-    }
     private void Report(Exception ex)
     {
         status = ex.Message;
+        presetError=ex.Message;
         log.Warning(ex, "Aetherform operation failed.");
     }
     public void Dispose()

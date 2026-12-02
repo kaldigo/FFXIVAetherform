@@ -21,10 +21,25 @@ internal static class BodyUpdateCheck
         using var before=ZipFile.OpenRead(source); using var after=ZipFile.OpenRead(prepared);
         using var reader=new StreamReader(after.GetEntry("meta.json")!.Open());
         var meta=JsonNode.Parse(reader.ReadToEnd())!.AsObject();Check(BodySetup.RequiredSlots(meta),"Real package retains a None body selector.");
+        Check(NailExtension.IsPresent(meta),"Fresh import is missing the nail extension.");
         var catalog=new BodyConfiguration(meta);
-        Check(catalog.Groups.Where(g=>g.Page==1).All(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)),"The actual body hair page was mixed with body setup.");
+        Check(BodySelection.Options(catalog,"Hands").Length==4,"YAB nail shapes missing from the real body.");
+        foreach(var group in meta["Groups"]!.AsArray().OfType<JsonObject>().Where(g=>g["Type"]?.GetValue<string>()=="Imc"))Check(group["Identifier"]!=null&&group["DefaultEntry"]!=null,"Native nail IMC data was lost.");
+        Check(catalog.Groups.Where(g=>g.Page==1).All(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)||g.Name.Contains("nail Options",StringComparison.Ordinal)),"The actual body hair page was mixed with body setup.");
         var defaults=catalog.Migrate(new Dictionary<string,List<string>>());
         Check(catalog.Migrate(defaults.Choices).Changes.Length==0,"Real body defaults do not round-trip.");
+        string materialRoot=Path.Combine(output,"nail-color-check");Directory.CreateDirectory(materialRoot);
+        var required=meta["Groups"]!.AsArray().OfType<JsonObject>().Single(g=>g["Name"]?.GetValue<string>()=="Required Files")["Options"]![0]!["Files"]!.AsObject();
+        foreach(var pair in required.Where(p=>p.Key.Contains("_yafinger.mtrl",StringComparison.Ordinal)||p.Key.Contains("_yatoe.mtrl",StringComparison.Ordinal)))
+        {
+            string relative=pair.Value!.GetValue<string>(),target=Path.Combine(materialRoot,relative);Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            using var sourceMaterial=before.GetEntry(relative)!.Open();using var dest=File.Create(target);sourceMaterial.CopyTo(dest);
+        }
+        var colorPreset=new AetherPreset();colorPreset.Nails.Finger1="#FF0000";colorPreset.Nails.Finger2="#00FF00";
+        NailMaterials.AddOptions(materialRoot,meta,[colorPreset]);
+        var colorGroup=meta["Groups"]!.AsArray().OfType<JsonObject>().Single(g=>g["Name"]?.GetValue<string>()==NailMaterials.GroupName);
+        Check(colorGroup["Options"]![1]!["Files"]!.AsObject().Count>0,"The real material did not receive color variants.");
+        Check(new BodyConfiguration(meta).Groups.All(g=>g.Name!=NailMaterials.GroupName),"Managed nail variants leaked into editable body controls.");
         int count=0;
         foreach(var entry in before.Entries.Where(e=>e.FullName!="meta.json"))
         {
