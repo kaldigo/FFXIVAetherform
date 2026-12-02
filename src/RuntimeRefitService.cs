@@ -72,7 +72,7 @@ internal sealed class RuntimeRefitService : IDisposable
             configuration["snapshot"]=snapshot;configuration["assets"]=Path.Combine(job,"incoming","materials");
             configuration["densityGroups"]=new[]{slot is "_dwn" or "_sho"?"legs":"top"};
             string nativeBodies=Path.Combine(job,"native-bodies.json");
-            string inspect=Path.Combine(job,"inspect.json");File.WriteAllText(inspect,JsonSerializer.Serialize(new{targets,legOptions,output=nativeBodies}));
+            string inspect=Path.Combine(job,"inspect.json");File.WriteAllText(inspect,JsonSerializer.Serialize(new{targets,originals,legOptions,output=nativeBodies}));
             AnalyzedWriter.InspectBodies(inspect);
             var request=new{schema=1,model=modelName,source=input,mode="runtime",density=1,nativeParent=true,output=Path.Combine(job,"output"),
                 runtimeAnalysis=true,pipeline=configuration,

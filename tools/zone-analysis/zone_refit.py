@@ -25,7 +25,7 @@ from zone_binding import bind
 from clean_reference import normals
 
 
-def prepare_source(snapshot,assets,density_reference,zones,output,factor=1.,groups=None):
+def prepare_source(snapshot,assets,density_reference,zones,output,factor=1.,groups=None,source_interfaces=None):
     out=Path(output);out.mkdir(parents=True,exist_ok=True);start=time.perf_counter()
     source=read_source(snapshot)
     if zones['sourceHash']!=source.source_hash:raise ValueError('Analysis native hash mismatch')
@@ -35,7 +35,9 @@ def prepare_source(snapshot,assets,density_reference,zones,output,factor=1.,grou
         cached=json.loads((out/'prepared/density-report.json').read_text())
         if cached['factor']!=factor or cached['densityReferenceGroups']!=groups:raise ValueError('Cached density settings differ')
         if digest(density_reference) not in cached['inputHashes'].values():raise ValueError('Cached density reference differs')
-    if not (out/'prepared/density-report.json').exists():prepare(snapshot,assets,density_reference,out/'prepared',factor,groups)
+        interface_hash=hashlib.sha256(np.asarray(source_interfaces,dtype='<f8').tobytes()).hexdigest() if source_interfaces is not None and len(source_interfaces) else None
+        if cached.get('sharedSourceInterfaceHash')!=interface_hash:raise ValueError('Cached source body interfaces differ')
+    if not (out/'prepared/density-report.json').exists():prepare(snapshot,assets,density_reference,out/'prepared',factor,groups,source_interfaces=source_interfaces)
     native=out/'prepared/source-reference.npz';control=out/'prepared/control.npz'
     features=geometry_features(np.load(native),np.load(control),json.loads((Path(assets)/'materials.json').read_text()))
     save_analysis(out/'geometry-features.json',features,native,control)
@@ -73,7 +75,7 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
     analysis=dict(skinFace=np.flatnonzero(skin).tolist(),inputHashes={str(folder/'source.npz'):digest(folder/'source.npz')})
     mark('load')
     binding,meta=bind(mesh,analysis,np.load(atlas),uv_convention)
-    initial=binding['effectiveTargetAnchor']+np.einsum('nij,nj->ni',binding['bodyRotation'],p-binding['sourceAnchor'])
+    initial=binding['effectiveTargetAnchor']+np.einsum('nij,nj->ni',binding['bodyRotation'],binding.get('offsetSourcePosition',p)-binding['sourceAnchor'])
     np.savez_compressed(out/'bindings.npz',**binding)
     mark('binding')
     result=dict(status='running',productionReady=False,runtimeRoute='existing-handler',sourceHash=zones['sourceHash'],analysisHash=digest(folder/'zones.json'),atlasHash=digest(atlas),bodyBinding=meta,seconds=0.,fallback='existing-handler',geometryAcceptance=False,solverCodeHashes={f.name:digest(f) for f in Path(__file__).parent.glob('zone_*.py')})

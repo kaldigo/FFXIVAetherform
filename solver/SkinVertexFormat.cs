@@ -97,4 +97,20 @@ internal sealed class SkinVertexFormat
         }
         return result;
     }
+
+    internal IEnumerable<(byte Index,float[] Values)> UvChannels(int face,Point bary)
+    {
+        double[] weights=[1-bary.X-bary.Y,bary.X,bary.Y];
+        foreach(var e in fields.Where(f=>f.Usage==4))
+        {
+            var values=new float[e.Type==0?1:e.Type is 1 or 13?2:e.Type==2?3:4];var corner=new float[4];
+            int stream=buffer+BitConverter.ToInt32(body,header+20+4*e.Stream);
+            for(int k=0;k<3;k++)
+            {
+                SecondSkinWriter.ReadTyped(body,stream+renderCorners[3*face+k]*body[header+32+e.Stream]+e.Offset,e.Type,corner);
+                for(int c=0;c<values.Length;c++)values[c]+=(float)weights[k]*corner[c];
+            }
+            yield return(e.UsageIndex,values);
+        }
+    }
 }

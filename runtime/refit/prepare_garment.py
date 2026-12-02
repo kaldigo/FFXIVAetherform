@@ -1,5 +1,5 @@
 """Prepare native garment lineage and density without outfit or slot assumptions."""
-import argparse,json
+import argparse,json,hashlib
 from pathlib import Path
 import numpy as np
 from reference_surface import load_snapshot,mesh_arrays,areas
@@ -8,7 +8,7 @@ from garment_analysis import digest
 from garment_topology import weld_garment
 
 
-def prepare(snapshot,assets,density_reference,output,factor=4.,density_groups=None,density_control=None):
+def prepare(snapshot,assets,density_reference,output,factor=4.,density_groups=None,density_control=None,source_interfaces=None):
     output=Path(output)
     if output.exists():raise ValueError('Use a new preparation output directory')
     if factor<=0:raise ValueError('Density factor must be positive')
@@ -26,15 +26,17 @@ def prepare(snapshot,assets,density_reference,output,factor=4.,density_groups=No
         select=np.isin(reference['group'],density_groups)
         if not select.any():raise ValueError('No density reference faces match the requested groups')
     mean=areas(reference['position'][reference['triangles'][select]]).mean();surface=areas(source['sourcePosition']).sum();desired=surface/mean*factor
+    interface_limit=float(np.sqrt(areas(reference['position'][reference['triangles']]).mean()/factor/.15))
+    def tessellate(edge):return refine(v,t,edge,source_interfaces=source_interfaces,interface_max_edge=interface_limit)
     v,t=weld_garment(source);lo=np.sqrt(mean/factor);hi=6*lo;edge=np.sqrt(mean/factor/.15);best=None;cached=False
     if density_control is not None:
         previous=np.load(density_control);edges=previous['triangles'][:,[[0,1],[1,2],[2,0]]]
         edge=float(np.linalg.norm(previous['position'][edges[...,0]]-previous['position'][edges[...,1]],axis=-1).max())+1e-8
-        nv,nt,parent,bc=refine(v,t,edge);error=abs(len(nt)/desired-1)
+        nv,nt,parent,bc=tessellate(edge);error=abs(len(nt)/desired-1)
         if error<.03:best=(error,nv,nt,parent,bc,edge);cached=True
         print('Reused density calibration',len(nt),'relative error',error,flush=True)
     for iteration in range(0 if cached else 14):
-        nv,nt,parent,bc=refine(v,t,edge);error=abs(len(nt)/desired-1)
+        nv,nt,parent,bc=tessellate(edge);error=abs(len(nt)/desired-1)
         if best is None or error<best[0]:best=(error,nv,nt,parent,bc,edge)
         print('Density iteration',iteration+1,'triangles',len(nt),'target',round(desired),flush=True)
         if error<.015:break
@@ -45,6 +47,7 @@ def prepare(snapshot,assets,density_reference,output,factor=4.,density_groups=No
     if error>.03:raise ValueError('Density calibration did not reach 3% tolerance')
     output.mkdir(parents=True);np.savez_compressed(output/'source-reference.npz',**source);np.savez_compressed(output/'control.npz',position=nv,triangles=nt,sourceFace=parent,sourceBarycentric=bc)
     report=dict(inputHashes={str(p):digest(p) for p in [snapshot,density_reference,Path(assets)/'materials.json']+([] if density_control is None else [density_control])},factor=factor,densityReferenceGroups=density_groups,vertices=len(nv),triangles=len(nt),relativeDensityError=error,maxEdgeMm=float(edge),afMeanTriangleAreaMm2=float(mean))
+    if source_interfaces is not None and len(source_interfaces):report.update(sharedInterfaceEdgeLimitMm=interface_limit,sharedSourceInterfaceEdges=len(source_interfaces),sharedSourceInterfaceHash=hashlib.sha256(np.asarray(source_interfaces,dtype='<f8').tobytes()).hexdigest())
     (output/'density-report.json').write_text(json.dumps(report,indent=2)+'\n');return report
 
 

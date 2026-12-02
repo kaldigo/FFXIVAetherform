@@ -2,13 +2,23 @@
 import numpy as np
 
 
-def refine(v,t,max_edge):
+def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None):
     if np.any(np.asarray(max_edge)<=0):raise ValueError('Edge limits must be positive')
     parent=np.arange(len(t));bary=np.repeat(np.eye(3)[None],len(t),axis=0)
     for _ in range(24):
         edges=np.sort(t[:,[[0,1],[1,2],[2,0]]],axis=-1)
         length=np.linalg.norm(v[edges[...,0]]-v[edges[...,1]],axis=-1)
         limit=max_edge if np.isscalar(max_edge) else np.asarray(max_edge)[parent,None]
+        if source_interfaces is not None and len(source_interfaces):
+            if interface_max_edge is None or interface_max_edge<=0:raise ValueError('Shared body interfaces need a positive common edge limit')
+            points=v[edges.reshape(-1,2)];protected=np.zeros(len(points),bool)
+            for a,b in source_interfaces:
+                vector=b-a;den=float(vector@vector)
+                if den<1e-20:continue
+                delta=points-a;u=np.clip(np.einsum('nki,i->nk',delta,vector)/den,0,1)
+                protected|=(np.linalg.norm(delta-u[:,:,None]*vector,axis=2)<.001).all(1)
+            limit=np.broadcast_to(np.asarray(limit,float),length.shape).copy()
+            limit[protected.reshape(length.shape)]=interface_max_edge
         selected=np.unique(edges[length>limit],axis=0)
         if not len(selected):return v,t,parent,bary
         mid={tuple(e):len(v)+i for i,e in enumerate(selected)}

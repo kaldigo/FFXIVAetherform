@@ -64,8 +64,9 @@ def execute(request):
             case=out/'new'/model;case.mkdir(parents=True);(case/'config.json').write_text(json.dumps(cfg,indent=2)+'\n')
             if route.mode=='runtime' and cfg.get('zoneBodyReference'):
                 from runtime_zones import run as run_zones
-                run_zones(cfg,case)
+                zone_result=run_zones(cfg,case)
                 record['geometryMethod']='source-zones-neutral-1x'
+                record['bodyBinding']={k:v for k,v in zone_result['bodyBinding'].items() if isinstance(v,(str,int,float,bool))}
             else:
                 command=[sys.executable,'-u',str(ROOT/'benchmark_refit_replacement.py'),'new-case','--output',str(out),'--model',model]
                 if route.mode=='runtime' or request.get('convertMovement',True) is False:command.append('--skip-movement')

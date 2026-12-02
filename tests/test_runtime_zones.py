@@ -29,6 +29,7 @@ class ZoneRuntime(unittest.TestCase):
             self.assertEqual((Path(cfg['snapshot']).parent/'materials/materials.json').read_text(),'[]')
             if fail:raise ValueError('source-frame-triangle-reversal')
             (case/'result.json').write_text(json.dumps(dict(status='zone-runtime-candidate')))
+            return dict(bodyBinding={})
         with patch.object(run_refit,'plan',return_value=(route,Analysis(True,'usable',construction={}),source,'gear',digest(source))), \
              patch('runtime_body.prepare',side_effect=lambda cfg,legacy,out:cfg) as body, \
              patch('runtime_zones.run',side_effect=zones) as solver, \

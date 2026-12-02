@@ -14,6 +14,32 @@ from garment_geometry import operator,body_rotations,project_rotation
 from garment_analysis import digest
 
 
+def skin_interface_blend(atlas,points,inner_mm=2.,outer_mm=20.):
+    """Compact transition at interfaces between shared body regions."""
+    if 'sourceInterfaceEdges' in atlas:
+        segment=atlas['sourceInterfaceEdges']
+    else:
+        t=atlas['bodyTriangles'];p=atlas['targetPosition'];_,region=np.unique(atlas['bodyRegion'],return_inverse=True)
+        if len(np.unique(region))<2:return np.zeros(len(points))
+        _,first,weld=np.unique(np.rint(p*1e4).astype(np.int64),axis=0,return_index=True,return_inverse=True)
+        edges=np.sort(weld[t][:,[[0,1],[1,2],[2,0]]].reshape(-1,2),axis=1)
+        unique,inv=np.unique(edges,axis=0,return_inverse=True);labels=np.repeat(region,3)
+        low=np.full(len(unique),region.max()+1,int);high=np.full(len(unique),-1,int)
+        np.minimum.at(low,inv,labels);np.maximum.at(high,inv,labels)
+        seam=unique[low!=high]
+        if not len(seam):return np.zeros(len(points))
+        segment=p[first[seam]]
+    if not len(segment):return np.zeros(len(points))
+    a=segment[:,0];edge=segment[:,1]-a;length=np.maximum((edge*edge).sum(1),1e-20)
+    distance=[]
+    for start in range(0,len(points),512):
+        delta=points[start:start+512,None]-a
+        u=np.clip(np.einsum('nsi,si->ns',delta,edge)/length,0,1)
+        distance.extend(np.linalg.norm(delta-u[:,:,None]*edge,axis=2).min(1))
+    u=np.clip((np.asarray(distance)-inner_mm)/(outer_mm-inner_mm),0,1)
+    return 1-u*u*(3-2*u)
+
+
 def lookup(uv,query,surface,tolerance=1e-3):
     """UV triangle lookup rejects overlapping islands with different targets."""
     a,b=uv[:,1]-uv[:,0],uv[:,2]-uv[:,0];det=a[:,0]*b[:,1]-a[:,1]*b[:,0]
@@ -117,12 +143,43 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
         hits=np.flatnonzero((corner_vertex==vertex)&known)
         if max(np.linalg.norm(sa[hits]-sa[hits[0]],axis=1).max(),np.linalg.norm(ta[hits]-ta[hits[0]],axis=1).max())>1e-3:conflicts.append(int(vertex));continue
         k=hits[0];fixed[vertex]=True;anchor[vertex]=sa[k];target[vertex]=ta[k];sf[vertex]=corner_sf[k];sb[vertex]=corner_sb[k];bf[vertex]=corner_bf[k];bb[vertex]=corner_bb[k]
+    canonical=np.zeros(len(p),bool)
+    if 'sourceInterfaceEdges' in atlas:
+        # A point on a native shared body cut has no authored garment offset.
+        # Its physical identity is stronger evidence than a gear-specific UV
+        # chart, or the curved scaffold reconstructed separately per garment.
+        raw_corner=np.einsum('fci,fij->fcj',mesh['sourceBarycentric'],mesh['sourcePosition'][mesh['sourceFace']])
+        raw=np.zeros_like(p);count=np.zeros(len(p));np.add.at(raw,t.ravel(),raw_corner.reshape(-1,3));np.add.at(count,t.ravel(),1);raw/=np.maximum(count,1)[:,None]
+        skin_vertices=np.unique(corner_vertex)
+        ids=skin_vertices[skin_interface_blend(atlas,raw[skin_vertices],.001,.002)>1-1e-12]
+        if len(ids):
+            _,sf[ids],sb[ids]=closest_surface(raw[ids],sv[st]);anchor[ids]=np.einsum('ni,nij->nj',sb[ids],sv[st[sf[ids]]])
+            for label in np.unique(source_region[sf[ids]]):
+                selected=ids[source_region[sf[ids]]==label];faces=np.flatnonzero(body_region==label)
+                _,f,b=closest_surface(anchor[selected],bv[bt[faces]]);bf[selected]=faces[f];bb[selected]=b
+            target[ids]=evaluate(controls,bf[ids],bb[ids])
+            centre=ids[abs(raw[ids,0])<1e-4];target[centre,0]=0.
+            canonical[ids]=True;fixed[ids]=True
     L,mass=operator(p,t);Q=diags(mass)+18.**2*L;free=np.flatnonzero(~fixed);pins=np.flatnonzero(fixed);delta=target-anchor;smoothed=delta.copy()
     if len(free):smoothed[free]=spsolve(Q[free][:,free].tocsc(),mass[free,None]*delta[free]-Q[free][:,pins]@delta[pins])
     effective=anchor+smoothed;effective[fixed]=target[fixed]
+    # Independent garment smoothing must agree where body regions join. Use
+    # the body address at those interfaces, with a compact, smooth transition
+    # through adjacent skin. Preserve authored offsets and body rotation.
+    skin_vertices=np.unique(corner_vertex);interface=skin_interface_blend(atlas,p[skin_vertices] if 'sourceInterfaceEdges' in atlas else target[skin_vertices])
+    interface[canonical[skin_vertices]]=1.
+    effective[skin_vertices]+=(target[skin_vertices]-effective[skin_vertices])*interface[:,None]
     field=body_rotations(bv,av,bt);R=project_rotation(np.einsum('ni,nijk->njk',bb,field[bt[bf]]))
     uv=mesh['uv'].copy()
-    uv_corners=uv[skinfaces].reshape(-1,2).copy();uv_corners[known]=np.einsum('ni,nij->nj',corner_bb[known],atlas['targetUv'][corner_bf[known]]);uv[skinfaces]=uv_corners.reshape(-1,3,2)
-    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams)
+    # Every skin corner changes to the AF material. Missing donor coverage may
+    # estimate its body address, but must never leave UVs in the vanilla atlas.
+    uv_corners=np.einsum('ni,nij->nj',bb[corner_vertex],atlas['targetUv'][bf[corner_vertex]])
+    uv_corners[known]=np.einsum('ni,nij->nj',corner_bb[known],atlas['targetUv'][corner_bf[known]])
+    cut=canonical[corner_vertex]
+    uv_corners[cut]=np.einsum('ni,nij->nj',bb[corner_vertex[cut]],atlas['targetUv'][bf[corner_vertex[cut]]])
+    uv[skinfaces]=uv_corners.reshape(-1,3,2)
+    offset_source=p.copy();offset_source[canonical]=anchor[canonical]
+    skin_blend=np.zeros(len(p));skin_blend[skin_vertices]=interface
+    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),skinUvPolicy='AF body addresses for every skin corner; native shared body cuts use a common physical correspondence')
 
 

@@ -64,7 +64,12 @@ def prepare(case,legacy,output):
             if shape>=0 and np.any(nf[face]!=shape):raise ValueError('A source shape boundary lost exact lineage')
             corners=[]
             for k,vertex in enumerate(low_tri[face]):
-                corners.append(dict(group=int(low['sourceHighVertex'][vertex]),nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),positionMm=low['position'][vertex].tolist(),normal=normal[face,k].tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
+                emitted_normal=normal[face,k]
+                high_vertex=int(low['sourceHighVertex'][vertex]);blend=float(binding['skinInterfaceBlend'][high_vertex]) if skin and 'skinInterfaceBlend' in binding else 0.
+                if blend>0:
+                    ref=targets['afTargetBarycentric'][vertex]@atlas['targetNormal'][targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
+                    emitted_normal=(1-blend)*emitted_normal+blend*ref;emitted_normal/=np.linalg.norm(emitted_normal)
+                corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
             rows.append(dict(id=int(face),submesh=int(low['nativeSubmesh'][face]),shaped=shape>=0,corners=corners))
         payload['meshes'].append(dict(mesh=mid,skin=skin,faces=rows))
     payload.update(legacy);payload['output']=str((out/'fit.mdl').resolve());payload['report']=str((out/'native-report.json').resolve())

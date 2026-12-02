@@ -8,6 +8,24 @@ namespace Aetherform.Geometry;
 
 public static class AnalyzedWriter
 {
+    private static Dictionary<string,Vector3[]> BoundaryEdges(byte[] bytes)
+    {
+        var source=SecondSkinWriter.Parse(bytes);var edges=new Dictionary<string,(int Count,Vector3[] Points)>();
+        string Key(Vector3 p)=>$"{Math.Round(p.X*1000)}/{Math.Round(p.Y*1000)}/{Math.Round(p.Z*1000)}";
+        for(int mesh=source.Lod0MeshIndex;mesh<source.Lod0MeshIndex+source.Lod0MeshCount;mesh++)
+        {
+            int h=source.MeshStart+36*mesh,n=BitConverter.ToUInt16(bytes,h),count=BitConverter.ToInt32(bytes,h+4),first=BitConverter.ToInt32(bytes,h+16);
+            var f=source.Decls[mesh].First(f=>f.Usage==0);var p=new Vector3[n];var value=new float[4];
+            for(int i=0;i<n;i++){SecondSkinWriter.ReadTyped(bytes,source.Vb+BitConverter.ToInt32(bytes,h+20+4*f.Stream)+i*bytes[h+32+f.Stream]+f.Offset,f.Type,value);p[i]=1000*new Vector3(value[0],value[1],value[2]);}
+            for(int i=0;i<count;i+=3)for(int c=0;c<3;c++)
+            {
+                var a=p[BitConverter.ToUInt16(bytes,source.Ib+2*(first+i+c))];var b=p[BitConverter.ToUInt16(bytes,source.Ib+2*(first+i+(c+1)%3))];
+                string ka=Key(a),kb=Key(b);string key=string.CompareOrdinal(ka,kb)<0?ka+":"+kb:kb+":"+ka;
+                edges[key]=(edges.TryGetValue(key,out var old)?old.Count+1:1,new[]{a,b});
+            }
+        }
+        return edges.Where(e=>e.Value.Count==1).ToDictionary(e=>e.Key,e=>e.Value.Points);
+    }
     public static void InspectBodies(string path)
     {
         using var doc=JsonDocument.Parse(File.ReadAllBytes(path));var config=doc.RootElement;
@@ -21,6 +39,12 @@ public static class AnalyzedWriter
             float[] Read(SecondSkinWriter.VElem f,int vertex){var v=new float[4];SecondSkinWriter.ReadTyped(bytes,source.Vb+BitConverter.ToInt32(bytes,h+20+4*f.Stream)+vertex*bytes[h+32+f.Stream]+f.Offset,f.Type,v);return v;}
             var rows=chart.RenderCorners.Distinct().Order().Select(vertex=>new{vertex,position=Read(position,vertex).Take(3),normal=Read(normal,vertex).Take(3),uv=Read(uv,vertex).Take(2),weights=SurfaceSkinning.Read(bytes,source,mesh,vertex).ToDictionary(p=>p.Key,p=>(int)MathF.Round(255*p.Value))}).ToArray();
             result[slot]=new{indices=chart.RenderCorners,vertices=rows};
+        }
+        if(config.TryGetProperty("originals",out var originalConfig))
+        {
+            var original=originalConfig.Deserialize<Dictionary<string,string>>()!;
+            var upperEdges=BoundaryEdges(File.ReadAllBytes(original["_top"]));var lowerEdges=BoundaryEdges(File.ReadAllBytes(original["_dwn"]));
+            result["sourceInterfaces"]=upperEdges.Where(e=>lowerEdges.ContainsKey(e.Key)).Select(e=>e.Value.Select(v=>new[]{v.X,v.Y,v.Z}).ToArray()).ToArray();
         }
         File.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
     }
@@ -180,8 +204,10 @@ public static class AnalyzedWriter
                     // AF top/lower skin share the same declaration and texture atlas.
                     if(!formats[slot].Declaration.SequenceEqual(decl))throw new InvalidDataException("AF skin formats differ across body regions");
                     var encoded=formats[slot].Encode(face,point,payload,palette);
-                    // Preserve source colours and auxiliary UV/attribute fields.
-                    foreach(var f in fields.Where(f=>f.Usage is not (0 or 1 or 2 or 3 or 5 or 6)))
+                    // UV channels belong to the destination skin shader. In
+                    // particular TEXCOORD0.zw must not retain vanilla channels.
+                    // Encode already wrote mapped primary UV and AF auxiliaries.
+                    foreach(var f in fields.Where(f=>f.Usage is not (0 or 1 or 2 or 3 or 4 or 5 or 6)))
                     {
                         int destination=Enumerable.Range(0,17).Select(i=>8*i).FirstOrDefault(i=>decl[i]!=255&&decl[i+3]==f.Usage&&decl[i+4]==f.UsageIndex,-1);
                         if(destination<0)throw new InvalidDataException("AF skin declaration cannot retain source attribute "+f.Usage);
@@ -251,7 +277,7 @@ public static class AnalyzedWriter
         if(ModelPartReader.Read(output)==null)throw new InvalidDataException("Analyzed model failed native read-back");
         var check=SecondSkinWriter.Parse(output);
         if(!check.AttrNames.SequenceEqual(source.AttrNames)||!check.Shapes.Keys.Order().SequenceEqual(source.Shapes.Keys.Order()))throw new InvalidDataException("Native attributes or shape names were lost");
-        double positionError=0,normalError=0;int checkedCorners=0;
+        double positionError=0,normalError=0,skinUvError=0;int checkedCorners=0;
         foreach(var d in job.Meshes)
         {
             var expected=emitted.Where(e=>e.Mesh==d.Mesh).ToArray();var decoded=new GarmentClearance.Mesh(check,d.Mesh);
@@ -261,6 +287,19 @@ public static class AnalyzedWriter
             {
                 var e=expected[i];int vertex=decoded.Indices[i];positionError=Math.Max(positionError,Vector3.Distance(decoded.P[vertex],V(e.Vertex.PositionMm)));
                 normalError=Math.Max(normalError,Vector3.Distance(Vector3.Normalize(decoded.N[vertex]),Vector3.Normalize(V(e.Vertex.Normal))));
+                if(d.Skin)
+                {
+                    string slot=e.Vertex.AfFace<upper?"_top":"_dwn";int face=e.Vertex.AfFace-(slot=="_top"?0:upper);
+                    int header=check.MeshStart+36*d.Mesh;
+                    foreach(var channel in formats[slot].UvChannels(face,new Point(e.Vertex.AfBary[1],e.Vertex.AfBary[2])))
+                    {
+                        var expectedUv=channel.Values;
+                        if(channel.Index==0){expectedUv[0]=(float)e.Vertex.Uv[0];expectedUv[1]=(float)e.Vertex.Uv[1];}
+                        var f=check.Decls[d.Mesh].Single(f=>f.Usage==4&&f.UsageIndex==channel.Index);var actualUv=new float[4];
+                        SecondSkinWriter.ReadTyped(output,check.Vb+BitConverter.ToInt32(output,header+20+4*f.Stream)+vertex*output[header+32+f.Stream]+f.Offset,f.Type,actualUv);
+                        for(int c=0;c<expectedUv.Length;c++)skinUvError=Math.Max(skinUvError,Math.Abs(actualUv[c]-expectedUv[c]));
+                    }
+                }
                 if(!actualWeights.TryGetValue(vertex,out var weights))actualWeights[vertex]=weights=SurfaceSkinning.Read(output,check,d.Mesh,vertex);
                 if(weights.Count!=(e.Weights.Length)||e.Weights.Any(w=>!weights.TryGetValue(w.Bone,out float value)||(int)MathF.Round(value*255)!=w.Weight))throw new InvalidDataException("Native bone weights differ from their emitted source lineage");
                 if(e.Weights.Sum(w=>(int)w.Weight)!=255||e.Weights.Length>(d.Skin?8:4))throw new InvalidDataException("Native weight capacity or byte mass is invalid");
@@ -287,6 +326,7 @@ public static class AnalyzedWriter
             BitConverter.TryWriteBytes(output.AsSpan(at+16),BitConverter.ToSingle(output,at+16)+margin[axis]);
         }
         foreach(var (path,expectedHash) in inputHashes)if(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)))!=expectedHash)throw new IOException("Native export input changed: "+path);
+        if(skinUvError>.0015)throw new InvalidDataException("Native skin UV channels differ from the AF texture layout: "+skinUvError);
         string temporary=job.Output+".tmp";File.WriteAllBytes(temporary,output);File.Move(temporary,job.Output,false);
         string hash=Convert.ToHexStringLower(SHA256.HashData(output));
         object MeshSnapshot(int id)
@@ -301,7 +341,7 @@ public static class AnalyzedWriter
             levels=new[]{new{id=0,meshes=Enumerable.Range(check.Lod0MeshIndex,check.Lod0MeshCount).Select(MeshSnapshot)}},tables=new{Bones=check.BoneNames,Materials=check.MatNames,Attributes=check.AttrNames}};
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(job.Report)!,"native-snapshot.json"),JsonSerializer.Serialize(snapshot,Json));
         var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,movementMethod="Existing BodyMotionTransfer at new fit native corners; exact source lineage interpolation; shared contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
-            readback=new{checkedCorners,maximumPositionErrorMm=positionError,maximumNormalVectorError=normalError,weightsAndSubmeshMasksVerified=true},
+            readback=new{checkedCorners,maximumPositionErrorMm=positionError,maximumNormalVectorError=normalError,maximumSkinUvChannelError=skinUvError,skinUvChannelsVerified=true,weightsAndSubmeshMasksVerified=true},
             faceOrder=emitted.Chunk(3).Select(c=>new{mesh=c[0].Mesh,face=c[0].Face})};
         File.WriteAllText(job.Report,JsonSerializer.Serialize(report,Json));return report;
     }

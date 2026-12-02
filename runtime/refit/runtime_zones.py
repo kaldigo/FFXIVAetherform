@@ -17,8 +17,9 @@ def run(config,case):
     from garment_simplification import simplify,geometry_audit,refinement_locks,require_reduction_quality
     case=Path(case);start=time.perf_counter();geometry=case/'geometry'
     source=read_source(config['snapshot']);zones,_=analyze(source,read_body_map(config['zoneBodyReference']))
+    body=np.load(config['bodyAtlas']);interfaces=body['sourceInterfaceEdges'] if 'sourceInterfaceEdges' in body else None
     prepare_source(config['snapshot'],config['assets'],config['densityReference'],zones,geometry,
-                   factor=1.,groups=config.get('densityGroups'))
+                   factor=1.,groups=config.get('densityGroups'),source_interfaces=interfaces)
     result=refit(geometry,config['bodyAtlas'],case/'zones',config.get('skinUvConvention','ffxiv-mirrored-skin'))
     # Static acceptance is authoritative. An unsupported fit must never be
     # emitted as a successful analyzed model; the plugin retains its fallback.

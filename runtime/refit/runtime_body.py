@@ -8,8 +8,9 @@ from refit_routing import digest
 
 def prepare(config,legacy,output):
     out=Path(output);out.mkdir(parents=True,exist_ok=False);root=Path(__file__).resolve().parent
-    inputs={str(Path(p).resolve()):digest(p) for p in [config['bodyAtlas'],config['finalDensityReference'],*legacy['targets'].values()]}
+    inputs={str(Path(p).resolve()):digest(p) for p in [config['bodyAtlas'],config['finalDensityReference'],*legacy['targets'].values(),*legacy.get('originals',{}).values()]}
     job=dict(library=legacy['library'],targets=legacy['targets'],legOptions=legacy.get('legOptions',[]),output=str((out/'native-bodies.json').resolve()))
+    if 'originals' in legacy:job['originals']=legacy['originals']
     if 'dalamudDirectory' in legacy:job['dalamudDirectory']=legacy['dalamudDirectory']
     (out/'inspect.json').write_text(json.dumps(job,indent=2)+'\n')
     if legacy.get('nativeBodies'):
@@ -43,6 +44,8 @@ def prepare(config,legacy,output):
     np.testing.assert_allclose(packed.sum(2),1,atol=1e-12)
     target={**base,'position':position,'normal':normals(position,triangle)[triangle],'weights':packed,'boneNames':np.asarray(all_names)}
     modified={**atlas,'targetPosition':target['position'],'targetNormal':target['normal']}
+    if bodies.get('sourceInterfaces'):
+        modified['sourceInterfaceEdges']=np.asarray(bodies['sourceInterfaces'],float)
     np.savez_compressed(out/'fitting-body.npz',**target);np.savez_compressed(out/'atlas.npz',**modified)
     for p,sha in inputs.items():
         if digest(p)!=sha:raise ValueError('Body input changed during preparation')

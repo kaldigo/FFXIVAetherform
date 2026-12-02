@@ -1,4 +1,4 @@
-# Generic testing zone runtime — 0.4.0.43
+# Generic testing zone runtime — 0.4.0.44
 
 The testing plugin connects the source-zone analyzer and optimized static refit
 to the existing native model writer. Each incoming native model is inspected at
@@ -25,13 +25,27 @@ reconstruction uses the authored geometry normals without decoding textures.
 Previously deferred custom-fit and special crotch movement work remains
 deferred; static acceptance is not certification of every in-game animation.
 
-Validation: 84 zone unit checks, four runtime route/receipt checks, native
+Skin corners now all use AF texture addresses, including estimated areas without
+donor UV coverage. Native export preserves AF auxiliary UV channels and verifies
+every emitted skin UV channel on read-back. Shared cuts in the original vanilla
+bodies provide common correspondence, subdivision samples and shading normals
+across independently refitted items; authored offsets away from those cuts remain.
+
+Validation: 90 zone unit checks, four runtime route/receipt checks, native
 plugin-worker output for Ruffled Dress and previously unregistered Faire Joi,
 an injected worker failure that must not return old-solver output, plus existing
 geometry, movement, mod-layout, alternate-shape, clearance, registration and
 runtime bootstrap regressions. The worker checks remove global Python/Node/.NET
 CLI access and reject unexpected fallback. Existing installed fits are retained;
 regenerate them to exercise this version.
+
+The reported bikini, Moonfire Happi and Diadochos models were rebuilt at the
+selected Medium / Medium + Hip Dips + Soft Butt settings. All four native exports
+passed skin UV read-back with zero error. Both sides of the rebuilt waist have
+48 vertices with matching subdivisions: the full segment audit found zero gap,
+the checked native seam weights match and normal differences are below 0.000002
+degrees. These checks do not certify the remaining in-game clipping reports;
+regenerated fits still need an in-game review.
 
 Build the runtime with `tools/build_generic_runtime.py`, using the pinned
 portable dependency bundle and shared body correspondence.
