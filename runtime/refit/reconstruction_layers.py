@@ -6,7 +6,7 @@ No anatomical regions or garment identities are used here.
 import json
 from pathlib import Path
 import numpy as np
-from scipy.sparse import coo_matrix, diags
+from scipy.sparse import coo_matrix, diags, vstack
 from scipy.sparse.linalg import factorized
 from scipy.spatial import cKDTree
 from compare_af_bases import closest_surface
@@ -130,7 +130,7 @@ def scaffold_clearance(w,baseline,triangles,tolerance=1e-4):
 
 def constrain(flat, triangles, candidate, skin_face, fixed, directions,
               gap_limit=8., smoothing_mm=3., cloth_fidelity=8., tolerance=1e-4,
-              maximum_iterations=6000, witness_data=None):
+              maximum_iterations=6000, witness_data=None,spacing=None):
     """Minimum-change joint height solve with hard source-layer inequalities.
 
     Hidden skin and visible clothing both participate. Clothing has stronger
@@ -145,9 +145,12 @@ def constrain(flat, triangles, candidate, skin_face, fixed, directions,
     bary=np.c_[w['clothBary'],-w['skinBary']]
     values=bary*np.einsum('nkj,nj->nk',directions[vertex],w['normal'])
     C=coo_matrix((values.ravel(),(row,vertex.ravel())),shape=(m,count)).tocsr()
+    deficit=w['sourceGapMm']-gaps(candidate,triangles,w)
+    if spacing is not None and len(spacing['vertices']):
+        from garment_boundary_spacing import height_rows
+        A,r=height_rows(spacing,candidate,directions);C=vstack((C,A,-A),format='csr');deficit=np.r_[deficit,r-.001,-r-.001]
     free=~np.asarray(fixed,bool)
     C=C[:,free];C.eliminate_zeros()
-    deficit=w['sourceGapMm']-gaps(candidate,triangles,w)
     immovable=np.asarray(abs(C).sum(1)).ravel()<1e-10
     if np.any(immovable&(deficit>tolerance)):
         raise ValueError('Source layer constraints conflict with fixed reconstruction controls: '+str(int((immovable&(deficit>tolerance)).sum())))
@@ -200,6 +203,7 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     from reconstruct_normal_map import error
     settings={} if settings is None else dict(settings)
     s=reference;t=s['triangles'];before=s['position'];count=len(before)
+    if 'boundarySpacingVertex' in s:settings['spacing']=dict(vertices=s['boundarySpacingVertex'],weights=s['boundarySpacingWeight'],offset=s['boundarySpacingOffset'])
     skin=np.zeros(len(t),bool);skin[np.asarray(analysis['skinFace'],int)]=True
     if not skin.any() or skin.all():
         return s,dict(status='No separate skin/clothing layers',constraints=0)
@@ -219,7 +223,7 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
             from garment_contact_contours import filter_witnesses
             witness_data,removed=filter_witnesses(witness_data,t,analysis['contactContours'])
             print('analyzed contact-contour comparisons excluded',removed,flush=True)
-        if analysis['reconstructionControlPolicy']=='analysis-cloth-interiors-v2':witness_data,join_report=scaffold_clearance(witness_data,s['authoredCurveBaseline'],t,settings.get('tolerance',1e-4))
+        if analysis['reconstructionControlPolicy'] in ('analysis-cloth-interiors-v2','analysis-surface-interiors-v3'):witness_data,join_report=scaffold_clearance(witness_data,s['authoredCurveBaseline'],t,settings.get('tolerance',1e-4))
         else:witness_data,join_report=fixed_join_clearance(witness_data,s['authoredCurveBaseline'],t,fixed,settings.get('tolerance',1e-4))
     cross=lambda p:np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])
     scalar_failure=None;repair_vertices=np.array([],int)
@@ -227,12 +231,13 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         new,w,report=constrain(flat,t,before,skin,fixed,direction,witness_data=witness_data,**settings)
         invalid=np.sum(cross(new)*cross(before),axis=1)<=0
         if invalid.any():scalar_failure=dict(reason='Normal-height correction folds faces',reversedTriangles=int(invalid.sum()),solve=report);repair_vertices=np.unique(t[invalid])
-    except ValueError as error:
+    except ValueError as problem:
         if witness_data is None:raise
-        scalar_failure=dict(reason=str(error));w=witness_data
+        scalar_failure=dict(reason=str(problem));w=witness_data
         violated=w['sourceGapMm']-gaps(before,t,w)>settings.get('tolerance',1e-4)
         repair_vertices=np.unique(t[np.r_[w['skinFace'][violated],w['clothFace'][violated]]])
     if scalar_failure is not None:
+        if settings.get('spacing') is not None:repair_vertices=np.union1d(repair_vertices,settings['spacing']['vertices'].ravel())
         from reconstruction_layer_vector import constrain as vector_constrain
         # Expand from detected failure faces, with no garment or anatomy mask.
         # Fixed controls are still eliminated from every displacement basis.

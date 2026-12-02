@@ -9,6 +9,11 @@ if(args.Length==3 && args[0]=="--body-options")
     BodyUpdateCheck.Package(args[1],args[2]); return;
 }
 
+if(args.Length==1 && args[0]=="--rig-resources")
+{
+    RefitRigResourcesCheck.Run(); return;
+}
+
 if(args.Length==1 && args[0]=="--body-setup")
 {
     BodySetupCheck.Run().GetAwaiter().GetResult();

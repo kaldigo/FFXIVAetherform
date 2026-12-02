@@ -61,6 +61,7 @@ def execute(request):
             if route.mode=='runtime':
                 from runtime_body import prepare as prepare_body
                 cfg=prepare_body(cfg,request['legacy'],out/'body')
+                cfg['nativeMeshMode']='preserve-1x'
             case=out/'new'/model;case.mkdir(parents=True);(case/'config.json').write_text(json.dumps(cfg,indent=2)+'\n')
             if route.mode=='runtime' and cfg.get('zoneBodyReference'):
                 from runtime_zones import run as run_zones

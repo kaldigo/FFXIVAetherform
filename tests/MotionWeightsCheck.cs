@@ -5,6 +5,7 @@ internal static class MotionWeightsCheck
 {
     internal static void Run()
     {
+        FinalVertexControls();
         var position=new Vector3(10,20,30);
         var authored=new Dictionary<string,float>{{"hip",153/255f},{"leg",102/255f}};
         var body=new Dictionary<string,MotionWeights.Coefficient>{{"hip",new(1,position)}};
@@ -78,6 +79,39 @@ internal static class MotionWeightsCheck
             throw new Exception("Inner leg planes were confused with the skirt's exterior envelope");
         Console.WriteLine("Thigh envelope bounds 2,000 independently sampled rotations/translations and cancels common motion.");
         Console.WriteLine("Motion coefficient identity, exact transfer, garment bones, position moments and packed constraints passed.");
+    }
+
+    private static void FinalVertexControls()
+    {
+        var point=new Vector3(5,10,20);
+        var old=new Dictionary<string,MotionWeights.Coefficient>{{"hip",new(1,point)}};
+        var target=new Dictionary<string,MotionWeights.Coefficient>{{"j_mune_l",new(.2,point*.2f)},{"iv_c_mune_l",new(.8,point*.8f)}};
+        var bones=new HashSet<string>{"hip","j_mune_l","iv_c_mune_l"};
+        var authored=new Dictionary<string,float>{{"hip",1}};
+        // The body field can have an interior YAS influence absent at both
+        // endpoints of a coarse garment edge. Endpoint conversion/interpolation
+        // cannot recover this sample; final-point conversion must.
+        var final=MotionWeights.FitFinal(point,point,authored,old,target,bones,4,1);
+        Check(final,new Dictionary<string,float>{{"j_mune_l",51/255f},{"iv_c_mune_l",204/255f}},"Final point missed the interior YAS body field");
+        var skin=MotionWeights.FitSkin(point,new Dictionary<string,float>{{"hip",1}},target,bones,8,1);
+        Check(skin,final,"Visible skin retained a coarse vanilla weight error instead of the selected YAS field");
+        Check(MotionWeights.FitFinal(point,point,authored,old,target,bones,4,0),authored,"Protected point changed body weights");
+        var garment=new Dictionary<string,float>{{"hip",153/255f},{"skirt",102/255f}};
+        var converted=MotionWeights.FitFinal(point,point,garment,old,target,bones,4,1);
+        if(converted["skirt"]!=garment["skirt"]||converted.Count>4||Math.Abs(converted.Values.Sum()-1)>1e-6)
+            throw new Exception("Final conversion changed a garment-owned bone or influence capacity");
+        var many=Enumerable.Range(0,6).ToDictionary(i=>"body"+i,i=>1/6f);
+        var packed=MotionWeights.FitFinal(point,point,many,old,target,many.Keys.ToHashSet(),4,0);
+        if(packed.Count>4||Math.Abs(packed.Values.Sum()-1)>1e-6)
+            throw new Exception("Interpolated protected weights exceeded shader capacity");
+        var hanging=Enumerable.Range(0,6).ToDictionary(i=>"skirt"+i,i=>.5f/6);hanging["hip"]=.5f;
+        var reduced=MotionWeights.FitFinal(point,point,hanging,old,target,bones,4,0);
+        if(reduced.Count>4||Math.Abs(reduced.Where(p=>p.Key.StartsWith("skirt")).Sum(p=>p.Value)-.5f)>1/255f||Math.Abs(reduced.Values.Sum()-1)>1e-6)
+            throw new Exception("Interpolated multi-branch skirt lost its garment/body mass split");
+        var withZero=Enumerable.Range(0,7).ToDictionary(i=>"skirt"+i,i=>i<4?.25f:0f);
+        var withoutZero=MotionWeights.FitFinal(point,point,withZero,old,target,bones,4,0);
+        if(withoutZero.Count>4||withoutZero.Values.Any(v=>v<=0))throw new Exception("Zero barycentric weights consumed influence slots");
+        Console.WriteLine("Final-vertex YAS interior field, garment bones, protected points and influence limits passed.");
     }
 
     private static void Check(Dictionary<string,float> actual,Dictionary<string,float> expected,string message)

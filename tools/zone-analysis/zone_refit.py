@@ -40,6 +40,9 @@ def prepare_source(snapshot,assets,density_reference,zones,output,factor=1.,grou
     if not (out/'prepared/density-report.json').exists():prepare(snapshot,assets,density_reference,out/'prepared',factor,groups,source_interfaces=source_interfaces)
     native=out/'prepared/source-reference.npz';control=out/'prepared/control.npz'
     features=geometry_features(np.load(native),np.load(control),json.loads((Path(assets)/'materials.json').read_text()))
+    sheets=np.full(len(source.triangles),-1,int)
+    for zone in zones['zones']:sheets[np.asarray(zone['sourceFaces'],int)]=zone['sheet']
+    features['sourceSheets']=sheets.tolist()
     save_analysis(out/'geometry-features.json',features,native,control)
     reconstruction=out/'reconstruction'
     if reconstruction.exists() and not (reconstruction/'normal-map-reference.npz').exists():
@@ -72,10 +75,26 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
     mesh=dict(np.load(folder/'source.npz'));p=mesh['position'];t=mesh['triangles'];zones=json.loads((folder/'zones.json').read_text());graph=load_graph(folder)
     # The shared UV binder needs only skin membership and hashed cell lineage.
     skin=np.array([zones['zones'][z].get('effectiveModel',zones['zones'][z]['model'])=='skin' for z in graph['faceZone']])
-    analysis=dict(skinFace=np.flatnonzero(skin).tolist(),inputHashes={str(folder/'source.npz'):digest(folder/'source.npz')})
+    analysis=dict(bodyRelativeFace=np.flatnonzero([zones['zones'][z]['model']=='body-relative' for z in graph['faceZone']]).tolist(),skinFace=np.flatnonzero(skin).tolist(),inputHashes={str(folder/'source.npz'):digest(folder/'source.npz')})
     mark('load')
     binding,meta=bind(mesh,analysis,np.load(atlas),uv_convention)
     initial=binding['effectiveTargetAnchor']+np.einsum('nij,nj->ni',binding['bodyRotation'],binding.get('offsetSourcePosition',p)-binding['sourceAnchor'])
+    if 'boundarySpacingVertex' in mesh:
+        from garment_boundary_spacing import project as project_spacing
+        from garment_geometry import project_rotation
+        verts=mesh['boundarySpacingVertex'];weights=mesh['boundarySpacingWeight']
+        spacing=dict(vertices=verts,weights=weights,offset=np.einsum('ni,nij->nj',weights,p[verts]))
+        rotation=project_rotation(binding['bodyRotation'][verts].mean(1)) if len(verts) else np.empty((0,3,3))
+        desired=np.einsum('nij,nj->ni',rotation,spacing['offset'])
+        fixed=binding['uvBackedVertex'].copy();fixed[np.unique(t[skin])]=True
+        from garment_skin_guides import coherent_guides as skin_guides
+        body_cloth=np.array([zones['zones'][z]['model']=='body-relative' for z in graph['faceZone']])
+        guides=skin_guides(p,t,initial,skin,body_cloth,fixed) if meta['skinOffsetPolicy']!='off' else None
+        corrected,spacing_report=project_spacing(p,t,initial,spacing,fixed,desired,point_guides=guides)
+        binding['effectiveTargetAnchor']+=corrected-initial;initial=corrected
+        meta['boundarySpacingContacts']=spacing_report['contacts'];meta['boundarySpacingMaximumErrorMm']=spacing_report['maximumSpacingErrorMm']
+        meta['skinContactGuides']=spacing_report.get('skinContactGuides',0)
+        (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')
     np.savez_compressed(out/'bindings.npz',**binding)
     mark('binding')
     result=dict(status='running',productionReady=False,runtimeRoute='existing-handler',sourceHash=zones['sourceHash'],analysisHash=digest(folder/'zones.json'),atlasHash=digest(atlas),bodyBinding=meta,seconds=0.,fallback='existing-handler',geometryAcceptance=False,solverCodeHashes={f.name:digest(f) for f in Path(__file__).parent.glob('zone_*.py')})

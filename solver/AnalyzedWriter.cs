@@ -74,7 +74,7 @@ public static class AnalyzedWriter
         }
         File.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
     }
-    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary);
+    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null);
     public sealed record Face(int Id,int Submesh,bool Shaped,Vertex[] Corners);
     public sealed record Draw(int Mesh,bool Skin,Face[] Faces);
     public sealed record Job(string Source,string SourceSha256,string Output,string Report,string ChestOption,string LegOption,string[] LegOptions,
@@ -143,7 +143,9 @@ public static class AnalyzedWriter
         if(Convert.ToHexStringLower(SHA256.HashData(original))!=job.SourceSha256)throw new InvalidDataException("Native source changed");
         if(File.Exists(job.Output))throw new IOException("Native output already exists");
         var source=SecondSkinWriter.Parse(original);var bodies=job.Targets.ToDictionary(p=>p.Key,p=>File.ReadAllBytes(p.Value));GarmentFit.ApplyLegShapes(bodies["_dwn"],job.LegOptions);
-        var morph=new NativeMorph(bodies,job.ChestOption,job.LegOption);byte[] posed=(byte[])original.Clone();
+        if(job.Meshes.SelectMany(d=>d.Faces).SelectMany(f=>f.Corners).Any(v=>v.SourcePositionMm==null||v.SourcePositionMm.Length!=3||v.SourcePositionMm.Any(x=>!double.IsFinite(x))||v.SourceBodyAnchorMm==null||v.SourceBodyAnchorMm.Length!=3||v.SourceBodyAnchorMm.Any(x=>!double.IsFinite(x))))
+            throw new InvalidDataException("Final-vertex movement requires reconstructed source positions");
+        byte[] posed=(byte[])original.Clone();
         int analyzedShapeVertices=0;
         foreach(var d in job.Meshes)
         {
@@ -161,12 +163,13 @@ public static class AnalyzedWriter
             int start=source.Vb+BitConverter.ToInt32(original,h+20+4*field.Stream)+field.Offset,stride=original[h+32+field.Stream];
             for(int i=0;i<count;i++)if(positions[i] is {} p)SecondSkinWriter.WriteXYZ(posed,start+i*stride,field.Type,(float)(p[0]/1000),(float)(p[1]/1000),(float)(p[2]/1000));
         }
-        var held=job.HeldNative.ToDictionary(p=>p.Key,p=>(IReadOnlySet<int>)p.Value.ToHashSet());
-        byte[] converted=BodyMotionTransfer.Apply(original,posed,morph.MotionSupport,new[]{"_top","_dwn"}.Select(s=>File.ReadAllBytes(job.Originals[s])),bodies,true,held,sourceUnderwear:true);
+        var charts=bodies.ToDictionary(p=>p.Key,p=>new NativeSkinChart(p.Value));
+        var finalMotion=new BodyMotionTransfer.FinalSampler(new[]{"_top","_dwn"}.Select(s=>File.ReadAllBytes(job.Originals[s])),bodies,charts);
+        byte[] converted=posed;
         var motion=SecondSkinWriter.Parse(converted);var cache=new Dictionary<(int,int),Dictionary<string,float>>();
         Dictionary<string,float> Sample(int mesh,int vertex)
         {
-            if(!cache.TryGetValue((mesh,vertex),out var result))cache[(mesh,vertex)]=result=SurfaceSkinning.Read(converted,motion,mesh,vertex);
+            if(!cache.TryGetValue((mesh,vertex),out var result))cache[(mesh,vertex)]=result=SurfaceSkinning.Read(original,source,mesh,vertex);
             return result;
         }
         int[] SourceIndices(int mesh)
@@ -175,7 +178,23 @@ public static class AnalyzedWriter
             return Enumerable.Range(0,n).Select(i=>(int)BitConverter.ToUInt16(original,at+2*i)).ToArray();
         }
         var indicesByMesh=job.Meshes.ToDictionary(d=>d.Mesh,d=>SourceIndices(d.Mesh));
-        var groups=new Dictionary<int,(int Capacity,Dictionary<string,float> Values)>();
+        var joins=ClothSubdivision.IdentifyJoins(source);
+        var protectedNative=new Dictionary<int,HashSet<int>>();
+        var sourceGeometry=new Dictionary<int,GarmentClearance.Mesh>();
+        foreach(var d in job.Meshes)
+        {
+            var geometry=new GarmentClearance.Mesh(source,d.Mesh);sourceGeometry[d.Mesh]=geometry;
+            var authored=Enumerable.Range(0,geometry.P.Length).Select(v=>Sample(d.Mesh,v)).ToArray();
+            var fixedVertices=d.Skin?new HashSet<int>():BodyMotionTransfer.RigidVertices(geometry,authored);
+            foreach(var edge in joins.Keys.Where(e=>e.Mesh==d.Mesh))
+            {
+                fixedVertices.Remove(edge.A);fixedVertices.Remove(edge.B);
+                foreach(int v in new[]{edge.A,edge.B})if(geometry.ShapeTargets.TryGetValue(v,out var variants))fixedVertices.ExceptWith(variants);
+            }
+            fixedVertices.UnionWith(job.HeldNative[d.Mesh]);protectedNative[d.Mesh]=fixedVertices;
+        }
+        var groups=new Dictionary<int,(int Capacity,Draw Draw,Vertex Vertex)>();
+        var skinGroups=job.Meshes.Where(d=>d.Skin).SelectMany(d=>d.Faces).SelectMany(f=>f.Corners).Select(v=>v.Group).ToHashSet();
         Dictionary<string,float> Weights(Draw d,Vertex v,int[]? alternate=null)
         {
             var result=new Dictionary<string,float>();var ids=indicesByMesh[d.Mesh];
@@ -185,7 +204,13 @@ public static class AnalyzedWriter
         foreach(var d in job.Meshes)foreach(var face in d.Faces)foreach(var v in face.Corners)
         {
             int capacity=d.Skin?8:4;
-            if(!groups.TryGetValue(v.Group,out var old)||capacity<old.Capacity)groups[v.Group]=(capacity,Weights(d,v));
+            if(!groups.TryGetValue(v.Group,out var old)||capacity<old.Capacity)groups[v.Group]=(capacity,d,v);
+        }
+        Dictionary<string,float> FinalWeights(Draw d,Vertex v,int capacity,Vector3 fitted,int[]? alternate=null,Vector3 sourceShift=default)
+        {
+            var ids=alternate??indicesByMesh[d.Mesh].AsSpan(3*v.NativeFace,3).ToArray();
+            float blend=(float)Enumerable.Range(0,3).Where(k=>!protectedNative[d.Mesh].Contains(ids[k])).Sum(k=>v.Bary[k]);
+            return finalMotion.Fit(V(v.SourcePositionMm)+sourceShift,fitted,V(v.SourceBodyAnchorMm),Weights(d,v,alternate),v.AfFace,new Point(v.AfBary[1],v.AfBary[2]),capacity,Math.Clamp(blend,0,1),skinGroups.Contains(v.Group));
         }
         NativeSkinChart.Influence[] Pack(Dictionary<string,float> w,int capacity)
         {
@@ -195,15 +220,28 @@ public static class AnalyzedWriter
             foreach(int i in Enumerable.Range(0,values.Length).OrderByDescending(i=>scaled[i]-bytes[i]).Take(255-bytes.Sum()))bytes[i]++;
             return values.Select((p,i)=>new NativeSkinChart.Influence(p.Key,checked((byte)bytes[i]))).Where(p=>p.Weight>0).ToArray();
         }
-        var groupWeights=groups.ToDictionary(p=>p.Key,p=>Pack(p.Value.Values,p.Value.Capacity));
-        var charts=bodies.ToDictionary(p=>p.Key,p=>new NativeSkinChart(p.Value));var formats=bodies.ToDictionary(p=>p.Key,p=>new SkinVertexFormat(p.Value,charts[p.Key]));
+        var groupWeights=groups.ToDictionary(p=>p.Key,p=>Pack(FinalWeights(p.Value.Draw,p.Value.Vertex,p.Value.Capacity,V(p.Value.Vertex.PositionMm)),p.Value.Capacity));
+        var movementPacking=groups.Select(p=>
+        {
+            var authored=Weights(p.Value.Draw,p.Value.Vertex).Where(w=>!finalMotion.BodyBones.Contains(w.Key)).ToDictionary();
+            var packed=groupWeights[p.Key].Where(w=>!finalMotion.BodyBones.Contains(w.Bone)).ToDictionary(w=>w.Bone,w=>w.Weight/255d);
+            return new{Reduced=authored.Keys.Except(packed.Keys).Any(),MassError=Math.Abs(authored.Values.Sum()-packed.Values.Sum())};
+        }).ToArray();
+        var formats=bodies.ToDictionary(p=>p.Key,p=>new SkinVertexFormat(p.Value,charts[p.Key]));
         var topBody=SecondSkinWriter.Parse(bodies["_top"]);int upper=charts["_top"].Render.Length;
         string material=topBody.MatNames[BitConverter.ToUInt16(bodies["_top"],topBody.MeshStart+36*charts["_top"].Mesh+8)];
         var lowerBody=SecondSkinWriter.Parse(bodies["_dwn"]);
         string lowerMaterial=lowerBody.MatNames[BitConverter.ToUInt16(bodies["_dwn"],lowerBody.MeshStart+36*charts["_dwn"].Mesh+8)];
         if(material!=lowerMaterial)throw new InvalidDataException("Selected upper/lower skin materials differ; use established solver");
-        var perMesh=job.Meshes.ToDictionary(d=>d.Mesh,d=>motion.BoneTables[BitConverter.ToUInt16(converted,motion.MeshStart+36*d.Mesh+14)].Select(i=>motion.BoneNames[i]).ToArray());
-        byte[] rebound=SkinDrawBindings.Add(converted,bodies["_top"],material,perMesh,job.Meshes.Where(d=>d.Skin).Select(d=>d.Mesh).ToHashSet());var meta=SecondSkinWriter.Parse(rebound);
+        var perMesh=job.Meshes.ToDictionary(d=>d.Mesh,d=>d.Faces.SelectMany(f=>f.Corners).SelectMany(v=>groupWeights[v.Group].Select(w=>w.Bone)).Concat(finalMotion.BodyBones).Distinct().ToArray());
+        byte[] rebound=converted;
+        foreach(string slot in new[]{"_top","_dwn"})
+        {
+            var supplied=SecondSkinWriter.Parse(bodies[slot]).BoneNames.ToHashSet();
+            var required=perMesh.ToDictionary(p=>p.Key,p=>p.Value.Where(supplied.Contains).ToArray());
+            rebound=SkinDrawBindings.Add(rebound,bodies[slot],material,required,job.Meshes.Where(d=>d.Skin).Select(d=>d.Mesh).ToHashSet());
+        }
+        var meta=SecondSkinWriter.Parse(rebound);
         var draws=new List<LodMeshWriter.Draw>();var emitted=new List<(int Mesh,int Face,Vertex Vertex,NativeSkinChart.Influence[] Weights)>();var outputPoints=new List<Vector3>();var margin=Vector3.Zero;
         foreach(var d in job.Meshes)
         {
@@ -225,7 +263,9 @@ public static class AnalyzedWriter
                 SecondSkinWriter.ReadTyped(oldRow,at,pe.Type,value);before=new(value[0],value[1],value[2]);
                 if(d.Skin)
                 {
-                    string slot=v.AfFace<upper?"_top":"_dwn";int face=v.AfFace-(slot=="_top"?0:upper);var point=new Point(v.AfBary[1],v.AfBary[2]);var basis=charts[slot].Evaluate(face,point);
+                    int renderFace=v.RenderAfFace??v.AfFace;var renderBary=v.RenderAfBary??v.AfBary;
+                    if(v.RenderAfFace.HasValue!=(v.RenderAfBary is not null))throw new InvalidDataException("Incomplete skin render address");
+                    string slot=renderFace<upper?"_top":"_dwn";int face=renderFace-(slot=="_top"?0:upper);var point=new Point(renderBary[1],renderBary[2]);var basis=charts[slot].Evaluate(face,point);
                     var payload=new NativeSkinChart.Payload(position*1000,basis.Normal,new Point(v.Uv[0],v.Uv[1]),weights);
                     // AF top/lower skin share the same declaration and texture atlas.
                     if(!formats[slot].Declaration.SequenceEqual(decl))throw new InvalidDataException("AF skin formats differ across body regions");
@@ -253,7 +293,7 @@ public static class AnalyzedWriter
             }
             ushort Intern(byte[] row,Vector3 before,Vector3 normal)
             {
-                string key=Convert.ToBase64String(row)+"/"+before.ToString("R");if(intern.TryGetValue(key,out ushort old))return old;
+                string key=Convert.ToBase64String(row)+"/"+before.ToString("R")+"/"+normal.ToString("R");if(intern.TryGetValue(key,out ushort old))return old;
                 ushort id=checked((ushort)rows.Count);intern[key]=id;rows.Add(row);rest.Add(before);normals.Add(normal);
                 int pe=Enumerable.Range(0,17).Select(i=>8*i).First(i=>decl[i]!=255&&decl[i+3]==0);var values=new float[4];SecondSkinWriter.ReadTyped(row,strides.Take(decl[pe]).Sum()+decl[pe+1],decl[pe+2],values);after.Add(new(values[0],values[1],values[2]));return id;
             }
@@ -278,7 +318,10 @@ public static class AnalyzedWriter
                         if(!face.Shaped)throw new InvalidDataException("Shape geometry lost its native-face domain");
                         Vector3 SamplePosition(int i){var f=motion.Decls[d.Mesh].First(e=>e.Usage==0);int mh=motion.MeshStart+36*d.Mesh;var p=new float[4];SecondSkinWriter.ReadTyped(converted,motion.Vb+BitConverter.ToInt32(converted,mh+20+4*f.Stream)+i*converted[mh+32+f.Stream]+f.Offset,f.Type,p);return new(p[0],p[1],p[2]);}
                         Vector3 shift=Vector3.Zero;for(int k=0;k<3;k++)shift+=(float)v.Bary[k]*(SamplePosition(alternative[k])-SamplePosition(ids[k]));
-                        var alt=Pack(Weights(d,v,alternative),groups[v.Group].Capacity);ushort variant=Intern(Row(v,alternative,alt,position+shift,out var oldPoint),oldPoint,normal);
+                        Vector3 sourceShift=Vector3.Zero;
+                        var restGeometry=sourceGeometry[d.Mesh];
+                        for(int k=0;k<3;k++)sourceShift+=(float)v.Bary[k]*(restGeometry.P[alternative[k]]-restGeometry.P[ids[k]]);
+                        var alt=Pack(FinalWeights(d,v,groups[v.Group].Capacity,1000*(position+shift),alternative,sourceShift),groups[v.Group].Capacity);ushort variant=Intern(Row(v,alternative,alt,position+shift,out var oldPoint),oldPoint,normal);
                         if(variant!=id)changes[name].Add((checked((ushort)occurrence),variant));
                     }
                 }
@@ -314,9 +357,10 @@ public static class AnalyzedWriter
                 normalError=Math.Max(normalError,Vector3.Distance(Vector3.Normalize(decoded.N[vertex]),Vector3.Normalize(V(e.Vertex.Normal))));
                 if(d.Skin)
                 {
-                    string slot=e.Vertex.AfFace<upper?"_top":"_dwn";int face=e.Vertex.AfFace-(slot=="_top"?0:upper);
+                    int renderFace=e.Vertex.RenderAfFace??e.Vertex.AfFace;var renderBary=e.Vertex.RenderAfBary??e.Vertex.AfBary;
+                    string slot=renderFace<upper?"_top":"_dwn";int face=renderFace-(slot=="_top"?0:upper);
                     int header=check.MeshStart+36*d.Mesh;
-                    foreach(var channel in formats[slot].ShaderChannels(face,new Point(e.Vertex.AfBary[1],e.Vertex.AfBary[2])))
+                    foreach(var channel in formats[slot].ShaderChannels(face,new Point(renderBary[1],renderBary[2])))
                     {
                         var expectedUv=channel.Values;
                         if(channel.Usage==4&&channel.Index==0){expectedUv[0]=(float)e.Vertex.Uv[0];expectedUv[1]=(float)e.Vertex.Uv[1];}
@@ -368,7 +412,8 @@ public static class AnalyzedWriter
         var snapshot=new{schema=1,modelToMm=1000,sourcePath=Path.GetFullPath(job.Output),sha256=hash,exportAuditOnly=true,
             levels=new[]{new{id=0,meshes=Enumerable.Range(check.Lod0MeshIndex,check.Lod0MeshCount).Select(MeshSnapshot)}},tables=new{Bones=check.BoneNames,Materials=check.MatNames,Attributes=check.AttrNames}};
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(job.Report)!,"native-snapshot.json"),JsonSerializer.Serialize(snapshot,Json));
-        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,movementMethod="Existing BodyMotionTransfer at new fit native corners; exact source lineage interpolation; shared contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
+        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,movementMethod="Final fitted vertices: reconstructed source positions, exact selected AF body addresses, preserved garment influences and shared packed contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
+            movementPacking=new{finalVertexGroups=groups.Count,garmentInfluenceReducedGroups=movementPacking.Count(p=>p.Reduced),maximumGarmentMassError=movementPacking.Max(p=>p.MassError)},
             readback=new{checkedCorners,maximumPositionErrorMm=positionError,maximumNormalVectorError=normalError,maximumSkinUvChannelError=skinUvError,maximumSkinColourError=skinColourError,skinUvChannelsVerified=true,skinColoursVerified=true,weightsAndSubmeshMasksVerified=true},
             faceOrder=emitted.Chunk(3).Select(c=>new{mesh=c[0].Mesh,face=c[0].Face})};
         File.WriteAllText(job.Report,JsonSerializer.Serialize(report,Json));return report;
