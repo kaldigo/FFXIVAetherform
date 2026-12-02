@@ -67,6 +67,33 @@ def skin_uv(uv,positions,convention):
     result[...,0]=np.where(side[:,None],.5+u/2,.5-u/2);return result
 
 
+def boundary_lookup(uv,query,surface,face,bary,ambiguous,max_distance=2e-3):
+    """Recover small chart-boundary misses, without making geometric pins.
+
+    Native half-precision UVs and the registered atlas boundary do not coincide
+    exactly. A geometric vertex address cannot choose a render chart: aliases
+    at one physical seam deliberately have different texture coordinates.
+    Keep that choice per corner in UV space. Never override an overlap rejection
+    or bridge a gap larger than the capture radius or a quarter of a local edge.
+    """
+    result=face.copy();weights=bary.copy()
+    missing=np.flatnonzero((face<0)&~np.isin(np.arange(len(face)),ambiguous))
+    a,b=uv[:,1]-uv[:,0],uv[:,2]-uv[:,0]
+    valid=np.flatnonzero(abs(a[:,0]*b[:,1]-a[:,1]*b[:,0])>1e-13)
+    if not len(missing) or not len(valid):return result,weights,[]
+    distance,nearest,bc=closest_surface(np.pad(query[missing],((0,0),(0,1))),np.pad(uv[valid],((0,0),(0,0),(0,1))))
+    nearest=valid[nearest]
+    edge=np.linalg.norm(uv[nearest]-uv[nearest][:,[1,2,0]],axis=2).min(1)
+    keep=distance<=np.minimum(max_distance,.25*edge)
+    ids=missing[keep];snapped=np.einsum('ni,nij->nj',bc[keep],uv[nearest[keep]])
+    # Snapping may land on overlapping boundaries. Run the same ambiguity
+    # check as an interior hit instead of trusting nearest-triangle tie order.
+    resolved,rb,_=lookup(uv,snapped,surface)
+    accepted=resolved>=0;ids=ids[accepted]
+    result[ids]=resolved[accepted];weights[ids]=rb[accepted]
+    return result,weights,ids.tolist()
+
+
 def reconcile_seams(vertex,known,source,target,body_face,body_bary,atlas,controls,source_face=None,source_bary=None):
     """Only reconcile source-identical UV aliases on a common target simplex."""
     records=[];tri=atlas['bodyTriangles'];mapped=atlas['mappedPosition']
@@ -130,13 +157,33 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
     native_uv=skin_uv(mesh['sourceUv'],mesh['sourcePosition'],uv_convention)
     query=np.einsum('fci,fij->fcj',mesh['sourceBarycentric'][skinfaces],native_uv[mesh['sourceFace'][skinfaces]]).reshape(-1,2)
     corner_region=region[corner_vertex];known=np.zeros(len(query),bool);sa=np.full((len(query),3),np.nan);ta=sa.copy();corner_sf=np.full(len(query),-1,int);corner_bf=corner_sf.copy();corner_sb=np.zeros((len(query),3));corner_bb=corner_sb.copy();ambiguous=[]
+    texture_face=np.full(len(query),-1,int);texture_bary=np.zeros((len(query),3));boundary_corners=[]
     for label in np.unique(corner_region):
         ids=np.flatnonzero(corner_region==label);fs=np.flatnonzero((source_region==label)&atlas['sourceUvValid']);ft=np.flatnonzero(body_region==label)
         if not len(fs):continue
         f,b,ambs=lookup(atlas['sourceUv'][fs],query[ids],sv[st[fs]]);g,c,ambt=lookup(atlas['alignedUv'][ft],query[ids],bv[bt[ft]])
+        tg,tc,recovered=boundary_lookup(atlas['alignedUv'][ft],query[ids],bv[bt[ft]],g,c,ambt)
+        texture_ids=ids[tg>=0];texture_face[texture_ids]=ft[tg[tg>=0]];texture_bary[texture_ids]=tc[tg>=0]
+        boundary_corners.extend(ids[recovered].tolist())
         ambiguous.extend(ids[np.unique(np.r_[ambs,ambt].astype(int))].tolist());ok=(f>=0)&(g>=0);k=ids[ok];known[k]=True
         corner_sf[k]=fs[f[ok]];corner_bf[k]=ft[g[ok]];corner_sb[k]=b[ok];corner_bb[k]=c[ok]
         sa[k]=np.einsum('ni,nij->nj',b[ok],sv[st[fs[f[ok]]]]);ta[k]=evaluate(controls,ft[g[ok]],c[ok])
+    # A shared waist vertex can belong to both body regions. Its arbitrary
+    # closest-face tie must not choose the UV domain for every incident face.
+    # Use the interior of each skin face to select its texture region instead.
+    texture_region=corner_region.copy()
+    mixed_region=np.flatnonzero(np.any(corner_region.reshape(-1,3)!=corner_region.reshape(-1,3)[:,:1],axis=1))
+    if len(mixed_region):
+        _,skin_source_face,_=closest_surface(p[t[skinfaces[mixed_region]]].mean(1),sv[st])
+        texture_region.reshape(-1,3)[mixed_region]=source_region[skin_source_face,None]
+    regional_chart=texture_region!=corner_region
+    for label in np.unique(texture_region[regional_chart]):
+        ids=np.flatnonzero(regional_chart&(texture_region==label));ft=np.flatnonzero(body_region==label)
+        g,c,ambt=lookup(atlas['alignedUv'][ft],query[ids],bv[bt[ft]])
+        tg,tc,recovered=boundary_lookup(atlas['alignedUv'][ft],query[ids],bv[bt[ft]],g,c,ambt)
+        texture_face[ids]=-1;texture_bary[ids]=0
+        texture_ids=ids[tg>=0];texture_face[texture_ids]=ft[tg[tg>=0]];texture_bary[texture_ids]=tc[tg>=0]
+        boundary_corners.extend(ids[recovered].tolist())
     seams=reconcile_seams(corner_vertex,known,sa,ta,corner_bf,corner_bb,atlas,controls,corner_sf,corner_sb)
     fixed=np.zeros(len(p),bool);conflicts=[]
     for vertex in np.unique(corner_vertex[known]):
@@ -177,6 +224,10 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
     uv_corners[known]=np.einsum('ni,nij->nj',corner_bb[known],atlas['targetUv'][corner_bf[known]])
     cut=canonical[corner_vertex]
     uv_corners[cut]=np.einsum('ni,nij->nj',bb[corner_vertex[cut]],atlas['targetUv'][bf[corner_vertex[cut]]])
+    # Physical pins (including waist cuts) share a position, never a texture
+    # chart. Exact and recovered per-corner chart addresses take precedence.
+    textured=(texture_face>=0)&(~known|cut|regional_chart)
+    uv_corners[textured]=np.einsum('ni,nij->nj',texture_bary[textured],atlas['targetUv'][texture_face[textured]])
     uv[skinfaces]=uv_corners.reshape(-1,3,2)
     offset_source=p.copy()
     if canonical.any():offset_source[canonical]=raw[canonical]
@@ -208,6 +259,6 @@ def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
         residual=np.einsum('nij,nj->ni',R[centre],offset_source[centre]-anchor[centre]);residual[:,0]=0.
         offset_source[centre]=anchor[centre]+np.einsum('nji,nj->ni',R[centre],residual)
     skin_blend=np.zeros(len(p));skin_blend[skin_vertices]=interface
-    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),skinUvPolicy='AF body addresses for every skin corner; native shared body cuts use a common physical correspondence')
+    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),recoveredUvBoundaryCorners=boundary_corners,estimatedTextureCorners=int((texture_face<0).sum()),skinUvPolicy='Per-corner AF texture charts, including bounded UV boundary recovery; physical body cuts never merge render chart addresses')
 
 

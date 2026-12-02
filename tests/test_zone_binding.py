@@ -3,10 +3,49 @@ import sys,unittest,tempfile
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'tools/zone-analysis'),str(ROOT/'runtime/refit')]
-from zone_binding import reconcile_seams,bind
+from zone_binding import reconcile_seams,bind,lookup,boundary_lookup
 from reference_surface import patches,evaluate
 
 class SeamBinding(unittest.TestCase):
+    def test_waist_texture_region_comes_from_incident_face_not_shared_vertex_tie(self):
+        p=np.array([[0.,0,0],[10,0,0],[0,10,0],[0,-10,0]])
+        t=np.array([[0,1,2],[0,3,1]])
+        uv=np.array([[[.1,.1],[.2,.1],[.1,.2]],[[.6,.6],[.6,.7],[.7,.6]]])
+        mesh=dict(position=p,triangles=t,uv=uv,sourceUv=uv,sourcePosition=p[t],sourceFace=np.arange(2),sourceBarycentric=np.tile(np.eye(3),(2,1,1)))
+        atlas=dict(sourcePosition=p,sourceTriangles=t,mappedPosition=p,bodyTriangles=t,targetPosition=p,targetNormal=np.tile([0.,0,1],(2,3,1)),sourceRegion=np.array(['top','legs']),bodyRegion=np.array(['top','legs']),sourceUvValid=np.ones(2,bool),sourceUv=uv,alignedUv=uv,targetUv=uv,sourceInterfaceEdges=p[[[0,1]]])
+        with tempfile.TemporaryDirectory() as temporary:
+            path=Path(temporary)/'mesh.npz';np.savez(path,**mesh)
+            result,_=bind(mesh,dict(skinFace=[0,1],inputHashes={str(path):'lineage'}),atlas)
+        np.testing.assert_allclose(result['uv'],uv,atol=1e-10)
+        np.testing.assert_allclose(result['effectiveTargetAnchor'],p,atol=1e-10)
+
+    def test_boundary_texture_aliases_stay_per_corner_at_shared_physical_cut(self):
+        p=np.array([[0.,0,0],[0,10,0],[-10,0,0],[10,0,0]])
+        t=np.array([[0,1,3],[0,2,1]])
+        uv=np.array([[[.6,.2],[.6,.4],[.8,.2]],[[.4,.2],[.2,.2],[.4,.4]]])
+        source=uv.copy();source[1,[0,2],0]+=.0001
+        mesh=dict(position=p,triangles=t,uv=source,sourceUv=source,sourcePosition=p[t],sourceFace=np.arange(2),sourceBarycentric=np.tile(np.eye(3),(2,1,1)))
+        atlas=dict(sourcePosition=p,sourceTriangles=t,mappedPosition=p,bodyTriangles=t,targetPosition=p,targetNormal=np.tile([0.,0,1],(2,3,1)),sourceRegion=np.array(['top','top']),bodyRegion=np.array(['top','top']),sourceUvValid=np.ones(2,bool),sourceUv=source,alignedUv=uv,targetUv=uv,sourceInterfaceEdges=p[[[0,1]]])
+        with tempfile.TemporaryDirectory() as temporary:
+            path=Path(temporary)/'mesh.npz';np.savez(path,**mesh)
+            result,report=bind(mesh,dict(skinFace=[0,1],inputHashes={str(path):'lineage'}),atlas)
+        np.testing.assert_allclose(result['uv'],uv,atol=1e-10)
+        np.testing.assert_allclose(result['effectiveTargetAnchor'],p,atol=1e-10)
+        self.assertEqual(len(report['recoveredUvBoundaryCorners']),2)
+
+    def test_boundary_recovery_does_not_bridge_large_gaps_or_override_ambiguity(self):
+        uv=np.array([[[.1,.1],[.2,.1],[.1,.2]]]);surface=np.pad(uv,((0,0),(0,0),(0,1)))
+        query=np.array([[.0999,.15],[.09,.15],[.0999,.15]])
+        f,b,a=lookup(uv,query,surface)
+        face,_,recovered=boundary_lookup(uv,query,surface,f,b,[2])
+        np.testing.assert_array_equal(face,[0,-1,-1]);self.assertEqual(recovered,[0])
+
+    def test_boundary_recovery_rejects_overlapping_target_boundaries(self):
+        uv=np.tile(np.array([[[.1,.1],[.2,.1],[.1,.2]]]),(2,1,1));surface=np.pad(uv,((0,0),(0,0),(0,1)));surface[1,:,2]=10
+        query=np.array([[.0999,.15]]);f,b,a=lookup(uv,query,surface)
+        face,_,recovered=boundary_lookup(uv,query,surface,f,b,a)
+        self.assertEqual(face[0],-1);self.assertEqual(recovered,[])
+
     def test_native_target_at_a_skin_join_does_not_inherit_clean_envelope_offset(self):
         raw=np.array([[0.,0,0],[10,0,0],[0,30,0]]);t=np.array([[0,1,2]]);uv=np.array([[[.1,.2],[.4,.2],[.1,.5]]])
         mesh=dict(position=raw+[0,0,2],triangles=t,uv=uv,sourceUv=uv,sourcePosition=raw[t],sourceFace=np.array([0]),sourceBarycentric=np.eye(3)[None])

@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: runtime 1x now skips simplification, releases false skin reconstruction pins, retains source sheet contacts and skin-relative clothing offsets, and uses the native AF surface at waist joins. Authored clothing normals follow deformation instead of being discarded. Includes the separately downloaded YAS-only body 0.3.1 and versioned installer. Regenerate existing fits to use the solver corrections. Broader fitting and in-game animation/physics review remain pending.')
+                Changelog='Opt-in testing: fixes skin UV boundary lookup and per-face texture-region selection at shared waist seams, including Summer Top and Trunks. Converts movement at final fitted vertices against the selected YAS body and effective collection rigs while retaining garment-owned influences. Includes prior neutral 1x reconstruction, skin/contact, authored-normal and waist fixes, standardized Penumbra options, and the separately downloaded YAS-only body 0.3.1. Regenerate existing fits to apply corrections. In-game fit, animation and physics review remains pending.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

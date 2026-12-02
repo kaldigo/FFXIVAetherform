@@ -104,7 +104,7 @@ absence of gear registrations and isolated imports after relocation. The plugin 
 pins its immutable testing-runtime release asset by SHA-256. Testing publication
 does not update the Aetherform main branch or its stable release manifest.
 
-## Unpublished final-vertex movement conversion
+## Final-vertex movement conversion (testing 0.4.0.48)
 
 Movement conversion now evaluates the final fitted vertices rather than
 interpolating conversion results from the original coarse garment corners.
@@ -159,6 +159,35 @@ that inconsistent belly scaling or mixing rig types can create waist seams.
 That is a configuration consideration, not evidence that a particular reported
 seam was caused by C+. No user C+ settings were changed.
 
-These changes are local and unpublished. Releasing them requires a matching
-updated worker package because the native payload now requires source movement
-addresses. The .47 release assets and installed fits remain unchanged.
+Testing 0.4.0.48 packages these changes with a matching updated worker because
+the native payload now requires source movement addresses. The immutable .47
+assets remain unchanged; existing fits need regeneration to use the new code.
+
+### UV boundary lookup correction (testing 0.4.0.48)
+
+The Summer Top and Trunks exposed a distinction between physical body anchors
+and render-chart addresses. A native UV corner could fall just outside the
+registered AF boundary and inherit a shared vertex's geometric estimate from
+the opposite texture side. Shared waist vertices could also select the upper
+body's UV domain for a lower-body face. Export readback alone did not detect
+this: it faithfully reproduced the incorrect prepared coordinates.
+
+The binder now recovers small boundary misses in UV space per corner. Recovery
+is limited to 0.002 UV units and a quarter of the local UV edge length, excludes
+degenerate triangles, and repeats the overlap/ambiguity check at the snapped
+boundary. Large holes and ambiguous overlaps remain estimates. At mixed-region
+skin faces, the face interior chooses the texture region, avoiding a shared
+waist vertex's nearest-surface tie. These render addresses do not create new
+geometry pins or change deformation/movement bindings.
+
+Validation is saved outside the repository in
+`../.work/summer-uv-boundary-fixed-v2/`: native before/after chart audits,
+per-case binding reports, export readbacks, source hashes and a UV-grid preview.
+The local pre-fix exports had 31 flagged chest triangles and eight flagged
+pelvis triangles; both affected regions have zero after correction. All skin
+corners on these two cases now have resolved texture addresses. Native emitted
+positions, normals, tangents, weights, bone IDs, colours and secondary UVs are
+unchanged. All 110 zone tests pass, including boundary/overlap and waist-region
+regressions. Testing 0.4.0.48 includes this correction; existing installed fits
+are preserved and need regeneration. Stable and main remain unchanged; in-game
+validation is pending.
