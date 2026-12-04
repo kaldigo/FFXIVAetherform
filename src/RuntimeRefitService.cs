@@ -13,6 +13,7 @@ internal sealed class RuntimeRefitService : IDisposable
     internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline);
     private readonly string config;
     private readonly string pluginDirectory;
+    private readonly Func<string,string,object[]>? visibilityStates;
     private readonly Action<string> warning;
     private Entry? backendEntry;
     private string revision="";
@@ -21,7 +22,8 @@ internal sealed class RuntimeRefitService : IDisposable
     internal string Generation=>revision;
     private static readonly string SolverRevision=typeof(GarmentFit).Assembly.ManifestModule.ModuleVersionId.ToString();
     internal RuntimeRefitService(string config,Action<string> warning):this(config,warning,Path.GetDirectoryName(typeof(RuntimeRefitService).Assembly.Location)??AppContext.BaseDirectory){}
-    internal RuntimeRefitService(string config,Action<string> warning,string pluginDirectory){this.config=config;this.pluginDirectory=Path.GetFullPath(pluginDirectory);this.warning=warning;bootstrap=new(config,warning);Poll();}
+    internal RuntimeRefitService(string config,Action<string> warning,string pluginDirectory):this(config,warning,pluginDirectory,null){}
+    internal RuntimeRefitService(string config,Action<string> warning,string pluginDirectory,Func<string,string,object[]>? visibilityStates){this.config=config;this.pluginDirectory=Path.GetFullPath(pluginDirectory);this.visibilityStates=visibilityStates;this.warning=warning;bootstrap=new(config,warning);Poll();}
     public void Dispose()=>bootstrap.Dispose();
     private static string Hash(byte[] value)=>Convert.ToHexStringLower(SHA256.HashData(value));
     private static string Hash(string value)=>Hash(Encoding.UTF8.GetBytes(value));
@@ -71,6 +73,7 @@ internal sealed class RuntimeRefitService : IDisposable
             string snapshot=RuntimeSource.Inspect(input,Path.Combine(job,"incoming"));
             configuration["snapshot"]=snapshot;configuration["assets"]=Path.Combine(job,"incoming","materials");
             configuration["densityGroups"]=new[]{slot is "_dwn" or "_sho"?"legs":"top"};
+            configuration["nativeVisibilityStates"]=visibilityStates?.Invoke(gamePath,slot)??[];
             string nativeBodies=Path.Combine(job,"native-bodies.json");
             string inspect=Path.Combine(job,"inspect.json");File.WriteAllText(inspect,JsonSerializer.Serialize(new{targets,originals,legOptions,output=nativeBodies}));
             AnalyzedWriter.InspectBodies(inspect);
@@ -114,7 +117,20 @@ internal sealed class RuntimeRefitService : IDisposable
             token.ThrowIfCancellationRequested();return RuntimeSource.RaceSpace(model,race,deformer,skeleton,true);
         }
         catch(OperationCanceledException){throw;}
-        catch(Exception ex){throw new InvalidDataException($"New refit failed for {gamePath}: {ex.GetBaseException().Message}. No old solver was used.",ex);}
+        catch(Exception ex)
+        {
+            try
+            {
+                string folder=Path.Combine(config,"runtime-refit-diagnostics");Directory.CreateDirectory(folder);
+                string receipt=Path.Combine(job,"output","result.json");
+                string? worker=File.Exists(receipt)&&new FileInfo(receipt).Length<=65536?File.ReadAllText(receipt):null;
+                File.WriteAllText(Path.Combine(folder,modelName+".json"),JsonSerializer.Serialize(new{
+                    gamePath,sourceSha256=Hash(source),runtimeRevision=entry.Revision,
+                    error=ex.GetBaseException().Message,workerResult=worker,oldSolverUsed=false}));
+            }
+            catch(IOException){}catch(UnauthorizedAccessException){}
+            throw new InvalidDataException($"New refit failed for {gamePath}: {ex.GetBaseException().Message}. No old solver was used.",ex);
+        }
         finally
         {
             // Large intermediate meshes belong to a single job, never the fit cache.

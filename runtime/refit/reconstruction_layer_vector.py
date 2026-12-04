@@ -7,14 +7,20 @@ from reference_surface import unit
 
 
 def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
+    if state is not None:state.pop('feasibilityProjection',None)
     rho=float(state.get('rho',2.)) if state is not None else 2.;ctc=C.T@C;solve=factorized((Q+rho*ctc).tocsc())
     x=state['x'].copy() if state is not None and 'x' in state and len(state['x'])==Q.shape[0] else np.zeros(Q.shape[0])
     u=np.zeros(len(b));keys=np.arange(len(b)) if row_keys is None else np.asarray(row_keys)
     if state is not None and 'keys' in state:
         _,a,c=np.intersect1d(keys,state['keys'],return_indices=True);u[a]=state['u'][c]
     z=np.maximum(C@x+u,b)
-    for iteration in range(1,maximum_iterations+1):
-        x=solve(rho*(C.T@(z-u)));ax=C@x;old=z;z=np.maximum(ax+u,b);u+=ax-z
+    for iteration in range(1,2*maximum_iterations+1):
+        x=solve(rho*(C.T@(z-u)));ax=C@x;old=z
+        # Preserve every previously converged solution exactly. Only when the
+        # original budget is exhausted, continue the same quadratic with
+        # over-relaxation; constraints and convergence tolerances stay fixed.
+        relaxed=1.6*ax-.6*old if iteration>maximum_iterations else ax
+        z=np.maximum(relaxed+u,b);u+=relaxed-z
         primal=float(np.max(abs(ax-z)));dual=float(np.max(abs(rho*(C.T@(z-old)))))
         if iteration%100==0:print('vector layers',iteration,'primal',primal,'dual',dual,flush=True)
         if primal<tolerance and dual<tolerance:
@@ -23,6 +29,21 @@ def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
         if iteration%50==0:
             new=rho*2 if primal>5*dual else rho/2 if dual>5*primal else rho;new=np.clip(new,1/1024,1024)
             if new!=rho:u*=rho/new;rho=new;solve=factorized((Q+rho*ctc).tocsc())
+    # Exhausting an iterative budget does not prove these linear rows are
+    # infeasible. Try the same feasibility correction used by the final layer
+    # operator. The outer solve still checks actual areas, gaps and spacing.
+    from quadratic_feasibility import feasible_polish
+    # Normalized, nearly dependent source rows can disagree through roundoff.
+    # Keep LP precision well inside the existing
+    # source tolerance; the unchanged row, area and actual gap checks still
+    # decide acceptance. A stricter LP tolerance can falsely report infeasible.
+    polish_tolerance=max(1e-9,min(1e-7,tolerance*.001))
+    polished,projection=feasible_polish(Q,C,b,x,time_limit=15.,feasibility_tolerance=polish_tolerance)
+    projection['feasibilityTolerance']=polish_tolerance
+    violation=float(np.maximum(b-C@polished,0).max(initial=0))
+    if projection['applied'] and violation<tolerance:
+        if state is not None:state.update(x=polished.copy(),u=u.copy(),keys=keys.copy(),rho=rho,feasibilityProjection=projection)
+        return polished,iteration,violation,dual
     raise ValueError('Vector clearance did not converge: '+str((primal,dual)))
 
 
@@ -79,6 +100,7 @@ def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,to
         current=accepted;delta=trial;result=candidate+delta
         remaining=w['sourceGapMm']-gaps(result,t,w)
         history.append(dict(passNumber=step+1,acceptedFraction=alpha,minimumAreaRatio=float(ratio.min()),maximumClearanceDeficitMm=float(max(0,remaining.max())),iterations=it))
+        if 'feasibilityProjection' in state:history[-1]['feasibilityProjection']=state['feasibilityProjection']
         if remaining.max()<=2*tolerance and np.maximum(b-C@current,0).max(initial=0)<=2*tolerance:break
         print('vector orientation refinement',step+1,'faces',int(active.sum()),'step',alpha,'gap',float(remaining.max()),flush=True)
     else:raise ValueError('Vector clearance/orientation did not converge')

@@ -1,39 +1,47 @@
 """Local coupled clearance, preserving skin/UV anchors and soft support estimates."""
 import numpy as np
 from mesh_crossings import crossing_pairs
-from zone_layer_crossings import separation_rows
-from zone_layers import enforce_layers,layer_rows,build_layer_context
-from zone_solve import polar,triangle_frames
+from zone_adaptive_contacts import contact_rows,source_contact_rows
+from zone_layers import enforce_layers,layer_rows,build_layer_context,validate_layer_context
 from scipy.sparse import vstack
 from zone_native_shells import counterpart_contact
 from zone_contact_geometry import proper_mask
+from mesh_crossings_cache import CrossingCache
 
-def skin_pairs(q,t,skin):
+def skin_pairs(q,t,skin,cache=None):
     cloth=np.flatnonzero(~skin);body=np.flatnonzero(skin)
     if not len(cloth) or not len(body):return np.empty((0,2),int)
-    pair=crossing_pairs(q[t[cloth]],q[t[body]])
+    pair=(crossing_pairs if cache is None else cache.query)(q[t[cloth]],q[t[body]])
     pair=np.c_[cloth[pair[:,0]],body[pair[:,1]]]
     return pair[~np.any(t[pair[:,0],:,None]==t[pair[:,1],None,:],axis=(1,2))]
 
-def repair(p,t,q,initial,binding,report,graph,native,cloth,shell_pairs,include_existing_clothing=False,assembly_frame=None,native_shells=None,rigid_shells=True,source_native_positions=None,source_reference_normals=None,context=None):
+def repair(p,t,q,initial,binding,report,graph,native,cloth,shell_pairs,include_existing_clothing=False,assembly_frame=None,native_shells=None,rigid_shells=True,source_native_positions=None,source_reference_normals=None,context=None,contact_strategy='source-finite'):
     skin=np.array([report['zones'][z].get('effectiveModel',report['zones'][z]['model'])=='skin' for z in graph['faceZone']])
-    source=skin_pairs(p,t,skin);inherited={tuple(map(int,row)) for row in native[source]}
+    if context is None:context=build_layer_context(p,t,graph['faceZone'],report,skin,native=native)
+    else:validate_layer_context(context,p,t,graph['faceZone'],report,skin,8.)
+    if 'contactNativeFaces' not in context:context['contactNativeFaces']=native.copy()
+    elif not np.array_equal(context['contactNativeFaces'],native):raise ValueError('Contact cache belongs to different native face lineage')
+    if 'sourceSkinContactKeys' not in context:
+        source=skin_pairs(p,t,skin);context['sourceSkinContactKeys']={tuple(map(int,row)) for row in native[source]}
+    inherited=context['sourceSkinContactKeys'];skin_cache=context.setdefault('skinCrossingCache',CrossingCache())
     def novel(v):
-        pairs=skin_pairs(v,t,skin)
+        pairs=skin_pairs(v,t,skin,skin_cache)
         pairs=np.array([pair for pair in pairs if tuple(map(int,native[pair])) not in inherited],int).reshape(-1,2)
-        return pairs[proper_mask(v,t,pairs)]
-    original=novel(q);original_skin_keys={tuple(map(int,v)) for v in native[original]};result=q.copy();history=[];matrices=[];bounds=[];seen=set();movable=np.empty(0,int)
+        return pairs[proper_mask(v,t,pairs,source=p)]
+    original=novel(q);original_skin_keys={tuple(map(int,v)) for v in native[original]};result=q.copy();history=[];seen=set();ordering={};movable=np.empty(0,int)
     if not len(original) and not include_existing_clothing:
         return result,dict(initialNovelSkinClothPairs=0,remainingNovelSkinClothPairs=0,introducedClothingPairs=0,passes=[],maximumMovementMm=0.,movedVertices=0,skinMovementMm=0.,rootMovementMm=0.,uvMovementMm=0.,supportPolicy='No new skin contact; existing geometry retained')
     cf=np.flatnonzero(~skin)
-    if context is None:context=build_layer_context(p,t,graph['faceZone'],report,skin)
+    pair_cache=context.setdefault('clothCrossingCache',CrossingCache())
     cloth_cache={}
     def cloth_pairs(v):
         if cloth_cache.get('position') is not v:
-            cloth_cache.update(position=v,pairs=cf[crossing_pairs(v[t[cf]],v[t[cf]],self_faces=t[cf])])
+            query=crossing_pairs if v is p else pair_cache.query
+            cloth_cache.update(position=v,pairs=cf[query(v[t[cf]],v[t[cf]],self_faces=t[cf])])
         return cloth_cache['pairs']
     cloth_baseline=set() if include_existing_clothing else {tuple(sorted(map(int,row))) for row in native[cloth_pairs(q)]}
-    cloth_source={tuple(sorted(map(int,row))) for row in native[cloth_pairs(p)]}
+    if 'sourceClothingContactKeys' not in context:context['sourceClothingContactKeys']={tuple(sorted(map(int,row))) for row in native[cloth_pairs(p)]}
+    cloth_source=context['sourceClothingContactKeys']
     cloth_baseline|=cloth_source
     root_arrays=[v for v in graph['roots'].values() if len(v)];roots=np.unique(np.concatenate(root_arrays)) if root_arrays else np.empty(0,int)
     shell_zones=set()
@@ -52,9 +60,9 @@ def repair(p,t,q,initial,binding,report,graph,native,cloth,shell_pairs,include_e
         return np.array([pair for pair in cloth_pairs(v) if native[pair[0]]!=native[pair[1]] and tuple(sorted(map(int,native[pair]))) not in cloth_baseline],int).reshape(-1,2)
     def introduced_cloth(v):
         pairs=np.array([pair for pair in all_novel_cloth(v) if not shell_contact(pair)],int).reshape(-1,2)
-        return pairs[proper_mask(v,t,pairs)]
+        return pairs[proper_mask(v,t,pairs,source=p)]
     initial_pairs=introduced_cloth(q);initial_cloth=int(len(initial_pairs));initial_keys={tuple(sorted(map(int,row))) for row in native[initial_pairs]}
-    for iteration in range(24):
+    for iteration in range(48):
         pairs=np.r_[novel(result),introduced_cloth(result)]
         # A layer can finish completely behind a nearby finite surface without
         # crossing its edges. Include genuine source-order deficits, rather
@@ -63,20 +71,17 @@ def repair(p,t,q,initial,binding,report,graph,native,cloth,shell_pairs,include_e
         bad=np.flatnonzero(finite[1]-finite[0]@result.ravel()>1e-3) if finite is not None else np.empty(0,int)
         if not len(pairs) and not len(bad):break
         fresh=np.array([pair for pair in pairs if tuple(pair) not in seen],int).reshape(-1,2);seen.update(map(tuple,fresh))
-        # Source ordering is carried by the skin's body rotation, not a static
-        # assembly frame. Each pair retains all nine corner inequalities.
-        constrained=fresh
-        frames=polar(binding['bodyRotation'][t[constrained[:,1]]].mean(1)) if len(constrained) else np.empty((0,3,3))
-        if assembly_frame is not None:
-            for i,pair in enumerate(constrained):
-                if not skin[pair].any() and any(report['zones'][graph['faceZone'][f]].get('effectiveModel',report['zones'][graph['faceZone'][f]]['model'])=='supported-sheet' for f in pair):frames[i]=assembly_frame
-        for i,pair in enumerate(constrained):
-            if tuple(sorted(map(int,graph['faceZone'][pair]))) in shell_zones:
-                f=pair[0];frames[i]=(triangle_frames(result[t[[f]]])@triangle_frames(p[t[[f]]]).transpose(0,2,1))[0]
-        data,audit=separation_rows(p,result,t,constrained,frames,numerical_floor=include_existing_clothing)
-        if data is not None:
-            matrices.append(data[0]);bounds.append(data[1])
-        if not matrices and not len(bad):history.append(dict(pairs=len(pairs),**audit));break
+        # Rebuild finite witnesses in their current host frames. Keep resolved
+        # contacts active while they still overlap the host, so a later repair
+        # cannot reopen them. Obsolete infinite planes never accumulate.
+        active_contacts=np.asarray(sorted(seen),int).reshape(-1,2)
+        exact=binding['uvBackedVertex'].copy();exact[np.unique(t[skin])]=True
+        if not len(active_contacts):separation=None
+        elif contact_strategy=='source-finite':separation=source_contact_rows(p,result,t,active_contacts,skin,cache=context.setdefault('sourceContactRowsCache',{}))
+        elif contact_strategy=='adaptive-support':separation=contact_rows(p,result,t,active_contacts,skin,exact,ordering=ordering,cache=context.setdefault('adaptiveContactRowsCache',{}))
+        else:raise ValueError('Unknown contact discretization')
+        audit=dict(finiteContactPairs=len(active_contacts),finiteContactRows=0 if separation is None else len(separation[1]))
+        if separation is None and not len(bad):history.append(dict(pairs=len(pairs),**audit));break
         patch=np.unique(t[pairs])
         if len(bad):patch=np.union1d(patch,finite[0][bad].indices//3)
         for _ in range(2):patch=np.unique(t[np.isin(t,patch).any(1)])
@@ -84,7 +89,6 @@ def repair(p,t,q,initial,binding,report,graph,native,cloth,shell_pairs,include_e
         movable=np.union1d(movable,patch);frozen=np.ones(len(p),bool);frozen[movable]=False
         frozen[np.unique(t[skin])]=True;frozen[binding['uvBackedVertex']]=True
         before=result.copy()
-        separation=(vstack(matrices,format='csr'),np.concatenate(bounds)) if matrices else None
         result,solve=enforce_layers(p,t,result,initial,binding['bodyRotation'],binding['uvBackedVertex'],report,graph,cloth=cloth,shell_pairs=shell_pairs,separation=separation,repair_vertices=movable,clearance_controls=frozen,soft_controls=roots,coupled_shells=include_existing_clothing and rigid_shells,finite_hosts=include_existing_clothing,source_reference_normals=source_reference_normals,context=context)
         history.append(dict(pairs=len(pairs),finiteOrderDeficits=len(bad),**audit,solve=solve))
         if not len(fresh) and float(np.linalg.norm(result-before,axis=1).max(initial=0))<1e-8:break

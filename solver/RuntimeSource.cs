@@ -32,7 +32,7 @@ public static class RuntimeSource
                 palette=layout.BoneTables[BitConverter.ToUInt16(bytes,h+14)].Select(i=>layout.BoneNames[i])};
         }
         var submeshes=Enumerable.Range(0,Enumerable.Range(layout.Lod0MeshIndex,layout.Lod0MeshCount).Max(m=>(int)BitConverter.ToUInt16(bytes,layout.MeshStart+36*m+10)+BitConverter.ToUInt16(bytes,layout.MeshStart+36*m+12)))
-            .Select(i=>new{IndexOffset=BitConverter.ToUInt32(bytes,layout.SubmeshStart+16*i),IndexCount=BitConverter.ToUInt32(bytes,layout.SubmeshStart+16*i+4)}).ToArray();
+            .Select(i=>new{IndexOffset=BitConverter.ToUInt32(bytes,layout.SubmeshStart+16*i),IndexCount=BitConverter.ToUInt32(bytes,layout.SubmeshStart+16*i+4),AttributeMask=BitConverter.ToUInt32(bytes,layout.SubmeshStart+16*i+8)}).ToArray();
         var shapeMeshes=new List<object>();var shapeValues=new List<object>();var shapes=new List<object>();
         foreach(var shape in layout.Shapes.Values)
         {

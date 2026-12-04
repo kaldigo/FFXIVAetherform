@@ -135,11 +135,15 @@ def closest_surface(points,triangles,chunk=128):
         keep=np.linalg.norm(aabb,axis=1)<=best[rows]+1e-8
         rows,fs=rows[keep],fs[keep]
         ds,bs=point_triangle(p[rows],triangles[fs])
-        for i in range(len(p)):
-            hits=np.flatnonzero(rows==i)
-            if not len(hits):continue
-            j=hits[ds[hits].argmin()]
-            if ds[j]<best[i]:best[i]=ds[j];face[i]=fs[j];bc[i]=bs[j]
+        if len(rows):
+            # Candidate rows remain grouped after both culls. Reduce each
+            # group once instead of scanning all candidates for every point.
+            # Keep the first equal minimum and the original strict update.
+            owners,start=np.unique(rows,return_index=True);minimum=np.minimum.reduceat(ds,start)
+            counts=np.diff(np.r_[start,len(rows)]);at_minimum=ds==np.repeat(minimum,counts)
+            first=np.minimum.reduceat(np.where(at_minimum,np.arange(len(rows)),len(rows)),start)
+            improved=minimum<best[owners];i=owners[improved];j=first[improved]
+            best[i]=ds[j];face[i]=fs[j];bc[i]=bs[j]
         distances.append(best);faces.append(face);bary.append(bc)
     return np.concatenate(distances),np.concatenate(faces),np.concatenate(bary)
 

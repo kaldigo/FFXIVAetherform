@@ -16,7 +16,8 @@ def continuation_geometry(points,samples,contact,parent_points):
 
 
 def resolve(source,surface,zones,labels):
-    tri=source.position[source.triangles];limb=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) for n in source.bone_names])
+    from zone_rig import bone_families
+    tri=source.position[source.triangles];limb=bone_families(source.bone_names)['limb']
     geometry=[]
     for zone in zones:
         f=np.asarray(zone['sourceFaces']);p=source.position[np.unique(source.triangles[f])];span=float(2*np.linalg.norm(p-p.mean(0),axis=1).max(initial=0));geometry.append((f,p,span))

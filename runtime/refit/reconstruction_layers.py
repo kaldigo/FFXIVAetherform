@@ -55,11 +55,15 @@ def witnesses(flat, triangles, skin_face, gap_limit):
     """Bidirectional source sampling; never rebind the layer addresses to refit geometry."""
     skin=np.asarray(skin_face,bool)
     on_join=shared_join_samples(triangles,skin)
-    side_vertices=[];side_normals=[]
+    side_vertices=[]
     for mask in [skin,~skin]:
-        vertices,inverse=np.unique(triangles[mask],return_inverse=True)
+        vertices=np.unique(triangles[mask])
         side_vertices.append(vertices)
-        n=np.zeros_like(flat);n[vertices]=normals(flat[vertices],inverse.reshape(-1,3));side_normals.append(n)
+    # Layer ordering uses the skin's outward direction. Cloth can contain
+    # opposing coincident faces whose vertex normals cancel; its normals
+    # were never consumed here and must not be required for sampling.
+    vertices,inverse=np.unique(triangles[skin],return_inverse=True)
+    skin_normals=np.zeros_like(flat);skin_normals[vertices]=normals(flat[vertices],inverse.reshape(-1,3))
     records=[]
     for reverse in [False,True]:
         query_faces=np.flatnonzero(skin if reverse else ~skin)
@@ -80,7 +84,7 @@ def witnesses(flat, triangles, skin_face, gap_limit):
             sf,sb,cf,cb=faces,bary,hit,bc
         else:
             sf,sb,cf,cb=hit,bc,faces,bary
-        n=unit(np.einsum('ni,nij->nj',sb,side_normals[0][triangles[sf]]))
+        n=unit(np.einsum('ni,nij->nj',sb,skin_normals[triangles[sf]]))
         delta=np.einsum('ni,nij->nj',cb,flat[triangles[cf]])-np.einsum('ni,nij->nj',sb,flat[triangles[sf]])
         gap=np.sum(delta*n,axis=1)
         # A nearby point-to-join projection measures curvature along a joined
@@ -126,6 +130,43 @@ def scaffold_clearance(w,baseline,triangles,tolerance=1e-4):
     gap=gaps(baseline,triangles,w);adjust=(gap>tolerance)&(gap<w['sourceGapMm'])
     result=dict(w);result['authoredSourceGapMm']=w['sourceGapMm'].copy();result['scaffoldSourceGapMm']=gap;result['sourceGapMm']=w['sourceGapMm'].copy();result['sourceGapMm'][adjust]=gap[adjust]
     return result,dict(compatibleScaffoldWitnesses=int(adjust.sum()),maximumScaffoldGapAdjustmentMm=float((w['sourceGapMm']-result['sourceGapMm']).max()) if len(gap) else 0.,rule='Positive reconstructed rest spacing bounds the linear-source clearance target. Scaffold overlaps retain the original positive source target; no penetration or orientation guard is disabled.')
+
+
+def compatible_rim_controls(reference,analysis,fixed,w,spacing=None,tolerance=1e-4):
+    """Inferred open-rim samples may yield to proven source layer conflicts.
+
+    Native knots, explicit controls, material seams and source joins stay hard.
+    Spacing-connected rim copies adjust together in the existing coupled solve.
+    """
+    empty=dict(releasedVertices=[],curves=[])
+    if 'reconstructionExplicitProtectedVertices' not in analysis:return fixed,empty
+    p,t=reference['position'],reference['triangles'];native=set(map(int,reference.get('sourceNativeVertex',analysis.get('nativeVertices',[]))))
+    forbidden=native|set(map(int,analysis['reconstructionExplicitProtectedVertices']))
+    for curve in analysis.get('curves',[]):
+        if curve['kind']!='open_boundary':forbidden.update(curve['vertices'])
+    curves=[set(map(int,c['vertices']))-forbidden for c in analysis.get('curves',[]) if c['kind']=='open_boundary' and set(c['roles'])<=set(['skin','cloth'])]
+    owners={}
+    for i,curve in enumerate(curves):
+        for vertex in curve:owners.setdefault(vertex,set()).add(i)
+    vertices=np.c_[t[w['skinFace']],t[w['clothFace']]];bary=np.c_[w['skinBary'],w['clothBary']]
+    hard=np.all(fixed[vertices]|(abs(bary)<1e-12),axis=1);bad=hard&(w['sourceGapMm']-gaps(p,t,w)>tolerance)
+    seeds=set(map(int,vertices[bad][abs(bary[bad])>1e-12]));selected=set().union(*(owners.get(v,set()) for v in seeds)) if seeds else set()
+    if not selected:return fixed,empty
+    adjacent={}
+    if spacing is not None:
+        for row,weights in zip(spacing['vertices'],spacing['weights']):
+            ids=set(map(int,row[abs(weights)>1e-12]))
+            for v in ids:adjacent.setdefault(v,set()).update(ids)
+    released=set();pending=list(selected);visited=set()
+    while pending:
+        i=pending.pop()
+        if i in visited:continue
+        visited.add(i);released.update(curves[i])
+        for v in curves[i]:
+            for other in adjacent.get(v,set())|{v}:pending.extend(owners.get(other,set())-visited)
+    result=fixed.copy();ids=np.asarray(sorted(released),int);result[ids]=False
+    if any(v in forbidden for v in released):raise ValueError('Rim compatibility attempted to release a measured control')
+    return result,dict(releasedVertices=ids.tolist(),curves=sorted(visited),conflictingWitnesses=int(bad.sum()),nativeKnotsRetained=True,explicitControlsRetained=True,physicalJoinConstraintsRetained=True)
 
 
 def constrain(flat, triangles, candidate, skin_face, fixed, directions,
@@ -198,6 +239,12 @@ def constrain(flat, triangles, candidate, skin_face, fixed, directions,
                          gapLimitMm=gap_limit,smoothingMm=smoothing_mm,clothFidelity=cloth_fidelity)
 
 
+def newly_collapsed_faces(reference,result,triangles):
+    """Reject new collapses without rejecting an unchanged tiny native face."""
+    before=areas(reference[triangles]);after=areas(result[triangles])
+    return (after<=0)|((after<1e-9)&((before>=1e-9)|(after<before*1e-4)))
+
+
 def reconstruct_layers(reference, flat, analysis, field, output, settings=None, witness_data=None):
     """Shared final constrained phase of actual-normal garment reconstruction."""
     from reconstruct_normal_map import error
@@ -226,7 +273,18 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         if analysis['reconstructionControlPolicy'] in ('analysis-cloth-interiors-v2','analysis-surface-interiors-v3'):witness_data,join_report=scaffold_clearance(witness_data,s['authoredCurveBaseline'],t,settings.get('tolerance',1e-4))
         else:witness_data,join_report=fixed_join_clearance(witness_data,s['authoredCurveBaseline'],t,fixed,settings.get('tolerance',1e-4))
     cross=lambda p:np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])
-    scalar_failure=None;repair_vertices=np.array([],int)
+    rim_controls=dict(releasedVertices=[],curves=[])
+    if witness_data is not None and analysis.get('reconstructionControlPolicy')=='analysis-surface-interiors-v3':
+        fixed,rim_controls=compatible_rim_controls(s,analysis,fixed,witness_data,settings.get('spacing'),settings.get('tolerance',1e-4))
+    bounded_enabled=analysis.get('reconstructionControlPolicy')=='analysis-surface-interiors-v3' and 'reconstructionExplicitProtectedVertices' in analysis
+    bounded_failure=None
+    def bounded_repair(w):
+        from reconstruction_shape_bounds import constrain as bounded_constrain
+        measured=np.zeros(count,bool);measured[s['fixedNativeVertex']]=True;measured[np.asarray(analysis['reconstructionExplicitProtectedVertices'],int)]=True
+        result,info=bounded_constrain(flat,t,before,skin,measured,w,spacing=settings.get('spacing'),smoothing_mm=settings.get('smoothing_mm',3.),cloth_fidelity=settings.get('cloth_fidelity',8.),tolerance=settings.get('tolerance',1e-4))
+        info.update(measuredControlsRetained=True,generatedProfilesUsedAsFidelity=True)
+        return result,info,measured
+    scalar_failure=None;repair_vertices=np.array([],int);vector_failure=None
     try:
         new,w,report=constrain(flat,t,before,skin,fixed,direction,witness_data=witness_data,**settings)
         invalid=np.sum(cross(new)*cross(before),axis=1)<=0
@@ -237,17 +295,44 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         violated=w['sourceGapMm']-gaps(before,t,w)>settings.get('tolerance',1e-4)
         repair_vertices=np.unique(t[np.r_[w['skinFace'][violated],w['clothFace'][violated]]])
     if scalar_failure is not None:
+        new=None
+        if bounded_enabled:
+            # A feasible bounded 3D repair is preferable to spending the full
+            # unrestricted tangent budget on an already failed height solve.
+            try:
+                new,report,fixed=bounded_repair(w);report['scalarAttempt']=scalar_failure
+            except ValueError as problem:bounded_failure=str(problem)
+    if scalar_failure is not None and new is None:
         if settings.get('spacing') is not None:repair_vertices=np.union1d(repair_vertices,settings['spacing']['vertices'].ravel())
         from reconstruction_layer_vector import constrain as vector_constrain
         # Expand from detected failure faces, with no garment or anatomy mask.
         # Fixed controls are still eliminated from every displacement basis.
         for _ in range(3):repair_vertices=np.unique(t[np.isin(t,repair_vertices).any(1)])
         print('source layer vector repair',len(repair_vertices),'vertices',scalar_failure['reason'],flush=True)
-        new,w,report=vector_constrain(flat,t,before,skin,fixed,w,directions=direction,repair_vertices=repair_vertices,**settings)
-        report['scalarAttempt']=scalar_failure;report['vectorRepairVertices']=int(len(repair_vertices))
+        try:
+            new,w,report=vector_constrain(flat,t,before,skin,fixed,w,directions=direction,repair_vertices=repair_vertices,**settings)
+            report['scalarAttempt']=scalar_failure;report['vectorRepairVertices']=int(len(repair_vertices))
+        except ValueError as problem:
+            if analysis.get('reconstructionControlPolicy')!='analysis-surface-interiors-v3':raise
+            vector_failure=str(problem);new=None;report=dict(scalarAttempt=scalar_failure,vectorFailure=vector_failure)
+    if bounded_enabled:
+        from reconstruction_shape_bounds import unsupported_motion
+        unsupported=unsupported_motion(s,flat,before,new) if new is not None else np.array([],int)
+        invalid=new is not None and (np.sum(cross(new)*cross(before),axis=1)<=0).any()
+        if new is None or len(unsupported) or invalid:
+            if bounded_failure is not None:raise ValueError('Source repair has no valid bounded solution: '+bounded_failure)
+            previous=report
+            new,report,fixed=bounded_repair(w)
+            report.update(previousRepair=previous,unsupportedMotionVertices=unsupported.tolist())
+    if bounded_failure is not None:report['boundedAttemptFailure']=bounded_failure
+    if new is None:raise ValueError(vector_failure)
     report['fixedJoinClearance']=join_report
+    report['inferredRimCompatibility']=rim_controls
     move=np.linalg.norm(new-before,axis=1)
+    collapsed=newly_collapsed_faces(before,new,t)
     report.update(minimumAreaMm2=float(areas(new[t]).min()),
+                  newlyCollapsedFaces=np.flatnonzero(collapsed).tolist(),
+                  inheritedTinyFaces=int((areas(before[t])<1e-9).sum()),
                   reversedAgainstCandidate=int((np.sum(cross(new)*cross(before),axis=1)<=0).sum()),
                   reversedAgainstFlat=int((np.sum(cross(new)*cross(flat),axis=1)<=0).sum()),
                   maximumMovementMm=float(move.max()),p95MovementMm=float(np.percentile(move,95)),
@@ -266,7 +351,7 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     np.savez_compressed(out/'source-witnesses.npz',**w)
     np.savez_compressed(out/'coupling.npz',before=before,displacement=new-before,movementMm=move,fixedVertex=fixed,direction=direction,vectorRepairVertex=repair_vertices)
     (out/'layer-report.json').write_text(json.dumps(report,indent=2)+'\n')
-    if report['reversedAgainstCandidate'] or report['minimumAreaMm2']<1e-9:
+    if report['reversedAgainstCandidate'] or collapsed.any():
         raise ValueError('Layer reconstruction introduced invalid triangles')
     result=dict(s);result['position']=new;result['normal']=normals(new,t)[t]
     derived=np.asarray(analysis['reconstructionProtectedVertices'],int)

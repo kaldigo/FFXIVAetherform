@@ -29,7 +29,15 @@ def build(base,body,output,version):
     for p in (ROOT/'tools/zone-analysis').glob('zone_*.py'):shutil.copy2(p,engine/p.name)
     shutil.copy2(ROOT/'tools/zone-analysis/garment_zones.py',engine/'garment_zones.py')
     (bundle/'runtime-refit.json').write_text(json.dumps(dict(schema=1,backendRoot='engine',python='python/python.exe',pythonPaths=[],pipeline='engine/data/runtime-pipeline.json'),indent=2)+'\n')
-    shutil.copy2(ROOT/'runtime/refit/skin-offset-policy.json',engine/'skin-offset-policy.json')
+    for p in (ROOT/'runtime/refit').glob('*.json'):shutil.copy2(p,engine/p.name)
+    # The job-local solver builds its overlay from these exact, immutable sources.
+    for folder in ('runtime/refit','tools/zone-analysis'):
+        dest=engine/folder;dest.mkdir(parents=True,exist_ok=True)
+        for p in (ROOT/folder).iterdir():
+            if p.is_file() and p.suffix in ('.py','.json'):shutil.copy2(p,dest/p.name)
+    dependencies=ROOT/'vendor/solver-libraries'
+    if not (dependencies/'osqp').is_dir():raise ValueError('Pinned compiled solver dependencies are missing')
+    shutil.copytree(dependencies,engine/'solver-libraries',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
     finish(out,version)
 
 def finish(output,version):

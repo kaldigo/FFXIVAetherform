@@ -6,6 +6,49 @@ from scipy.sparse.linalg import spsolve
 from garment_geometry import operator
 
 
+def rotated_offsets(rest,contacts,rotations,fixed=None,target=None):
+    """Coherent contact frames with the local deformation of exact body anchors.
+
+    One rigid frame preserves unconstrained families. Where a family spans
+    several exact body controls, extend their displacement through its contact
+    graph before evaluating the rows. A curved body must not be forced back
+    into a rigid outline by redundant point/edge spacing constraints.
+    """
+    from garment_geometry import project_rotation
+    v=contacts['vertices'];w=contacts['weights']
+    if not len(v):return np.empty((0,3))
+    active=np.abs(w)>1e-12;edges=[]
+    for vertices,used in zip(v,active):
+        ids=vertices[used]
+        ids=np.unique(ids)
+        edges.extend((int(a),int(b)) for j,a in enumerate(ids) for b in ids[j+1:])
+    edges=np.unique(np.sort(np.asarray(edges,int).reshape(-1,2),axis=1),axis=0)
+    graph=coo_matrix((np.ones(2*len(edges)),(np.r_[edges[:,0],edges[:,1]],np.r_[edges[:,1],edges[:,0]])),shape=(len(rest),len(rest))).tocsr()
+    _,labels=connected_components(graph,directed=False);desired=np.empty((len(v),3))
+    owners=labels[v[np.arange(len(v)),active.argmax(1)]]
+    for label in np.unique(owners):
+        rows=owners==label;ids=np.unique(v[rows][active[rows]])
+        frame=project_rotation(rotations[ids].mean(0)[None])[0]
+        known=np.flatnonzero(fixed[ids]) if fixed is not None else np.empty(0,int)
+        if len(known)<2:
+            desired[rows]=np.einsum('ni,nij->nj',w[rows],rest[v[rows]])@frame.T
+            continue
+        if target is None:raise ValueError('Exact contact controls require target positions')
+        lookup=np.full(len(rest),-1,int);lookup[ids]=np.arange(len(ids));base=rest[ids]@frame.T;delta=np.zeros_like(base)
+        delta[known]=target[ids[known]]-base[known];free=np.flatnonzero(~fixed[ids])
+        if len(free):
+            family=edges[labels[edges[:,0]]==label];local=lookup[family]
+            length=np.linalg.norm(rest[family[:,0]]-rest[family[:,1]],axis=1)
+            # The floor is the source positional precision, not a weld.
+            weight=1/np.maximum(length,.001)**2
+            G=coo_matrix((np.r_[weight,weight],(np.r_[local[:,0],local[:,1]],np.r_[local[:,1],local[:,0]])),shape=(len(ids),len(ids))).tocsr()
+            L=diags(np.asarray(G.sum(1)).ravel())-G
+            delta[free]=spsolve(L[free][:,free].tocsc(),-L[free][:,known]@delta[known])
+        ideal=base+delta
+        desired[rows]=np.einsum('ni,nij->nj',w[rows],ideal[lookup[v[rows]]])
+    return desired
+
+
 def segment_parameters(a,b,c,d):
     u=b-a;v=d-c;w=a-c;aa=np.sum(u*u,1);bb=np.sum(u*v,1);cc=np.sum(v*v,1);dd=np.sum(u*w,1);ee=np.sum(v*w,1);den=aa*cc-bb*bb
     s=(bb*ee-cc*dd)/np.maximum(den,1e-30);r=(aa*ee-bb*dd)/np.maximum(den,1e-30)
@@ -28,8 +71,13 @@ def detect(position,triangles,cloth,max_gap_mm=.5,min_gap_mm=.01,face_sheets=Non
     else:labels=np.asarray(face_sheets)[cloth]
     domains=np.c_[np.repeat(labels,3),edges];unique,count=np.unique(domains,axis=0,return_counts=True);border=unique[count==1,1:];border_sheet=unique[count==1,0]
     centres=p[border].mean(1);radius=np.linalg.norm(p[border]-centres[:,None],axis=2).max(1);rows=[];weights=[];offset=[];seen=set()
+    from scipy.spatial import cKDTree
+    border_tree=cKDTree(centres);maximum_radius=radius.max(initial=0.)
     for i,(a,b) in enumerate(border):
-        ids=np.flatnonzero((np.arange(len(border))>i)&(border_sheet!=border_sheet[i])&(np.linalg.norm(centres-centres[i],axis=1)<=radius+radius[i]+max_gap_mm))
+        # Conservative search only; the original exact distance filter and
+        # ascending edge order still determine every contact and its identity.
+        near=np.asarray(border_tree.query_ball_point(centres[i],radius[i]+maximum_radius+max_gap_mm+1e-10,return_sorted=True),int)
+        ids=near[(near>i)&(border_sheet[near]!=border_sheet[i])&(np.linalg.norm(centres[near]-centres[i],axis=1)<=radius[near]+radius[i]+max_gap_mm)]
         if not len(ids):continue
         c,d=border[ids].T;u,v,gap=segment_parameters(np.repeat(p[a,None],len(ids),0),np.repeat(p[b,None],len(ids),0),p[c],p[d])
         for j in np.flatnonzero((gap>=min_gap_mm)&(gap<=max_gap_mm)):
@@ -41,15 +89,22 @@ def detect(position,triangles,cloth,max_gap_mm=.5,min_gap_mm=.01,face_sheets=Non
     # Query each independent cloth surface completely; a nearest-centre list
     # can be filled by the strap's opposing copies and miss that panel.
     from compare_af_bases import closest_surface
-    for child in np.unique(labels):
-        samples=np.unique(t[labels==child])
-        for host in np.unique(labels):
+    sheets=np.unique(labels);parts={label:t[labels==label] for label in sheets};points={label:np.unique(parts[label]) for label in sheets}
+    bounds={label:(p[faces].min((0,1)),p[faces].max((0,1))) for label,faces in parts.items()};surface_cache={}
+    for child in sheets:
+        samples=points[child]
+        for host in sheets:
             if host==child:continue
-            faces=t[labels==host]
-            lo=p[faces].min((0,1));hi=p[faces].max((0,1));distance_to_bounds=np.maximum(np.maximum(lo-p[samples],p[samples]-hi),0)
+            faces=parts[host];lo,hi=bounds[host];distance_to_bounds=np.maximum(np.maximum(lo-p[samples],p[samples]-hi),0)
             ids=samples[np.linalg.norm(distance_to_bounds,axis=1)<=max_gap_mm]
             if not len(ids):continue
-            distance,f,bary=closest_surface(p[ids],p[faces])
+            if host not in surface_cache:
+                # Projection onto a host is independent of which child owns
+                # the query vertex. Build its surface search once and reuse
+                # exact vertex results across overlapping child domains.
+                queries=np.unique(t[labels!=host]);d=np.maximum(np.maximum(lo-p[queries],p[queries]-hi),0);queries=queries[np.linalg.norm(d,axis=1)<=max_gap_mm]
+                distance,f,bary=closest_surface(p[queries],p[faces]);surface_cache[host]=(queries,distance,f,bary)
+            queries,distance,f,bary=surface_cache[host];indices=np.searchsorted(queries,ids);distance=distance[indices];f=f[indices];bary=bary[indices]
             for j in np.flatnonzero((distance>=min_gap_mm)&(distance<=max_gap_mm)):
                 verts=np.r_[ids[j],faces[f[j]]];coef=np.r_[1.,-bary[j]];delta=coef@p[verts]
                 key=('surface',int(ids[j]),int(host),*np.rint((p[ids[j]]-delta)*1000).astype(int))
@@ -72,9 +127,19 @@ def project(rest,triangles,position,contacts,fixed,desired=None,length_mm=20.,to
     if point_guides is not None:
         ids,target=point_guides;np.add.at(guide_diagonal,ids,1000.);np.add.at(guide_rhs,ids,1000.*(target-position[ids]))
     delta=np.zeros_like(position);delta[free]=spsolve((Q[free][:,free]+penalty*(Af.T@Af)+diags(guide_diagonal[free])).tocsc(),penalty*(Af.T@residual)+guide_rhs[free])
-    result=position+delta;error=np.linalg.norm(A@result-desired,axis=1)
+    result=position+delta;error=np.linalg.norm(A@result-desired,axis=1);projection_movement=0.
+    if np.isfinite(result).all() and error.max(initial=0)>tolerance_mm:
+        # Nearly redundant endpoint/barycentric rows make the large-penalty
+        # normal equations ill-conditioned. Finish in constraint space using
+        # a rank-revealing solve, without changing any immutable control.
+        from scipy.linalg import lstsq
+        active=np.flatnonzero(np.asarray(abs(Af).sum(0)).ravel()>1e-12)
+        correction=lstsq(Af[:,active].toarray(),desired-A@result,cond=1e-12,lapack_driver='gelsy')[0]
+        projection_movement=float(np.linalg.norm(correction,axis=1).max(initial=0))
+        result[free[active]]+=correction
+        error=np.linalg.norm(A@result-desired,axis=1)
     if not np.isfinite(result).all() or error.max(initial=0)>tolerance_mm:raise ValueError('Source boundary spacing could not be retained')
-    return result,dict(contacts=len(verts),skinContactGuides=0 if point_guides is None else len(point_guides[0]),maximumSpacingErrorMm=float(error.max(initial=0)),maximumMovementMm=float(np.linalg.norm(delta,axis=1).max(initial=0)),policy='Preserve source sheet spacing and skin-relative offsets; no topology weld or movement attachment')
+    return result,dict(contacts=len(verts),skinContactGuides=0 if point_guides is None else len(point_guides[0]),maximumSpacingErrorMm=float(error.max(initial=0)),maximumMovementMm=float(np.linalg.norm(result-position,axis=1).max(initial=0)),constraintProjectionMaximumMm=projection_movement,policy='Preserve source sheet spacing and skin-relative offsets; no topology weld or movement attachment')
 
 
 def height_rows(contacts,position,directions):

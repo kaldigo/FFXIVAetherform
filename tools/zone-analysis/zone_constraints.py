@@ -31,7 +31,7 @@ def compile_constraints(source,report,mesh):
             old=int(mesh['triangles'][f,c])
             if len(live)==1:native_to_dense.setdefault(int(ids[0]),set()).add(old)
             elif len(live)==2:edge_to_dense.setdefault(tuple(sorted(map(int,ids))),set()).add(old)
-    out=dict(mesh);old_vertex=np.arange(len(mesh['position']))
+    out=dict(mesh,sourceMaterialName=np.asarray(source.material));old_vertex=np.arange(len(mesh['position']))
     roots={}
     for z in report['zones']:
         raw=z['support']['vertices'];missing=[v for v in raw if v not in native_to_dense]

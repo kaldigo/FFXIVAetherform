@@ -82,7 +82,7 @@ internal sealed class EquipRefits : IDisposable
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
         this.configuredBody=configuredBody;
-        runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!);
+        runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!,NativeVisibilityStates);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
         familyCache=Path.Combine(config,"refits","YAB-Rue","Aetherform");
@@ -576,6 +576,34 @@ internal sealed class EquipRefits : IDisposable
             }
         }
         return new(request,fits,exports,errors);
+    }
+
+    // Native item/IMC facts apply to every equipment set, including unseen gear.
+    private object[] NativeVisibilityStates(string path,string slot)
+    {
+        var match=Equipment.Match(path);if(!match.Success)return [];
+        ushort set=ushort.Parse(match.Groups["set"].Value);
+        byte[]? imc=data.GetFile($"chara/equipment/e{set:D4}/e{set:D4}.imc")?.Data;
+        if(imc==null)return []; // Retain every contact when native evidence is absent.
+        int part=slot switch{"_top"=>1,"_glv"=>2,"_dwn"=>3,"_sho"=>4,_=>-1};
+        if(imc.Length<4)throw new InvalidDataException("Truncated native IMC table");
+        int count=BitConverter.ToUInt16(imc,0),mask=BitConverter.ToUInt16(imc,2);
+        int[] parts=Enumerable.Range(0,16).Where(i=>(mask&(1<<i))!=0).ToArray();
+        int column=Array.IndexOf(parts,part);if(column<0)return [];
+        if(imc.Length!=4+6*(count+1)*parts.Length)throw new InvalidDataException("Invalid native IMC table length");
+        var variants=new HashSet<int>();
+        foreach(var item in data.GetExcelSheet<Lumina.Excel.Sheets.Item>())
+        {
+            ulong model=item.ModelMain;if((ushort)model!=set)continue;
+            var equip=item.EquipSlotCategory.Value;
+            bool same=slot switch{"_top"=>equip.Body!=0,"_dwn"=>equip.Legs!=0,"_glv"=>equip.Gloves!=0,"_sho"=>equip.Feet!=0,_=>false};
+            if(same)variants.Add((byte)(model>>16));
+        }
+        return variants.Where(v=>v<=count).Order().Select(v=>
+        {
+            int at=4+6*(v*parts.Length+column);
+            return (object)new{variant=v,variantMask=BitConverter.ToUInt16(imc,at+2)&1023};
+        }).ToArray();
     }
 
     private byte[] Game(string path) => data.GetFile(path)?.Data ?? throw new FileNotFoundException(path);

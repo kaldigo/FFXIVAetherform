@@ -12,8 +12,17 @@ def apply(mesh,q,initial,binding,report,graph,cloth,assembly_frame,source_refere
     else:pairs,evidence,native_shells=shell_evidence
     # A two-sided shell can bend: penalize differential motion, rather than
     # freezing an offset vector that belongs to the preceding surface frame.
-    proposal,audit=repair(p,t,q,initial,binding,report,graph,mesh['sourceFace'],cloth,pairs,True,assembly_frame,native_shells,rigid_shells=False,source_native_positions=mesh.get('sourcePosition'),source_reference_normals=source_reference_normals,context=context)
-    audit=assess(q,proposal,t,audit,orientation_audit(mesh,q,proposal,binding,report,graph))
+    attempts=[];candidates=[]
+    for strategy in ('source-finite','adaptive-support'):
+        proposal,audit=repair(p,t,q,initial,binding,report,graph,mesh['sourceFace'],cloth,pairs,True,assembly_frame,native_shells,rigid_shells=False,source_native_positions=mesh.get('sourcePosition'),source_reference_normals=source_reference_normals,context=context,contact_strategy=strategy)
+        audit=assess(q,proposal,t,audit,orientation_audit(mesh,q,proposal,binding,report,graph,source_reference_normals))
+        last=audit['passes'][-1].get('solve',{}) if audit['passes'] else {}
+        complete=bool(audit['adopted'] and audit['remainingClothingPairs']==0 and audit['remainingNovelSkinClothPairs']==0 and last.get('maximumDeficitMm',0.)<=1e-3)
+        attempts.append(dict(discretization=strategy,complete=complete,adopted=audit['adopted'],remainingSkinPairs=audit['remainingNovelSkinClothPairs'],remainingClothingPairs=audit['remainingClothingPairs'],rejectionReasons=audit['rejectionReasons']))
+        candidates.append((proposal,audit))
+        if complete:break
+    choice=next((i for i,v in enumerate(attempts) if v['complete']),min(range(len(attempts)),key=lambda i:(not attempts[i]['adopted'],attempts[i]['remainingSkinPairs']+attempts[i]['remainingClothingPairs'])))
+    proposal,audit=candidates[choice];audit['contactDiscretizations']=attempts;audit['selectedContactDiscretization']=attempts[choice]['discretization']
     audit.update(sourceShellEvidence=evidence,elasticShells=True,physicsAttachmentsModified=False,sourceGeometryModified=False)
     if native_shells is not None:audit['nativeShellEvidence']=native_summary(native_shells)
     return proposal if audit['adopted'] else q.copy(),audit

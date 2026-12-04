@@ -52,7 +52,9 @@ def shape(source,surface,faces,context):
 def discover(source,surface,body,distance,up):
     origin,a,b=frame(body,up);context=dict(origin=origin,a=a,b=b,up=up,height=source.position[source.triangles].mean(1)@up,envelopeFaces=np.zeros(len(source.triangles),bool),sparseFaces=np.zeros(len(source.triangles),bool),sparseClearanceMm=np.zeros(len(source.triangles)),formedPanelFaces=np.zeros(len(source.triangles),bool),level=None,features=[])
     body_span=float(np.ptp(body.reshape(-1,3)@up))
-    spine=np.array([n.startswith(('j_sebo','j_mune')) for n in source.bone_names]);arms=np.array([n.startswith(('j_ude','j_te','j_sako','n_hte','n_hkata','n_hhiji','n_hiji')) for n in source.bone_names])
+    from zone_rig import bone_families
+    families=bone_families(source.bone_names)
+    spine=np.array([n.startswith(('j_sebo','j_mune')) for n in source.bone_names]);arms=families['arm']|families['shoulder']
     context['limbFaces']=source.weights[:,arms].sum(1)>.4
     torso=~source.skin&(source.weights[:,spine].sum(1)>.4)
     for faces in surface['sheets']:

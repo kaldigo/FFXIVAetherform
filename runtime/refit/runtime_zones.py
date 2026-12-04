@@ -9,6 +9,8 @@ import numpy as np
 
 
 def run(config,case):
+    from runtime_solver import configure
+    configure(config,case)
     from zone_surfaces import read_source
     from garment_zones import analyze,read_body_map
     from zone_refit import prepare_source,refit,load_graph

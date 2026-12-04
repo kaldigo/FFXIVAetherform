@@ -37,7 +37,11 @@ def counterpart_contact(evidence,a,b):
     if pa==b:return True
     sheet=evidence['sourceSheet']
     if min(sheet[a],sheet[b],sheet[pa],sheet[pb])>=0:
-        if sheet[a]==sheet[b] or sheet[a]!=sheet[pb] or sheet[b]!=sheet[pa]:return False
+        if sheet[a]!=sheet[pb] or sheet[b]!=sheet[pa]:return False
+        # Front/back faces can belong to one connected sheet at a free rim.
+        # Verified native partners and shared counterpart edges still prove
+        # shell adjacency; require opposite normals within that same sheet.
+        if sheet[a]==sheet[b] and float(evidence['sourceNormal'][a]@evidence['sourceNormal'][b])>=-.8:return False
     elif float(evidence['sourceNormal'][a]@evidence['sourceNormal'][b])>=-.8:return False
     # A refined chord may meet a neighbouring chord across a native shell edge.
     # Unrelated regions of the same shell are deliberately not exempted.

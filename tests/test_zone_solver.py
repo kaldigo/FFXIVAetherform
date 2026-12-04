@@ -20,6 +20,20 @@ from scipy.sparse import eye
 
 
 class ZoneSolver(unittest.TestCase):
+    def test_stationary_infeasible_linear_step_returns_unresolved_without_repeating_it(self):
+        from unittest.mock import patch
+        from scipy.sparse import csr_matrix
+        import zone_layers
+        p=np.array([[0.,0,0],[10,0,0],[0,10,0]]);t=np.array([[0,1,2]])
+        C=csr_matrix(([1.],([0],[2])),shape=(1,9));report=dict(zones=[dict(model='supported-sheet')]);graph=dict(faceZone=np.array([0]))
+        def infeasible(Q,C,b,tolerance,maximum_iterations,state,row_keys):
+            state.update(feasibilityProjection=dict(status=2,applied=False),converged=False,retainedViolation=1.)
+            return np.zeros(Q.shape[0]),300,1.,0.
+        with patch.object(zone_layers,'layer_rows',return_value=None),patch.object(zone_layers,'quadratic',side_effect=infeasible) as qp:
+            result,audit=enforce_layers(p,t,p,p,np.tile(np.eye(3),(3,1,1)),np.zeros(3,bool),report,graph,separation=(C,np.array([1.])))
+        self.assertEqual(qp.call_count,1);self.assertFalse(audit['accepted']);self.assertTrue(audit['stationaryInfeasibleSubproblem'])
+        self.assertEqual(audit['maximumDeficitMm'],1.);np.testing.assert_array_equal(result,p)
+
     def test_carrier_transports_offset_under_common_rigid_motion(self):
         tri=np.array([[[0.,0,0],[40,0,0],[0,40,0]]]);p=np.array([[5.,8,3],[10,7,-2]])
         R=np.array([[0.,-1,0],[1,0,0],[0,0,1]]);shift=np.array([4.,7,9])
@@ -154,7 +168,18 @@ class ZoneSolver(unittest.TestCase):
     def test_bounded_layer_solve_retains_finite_progress_for_the_final_audit(self):
         state={};x,_,_,_=quadratic(eye(2),eye(2),np.array([1.,2.]),1e-12,1,state)
         self.assertFalse(state['converged']);self.assertTrue(np.isfinite(x).all());self.assertTrue((x>0).all())
+        violation=float(np.maximum(np.array([1.,2.])-x,0).max())
+        self.assertAlmostEqual(state['retainedViolation'],violation)
+        self.assertTrue(state['feasibilityProjection']['applied'])
+        self.assertLessEqual(violation,1e-9)
+
+    def test_bounded_infeasible_layer_solve_still_reports_its_violation(self):
+        from scipy.sparse import csr_matrix
+        state={};C=csr_matrix([[1.],[-1.]])
+        x,_,_,_=quadratic(eye(1),C,np.array([1.,0.]),1e-12,1,state)
+        self.assertFalse(state['converged']);self.assertFalse(state['feasibilityProjection']['applied'])
         self.assertGreater(state['retainedViolation'],0.)
+        self.assertAlmostEqual(state['retainedViolation'],float(np.maximum(np.array([1.,0.])-C@x,0).max()))
 
     def test_support_hypothesis_is_not_a_hard_fastening_but_body_join_is(self):
         t=np.array([[0,1,2],[2,3,4]]);report=dict(zones=[dict(model='supported-sheet'),dict(model='body-relative')])

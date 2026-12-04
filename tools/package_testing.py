@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Testing: separates curated/manual refits into Aetherform/Refits and automatic output into Aetherform/AutoRefits/Vanilla or Aetherform/AutoRefits/YAB. YAB and Rue share the topology folder; body shapes remain size options. Migrates managed Penumbra folder placement without moving model files or changing collection settings. Preserves manual classification and detected edited assets. Adds manual/automatic and source-topology fields to the shared refit catalogue for cached automatic uploads. Retains .55 morph baking, .54 body configuration and .49 runtime.')
+                Changelog='Opt-in testing: integrates the full-set-tested general source analysis and refit solver, physical layer and attachment coherence, body-distance density preparation, native visibility handling and compiled constraint solving. Includes the source-precision contact correction for Edengrace. Runtime remains neutral 1x with no old-solver fallback or gear whitelist. Regenerate automatic fits to use the update. Full baseline: 447/448 passed, 98.66% valid below five minutes; the remaining case passes targeted retesting with the precision correction. Packaged regression and live in-game validation remain separate.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

@@ -238,3 +238,41 @@ for the next fitting/skin-patch investigation; no acceptance threshold was relax
 and no failed candidate was installed. Native bilateral cleft aliases now use
 the actual body centre edge for physical correspondence, preserving both render
 charts. Existing fits require regeneration for the new release.
+
+
+## Testing 0.4.0.57: general runtime solver integration
+
+Integrates the frozen v58 runtime baseline and the v59 source-precision contact
+correction, preserving the newer testing UI, body configuration and custom-fit
+changes. No main/stable promotion. The experimental adaptive continuation growth
+is excluded because its slow-tail timings were mixed.
+
+Analysis, density preparation and layer/contact constraints run on every incoming
+source. Native item visibility is captured from Item/IMC facts for the equipment
+set, rather than a garment registry. Missing native visibility evidence retains
+all contacts conservatively. Every native render primitive remains in the output.
+
+Runtime uses neutral reconstruction at 1x and body-distance density allocation,
+with an 8x native floor away from the body. Source-native contact history, shared
+physical sheets, transported orientation, attachment-edge compatibility and
+externally supported cloth continuations are handled consistently. Compiled QP
+solves retain verified feasibility and the current numerical backend on the same
+problem when needed; this is not the former body-fit handler.
+
+The contact precision correction only exempts intersections entirely confined to
+source-proven duplicate corners within their existing float32 uncertainty, before
+and after native packing. It does not change global tolerances or add garment
+exceptions. Failed candidates remain explicit failures; no partial morph or old
+solver output is installed. Small diagnostic receipts survive job-mesh cleanup.
+
+Evidence: the frozen full baseline tested 448 body model/variant cases from 457
+requested body item IDs: 447 passed, 442 valid outputs below 300 seconds (98.66%).
+Successful cold timings: mean 51.4s, median 29.8s, p95 138.6s, p99 311.6s, maximum
+794.2s. Edengrace, the single failure, passed a fresh native pilot in 109.1s after
+the general precision correction. This is not a claim of one updated full-set
+100% pass. Another 345 non-body items received native integrity/static checks,
+not body-refit acceptance. Those checks are excluded from the timing denominator.
+
+The packaged runtime is tested through run_refit, not only the benchmark wrapper.
+Live animation/physics and previously unseen garments still require in-game
+review. Existing automatic fits require regeneration; saved/custom fits remain.

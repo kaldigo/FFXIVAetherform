@@ -27,7 +27,16 @@ class GearNormalField(NormalField):
         s,raw,meshes=load_snapshot(snapshot);assert json.loads((folder/'model-hashes.json').read_text())['gear']==s['sha256']
         self.n=reference['sourceNormal'];self.uv=reference['sourceUv'];self.weights=reference['sourceWeights'];self.t=np.zeros_like(self.n);self.b=np.zeros_like(self.n);self.material=reference['sourceMaterial'];self.valid=np.ones(len(self.n),bool)
         for mesh in meshes:
-            select=reference['sourceMesh']==mesh['id'];ix=np.frombuffer(raw,'<u2',mesh['indexCount'],mesh['indexOffset']).reshape(-1,3);n,t,b=stored_frame(field(raw,mesh,3)[ix,:3],field(raw,mesh,6)[ix])
+            select=reference['sourceMesh']==mesh['id'];ix=np.frombuffer(raw,'<u2',mesh['indexCount'],mesh['indexOffset']).reshape(-1,3)
+            native_n=field(raw,mesh,3)[ix,:3];packed=field(raw,mesh,6)[ix]
+            if np.any(np.linalg.norm(native_n,axis=2)<1e-12):
+                # Unset normals occur on zero-area native padding. They never
+                # participate in integration, but keep finite corner metadata.
+                n=reference['sourceNormal'][select];axis=np.eye(3)[np.argmin(abs(n),axis=2)]
+                t=unit(np.cross(axis,n));b=np.cross(n,t)
+                valid=(np.linalg.norm(native_n,axis=2)>1e-12).all(1)
+                if valid.any():_,t[valid],b[valid]=stored_frame(native_n[valid],packed[valid])
+            else:n,t,b=stored_frame(native_n,packed)
             self.t[select]=t;self.b[select]=b
 
 def prepare(snapshot,assets,output,factor):

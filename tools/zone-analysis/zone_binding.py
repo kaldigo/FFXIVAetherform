@@ -12,6 +12,7 @@ from compare_af_bases import closest_surface
 from reference_surface import patches,evaluate
 from garment_geometry import operator,body_rotations,project_rotation
 from garment_analysis import digest
+from mesh_corner_groups import corner_groups
 
 
 def skin_interface_blend(atlas,points,inner_mm=2.,outer_mm=20.):
@@ -42,6 +43,14 @@ def skin_interface_blend(atlas,points,inner_mm=2.,outer_mm=20.):
 
 def lookup(uv,query,surface,tolerance=1e-3):
     """UV triangle lookup rejects overlapping islands with different targets."""
+    # Incident corners often repeat the exact chart address. Resolve it once,
+    # then restore every corner, including each overlap rejection. Geometry
+    # aliases with different chart coordinates remain distinct queries.
+    if len(query)>=64:
+        unique,inverse=np.unique(query,axis=0,return_inverse=True)
+        if len(unique)<len(query):
+            face,bary,ambiguous=lookup(uv,unique,surface,tolerance)
+            return face[inverse],bary[inverse],np.flatnonzero(np.isin(inverse,ambiguous)).tolist()
     a,b=uv[:,1]-uv[:,0],uv[:,2]-uv[:,0];det=a[:,0]*b[:,1]-a[:,1]*b[:,0]
     low=np.floor(uv.min(1)*128).astype(int);high=np.floor(uv.max(1)*128).astype(int);bins={}
     for f in np.flatnonzero(abs(det)>1e-13):
@@ -97,8 +106,7 @@ def boundary_lookup(uv,query,surface,face,bary,ambiguous,max_distance=2e-3):
 def reconcile_seams(vertex,known,source,target,body_face,body_bary,atlas,controls,source_face=None,source_bary=None):
     """Only reconcile source-identical UV aliases on a common target simplex."""
     records=[];tri=atlas['bodyTriangles'];mapped=atlas['mappedPosition']
-    for v in np.unique(vertex[known]):
-        hits=np.flatnonzero((vertex==v)&known)
+    for v,hits in corner_groups(vertex,known):
         if len(hits)<2 or np.linalg.norm(target[hits]-target[hits[0]],axis=1).max()<=1e-3:continue
         source_spread=float(np.linalg.norm(source[hits]-source[hits[0]],axis=1).max());source_fix=None
         if source_spread>1e-3:
@@ -183,10 +191,50 @@ def _bind_charts(mesh,analysis,atlas,uv_convention='identity',region_override=No
         texture_face[ids]=-1;texture_bary[ids]=0
         texture_ids=ids[tg>=0];texture_face[texture_ids]=ft[tg[tg>=0]];texture_bary[texture_ids]=tc[tg>=0]
         boundary_corners.extend(ids[recovered].tolist())
+    # A native body material identifies its UV domain. For example, a shared
+    # male-source glove retains male UVs after its geometry is transformed to
+    # the canonical female space. Query that original body first; female UV
+    # coverage must not capture arbitrary interior points of a male chart.
+    from source_skin_domains import register as register_source_skin
+    registration=register_source_skin(mesh,skinfaces,query,corner_vertex,lookup,uv_convention)
+    if registration is not None:
+        active=registration['active'];known[active]=False;texture_face[active]=-1;texture_bary[active]=0.
+        ambiguous=[i for i in ambiguous if not active[i]]
+        for label in np.unique(corner_region[registration['valid']]):
+            ids=np.flatnonzero(registration['valid']&(corner_region==label));fs=np.flatnonzero(source_region==label);ft=np.flatnonzero(body_region==label);points=registration['points'][ids]
+            _,f,b=closest_surface(points,sv[st[fs]]);_,g,c=closest_surface(points,bv[bt[ft]])
+            known[ids]=True;corner_sf[ids]=fs[f];corner_sb[ids]=b;corner_bf[ids]=ft[g];corner_bb[ids]=c
+            sa[ids]=np.einsum('ni,nij->nj',b,sv[st[fs[f]]]);ta[ids]=evaluate(controls,ft[g],c)
+            texture_face[ids]=ft[g];texture_bary[ids]=c
+    rejected_source_aliases=[];rejected_nonlocal=[]
+    for vertex,hits in corner_groups(corner_vertex,known):
+        if len(hits)<2:continue
+        distance=np.linalg.norm(sa[hits]-p[vertex],axis=1);k=hits[distance.argmin()]
+        local=sv[st[corner_sf[hits]]];scale=np.linalg.norm(local-local[:,[1,2,0]],axis=2).max(1)
+        remote=hits[distance>distance.min()+np.maximum(10.,2*scale)]
+        if not len(remote):continue
+        known[remote]=False;texture_face[remote]=corner_bf[k];texture_bary[remote]=corner_bb[k]
+        rejected_source_aliases.extend(remote.tolist())
+    if rejected_source_aliases:
+        # A disproven corner chart also invalidates interpolation through its
+        # native face. Closure UVs can span unrelated anatomy. Keep the valid
+        # native corner addresses; estimate only generated/suspect corners.
+        parents=mesh['sourceFace'][skinfaces]
+        invalid_parents=np.unique(parents[np.asarray(rejected_source_aliases)//3])
+        suspect=np.isin(parents,invalid_parents).repeat(3)
+        native_corner=mesh['sourceBarycentric'][skinfaces].max(2).ravel()>1-1e-8
+        candidates=np.flatnonzero(suspect&known)
+        invalid=~native_corner[candidates]
+        if len(candidates):
+            local=sv[st[corner_sf[candidates]]];scale=np.linalg.norm(local-local[:,[1,2,0]],axis=2).max(1)
+            geometry_distance=np.linalg.norm(p[corner_vertex[candidates]]-anchor[corner_vertex[candidates]],axis=1)
+            invalid|=np.linalg.norm(sa[candidates]-p[corner_vertex[candidates]],axis=1)>geometry_distance+np.maximum(10.,2*scale)
+        rejected_nonlocal=candidates[invalid].tolist()
+        rejected=np.unique(np.r_[rejected_source_aliases,rejected_nonlocal]).astype(int)
+        known[rejected]=False;texture_face[rejected]=-1;texture_bary[rejected]=0.
     seams=reconcile_seams(corner_vertex,known,sa,ta,corner_bf,corner_bb,atlas,controls,corner_sf,corner_sb)
     fixed=np.zeros(len(p),bool);conflicts=[]
-    for vertex in np.unique(corner_vertex[known]):
-        hits=np.flatnonzero((corner_vertex==vertex)&known)
+    for vertex,hits in corner_groups(corner_vertex,known):
         if max(np.linalg.norm(sa[hits]-sa[hits[0]],axis=1).max(),np.linalg.norm(ta[hits]-ta[hits[0]],axis=1).max())>1e-3:conflicts.append(int(vertex));continue
         k=hits[0];fixed[vertex]=True;anchor[vertex]=sa[k];target[vertex]=ta[k];sf[vertex]=corner_sf[k];sb[vertex]=corner_sb[k];bf[vertex]=corner_bf[k];bb[vertex]=corner_bb[k]
     canonical=np.zeros(len(p),bool)
@@ -258,10 +306,39 @@ def _bind_charts(mesh,analysis,atlas,uv_convention='identity',region_override=No
         residual=np.einsum('nij,nj->ni',R[centre],offset_source[centre]-anchor[centre]);residual[:,0]=0.
         offset_source[centre]=anchor[centre]+np.einsum('nji,nj->ni',R[centre],residual)
     skin_blend=np.zeros(len(p));skin_blend[skin_vertices]=interface
-    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,skinMappedCorner=(texture_face>=0),canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),recoveredUvBoundaryCorners=boundary_corners,estimatedTextureCorners=int((texture_face<0).sum()),skinUvPolicy='Per-corner AF texture charts, including bounded UV boundary recovery; physical body cuts never merge render chart addresses')
+    source_uv_backed=np.zeros(t.shape,bool);source_uv_backed[skinfaces]=known.reshape(-1,3)
+    report=dict(fixedUvVertices=int(fixed.sum()),uvConflictVertices=conflicts,ambiguousUvCorners=ambiguous,uvConvention=uv_convention,reconciledSeams=seams,rejectedRemoteSourceUvCorners=int(len(rejected_source_aliases)+len(rejected_nonlocal)),estimatedSkinUvCorners=int((~known).sum()),canonicalBodyCutVertices=int(canonical.sum()),recoveredUvBoundaryCorners=boundary_corners,estimatedTextureCorners=int((texture_face<0).sum()),skinUvPolicy='Per-corner AF texture charts, including bounded UV boundary recovery; physical body cuts never merge render chart addresses')
+    if registration is not None:report['sourceSkinUvRegistration']=registration['report']
+    return dict(sourceAnchor=anchor,targetAnchor=target,effectiveTargetAnchor=effective,bodyRotation=R,uvBackedVertex=fixed,sourceFace=sf,sourceBary=sb,bodyFace=bf,bodyBary=bb,uv=uv,offsetSourcePosition=offset_source,skinMappedCorner=(texture_face>=0),sourceUvBackedCorner=source_uv_backed,canonicalBodyCutVertex=canonical,skinInterfaceBlend=skin_blend),report
 
 
 def bind(mesh,analysis,atlas,uv_convention='identity',region_override=None):
-    binding,report=_bind_charts(mesh,analysis,atlas,uv_convention,region_override)
+    from array_archive import cache_arrays
+    atlas=cache_arrays(atlas)
+    from garment_surface_domains import native_skin_parts
+    native,domains=native_skin_parts(mesh,analysis['skinFace'],atlas)
+    mapped=dict(analysis,skinFace=np.setdiff1d(analysis['skinFace'],native).tolist())
+    binding,report=_bind_charts(mesh,mapped,atlas,uv_convention,region_override)
     from garment_skin_mapping import apply
-    return apply(mesh,analysis,atlas,binding,report)
+    binding,report=apply(mesh,mapped,atlas,binding,report)
+    binding['nativeSkinFace']=np.zeros(len(mesh['triangles']),bool);binding['nativeSkinFace'][native]=True
+    if len(native):
+        from garment_geometry import project_rotation
+        parts=mesh['sourceMesh'][mesh['sourceFace'][native]]
+        for part in np.unique(parts):
+            vertices=np.unique(mesh['triangles'][native[parts==part]])
+            p=mesh['position'][vertices];anchor=binding['sourceAnchor'][vertices]
+            rotation=project_rotation(binding['bodyRotation'][vertices].mean(0)[None])[0]
+            shift=(binding['effectiveTargetAnchor'][vertices]-anchor).mean(0)
+            centre=p.mean(0);target=(p-centre)@rotation.T+centre+shift
+            binding['bodyRotation'][vertices]=rotation
+            binding['effectiveTargetAnchor'][vertices]=target-np.einsum('ij,nj->ni',rotation,binding['offsetSourcePosition'][vertices]-anchor)
+            binding['uvBackedVertex'][vertices]=True
+        binding['uv'][native]=mesh['uv'][native]
+    report['nativeSkinDomains']=domains
+    # Skin mapping can reconcile chart aliases and replace the fitting-envelope
+    # address with the actual selected body's surface. Validation must use the
+    # final address and the same surface, rather than the preliminary lookup.
+    target_normals=atlas['nativeTargetNormal'] if report.get('skinOffsetPolicy')=='off' and 'nativeTargetNormal' in atlas else atlas['targetNormal']
+    binding['targetBodyNormal']=np.einsum('ni,nij->nj',binding['bodyBary'],target_normals[binding['bodyFace']])
+    return binding,report

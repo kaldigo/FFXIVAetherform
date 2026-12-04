@@ -46,5 +46,29 @@ def proper(a,b,tolerance=1e-6):
     ea=tolerance/max(float(np.linalg.norm(np.roll(a,-1,axis=0)-a,axis=1).max()),1e-12);eb=tolerance/max(float(np.linalg.norm(np.roll(b,-1,axis=0)-b,axis=1).max()),1e-12)
     return bool(barycentric(middle,a).min()>ea or barycentric(middle,b).min()>eb)
 
-def proper_mask(p,t,pairs):
-    return np.array([proper(p[t[a]],p[t[b]]) for a,b in pairs],bool)
+def native_join_mask(source,p,t,pairs,raw):
+    """Identify rounding-only contacts at source-proven duplicated corners.
+
+    Native positions are float32 metres; solver positions are float64 mm.
+    This does not excuse a packed penetration or a contact away from an
+    existing source join. The raw contact evidence remains available.
+    """
+    result=raw.copy()
+    for i in np.flatnonzero(raw):
+        a,b=p[t[pairs[i]]];sa,sb=source[t[pairs[i]]]
+        def uncertainty(tri):
+            ulp=np.spacing(np.abs(tri/1000).astype(np.float32)).astype(float)*1000
+            return float(np.linalg.norm(ulp,axis=1).max())
+        bound=2*max(uncertainty(a),uncertainty(b));source_bound=2*max(uncertainty(sa),uncertainty(sb))
+        if max(bound,source_bound)>1e-3:continue
+        joined=np.linalg.norm(sa[:,None]-sb[None],axis=2)<=source_bound
+        if not np.any(joined&(np.linalg.norm(a[:,None]-b[None],axis=2)<=bound)):continue
+        if proper(a,b,tolerance=max(1e-6,bound)):continue
+        packed=lambda tri:(tri/1000).astype(np.float32).astype(float)*1000
+        if not proper(packed(a),packed(b)):result[i]=False
+    return result
+
+
+def proper_mask(p,t,pairs,source=None):
+    raw=np.array([proper(p[t[a]],p[t[b]]) for a,b in pairs],bool)
+    return raw if source is None else native_join_mask(source,p,t,pairs,raw)

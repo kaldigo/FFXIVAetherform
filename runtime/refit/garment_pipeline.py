@@ -65,11 +65,16 @@ def reconstruction_field(source,snapshot,assets,mode='neutral'):
 def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral'):
     out=Path(output)
     if out.exists():raise ValueError('Use a new reconstruction output directory')
-    out.mkdir(parents=True);source=dict(np.load(source_path));control=np.load(control_path);analysis=read_analysis(analysis_path)
+    from array_archive import cache_arrays
+    out.mkdir(parents=True);source=dict(np.load(source_path));control=cache_arrays(np.load(control_path));analysis=read_analysis(analysis_path)
     validate_analysis_mesh(control,analysis)
     if digest(source_path) not in analysis['inputHashes'].values():raise ValueError('Source differs from garment analysis')
-    v,t=weld_garment(source);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t)
+    from reconstruction_closures import detect as detect_closures,protect as protect_closures,lock_controls
+    closure=detect_closures(source);analysis,closure_report=protect_closures(analysis,control,closure)
+    v,t=weld_garment(source);pn,_=patches(source['sourcePosition'],source['sourceNormal'],t,flat_faces=closure)
+    linear_closure={key:value.copy() for key,value in pn.items()} if closure.any() else None
     field=reconstruction_field(source,snapshot,assets,normal_input)
+    if closure.any():field.valid=field.valid.copy();field.valid[closure]=False
     if analysis.get('reconstructionBoundaryCurves'):
         from reconstruction_boundary_curves import apply_boundary_curves,apply_detected_boundary_curves
         boundary_solver=apply_detected_boundary_curves if analysis.get('freeRimAnalysis') else apply_boundary_curves
@@ -80,6 +85,8 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     pn,contact_report=contact_reconstruct(source,v,t,pn,field,contact)
     analysis=dict(analysis,contactContours=contact)
     (out/'contact-boundary-reconstruction-report.json').write_text(json.dumps(contact_report,indent=2)+'\n')
+    if closure.any():pn=lock_controls(pn,source,t,closure,linear_closure)
+    (out/'closure-reconstruction-report.json').write_text(json.dumps(closure_report,indent=2)+'\n')
     samples=evaluate(pn,np.repeat(control['sourceFace'],3),control['sourceBarycentric'].reshape(-1,3));_,first=np.unique(control['triangles'].ravel(),return_index=True);baseline=samples[first]
     native_ids=native_vertex_ids(t,control,len(v))
     if np.linalg.norm(control['position'][native_ids]-v,axis=1).max()>1e-3:raise ValueError('Control is missing native vertices')
@@ -88,8 +95,11 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     cloth=np.array([analysis['materialRoles'][str(int(m))]['role']=='cloth' for m in source['sourceMaterial'][control['sourceFace']]])
     sheets=np.asarray(analysis['sourceSheets'])[control['sourceFace']] if 'sourceSheets' in analysis else None
     spacing=detect_spacing(control['position'],ct,cloth,face_sheets=sheets)
+    from garment_contact_contours import contact_spacing
+    spacing,paired_spacing_report=contact_spacing(control['position'],contact,spacing)
     fixed=np.zeros(len(baseline),bool);fixed[native_ids]=True
     baseline,spacing_report=project_spacing(control['position'],ct,baseline,spacing,fixed)
+    spacing_report['physicalContactContours']=paired_spacing_report
     (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')
     if skin_bending is None:skin_bending=0. if normal_input=='neutral' else 64.
     # Neutral authored normals are already smoothness evidence. Penalizing

@@ -187,10 +187,16 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=N
     # Flatness alone does not prove stiffness. Retain a rigid hypothesis as
     # unresolved evidence rather than silently calling flat cloth armour.
     rigid=.3+plane_defect+dispersion
-    armor_columns=np.array(['armor' in n.lower() for n in source.bone_names])
-    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) for n in source.bone_names])|armor_columns
+    from zone_rig import bone_families
+    families=bone_families(source.bone_names);armor_columns=families['armor'];limb_columns=families['limb']
     limb_mass=float(weighted(weights[:,limb_columns].sum(1),area))
+    arm_mass=float(weighted(weights[:,families['arm']].sum(1),area))
     armor_mass=float(weighted(weights[:,armor_columns].sum(1),area))
+    # Several arm/hand joints driving a surface are evidence of articulation,
+    # even when it sits away from the skin. A geometric upper boundary alone
+    # must not replace that distributed rig with a gravity/support driver.
+    distributed_arm=arm_mass*(1-articulation)*min(1.,4*dispersion)
+    hanging+=.25*distributed_arm
     points=source.position[np.unique(source.triangles[faces])];cov=(points-points.mean(0)).T@(points-points.mean(0))/max(len(points),1);spectrum=np.linalg.eigvalsh(cov)
     elongation=float(np.sqrt(max(spectrum[-1],0)/max(spectrum[-2],1e-8)))
     shell=.12+.25*proximity+.3*articulation+.4*(1-limb_mass)+.25*max(0,1.5-elongation)+.3*max(0,np.linalg.norm(normal_mean)-.55) if limb_mass>.75 else 1e6
@@ -219,7 +225,7 @@ def model_scores(source,surface,faces,support,body_distance,cloth_mass,context=N
     models=sorted([(body,'body-relative'),(hanging,'supported-sheet'),(shell,'articulated-shell')]);cost,chosen=models[0]
     sparse_source=bool(context is not None and weighted(context['sparseFaces'][faces],area)>.9)
     return dict(bodyRelative=float(body),supportedSheet=float(hanging),articulatedShell=float(shell),selectedCost=float(cost),supportFeasible=len(roots)>0,supportOrientationUnderdetermined=len(roots)<3,structuralShape=descriptor,sparseSourceConstruction=sparse_source,rigidShapeCandidate=float(rigid),rigidityIdentifiable=False,formedSupportedPanel=formed_shell,shapeRetention='authored broad panel curvature' if formed_shell else None,selected=chosen,
-                evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,hangingRigResidualMixture=hanging_mixture,limbRigMass=limb_mass,armorJointMass=armor_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
+                evidence=dict(meanBodyDistanceMm=float(weighted(d,area)),bodyContactAreaFraction=contact,clothArticulationMass=articulation,clothRigMixture=rig_mixture,hangingRigResidualMixture=hanging_mixture,limbRigMass=limb_mass,upperLimbRigMass=arm_mass,distributedArmRigEvidence=distributed_arm,armorJointMass=armor_mass,elongation=elongation,weightDispersion=dispersion,topSupportFraction=top),confidence=float((models[1][0]-cost)/(abs(models[1][0])+abs(cost)+1e-9)))
 
 
 def evaluate_partition(source,surface,parts,body_distance,cloth_mass,up,context=None):
@@ -301,10 +307,11 @@ def analyze(source,body_triangles,up=(0,1,0),max_zones=6):
     distance,body_face,bary=closest_surface(centre,body_triangles)
     context=discover(source,surface,body_triangles,distance,up)
     symmetry_pairs,symmetry=detect_symmetry(source,surface,context)
-    limb_columns=np.array([n.startswith(('j_ude','j_te','n_hhiji','n_hiji','n_hkata','n_hte','j_asi','j_sune','n_hiza')) or 'armor' in n.lower() for n in source.bone_names])
+    from zone_rig import bone_families
+    families=bone_families(source.bone_names);limb_columns=families['limb']
     context['symmetricLimbMass']=shared_scalar(source.weights[:,limb_columns].sum(1),symmetry_pairs,surface['area'])
     # Source rig semantics are evidence only, not zone boundaries or a body target.
-    articulated=np.array([name.startswith(('j_sk_','n_suso','j_suso')) for name in source.bone_names]);cloth_mass=source.weights[:,articulated].sum(1)
+    articulated=families['cloth'];cloth_mass=source.weights[:,articulated].sum(1)
     context['symmetricClothMass']=shared_scalar(cloth_mass,symmetry_pairs,surface['area'])
     labels=np.full(len(source.triangles),-1,int);zones=[];hypotheses=[];work=[]
     for sheet_id,faces in enumerate(surface['sheets']):

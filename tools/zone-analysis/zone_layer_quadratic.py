@@ -1,6 +1,7 @@
 """Bounded layer quadratic retaining feasible progress for the geometry audit."""
 import numpy as np
 from scipy.sparse.linalg import factorized
+from quadratic_feasibility import feasible_polish
 
 
 def working_quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
@@ -51,5 +52,10 @@ def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
             new=float(np.clip(rho*2 if primal>5*dual else rho/2 if dual>5*primal else rho,1/1024,1024))
             if new!=rho:u*=rho/new;rho=new;solve=factorized((Q+rho*ctc).tocsc())
     if not np.isfinite(best).all():raise ValueError('Nonfinite layer quadratic')
+    if best_violation>max(1e-9,tolerance*.001):
+        polished,projection=feasible_polish(Q,C,b,best)
+        if projection['applied']:
+            best=polished;best_violation=float(np.maximum(b-C@best,0).max(initial=0));primal=best_violation;converged=False
+        state['feasibilityProjection']=projection
     state.update(x=best.copy(),u=best_u,keys=keys.copy(),rho=best_rho,converged=converged,stalled=stalled,retainedViolation=best_violation)
     return best,iteration,primal,dual

@@ -12,7 +12,7 @@ from zone_constraints import compile_constraints
 from zone_solve import solve
 from zone_layers import hard_controls,build_layer_context
 from zone_cloth_contacts import cloth_contacts
-from zone_shell_coherence import detect as detect_shells,conform as conform_shells
+from zone_shell_coherence import detect as detect_shells
 from zone_support_symmetry import support_pairs
 from zone_clothing_clearance import apply as clothing_clearance
 from zone_native_shells import detect as detect_native_shells
@@ -75,21 +75,22 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
     mesh=dict(np.load(folder/'source.npz'));p=mesh['position'];t=mesh['triangles'];zones=json.loads((folder/'zones.json').read_text());graph=load_graph(folder)
     # The shared UV binder needs only skin membership and hashed cell lineage.
     skin=np.array([zones['zones'][z].get('effectiveModel',zones['zones'][z]['model'])=='skin' for z in graph['faceZone']])
-    analysis=dict(bodyRelativeFace=np.flatnonzero([zones['zones'][z]['model']=='body-relative' for z in graph['faceZone']]).tolist(),skinFace=np.flatnonzero(skin).tolist(),inputHashes={str(folder/'source.npz'):digest(folder/'source.npz')})
+    analysis=dict(bodyRelativeFace=np.flatnonzero([zones['zones'][z].get('effectiveModel',zones['zones'][z]['model']) in ('body-relative','articulated-shell') for z in graph['faceZone']]).tolist(),skinFace=np.flatnonzero(skin).tolist(),inputHashes={str(folder/'source.npz'):digest(folder/'source.npz')})
     mark('load')
     binding,meta=bind(mesh,analysis,np.load(atlas),uv_convention)
     initial=binding['effectiveTargetAnchor']+np.einsum('nij,nj->ni',binding['bodyRotation'],binding.get('offsetSourcePosition',p)-binding['sourceAnchor'])
     if 'boundarySpacingVertex' in mesh:
-        from garment_boundary_spacing import project as project_spacing
-        from garment_geometry import project_rotation
+        from garment_boundary_spacing import project as project_spacing,rotated_offsets
         verts=mesh['boundarySpacingVertex'];weights=mesh['boundarySpacingWeight']
         spacing=dict(vertices=verts,weights=weights,offset=np.einsum('ni,nij->nj',weights,p[verts]))
-        rotation=project_rotation(binding['bodyRotation'][verts].mean(1)) if len(verts) else np.empty((0,3,3))
-        desired=np.einsum('nij,nj->ni',rotation,spacing['offset'])
         fixed=binding['uvBackedVertex'].copy();fixed[np.unique(t[skin])]=True
+        desired=rotated_offsets(p,spacing,binding['bodyRotation'],fixed=fixed,target=initial)
         from garment_skin_guides import coherent_guides as skin_guides
         body_cloth=np.array([zones['zones'][z]['model']=='body-relative' for z in graph['faceZone']])
-        guides=skin_guides(p,t,initial,skin,body_cloth,fixed) if meta['skinOffsetPolicy']!='off' else None
+        # Clothing must follow the actual refitted skin even when authored
+        # skin relief is disabled. The shaping policy does not remove the
+        # physical skin/cloth relationship, including disconnected materials.
+        guides=skin_guides(p,t,initial,skin,body_cloth,fixed)
         corrected,spacing_report=project_spacing(p,t,initial,spacing,fixed,desired,point_guides=guides)
         binding['effectiveTargetAnchor']+=corrected-initial;initial=corrected
         meta['boundarySpacingContacts']=spacing_report['contacts'];meta['boundarySpacingMaximumErrorMm']=spacing_report['maximumSpacingErrorMm']
@@ -107,8 +108,8 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         native_shells=detect_native_shells(mesh,zones)
         shell_contact=shell_classifier(mesh,graph['faceZone'],shell_pairs,native_shells)
         controls=hard_controls(t,graph['faceZone'],zones,binding['uvBackedVertex'])
-        _,source_reference=source_orientation(mesh,candidate,binding,zones,graph,result['solve']['assemblyFrame'],result['solve']['zones'],return_reference=True)
-        candidate,result['shellCoherence']=conform_shells(p,candidate,binding['bodyRotation'],shell_pairs,controls,triangles=t,reference_normals=source_reference)
+        from zone_stage_geometry import prepare as prepare_stage
+        candidate,source_reference,result['shellCoherence'],result['orientationRepair']=prepare_stage(mesh,candidate,binding,zones,graph,result['solve'],shell_pairs,controls=controls)
         result['shellCoherence']['sourceEvidence']=evidence
         np.savez_compressed(out/'source-shell-coherence.npz',pairs=shell_pairs)
         mark('shell_detection_and_alignment')
@@ -124,9 +125,15 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         result['primarySupportResidualMm']=float(np.linalg.norm(candidate[controls]-supported[controls],axis=1).max(initial=0))
         before_clearance=candidate.copy()
         mark('cloth_layer_detection')
-        layer_context=build_layer_context(p,t,graph['faceZone'],zones,skin)
+        layer_context=build_layer_context(p,t,graph['faceZone'],zones,skin,native=mesh['sourceFace'])
         mark('source_measurements')
         candidate,result['clothingClearance']=clothing_clearance(mesh,candidate,initial,binding,zones,graph,cloth,result['solve']['assemblyFrame'],source_reference_normals=source_reference,context=layer_context,shell_evidence=(shell_pairs,evidence,native_shells))
+        trial=result['clothingClearance']
+        if not trial['adopted'] or trial['remainingNovelSkinClothPairs'] or trial['remainingClothingPairs']:
+            from zone_continuation import advance
+            continued,continued_audit,result['continuation']=advance(mesh,initial,binding,zones,graph,cloth,(shell_pairs,evidence,native_shells),layer_context)
+            if continued is not None:
+                candidate=continued;result['clothingClearance']=continued_audit
         np.savez_compressed(out/'stage-trace.npz',supported=supported,beforeCoupledClearance=before_clearance,final=candidate)
         mark('coupled_clearance')
         clothing=result['clothingClearance'];adopted=clothing['adopted'];clearance=clothing
@@ -149,7 +156,7 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         result['finalFiniteClearance']=finite_clearance(mesh,candidate,initial,binding,zones,graph,cloth,deferred_regions,context=layer_context)
         result['analysisReadiness']=analysis_readiness(zones,graph,result['solve'])
         delta=np.linalg.norm(candidate-initial,axis=1);result['movementFromBodyFieldMm']=dict(maximum=float(delta.max(initial=0)),rms=float(np.sqrt(np.mean(delta**2))),p95=float(np.percentile(delta,95)))
-        if check_crossings:result['crossings']=contacts(mesh,candidate,shell_contact,deferred_regions)
+        if check_crossings:result['crossings']=contacts(mesh,candidate,shell_contact,deferred_regions,context=layer_context)
         uncertain=sum(z['areaMm2'] for z in zones['zones'] if z['uncertain'])/max(sum(z['areaMm2'] for z in zones['zones']),1e-12)
         result['uncertainAreaFraction']=uncertain
         reasons=[]
@@ -167,7 +174,14 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         if not np.isfinite(candidate).all():reasons.append('nonfinite-candidate')
         result.update(geometryAcceptance=not reasons,status='experimental-geometry-pass' if not reasons else 'declined-use-existing-handler',declineReasons=reasons,confidencePolicy=result['analysisReadiness']['confidencePolicy'])
         mark('final_validation')
-    except Exception as error:result.update(status='declined-use-existing-handler',declineReasons=[str(error)],errorType=type(error).__name__)
+    except Exception as error:
+        # Attribute a failed solve to its own stage before timing export. The
+        # diagnostic meshes still export, but must not inherit minutes of
+        # clearance work when that work raises before its usual mark().
+        order=['load','binding','support_solve','shell_detection_and_alignment','cloth_layer_detection','source_measurements','coupled_clearance','final_validation']
+        completed=next(reversed(stage_seconds));failed=order[order.index(completed)+1]
+        mark('failed_'+failed)
+        result.update(status='declined-use-existing-handler',declineReasons=[str(error)],errorType=type(error).__name__,failedStage=failed)
     for name,position in [('initial-body-field',initial),('zone-candidate',candidate)]:
         data={**mesh,'position':position,'normal':normals(position,t)[t],'uv':binding['uv']};export(out/name,data)
     mark('mesh_export')

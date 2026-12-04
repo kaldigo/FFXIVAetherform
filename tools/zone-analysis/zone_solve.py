@@ -10,8 +10,12 @@ def polar(a):
     u,_,v=np.linalg.svd(a);sign=np.linalg.det(u@v);u=u.copy();u[...,:,-1]*=sign[...,None];return u@v
 
 
+class DegenerateCarrierError(ValueError):
+    """A carrier frame is undefined for this geometry."""
+
+
 def triangle_frames(p):
-    if np.any(np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)<1e-10):raise ValueError('Degenerate carrier triangle')
+    if np.any(np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)<1e-10):raise DegenerateCarrierError('Degenerate carrier triangle')
     x=p[:,1]-p[:,0];x/=np.maximum(np.linalg.norm(x,axis=1)[:,None],1e-12)
     z=np.cross(x,p[:,2]-p[:,0]);z/=np.maximum(np.linalg.norm(z,axis=1)[:,None],1e-12);y=np.cross(z,x)
     return np.stack([x,y,z],axis=2)
@@ -64,6 +68,14 @@ def join_carried(p,t,target,seed,fixed,length=25.):
     return out
 
 
+def joint_driven_frame(position,target,rotation):
+    """A detached armor shell is driven by its rig, not an invented fastening."""
+    a=position.mean(0);b=target.mean(0);x=position-a;y=target-b
+    prior=polar(rotation.mean(0));scale=max(float(np.sum(x*x)),1e-12)
+    R=polar(y.T@x+.05*scale*prior)
+    return x@R.T+b,R
+
+
 def solve(position,triangles,initial,rotation,fixed,report,graph):
     p=np.asarray(position);t=np.asarray(triangles);q=np.array(initial,copy=True);face_zone=graph['faceZone'];zones=report['zones'];done=np.zeros(len(t),bool);records=[]
     # Body/skin controls and shared interfaces get one geometry value, including
@@ -97,9 +109,17 @@ def solve(position,triangles,initial,rotation,fixed,report,graph):
         if zone.get('carrier'):
             parent_faces=np.flatnonzero(face_zone==zone['carrier']['zone'])
             if not len(parent_faces):raise ValueError('Carrier has no reconstructed cells')
-            if kind in ('supported-detail','articulated-trim'):
+            if kind in ('supported-detail','articulated-trim','articulated-continuation'):
                 ids=roots
             else:ids=vertices
+            if not len(ids) and kind=='articulated-continuation':
+                # Sheet-wide rig evidence can classify a zone as a limb
+                # continuation even when its own cells contain no contact rim.
+                # Its articulated body field remains the driver. Preserve the
+                # analyzed relation without fabricating a local fastening.
+                q[vertices]=seed;q[fixed]=initial[fixed];done[faces]=True
+                records.append(dict(zone=zid,method='body-derived-articulated-field-no-local-rim',maximumRootErrorMm=0.,roots=0,carrierKind=kind,mechanicalFasteningInferred=False))
+                continue
             if not len(ids):raise ValueError('Carrier relation has no support footprint')
             target,R,_=carry(p[ids],p[t[parent_faces]],q[t[parent_faces]])
             # Shared native topology supplies an exact carrier address. A nearest
@@ -107,6 +127,15 @@ def solve(position,triangles,initial,rotation,fixed,report,graph):
             same=np.isin(ids,np.unique(t[parent_faces]));target[same]=q[ids[same]]
             take=~protected[lookup[ids]];seed[lookup[ids[take]]]=target[take]
             conflict=float(np.linalg.norm(seed[lookup[ids[~take]]]-target[~take],axis=1).max(initial=0))
+            if kind=='articulated-continuation':
+                # A contact rim does not establish a surface address for the
+                # whole limb piece. Keep its body-derived field and extend only
+                # the residual needed to join its carrier at the support rim.
+                held=protected.copy();held[lookup[ids]]=True
+                candidate=join_carried(p[vertices],local_t,initial[vertices],seed,held)
+                q[vertices]=candidate;q[fixed]=initial[fixed];done[faces]=True
+                records.append(dict(zone=zid,method='body-derived-field-with-carrier-rim',maximumRootErrorMm=float(np.linalg.norm(candidate[held]-seed[held],axis=1).max(initial=0)),unconstrainedCarrierBoundaryMismatchMm=conflict))
+                continue
             if kind not in ('supported-detail','articulated-trim'):
                 candidate=join_carried(p[vertices],local_t,target,q[vertices],protected)
                 q[vertices]=candidate;q[fixed]=initial[fixed];done[faces]=True
@@ -121,6 +150,11 @@ def solve(position,triangles,initial,rotation,fixed,report,graph):
         guided=zone.get('effectiveModel',zone['model'])=='supported-sheet' or kind in ('supported-detail','articulated-trim') or zone['models'].get('formedSupportedPanel') or zone['models'].get('evidence',{}).get('armorJointMass',0)>.2
         if guided:
             protected[lookup[roots]]=True
+            if not protected.any() and zone.get('effectiveModel',zone['model'])=='articulated-shell' and zone['models'].get('evidence',{}).get('armorJointMass',0)>.2:
+                candidate,source_frame=joint_driven_frame(p[vertices],seed,local_rotation)
+                q[vertices]=candidate;q[fixed]=initial[fixed];done[faces]=True
+                records.append(dict(zone=zid,method='joint-driven-rigid-body-field',maximumRootErrorMm=0.,roots=0,sourceFrame=source_frame.tolist(),mechanicalFasteningInferred=False))
+                continue
             widths=[b['widthMm'] for b in report.get('transitions',[]) if zid in b['zones']]
             length=float(np.median(widths)) if widths else 25.
             frame=shared_frames.get(zid)

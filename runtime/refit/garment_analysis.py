@@ -56,6 +56,8 @@ def material_roles(source,materials=None,overrides=None):
 
 def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=None,sharp_angle_degrees=40.,extra_protected_vertices=(),native_attachment_vertices=(),native_rigid_faces=()):
     """No anatomical coordinates, expected loop counts or outfit group names."""
+    from array_archive import cache_arrays
+    source,refined=cache_arrays(source),cache_arrays(refined)
     v,t=weld_garment(source);p=refined['position'];rt=refined['triangles'];parent=refined['sourceFace'];bc=refined['sourceBarycentric']
     roles,warnings=material_roles(source,materials,role_overrides);mid=source['sourceMaterial'];native_skin=np.array([roles[str(int(x))]['role']=='skin' for x in mid])
     native_rigid=np.array([roles[str(int(x))]['role']=='rigid' for x in mid]);native_rigid[np.asarray(native_rigid_faces,int)]=True;native_rigid&=~native_skin
@@ -113,7 +115,8 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
         for hits in cKDTree(v).query_ball_point(v[list(native_attachment_vertices)],1e-6):blocked.update(hits)
     native_ids=native_vertex_ids(t,refined,len(v))
     if np.max(np.linalg.norm(p[native_ids]-v,axis=1))>1e-3:raise ValueError('Refined control surface must contain native vertices; analyze before reconstruction')
-    fixed=set(map(int,native_ids[sorted(blocked)]));fixed.update(map(int,extra_protected_vertices));hard_fixed=set(fixed);edge_lift={e:set() for edges in groups.values() for e in edges}
+    explicit_protected=set(map(int,extra_protected_vertices))
+    fixed=set(map(int,native_ids[sorted(blocked)]));fixed.update(explicit_protected);hard_fixed=set(fixed);edge_lift={e:set() for edges in groups.values() for e in edges}
     # Native barycentric lineage lifts features to arbitrary refinement density.
     for face in range(len(rt)):
         for corner in range(3):
@@ -138,7 +141,7 @@ def analyze(source,refined,materials=None,role_overrides=None,profile_radius_mm=
     released=np.setdiff1d(native_ids,np.array(sorted(fixed),int))
     released_skin=np.intersect1d(released,native_ids[np.unique(t[native_skin])])
     released_cloth=np.intersect1d(released,native_ids[np.unique(t[[roles[str(int(x))]['role']=='cloth' for x in mid]])])
-    result=dict(schema=2,reconstructionControlPolicy='analysis-surface-interiors-v3',reconstructionReleasedNativeVertices=released.tolist(),reconstructionFixedNativeVertices=sorted(set(map(int,native_ids))&fixed),reconstructionHardVertices=sorted(hard_fixed),uvSeamNativeEdges=[list(e) for e in uv_seams],reconstructionBoundaryCurves=free_rims,freeRimAnalysis=rim_report,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
+    result=dict(schema=2,reconstructionControlPolicy='analysis-surface-interiors-v3',reconstructionExplicitProtectedVertices=sorted(explicit_protected),reconstructionReleasedNativeVertices=released.tolist(),reconstructionFixedNativeVertices=sorted(set(map(int,native_ids))&fixed),reconstructionHardVertices=sorted(hard_fixed),uvSeamNativeEdges=[list(e) for e in uv_seams],reconstructionBoundaryCurves=free_rims,freeRimAnalysis=rim_report,units='mm',materialRoles=roles,profileRadiusMm=radius,sharpAngleDegrees=sharp_angle_degrees,sharpNativeEdges=[list(e) for e in sharp],curves=curves,warnings=warnings,
                 nativeVertices=native_ids.tolist(),rigidNativeFaces=np.flatnonzero(native_rigid).tolist(),reconstructionProtectedVertices=sorted(fixed),featureVertices=sorted(feature_vertices),
                 skinFace=np.flatnonzero(native_skin[parent]).tolist(),materialBoundaryEdges=[list(map(int,e)) for e in boundary_edges],
                 summary=dict(nativeVertices=len(native_ids),releasedSkinInteriorVertices=len(released_skin),releasedClothInteriorVertices=len(released_cloth),protectedProfileVertices=len(fixed),featureCurves=len(curves),sharpNativeEdges=len(sharp)))

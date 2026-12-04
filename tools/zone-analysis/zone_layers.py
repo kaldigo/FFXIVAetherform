@@ -11,11 +11,19 @@ from compare_af_bases import closest_surface
 from clean_reference import normals as vertex_normals
 
 
-def build_layer_context(p,t,face_zone,report,skin,limit=8.):
+def build_layer_context(p,t,face_zone,report,skin,limit=8.,native=None):
     """Immutable source measurements, shared only within one outfit/refit."""
     context=dict(position=p,triangles=t,faceZone=face_zone,report=report,skin=np.asarray(skin).copy(),limit=limit,carriers=[])
+    if native is not None:
+        crossings=crossing_pairs(p[t],p[t],self_faces=t)
+        context['sourceCrossingPairs']=crossings;context['native']=native
+        context['inheritedNativeRegions']={tuple(sorted(map(int,v))) for v in native[crossings] if v[0]!=v[1]}
     if skin.any() and (~skin).any():
-        w=witnesses(p,t,skin,limit);sf,cf=w['skinFace'],w['clothFace'];source_n=np.cross(p[t[sf,1]]-p[t[sf,0]],p[t[sf,2]]-p[t[sf,0]]);source_n/=np.maximum(np.linalg.norm(source_n,axis=1)[:,None],1e-20)
+        w=witnesses(p,t,skin,limit)
+        if native is not None:
+            keep=np.array([tuple(sorted((int(native[a]),int(native[b])))) not in context['inheritedNativeRegions'] for a,b in zip(w['skinFace'],w['clothFace'])],bool)
+            context['inheritedSkinWitnessesExcluded']=int((~keep).sum());w={k:v[keep] for k,v in w.items()}
+        sf,cf=w['skinFace'],w['clothFace'];source_n=np.cross(p[t[sf,1]]-p[t[sf,0]],p[t[sf,2]]-p[t[sf,0]]);source_n/=np.maximum(np.linalg.norm(source_n,axis=1)[:,None],1e-20)
         sign=np.where(np.sum(source_n*w['normal'],axis=1)>=0,1.,-1.);source_n*=sign[:,None]
         child=np.einsum('ni,nij->nj',w['clothBary'],p[t[cf]]);host=np.einsum('ni,nij->nj',w['skinBary'],p[t[sf]])
         context.update(skinWitnesses=w,skinSign=sign,skinGeometricGap=np.sum((child-host)*source_n,axis=1))
@@ -61,6 +69,9 @@ def layer_rows(p,t,q,face_zone,report,skin,limit=8.,cloth=None,finite_hosts=Fals
         # Repeat the child vertex to keep the six-corner sparse row layout.
         append(np.c_[np.repeat(ids[:,None],3,axis=1),t[faces]],np.c_[np.tile([1.,0,0],(len(ids),1)),-bary],n,np.minimum(gap,.01),'linked-clothing-layer',np.c_[np.full(len(ids),-1,int),faces])
     if cloth is not None and len(cloth['childFace']):
+        if 'inheritedNativeRegions' in context:
+            native=context['native'];keep=np.array([tuple(sorted((int(native[a]),int(native[b])))) not in context['inheritedNativeRegions'] for a,b in zip(cloth['childFace'],cloth['hostFace'])],bool)
+            cloth={k:v[keep] for k,v in cloth.items()}
         cf,hf=cloth['childFace'],cloth['hostFace'];hn=np.cross(q[t[hf,1]]-q[t[hf,0]],q[t[hf,2]]-q[t[hf,0]])
         hn/=np.maximum(np.linalg.norm(hn,axis=1)[:,None],1e-12);hn*=cloth['sign'][:,None]
         child=np.einsum('ni,nij->nj',cloth['childBary'],q[t[cf]])
@@ -94,11 +105,14 @@ def enforce_layers(p,t,q,initial,rotation,fixed,report,graph,tolerance=1e-3,clot
         if not np.all(frozen[np.unique(t[skin])]):raise ValueError('Clearance controls must retain skin geometry')
     # Distributed carrier offsets are soft targets, not frozen geometry. The
     # source-addressed layer rows couple both surfaces during clearance repair.
-    result=q.copy();history=[];blocked_count=0;blocked_maximum=0.;steps=[];state={};solver_error=None
+    result=q.copy();history=[];blocked_count=0;blocked_maximum=0.;steps=[];state={};solver_error=None;infeasible_stationary=False
     cross=lambda v:np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
     reference=cross(q);valid=np.linalg.norm(reference,axis=1)>1e-10
-    source_projection=np.sum(reference*source_reference_normals,axis=1) if source_reference_normals is not None else None
+    source_field=source_reference_normals if callable(source_reference_normals) else None
+    source_reference=source_field(q) if source_field is not None else source_reference_normals
+    source_projection=np.sum(reference*source_reference,axis=1) if source_reference is not None else None
     source_valid=source_projection>1e-12 if source_projection is not None else None
+    orientation_active=np.zeros(len(t),bool)
     if context is None:context=build_layer_context(p,t,graph['faceZone'],report,skin)
     else:validate_layer_context(context,p,t,graph['faceZone'],report,skin,8.)
     if 'operator' not in context:context['operator']=shell_operator(p,t)
@@ -167,28 +181,58 @@ def enforce_layers(p,t,q,initial,rotation,fixed,report,graph,tolerance=1e-3,clot
         # A protected conflict declines acceptance, but must not suppress
         # independent repairs on the rest of the garment.
         if not np.any(used&(deficit>tolerance)):break
-        A=diags(1/authority[used])@A[used];b=deficit[used]/authority[used]
+        A=diags(1/authority[used])@A[used];b=deficit[used]/authority[used];row_keys=np.flatnonzero(used)
+        if orientation_active.any():
+            faces=np.flatnonzero(orientation_active)
+            if source_field is not None and hasattr(source_field,'gradient'):
+                vertices,gradient=source_field.gradient(result,faces)
+            else:
+                vertices=t[faces];a=result[vertices[:,1]]-result[vertices[:,0]];c=result[vertices[:,2]]-result[vertices[:,0]]
+                expected=source_field(result)[faces] if source_field is not None else source_reference[faces]
+                g1=np.cross(c,expected);g2=np.cross(expected,a);gradient=np.stack((-g1-g2,g1,g2),axis=1)
+            G=coo_matrix((gradient.ravel(),(np.repeat(np.arange(len(faces)),gradient.shape[1]*3),(vertices[:,:,None]*3+np.arange(3)).ravel())),shape=(len(faces),3*len(p))).tocsr()@B
+            expected=source_field(result) if source_field is not None else source_reference
+            projection=np.sum(cross(result)[faces]*expected[faces],axis=1);target=1e-3*source_projection[faces]-projection
+            weight=np.sqrt(np.asarray(G.multiply(G).sum(1)).ravel());available=weight>1e-10
+            if available.any():
+                A=vstack((A,diags(1/weight[available])@G[available]),format='csr');b=np.r_[b,target[available]/weight[available]];row_keys=np.r_[row_keys,C.shape[0]+faces[available]]
         H=Q/max(float(np.median(Q.diagonal())),1e-6)
-        try:delta,it,primal,dual=quadratic(H,A,b,tolerance*.25,2000,state,np.flatnonzero(used))
+        try:delta,it,primal,dual=quadratic(H,A,b,tolerance*.25,2000,state,row_keys)
         except ValueError as error:
             solver_error=str(error);break
         correction=np.asarray(B@delta).reshape(-1,3)
-        scale=1.
+        scale=1.;previous_active=int(orientation_active.sum())
         for _ in range(18):
             trial=result+scale*correction;normal=cross(trial)
-            source_ok=source_projection is None or np.all(np.sum(normal[source_valid]*source_reference_normals[source_valid],axis=1)>1e-4*source_projection[source_valid])
+            from zone_solve import DegenerateCarrierError
+            try:trial_reference=source_field(trial) if source_field is not None else source_reference
+            except DegenerateCarrierError:
+                # Only this trial is invalid. The accepted iterate still has
+                # a defined host frame; backtracking must retain that iterate.
+                scale*=.5;continue
+            source_ok=source_projection is None or np.all(np.sum(normal[source_valid]*trial_reference[source_valid],axis=1)>1e-4*source_projection[source_valid])
+            if source_projection is not None:
+                blocked_source=source_valid&(np.sum(normal*trial_reference,axis=1)<=1e-4*source_projection);orientation_active|=blocked_source
             if source_ok and np.isfinite(trial).all() and np.all(np.sum(normal[valid]*reference[valid],axis=1)>1e-6*np.sum(reference[valid]**2,axis=1)):break
             scale*=.5
         else:scale=0.
         steps.append(scale)
-        if scale==0:break
+        if scale==0:
+            if int(orientation_active.sum())>previous_active:continue
+            break
         result+=scale*correction
+        projection=state.get('feasibilityProjection',{})
+        if projection.get('status')==2 and not projection.get('applied') and int(orientation_active.sum())==previous_active and np.linalg.norm(scale*correction,axis=1).max(initial=0)<1e-8:
+            # An infeasible linear subproblem and unchanged geometry cannot
+            # acquire new nonlinear rows by solving that same step again.
+            # Return the unresolved candidate to the outer contact strategy.
+            infeasible_stationary=True;break
     data=rows(result)
     C,bound,kinds=data;raw_gap=np.asarray(C@initial.ravel());cap=(raw_gap>1e-4)&(np.array(kinds)!='triangle-layer-separation');bound=np.where(cap,np.minimum(bound,raw_gap),bound)
     A=C@B;authority=np.sqrt(np.asarray(A.multiply(A).sum(1)).ravel());current=C@result.ravel()
     compatible=(authority<1e-10)&(current>tolerance)&(current<bound);bound[compatible]=current[compatible]
     maximum=float(np.maximum(bound-current,0).max(initial=0))
-    return result,dict(accepted=maximum<=tolerance and solver_error is None,constraints=len(bound),maximumDeficitMm=maximum,iterations=len(history),history=history,protectedConflicts=blocked_count,protectedMaximumDeficitMm=blocked_maximum,independentClothingConstraints=kinds.count('independent-clothing-layer'),linkedClothingConstraints=kinds.count('linked-clothing-layer'),stepScales=steps,partialCandidateRetained=True,correctionSpace='surface normals with local tangents at crossings; protected controls fixed',solverError=solver_error,quadraticConverged=state.get('converged'),retainedQuadraticViolation=state.get('retainedViolation'))
+    return result,dict(accepted=maximum<=tolerance and solver_error is None,constraints=len(bound),maximumDeficitMm=maximum,iterations=len(history),history=history,protectedConflicts=blocked_count,protectedMaximumDeficitMm=blocked_maximum,independentClothingConstraints=kinds.count('independent-clothing-layer'),linkedClothingConstraints=kinds.count('linked-clothing-layer'),stepScales=steps,partialCandidateRetained=True,correctionSpace='surface normals with local tangents at crossings; protected controls fixed',solverError=solver_error,quadraticConverged=state.get('converged'),retainedQuadraticViolation=state.get('retainedViolation'),stationaryInfeasibleSubproblem=infeasible_stationary)
 
 
 def crossing_audit(p,q,t,native_face):

@@ -5,6 +5,7 @@ import numpy as np
 from reference_surface import patches,evaluate
 from clean_reference import normals
 from garment_geometry import operator,body_rotations,project_rotation
+from mesh_corner_groups import corner_groups
 
 
 def policy(mesh):
@@ -15,16 +16,31 @@ def policy(mesh):
     return row
 
 
-def reconcile(vertex,face,bary,atlas,source_controls,target_controls,source_position=None):
+def reconcile(vertex,face,bary,atlas,source_controls,target_controls,source_position=None,physical_face=None,physical_bary=None,conflicting_vertices=()):
     """Physical aliases share an AF edge; their render charts stay distinct."""
     bt=atlas['bodyTriangles'];mapped=atlas['mappedPosition']
     source=evaluate(source_controls,face,bary);target=evaluate(target_controls,face,bary);records=[]
-    for v in np.unique(vertex):
-        hits=np.flatnonzero(vertex==v)
+    conflicting_vertices=set(conflicting_vertices)
+    for v,hits in corner_groups(vertex):
         spread=max(np.linalg.norm(source[hits]-source[hits[0]],axis=1).max(),np.linalg.norm(target[hits]-target[hits[0]],axis=1).max())
         if spread<=1e-3:continue
         common=sorted(set.intersection(*(set(map(int,bt[f])) for f in face[hits])))
         if len(common) not in (1,2):
+            # Some native seam charts disagree in the source body as well as
+            # the target. They cannot both be trusted physical attachments.
+            # Keep their already-saved render addresses, and use the existing
+            # geometric address only where the binder proved that conflict.
+            # A distant projection or a valid UV attachment is never replaced.
+            source_spread=np.linalg.norm(source[hits]-source[hits[0]],axis=1).max()
+            if source_position is not None and abs(source_position[v,0])>1e-3 and v in conflicting_vertices and source_spread>1e-3 and physical_face is not None and physical_bary is not None:
+                f=physical_face[v];bc=physical_bary[v]
+                point=evaluate(source_controls,np.asarray([f]),bc[None])[0]
+                distance=float(np.linalg.norm(point-source_position[v]))
+                if distance<=2.*spread:
+                    face[hits]=f;bary[hits]=bc
+                    source[hits]=point;target[hits]=evaluate(target_controls,np.asarray([f]),bc[None])[0]
+                    records.append(dict(vertex=int(v),spreadBeforeMm=float(spread),physicalSourceDistanceMm=distance,method='source-proven conflicting charts; existing physical address',textureCornersRetained=True))
+                    continue
             # A native centre seam can address both flanks of an AF cleft.
             # Texture aliases are valid, but a single physical vertex must
             # stay on the actual mapped body's centre line.
@@ -59,6 +75,43 @@ def reconcile(vertex,face,bary,atlas,source_controls,target_controls,source_posi
     return source,target,records
 
 
+def geometry_addresses(vertex,render_face,render_bary,atlas,source_controls,target_controls,binding,source_position,trusted=None):
+    """Physical correspondence owns geometry; chart selection owns rendering."""
+    face=binding['bodyFace'][vertex].copy();bary=binding['bodyBary'][vertex].copy();records=[]
+    # Where no source UV supplies a physical pin, use the completed map's
+    # interpolated correspondence. A nearest-surface seed is not equivalent:
+    # it can move an estimated corner across its trusted neighbours. Texture
+    # chart selection still cannot overrule a registered or canonical pin.
+    if trusted is not None:
+        estimated=np.zeros(len(vertex),bool)
+        canonical=binding.get('canonicalBodyCutVertex',np.zeros(len(source_position),bool))
+        for v,hits in corner_groups(vertex):
+            if trusted[hits].any() or canonical[v]:continue
+            common=set.intersection(*(set(map(int,atlas['bodyTriangles'][f])) for f in render_face[hits]))
+            if len(common) in (1,2):estimated[hits]=True;continue
+            source=evaluate(source_controls,render_face[hits],render_bary[hits])
+            target=evaluate(target_controls,render_face[hits],render_bary[hits])
+            spread=max(np.linalg.norm(source-source[0],axis=1).max(),np.linalg.norm(target-target[0],axis=1).max())
+            if spread<=1e-3:estimated[hits]=True
+            else:records.append(dict(vertex=int(v),method='Registered physical estimate retained; render charts have no common physical edge',spreadBeforeMm=float(spread)))
+        if estimated.any():
+            f=render_face[estimated].copy();bc=render_bary[estimated].copy()
+            _,_,updates=reconcile(vertex[estimated],f,bc,atlas,source_controls,target_controls,source_position)
+            face[estimated]=f;bary[estimated]=bc;records.extend(updates)
+    # Retain the source-proven bilateral centre correction. An ordinary chart
+    # boundary (including top/legs) cannot replace a registered physical pin.
+    centre=abs(source_position[vertex,0])<1e-3
+    for v,hits in corner_groups(vertex,centre):
+        points=evaluate(target_controls,render_face[hits],render_bary[hits])
+        if not (points[:,0].min()<-1e-3 and points[:,0].max()>1e-3):continue
+        mirrored=np.linalg.norm(points[:,None]*[-1,1,1]-points[None],axis=2).min(1).max()<.1
+        if not mirrored:continue
+        f=render_face[hits].copy();bc=render_bary[hits].copy()
+        _,_,updates=reconcile(vertex[hits],f,bc,atlas,source_controls,target_controls,source_position)
+        face[hits]=f;bary[hits]=bc;records.extend(updates)
+    return face,bary,records
+
+
 def apply(mesh,analysis,atlas,binding,report):
     from zone_binding import lookup
     sf=np.asarray(analysis['skinFace'],int);t=mesh['triangles'];vertices=t[sf].ravel();bt=atlas['bodyTriangles']
@@ -69,20 +122,54 @@ def apply(mesh,analysis,atlas,binding,report):
     face,bary,ambiguous=lookup(atlas['targetUv'],query,atlas['mappedPosition'][bt])
     if ambiguous:raise ValueError('Completed skin map has overlapping physical targets')
     if (face<0).any():raise ValueError('AF render address missing from completed skin map')
+    # An estimated texture corner cannot overrule a trusted source-UV address
+    # at the same physical vertex. Keep genuine mapped seam charts separate.
+    trusted=binding.get('sourceUvBackedCorner',np.zeros(t.shape,bool))[sf].ravel()
+    source_points=np.einsum('ni,nij->nj',bary,atlas['mappedPosition'][bt[face]])
+    repaired=0
+    groups=list(corner_groups(vertices))
+    for v,hits in groups:
+        known=hits[trusted[hits]];estimated=hits[~trusted[hits]]
+        if not len(known):continue
+        if not len(estimated):continue
+        k=known[0]
+        bad=estimated[np.linalg.norm(source_points[estimated]-source_points[k],axis=1)>1e-3]
+        if len(bad):
+            face[bad]=face[k];bary[bad]=bary[k];repaired+=len(bad)
+            for h in bad:binding['uv'][sf[h//3],h%3]=bary[h]@atlas['targetUv'][face[h]]
+    report['estimatedAliasCornersReconciled']=int(repaired)
     # Keep actual chart addresses separately from the common physical seam.
     binding['skinRenderFace']=np.full((len(t),3),-1,int)
     binding['skinRenderBary']=np.zeros((len(t),3,3))
     binding['skinRenderFace'][sf]=face.reshape(-1,3)
     binding['skinRenderBary'][sf]=bary.reshape(-1,3,3)
     covered=binding.pop('skinMappedCorner')
+    # Native body geometry is not the full UV evidence: donor-backed regions
+    # belong to the saved correspondence too. Never move them as estimates.
+    from body_uv_provenance import trusted_points
+    full_map=trusted_points(atlas,face,bary)
+    mapped_trusted=trusted.copy() if full_map is None or row['mode']!='off' else trusted|(covered&full_map)
+    binding['mappedUvBackedCorner']=np.zeros(t.shape,bool);binding['mappedUvBackedCorner'][sf]=mapped_trusted.reshape(-1,3)
+    report['fullMapUvProvenanceAvailable']=full_map is not None
+    report['additionalFullMapUvCornersRetained']=int((mapped_trusted&~trusted).sum())
     sc,_=patches(atlas['mappedPosition'][bt],normals(atlas['mappedPosition'],bt)[bt],bt)
     target_position=atlas['nativeTargetPosition'] if row['mode']=='off' and 'nativeTargetPosition' in atlas else atlas['targetPosition']
     target_normal=atlas['nativeTargetNormal'] if row['mode']=='off' and 'nativeTargetNormal' in atlas else atlas['targetNormal']
     tc,_=patches(target_position[bt],target_normal,bt)
-    source,target,records=reconcile(vertices,face,bary,atlas,sc,tc,mesh['position'])
+    face,bary,records=geometry_addresses(vertices,face,bary,atlas,sc,tc,binding,mesh.get('flatPosition',mesh['position']),trusted)
+    if row['mode']=='off' and full_map is not None:
+        from skin_correspondence_extension import extend
+        face,bary,changed,extension=extend(mesh,analysis,atlas,binding,vertices,face,bary,tc,mapped_trusted)
+        report['estimatedPhysicalSkinCorrespondence']=extension
+        if changed.any():
+            render_face=binding['skinRenderFace'][sf].copy();render_bary=binding['skinRenderBary'][sf].copy()
+            render_face.ravel()[changed]=face[changed];render_bary.reshape(-1,3)[changed]=bary[changed]
+            binding['skinRenderFace'][sf]=render_face;binding['skinRenderBary'][sf]=render_bary
+            uv=binding['uv'][sf].copy();uv.reshape(-1,2)[changed]=np.einsum('ni,nij->nj',bary[changed],atlas['targetUv'][face[changed]]);binding['uv'][sf]=uv
+    source=evaluate(sc,face,bary);target=evaluate(tc,face,bary)
     ids=np.unique(vertices)
-    for v in ids:
-        hits=np.flatnonzero(vertices==v);k=hits[0]
+    for v,hits in groups:
+        k=hits[0]
         binding['sourceAnchor'][v]=source[hits].mean(0)
         binding['targetAnchor'][v]=binding['effectiveTargetAnchor'][v]=target[hits].mean(0)
         binding['bodyFace'][v]=face[k];binding['bodyBary'][v]=bary[k]
@@ -102,7 +189,7 @@ def apply(mesh,analysis,atlas,binding,report):
             skin_t=t[sf];index=np.full(len(raw),-1,int);index[ids]=np.arange(len(ids));n=np.zeros_like(raw);n[ids]=normals(raw[ids],index[skin_t])
             L,mass=operator(raw,skin_t);_,component=connected_components(L)
             known=np.zeros(len(raw),bool)
-            for v in ids:known[v]=covered[vertices==v].any()
+            np.logical_or.at(known,vertices,covered)
             filled=interpolate_native_gaps(raw,skin_t,offset,known,ids)
             all_known=np.zeros(len(raw),bool);all_known[ids]=True
             smooth,_=local_quadratic(raw,filled,all_known,component,n,mass,ids,radius_mm=row.get('radiusMm',30.))
@@ -125,5 +212,5 @@ def apply(mesh,analysis,atlas,binding,report):
             delta[free]=spsolve(Q[free][:,free].tocsc(),-Q[free][:,ids]@delta[ids])
             binding['effectiveTargetAnchor'][free]+=delta[free]
         report['skinReliefClothPropagationVertices']=len(free)
-    report.update(fixedUvVertices=int(binding['uvBackedVertex'].sum()),uvConflictVertices=[],mappedGeometryCorners=int(covered.sum()),estimatedSkinUvCorners=int((~covered).sum()),completedMapAliases=records,geometryMappingAuthority='Completed AF/vanilla surface map; render charts retained per corner')
+    report.update(fixedUvVertices=int(binding['uvBackedVertex'].sum()),uvConflictVertices=[],mappedGeometryCorners=int(covered.sum()),estimatedSkinUvCorners=int((~covered).sum()),completedMapAliases=records,geometryMappingAuthority='Registered AF/vanilla physical correspondence; independent per-corner render charts')
     return binding,report
