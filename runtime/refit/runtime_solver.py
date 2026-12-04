@@ -2,18 +2,22 @@
 import os, sys
 from pathlib import Path
 _configured = False
+_bootstrap_engine = None
 
-def configure(config, case):
-    global _configured
-    if _configured:
-        raise RuntimeError('One analyzed fit is allowed per isolated runtime worker')
-    _configured = True
+def bootstrap(case):
+    global _bootstrap_engine
+    if _bootstrap_engine is not None:
+        return _bootstrap_engine
+    loaded=[name for name in ('reference_surface','zone_refit','zone_layers') if name in sys.modules]
+    if loaded:
+        raise RuntimeError('Solver must initialize before geometry imports: '+', '.join(loaded))
     engine = Path(__file__).resolve().parent
     # Source checkout and relocated archive expose the same immutable input layout.
     if not (engine/'tools/zone-analysis').is_dir():
         engine = engine.parents[1]
     sys.path.append(str(engine/'solver-libraries'))
     case = Path(case)
+    case.mkdir(parents=True,exist_ok=True)
     from pair_guard_overlay import build
     overlay=build(engine,case/'solver-overlay');file=overlay/'zone_layers.py';code=file.read_text().replace('from contact_pair_feasibility import incompatible_pair','from contact_pair_feasibility_fast import incompatible_pair').replace('solver_error=str(error);break','solver_error=str(error);requires_smaller=solver_error.startswith("Contact solve requests smaller morph step:");break')
     marker='    energy=diags(np.maximum(mass,1e-6))+18.**2*K';assert code.count(marker)==1
@@ -51,6 +55,18 @@ def configure(config, case):
     _build_orientation=shared_surface_orientation.build
     shared_surface_orientation.build=lambda _unused:_build_orientation(engine)
 
+    _bootstrap_engine = engine
+    return engine
+
+
+def configure(config, case):
+    global _configured
+    if _configured:
+        raise RuntimeError('One analyzed fit is allowed per isolated runtime worker')
+    _configured = True
+    engine = bootstrap(case)
+    case = Path(case)
+    import zone_layers, zone_refit
     from runtime_mesh_io import install as mesh_io
     mesh_io(case)
     from radius_binned_crossing_cache import install as radius_bins

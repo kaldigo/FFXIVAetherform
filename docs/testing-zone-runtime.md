@@ -240,7 +240,7 @@ the actual body centre edge for physical correspondence, preserving both render
 charts. Existing fits require regeneration for the new release.
 
 
-## Testing 0.4.0.57: general runtime solver integration
+## Testing 0.4.0.58: general runtime solver integration
 
 Integrates the frozen v58 runtime baseline and the v59 source-precision contact
 correction, preserving the newer testing UI, body configuration and custom-fit
@@ -276,3 +276,8 @@ not body-refit acceptance. Those checks are excluded from the timing denominator
 The packaged runtime is tested through run_refit, not only the benchmark wrapper.
 Live animation/physics and previously unseen garments still require in-game
 review. Existing automatic fits require regeneration; saved/custom fits remain.
+
+Release initialization now installs source geometry overrides before selected-body
+preparation can import reference_surface. Late initialization fails explicitly.
+The unpublished .57 plugin candidate was stopped during this integration review;
+its immutable runtime asset remains preserved and is not advertised by the feed.

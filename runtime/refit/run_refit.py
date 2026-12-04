@@ -59,6 +59,8 @@ def execute(request):
                 shutil.copyfile(Path(cfg['assets'])/'materials.json',snapshot_path.parent/'materials/materials.json')
             snapshot_path.write_text(json.dumps(snapshot)+'\n');cfg['snapshot']=str(snapshot_path)
             if route.mode=='runtime':
+                from runtime_solver import bootstrap
+                bootstrap(out/'solver-initialization')
                 from runtime_body import prepare as prepare_body
                 cfg=prepare_body(cfg,request['legacy'],out/'body')
                 cfg['nativeMeshMode']='preserve-1x'
