@@ -12,6 +12,9 @@ out = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else root / "artifacts"
 out.mkdir(exist_ok=True)
 build = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else root / "src/bin/Release/net10.0-windows"
 manifest = json.loads((build / "Aetherform.json").read_text(encoding="utf-8"))
+runtime_descriptor = json.loads((build / "runtime-refit.json").read_text(encoding="utf-8"))
+if runtime_descriptor != json.loads((root / "assets/refit-runtime-release.json").read_text(encoding="utf-8")):
+    raise ValueError("Packaged runtime pointer differs from the validated runtime release")
 repo = manifest["RepoUrl"]
 url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
