@@ -5,6 +5,18 @@ internal static class WardrobeContractCheck
 {
     internal static void Run()
     {
+        string path=Path.Combine(Path.GetTempPath(),"aetherform-preview-ledger-"+Guid.NewGuid()+".json");
+        try
+        {
+            var id=Guid.NewGuid();var ledger=new WardrobePreviewLedger(path);ledger.Track(id);
+            ledger=new(path);if(!ledger.Owned.Contains(id))throw new Exception("Interrupted preview lost its cleanup ownership.");
+            try{ledger.Delete(id,_=>throw new IOException("Simulated Penumbra unavailability"));}catch(IOException){}
+            if(!new WardrobePreviewLedger(path).Owned.Contains(id))throw new Exception("Failed deletion lost its retry record.");
+            bool refused=false;try{ledger.Delete(Guid.NewGuid(),_=>throw new Exception("Deleted an unowned collection"));}catch(InvalidOperationException){refused=true;}
+            if(!refused)throw new Exception("Cleanup accepted an unowned collection.");
+            ledger.Delete(id,_=>{});if(File.Exists(path)||ledger.Owned.Length!=0)throw new Exception("Successful cleanup left a preview journal behind.");
+        }
+        finally{File.Delete(path);File.Delete(path+".tmp");}
         if(!WardrobeContract.ValidContext("Aetherloom.Live",0)||!WardrobeContract.ValidContext("Aetherloom.Preview",447)
             ||WardrobeContract.ValidContext("Aetherloom.Live",1)||WardrobeContract.ValidContext("Aetherloom.Preview",0)
             ||WardrobeContract.ValidContext("Other.Plugin",447))throw new Exception("Wardrobe actor scope changed.");

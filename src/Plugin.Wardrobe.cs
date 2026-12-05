@@ -10,8 +10,9 @@ namespace Aetherform;
 public sealed partial class Plugin
 {
     private sealed record WardrobeControl(string Key,string Label,string Group,string Kind,string Value,string[] Choices,bool Enabled=true,int Race=0);
-    private sealed record WardrobeContext(Guid Collection,bool Preview,string Revision);
+    private sealed record WardrobeContext(Guid Collection,bool Preview,string Revision,long Seen);
     private readonly Dictionary<string,WardrobeContext> wardrobeContexts=[];
+    private WardrobePreviewLedger? wardrobePreviews;
     private const int WardrobeLock=-414276;
     private const string WardrobeTag="Aetherform wardrobe ";
     private long wardrobeCatalogueAt;
@@ -20,6 +21,8 @@ public sealed partial class Plugin
     private Task<(Dictionary<string,JsonObject> Mods,string Revision)>? wardrobeScan;
     private void RegisterWardrobe()
     {
+        try{wardrobePreviews=new(Path.Combine(pi.GetPluginConfigDirectory(),"wardrobe-preview-collections.json"));}
+        catch(Exception ex){log.Warning(ex,"Could not open the preview cleanup journal; new preview collections are disabled.");}
         pi.GetIpcProvider<string,uint,string>("Aetherform.GetWardrobeOptions.V1").RegisterFunc(WardrobeOptions);
         pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").RegisterFunc(ApplyWardrobe);
         pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").RegisterAction(ReleaseWardrobe);
@@ -27,9 +30,19 @@ public sealed partial class Plugin
     private void DisposeWardrobe()
     {
         foreach(var context in wardrobeContexts.Keys.ToArray())ReleaseWardrobe(context);
+        CleanupWardrobePreviews();
         pi.GetIpcProvider<string,uint,string>("Aetherform.GetWardrobeOptions.V1").UnregisterFunc();
         pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").UnregisterFunc();
         pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").UnregisterAction();
+    }
+    private void CleanupWardrobePreviews()
+    {
+        if(wardrobePreviews==null || !pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").HasFunction)return;
+        foreach(var key in wardrobeContexts.Where(p=>p.Value.Preview&&Environment.TickCount64-p.Value.Seen>8000).Select(p=>p.Key).ToArray())ReleaseWardrobe(key);
+        var active=wardrobeContexts.Values.Where(c=>c.Preview).Select(c=>c.Collection).ToHashSet();
+        foreach(var id in wardrobePreviews.Owned.Where(id=>!active.Contains(id)))
+            try{DeleteWardrobeCollection(id);}
+            catch(Exception ex){log.Debug(ex,"Temporary preview collection {Collection} remains journalled for cleanup retry",id);}
     }
     private Guid WardrobeSource()
     {
@@ -41,6 +54,10 @@ public sealed partial class Plugin
     {
         if(bodyCatalog==null || body==null)throw new InvalidDataException("Aetherform body settings are not ready.");
         var preset=profiles.Presets.Assignments.GetValueOrDefault(collection) is {} id && profiles.Presets.Items.TryGetValue(id,out var existing)?existing.Copy():new AetherPreset();
+        // Source collection settings, including temporary selections, are authoritative.
+        var current=ReadMod(collection,body!);
+        foreach(var group in bodyCatalog.Groups)
+            if(current.Options.TryGetValue(group.Name,out var choices))preset.Body[group.Name]=choices.ToList();
         preset.Body=bodyCatalog.Migrate(preset.Body).Choices;BodySelection.Unify(bodyCatalog,preset.Body);
         string Pick(string key,string fallback)=>state.GetValueOrDefault(key,fallback);
         foreach(string part in new[]{"Chest","Legs","Hands","Feet"})
@@ -196,31 +213,44 @@ public sealed partial class Plugin
             var gear=JsonSerializer.Deserialize<Dictionary<uint,Dictionary<string,string>>>(gearJson)??[];
             if(state.Count==0 && gear.Count==0 && context.EndsWith("Live",StringComparison.Ordinal)){ReleaseWardrobe(context);return "";}
             Guid source=WardrobeSource();ScanWardrobeMods();
-            string revision=source+"|"+json+"|"+gearJson+"|"+bodyDataRevision+"|"+wardrobeRevision;
+            var (code,sourceSettings)=pi.GetIpcSubscriber<Guid,bool,bool,int,(int,Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>?)>("Penumbra.GetAllModSettings").InvokeFunc(source,true,true,0);
+            Check(code);if(sourceSettings==null)throw new InvalidDataException("Penumbra settings are unavailable.");
+            string snapshot=JsonSerializer.Serialize(sourceSettings.Where(p=>p.Value.Enabled).OrderBy(p=>p.Key).Select(p=>new{Mod=p.Key,p.Value.Priority,p.Value.Options}));
+            string revision=source+"|"+json+"|"+gearJson+"|"+bodyDataRevision+"|"+wardrobeRevision+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
             if(wardrobeContexts.TryGetValue(context,out var existing)&&existing.Revision==revision)
             {
                 if(existing.Preview)Check(pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(existing.Collection,actor,true));
+                wardrobeContexts[context]=existing with{Seen=Environment.TickCount64};
                 return "";
             }
             if(wardrobeContexts.TryGetValue(context,out var oldLive)&&!oldLive.Preview&&oldLive.Collection!=source)ReleaseWardrobe(context);
-            var preset=WardrobePreset(source,state);ScanWardrobeMods();
-            string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),folder=Path.Combine(root,body!);
-            var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);var files=resolved.Paths(folder);
-            foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
-            var (code,sourceSettings)=pi.GetIpcSubscriber<Guid,bool,bool,int,(int,Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>?)>("Penumbra.GetAllModSettings").InvokeFunc(source,true,true,0);
-            Check(code);if(sourceSettings==null)throw new InvalidDataException("Penumbra settings are unavailable.");
+            string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+            bool overrides=state.Keys.Any(k=>k!="$race")||gear.Count>0;
+            AetherPreset? preset=null;var files=new Dictionary<string,string>();string manipulations="";
+            if(bodyCatalog!=null && body!=null && (overrides || sourceSettings.TryGetValue(body,out var enabledBody)&&enabledBody.Enabled))
+            {
+                preset=WardrobePreset(source,state);string folder=Path.Combine(root,body);
+                var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);files=resolved.Paths(folder);manipulations=resolved.Manipulations();
+                foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
+            }
+            else if(overrides)throw new InvalidDataException("Aetherform body settings are not ready.");
             bool preview=context.EndsWith("Preview",StringComparison.Ordinal);Guid target=source;
             if(preview)
             {
+                if(wardrobePreviews==null)throw new InvalidDataException("The preview cleanup journal is unavailable.");
                 var created=pi.GetIpcSubscriber<string,string,object>("Penumbra.CreateTemporaryCollection.V6").InvokeFunc("Aetherform",context+" "+Guid.NewGuid().ToString("N")) as ITuple;
                 if(created==null)throw new InvalidDataException("Penumbra could not create the preview collection.");Check(Convert.ToInt32(created[0]));target=(Guid)created[1]!;
+                try{wardrobePreviews.Track(target);}
+                catch{Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(target));throw;}
             }
             string tag=WardrobeTag+context;
             try
             {
                 if(preview)foreach(var (directory,setting) in sourceSettings.Where(p=>p.Value.Enabled))SetWardrobeMod(target,directory,true,setting.Priority,setting.Options);
                 // Resolve only finished fits compatible with the requested body; no generation or permanent activation here.
-                var shape=fits.WardrobeShape(root,body!,source,preset.Body);
+                if(preset!=null && body!=null)
+                {
+                var shape=fits.WardrobeShape(root,body,source,preset.Body);
                 foreach(var (directory,meta) in wardrobeMods.Where(p=>p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version))
                 {
                     if(sourceSettings.TryGetValue(directory,out var manual)&&RefitOverride.Protected(true,manual.Priority,profiles.RefitPriority))continue;
@@ -239,18 +269,24 @@ public sealed partial class Plugin
                     if(choice.Enabled){options[IntegrationGroup(id)]=[choice.Choice];if(id==IntegrationIds.Tuft)options["Earring fit"]=["Aetherform / YAS / IVCS skeleton"];}
                     SetWardrobeMod(target,mod.Directory,choice.Enabled,settings.Priority,options);
                 }
+                }
                 const int priority=int.MaxValue-512;
-                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,files,resolved.Manipulations(),priority));
+                if(files.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,files,manipulations,priority));
                 if(preview)Check(pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(target,actor,true));
-                if(wardrobeContexts.TryGetValue(context,out var previous)&&previous.Preview&&previous.Collection!=target)DeleteWardrobeCollection(previous.Collection);
-                wardrobeContexts[context]=new(target,preview,revision);
+                wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);
+                CleanupWardrobePreviews();
                 log.Debug("Configured wardrobe {Context}: actor {Actor}, source {Source}, target {Target}, enabled source mods {Mods}, redirected files {Files}",context,actor,source,target,sourceSettings.Count(p=>p.Value.Enabled),files.Count);
                 pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(preview?actor:0,0);
                 return "";
             }
             catch
             {
-                if(preview)DeleteWardrobeCollection(target);else ReleaseWardrobe(context);
+                if(preview)
+                {
+                    if(wardrobeContexts.TryGetValue(context,out var failed)&&failed.Collection==target)wardrobeContexts.Remove(context);
+                    try{DeleteWardrobeCollection(target);}catch(Exception cleanup){log.Warning(cleanup,"Failed preview collection {Collection} remains journalled for cleanup",target);}
+                }
+                else ReleaseWardrobe(context);
                 throw;
             }
         }
@@ -274,7 +310,7 @@ public sealed partial class Plugin
         Check(pi.GetIpcSubscriber<Guid,string,string,(bool,bool,int,IReadOnlyDictionary<string,IReadOnlyList<string>>),string,int,int>("Penumbra.SetTemporaryModSettings.V5")
             .InvokeFunc(collection,directory,"",(false,enabled,priority,values),"Aetherloom",WardrobeLock));
     }
-    private void DeleteWardrobeCollection(Guid id)=>Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(id));
+    private void DeleteWardrobeCollection(Guid id)=>wardrobePreviews!.Delete(id,owned=>Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(owned)));
     private void ReleaseWardrobe(string context)
     {
         if(!wardrobeContexts.Remove(context,out var value))return;

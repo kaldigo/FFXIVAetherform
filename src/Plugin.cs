@@ -101,6 +101,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
         if (Environment.TickCount64 < nextPoll) return;
         nextPoll = Environment.TickCount64 + 2000;
+        CleanupWardrobePreviews();
         try
         {
             PollBodyRelease();

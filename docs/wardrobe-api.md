@@ -1,6 +1,6 @@
 # Aetherform wardrobe API v1
 
-This API is implemented on the testing-derived `codex/aetherloom-integration` branch. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
+This API is included in testing 0.4.0.60. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
 
 | Endpoint | Arguments | Result |
 | --- | --- | --- |
@@ -17,3 +17,5 @@ Only two contexts are accepted: `Aetherloom.Live` for actor 0, and `Aetherloom.P
 Compatibility includes the requested body shape, size, existing output files and protected manual overrides. Wardrobe activation does not change Aetherform's ordinary equipped-item generation or permanent refit activation policy. Metadata discovery runs in the background and changes `Revision` when the catalogue changes. Consumers should refresh capability data and refresh the preview after a revision change.
 
 Release the preview context when closing or surrendering the native preview slot, including zoning/party-portrait pauses. Release live state when resetting or changing characters. The new integration still requires in-game verification of temporary collection assignment and native redraw, including different races and body sizes. Passing a build or fixture render does not establish those native acceptance results.
+
+Preview source is the effective collection of actor 0, including inherited and temporary mod settings, not Penumbra's selected/current or default collection. Renew the preview context every 1.5 seconds while its actor is in use. Unrenewed preview contexts expire after eight seconds and the provider checks cleanup every two seconds. Exact created temporary IDs are recorded in `wardrobe-preview-collections.json` in Aetherform's configuration directory before use. Successful cleanup removes their records and deletes an empty journal; failed deletions remain for retry and recovery on reload. Cleanup never enumerates user collections or deletes by name. No persistent collection assignment is created.
