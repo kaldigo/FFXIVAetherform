@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Adds the Aetherloom wardrobe API for body, nail and integration controls. Isolated character previews copy enabled Penumbra mods and apply the selected body with existing compatible refits, without permanently changing collection settings or generating refits. Includes preview collection diagnostics. Retains the testing .58 solver and runtime updates. Native preview behavior requires in-game validation.')
+                Changelog='Fixes generated refits returning to the Penumbra root: explicit regeneration reapplies automatic/manual and source-body folder placement, and plugin reload resynchronizes existing generated refits. Keeps the published .61 preview features and the unchanged .58 fitting runtime. Adds the Aetherloom wardrobe API for body, nail and integration controls. Isolated character previews copy enabled Penumbra mods and apply the selected body with existing compatible refits, without permanently changing collection settings or generating refits. Includes preview collection diagnostics. Retains the testing .58 solver and runtime updates. Native preview behavior requires in-game validation.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
