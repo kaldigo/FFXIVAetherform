@@ -1,7 +1,7 @@
 # Aetherform 0.4.0.66
 
 Owner-authorized stable promotion of the current testing feature set, with the
-skin render-chart correction. Plugin and relocatable refit runtime use 0.4.0.66.
+skin render-chart correction. The relocatable refit runtime uses 0.4.0.66. Stable plugin assembly versions are allocated independently by the release workflow (.67 for the initial promotion).
 
 Includes the automatic garment analysis and 1x runtime refit pipeline, current
 Penumbra size/options layout and folder placement, and current wardrobe/preview
