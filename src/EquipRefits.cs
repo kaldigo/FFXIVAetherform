@@ -716,7 +716,7 @@ internal sealed class EquipRefits : IDisposable
             }
             else if (added)
                 PenumbraReload.Run(pi,dir);
-            PlaceRefit(snapshot.Root,dir,"vanilla");
+            PlaceRefit(snapshot.Root,dir,"vanilla",force:true);
             ApplySettings(snapshot.Collection,dir,option);
         }
         committed = snapshot.Key;
@@ -734,7 +734,7 @@ internal sealed class EquipRefits : IDisposable
             Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(directory));
         }
         else PenumbraReload.Run(pi,directory);
-        PlaceFamilyMod(snapshot.Root,directory);
+        PlaceFamilyMod(snapshot.Root,directory,force:true);
         var previousSettings=collectionSettings.GetValueOrDefault(directory).Options??export.Source.Settings;
         var settings=CustomFitOptions.Selections(StandaloneRefit.ReadManifest(Path.Combine(snapshot.Root,directory)),previousSettings,snapshot.Custom);
         settings[RefitModLayout.Sizes]=[RefitModLayout.Size(snapshot.ChestOption,snapshot.LegOption,snapshot.LegOptions)];
@@ -776,13 +776,15 @@ internal sealed class EquipRefits : IDisposable
         synced="";
     }
 
-    private void PlaceFamilyMod(string root,string directory)
-        =>PlaceRefit(root,directory,"family");
+    private void PlaceFamilyMod(string root,string directory,bool force=false)
+        =>PlaceRefit(root,directory,"family",force);
 
-    private void PlaceRefit(string root,string directory,string sourceKind)
+    private void PlaceRefit(string root,string directory,string sourceKind,bool force=false)
     {
         string folder=Path.Combine(root,directory),key=folder+"|"+customCurrent.CatalogRevision;
-        if(organizedRefitMods.Contains(key))return;
+        // Reload can recreate Penumbra's tree entry at its root. A successful
+        // placement before regeneration does not establish its current path.
+        if(!force&&organizedRefitMods.Contains(key))return;
         string path=Path.Combine(folder,"meta.json");
         var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
         string fitKind=RefitStorage.Automatic,sourceBody=meta["AetherformSourceBody"]?.GetValue<string>()??RefitStorage.Topology(sourceKind);

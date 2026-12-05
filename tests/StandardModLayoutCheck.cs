@@ -100,11 +100,13 @@ internal static class StandardModLayoutCheck
     private static void NativeExample(string root,string model,string source)
     {
         string folder=Path.Combine(root,"native-example");Directory.CreateDirectory(folder);
-        var meta=RefitModLayout.New("No.2 Type B Leggings — Aetherform",Guid.NewGuid().ToString());RefitModLayout.Write(folder,meta);
+        var meta=RefitModLayout.New("No.2 Type B Leggings — Aetherform",Guid.NewGuid().ToString());
+        RefitStorage.Stamp(meta,RefitStorage.Manual,"vanilla");meta["AetherformLayoutTestProvenance"]="retained";RefitModLayout.Write(folder,meta);
         string preset="Yiggle - Medium / Yiggle - Medium - B / Hip Dips / Soft Butt",label=RefitModLayout.SizeFromPreset(preset);
         var targets=new Dictionary<string,string>();
         RefitModLayout.SaveVanilla(folder,Game,Game,"_dwn","Aetherform",label,preset,targets,model,"preview-shape","preview-revision");
         meta=Read(folder);var option=RefitModLayout.SizeGroup(meta)["Options"]!.AsArray().OfType<JsonObject>().Single();
+        Check(meta["AetherformFitKind"]?.GetValue<string>()==RefitStorage.Manual&&meta["AetherformSourceBody"]?.GetValue<string>()=="Vanilla"&&meta["AetherformLayoutTestProvenance"]?.GetValue<string>()=="retained","Studio publication dropped top-level refit classification or provenance");
         Check(option["Name"]!.GetValue<string>()==label&&RefitModLayout.SizeGroup(meta)["Options"]!.AsArray().Count==1,"Native example has Original/debug entries");
         Check(Hash(Path.Combine(folder,option["Files"]![Game]!.GetValue<string>()))==Hash(model),"Publication changed native model bytes");
         RefitModLayout.SaveCustom(folder,Game,[new("example","Original fit",model)]);
