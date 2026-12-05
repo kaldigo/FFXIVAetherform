@@ -1,10 +1,38 @@
 using Aetherform;
+using Aetherform.Geometry;
 using System.Text.Json.Nodes;
 
 internal static class WardrobeContractCheck
 {
     internal static void Run()
     {
+        const string shared="chara/human/c0201/obj/body/b0001/material/v0001/mt_c0201b0001_bibo.mtrl";
+        var map=new WardrobePreviewMap();
+        map.Add(shared,"stripe-highlights.mtrl",0,"Aetherstripe");
+        map.Set("Aetherform",-1,new Dictionary<string,string>{{shared,"body-pores.mtrl"},{"chara/body.mdl","medium-body.mdl"}});
+        if(map.Resolve()[shared].Path!="stripe-highlights.mtrl"||map.Resolve()["chara/body.mdl"].Path!="medium-body.mdl")throw new Exception("Preview body resources overrode higher-priority stripe materials or lost body geometry.");
+        map.Remove("Aetherstripe");
+        if(map.Resolve()[shared].Path!="body-pores.mtrl")throw new Exception("Disabling stripes lost the body fallback underneath.");
+        map.Set("Aetherstripe",0,new Dictionary<string,string>{{shared,"stripe-hair.mtrl"}});
+        map.Set("Aetherform",-1,new Dictionary<string,string>{{shared,"new-body.mtrl"},{"chara/body.mdl","small-body.mdl"}});
+        map.Set("Nail colours",int.MaxValue-512,new Dictionary<string,string>{{"chara/nails.mtrl","painted-nails.mtrl"}});
+        if(map.Resolve()[shared].Path!="stripe-hair.mtrl"||map.Resolve()["chara/body.mdl"].Path!="small-body.mdl"||map.Resolve()["chara/nails.mtrl"].Path!="painted-nails.mtrl")throw new Exception("Changing preview shape or nail colours masked the integration layer.");
+        map.Set("Manual higher-priority skin",10,new Dictionary<string,string>{{shared,"manual-skin.mtrl"}});
+        if(map.Resolve()[shared].Path!="manual-skin.mtrl")throw new Exception("Preview integration ignored a higher-priority user skin.");
+        if(Environment.GetEnvironmentVariable("AETHERFORM_PREVIEW_MOD_ROOT") is {Length:>0} modRoot)
+        {
+            string bodyRoot=Path.Combine(modRoot,"Aetherform (2)"),stripeRoot=Path.Combine(modRoot,"Aetherstripe");
+            var catalogue=ManagedBody.ReadCatalogue(bodyRoot);var stripe=StandaloneRefit.ReadManifest(stripeRoot);
+            var bodyPaths=ManagedBody.Resolve(catalogue,StandaloneRefit.Defaults(catalogue)).Paths(bodyRoot);
+            var choices=StandaloneRefit.Defaults(stripe);choices["Face and body mark color"]=["Highlights"];
+            var stripePaths=ManagedBody.Resolve(stripe,choices).Paths(stripeRoot);
+            if(!bodyPaths.ContainsKey(shared)||!stripePaths.ContainsKey(shared))throw new Exception("Installed assets did not reproduce the shared body material.");
+            var installed=new WardrobePreviewMap();installed.Set("body",-1,bodyPaths);installed.Set("stripe",0,stripePaths);
+            if(installed.Resolve()[shared].Path!=stripePaths[shared]||!File.Exists(installed.Resolve()[shared].Path))throw new Exception("Installed stripe material did not win.");
+            installed.Remove("stripe");if(installed.Resolve()[shared].Path!=bodyPaths[shared])throw new Exception("Installed body material did not return after disabling stripes.");
+            Console.WriteLine($"Installed body/Highlights asset collision reproduced and corrected: {bodyPaths.Count} body and {stripePaths.Count} stripe redirects.");
+        }
+        Console.WriteLine("Preview body/integration priority, fallback and nail-isolation checks passed.");
         var source=Guid.NewGuid();
         var effective=WardrobeContract.EffectiveSettings(source,(Guid id,bool ignoreInheritance,bool ignoreTemporary,int key)=>
             (Id:id,Inherited:!ignoreInheritance,Temporary:!ignoreTemporary,Key:key));

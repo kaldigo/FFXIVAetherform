@@ -6,13 +6,13 @@ namespace Aetherform;
 // Temporary collections accept file/meta mods, not installed-mod settings.
 internal sealed class WardrobePreviewMods
 {
-    private sealed record Redirect(string Path,int Priority,string Owner);
     private readonly IDalamudPluginInterface pi;
     private readonly Guid target;
     private readonly string root,tag;
-    private readonly Dictionary<string,Redirect> files=new(StringComparer.OrdinalIgnoreCase);
+    private readonly WardrobePreviewMap files=new();
     private readonly List<(string Tag,string Meta,int Priority)> metadata=[];
-    internal int RedirectCount=>files.Count;
+    internal int RedirectCount=>files.Resolve().Count;
+    internal int WinningRedirects(string owner)=>files.Resolve().Count(p=>p.Value.Owner.Equals(owner,StringComparison.OrdinalIgnoreCase));
     internal WardrobePreviewMods(IDalamudPluginInterface plugin,Guid source,Guid owned,string modRoot,IEnumerable<string> candidates,
         IReadOnlyDictionary<string,int> priorities,string prefix)
     {
@@ -36,7 +36,7 @@ internal sealed class WardrobePreviewMods
                     owner=normalized[root.Length..].Split([Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar])[0];
                     priority=priorities.GetValueOrDefault(owner,priority);
                 }
-                files[batch[i]]=new(resolved[i],priority,owner);
+                files.Add(batch[i],resolved[i],priority,owner);
             }
         }
         string meta=pi.GetIpcSubscriber<int,string>("Penumbra.GetMetaManipulations.V5").InvokeFunc(0);
@@ -44,19 +44,16 @@ internal sealed class WardrobePreviewMods
     }
     internal void Set(string directory,int priority,ManagedBody.Resolved resolved)
     {
-        Remove(directory);
-        foreach(var (game,path) in resolved.Paths(Path.Combine(root,directory)))
-            if(!files.TryGetValue(game,out var old) || priority>old.Priority || priority==old.Priority&&old.Owner.Equals(directory,StringComparison.OrdinalIgnoreCase))
-                files[game]=new(path,priority,directory);
+        files.Set(directory,priority,resolved.Paths(Path.Combine(root,directory)));
         string meta=resolved.Manipulations();if(meta.Length>0)metadata.Add(("mod-"+directory,meta,priority));
     }
     internal void Remove(string directory)
     {
-        foreach(var key in files.Where(p=>p.Value.Owner.Equals(directory,StringComparison.OrdinalIgnoreCase)).Select(p=>p.Key).ToArray())files.Remove(key);
+        files.Remove(directory);
     }
     internal void Publish()
     {
-        foreach(var group in files.GroupBy(p=>p.Value.Priority))
+        foreach(var group in files.Resolve().GroupBy(p=>p.Value.Priority))
             Add("files-"+group.Key,group.ToDictionary(p=>p.Key,p=>p.Value.Path),"",group.Key);
         foreach(var meta in metadata)Add(meta.Tag,[],meta.Meta,meta.Priority);
     }

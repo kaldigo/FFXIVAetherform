@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fixes Penumbra error 255 by accepting the separately owned client preview character in Aetherloom testing 0.1.0.75. Ordinary previews use the player-assigned collection directly without resource snapshots. Preview-only Aetherform settings retain an isolated temporary resource context, with owned-identity validation, explicit assignment errors and collection readback. Retains the .62 folder-placement hotfix, .63 typed IPC and cleanup fixes, and .58 fitting runtime.')
+                Changelog='Fixes preview body materials masking Aetherstripe. Body resources now use the assigned mod priority, integration layers retain their underlying body fallback, and only generated nail colours receive the high-priority material override in preview collections. Adds collision, fallback and shape-change regression checks plus integration resource diagnostics. Live collection behaviour is unchanged. Retains prior actor binding, typed IPC, cleanup and folder-placement fixes.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

@@ -230,12 +230,12 @@ public sealed partial class Plugin
             if(wardrobeContexts.TryGetValue(context,out var oldLive)&&!oldLive.Preview&&oldLive.Collection!=source)ReleaseWardrobe(context);
             string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
             bool overrides=state.Keys.Any(k=>k!="$race")||gear.Count>0;
-            AetherPreset? preset=null;var files=new Dictionary<string,string>();string manipulations="";
+            AetherPreset? preset=null;ManagedBody.Resolved? bodyResources=null;var nailFiles=new Dictionary<string,string>();var files=new Dictionary<string,string>();string manipulations="";
             if(bodyCatalog!=null && body!=null && (overrides || sourceSettings.TryGetValue(body,out var enabledBody)&&enabledBody.Enabled))
             {
                 preset=WardrobePreset(source,state);string folder=Path.Combine(root,body);
-                var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);files=resolved.Paths(folder);manipulations=resolved.Manipulations();
-                foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
+                var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);bodyResources=resolved;files=resolved.Paths(folder);manipulations=resolved.Manipulations();
+                foreach(var pair in NailMaterials.Files(folder,catalogue,preset)){var path=Path.Combine(folder,pair.Value!.GetValue<string>());files[pair.Key]=path;nailFiles[pair.Key]=path;}
             }
             else if(overrides)throw new InvalidDataException("Aetherform body settings are not ready.");
             bool preview=context.EndsWith("Preview",StringComparison.Ordinal);Guid target=source;
@@ -259,6 +259,8 @@ public sealed partial class Plugin
                 // Resolve only finished fits compatible with the requested body; no generation or permanent activation here.
                 if(preset!=null && body!=null)
                 {
+                if(previewMods!=null && bodyResources!=null)
+                    previewMods.Set(body,sourceSettings.TryGetValue(body,out var bodySettings)?bodySettings.Priority:profiles.RefitPriority,bodyResources);
                 var shape=fits.WardrobeShape(root,body,source,preset.Body);
                 foreach(var (directory,meta) in wardrobeMods.Where(p=>p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version))
                 {
@@ -277,11 +279,14 @@ public sealed partial class Plugin
                     var settings=ReadWardrobeMod(source,mod.Directory);var options=settings.Options.ToDictionary(p=>p.Key,p=>p.Value.ToList());
                     if(choice.Enabled){options[IntegrationGroup(id)]=[choice.Choice];if(id==IntegrationIds.Tuft)options["Earring fit"]=["Aetherform / YAS / IVCS skeleton"];}
                     SetWardrobeMod(target,mod.Directory,choice.Enabled,settings.Priority,options,previewMods);
+                    if(previewMods!=null)log.Information("Preview integration {Integration}: enabled {Enabled}, choice {Choice}, priority {Priority}, winning redirects {Count}.",
+                        id,choice.Enabled,choice.Choice,settings.Priority,previewMods.WinningRedirects(mod.Directory));
                 }
                 }
                 previewMods?.Publish();
                 const int priority=int.MaxValue-512;
-                if(files.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,files,manipulations,priority));
+                var overridesFiles=preview?nailFiles:files;
+                if(overridesFiles.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,overridesFiles,preview?"":manipulations,priority));
                 if(preview)AssignPreviewCollection(target,actor);
                 wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);
                 CleanupWardrobePreviews();

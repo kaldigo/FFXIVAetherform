@@ -1,6 +1,6 @@
 # Aetherform wardrobe API v1
 
-This API is included in testing 0.4.0.64. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
+This API is included in testing 0.4.0.65. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
 
 | Endpoint | Arguments | Result |
 | --- | --- | --- |
@@ -25,3 +25,5 @@ Testing .63 corrects the collection creation IPC return to `(int, Guid)`. An unt
 Restart the game once when upgrading from .61/.62: earlier response decoding could discard freshly created IDs before they reached the cleanup journal. Those collections are memory-only and cannot be safely targeted by the new exact-ID journal. New creations are typed, journalled and cleaned; a CollectionMissing deletion response clears a stale journal entry after restart.
 
 Testing .64 accepts the separately owned client character used by Aetherloom .75. It verifies the preview identity before creating resources, reports the actor and exact assignment error code, and reads the effective collection back after assignment. Consumers must clear the cutscene parent before assigning a temporary override collection, and release the context before deleting their owned actor.
+
+Testing .65 fixes an observed collision between Aetherform's body material and Aetherstripe's Highlights option at `chara/human/c0201/obj/body/b0001/material/v0001/mt_c0201b0001_bibo.mtrl`. Preview body resources now use the source body's configured mod priority, instead of sharing the maximum-priority nail override. Integration resources and higher-priority skins can win normally. Per-owner file layers remain available so disabling an integration reveals the selected body material rather than dropping the path. Generated nail materials remain isolated at high priority. Live context publication is unchanged. Integration logs report choice, priority and winning resource count; actual native visuals still need in-game confirmation.
