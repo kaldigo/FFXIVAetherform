@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: integrates the full-set-tested general source analysis and refit solver, physical layer and attachment coherence, body-distance density preparation, native visibility handling and compiled constraint solving. Includes the source-precision contact correction for Edengrace. Runtime remains neutral 1x with no old-solver fallback or gear whitelist. Regenerate automatic fits to use the update. Full baseline: 447/448 passed, 98.66% valid below five minutes; the remaining case passes targeted retesting with the precision correction. Packaged regression and live in-game validation remain separate.')
+                Changelog='Fixes generated refits returning to the Penumbra root after regeneration or reload. Explicit refit updates now reapply the configured automatic/manual and source-body folder even when that mod was organized earlier in the session. Existing generated refits are organized again when the plugin reloads and synchronizes. Uses the unchanged testing .58 fitting runtime; the pending weight, contour and clipping changes are not included.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
