@@ -17,7 +17,7 @@ url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
                 IconUrl=f"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{tag}/assets/icon.png",
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
-                Changelog="Fixes analysis registration when Dalamud loads the plugin from memory, enabling the installed source-matched analyses for Alternative Ruffled Dress and Diadochos Bottoms. The established no-analysis handler now restores lost authored exterior clearance against the selected AF body, including Hip Dips and Soft Butt, while keeping shared cloth/skin joins together. Validated on Diadochos Bottoms and Summer Sunset Beach Cover-up. Existing fits are retained; regenerate a fit to apply geometry corrections. In-game animation and physics review remains necessary.")
+                Changelog="Promotes the current testing feature set to stable: automatic garment analysis and the 1x runtime refit pipeline, standardized Penumbra size/options groups, corrected refit folder placement, and the updated wardrobe and preview controls. Fixes valid skin texture charts being overwritten at physical seams, including the Exarchic shoulder and Summer top/trunks boundaries. Plugin and runtime are both 0.4.0.66. Existing fits are retained; regenerate affected fits to apply the UV correction. Some garment clipping and movement issues remain under investigation; this release does not claim full fit acceptance.")
 package = out / "Aetherform.zip"
 with ZipFile(package, "w", ZIP_DEFLATED) as archive:
     add_solver(archive, root, build)

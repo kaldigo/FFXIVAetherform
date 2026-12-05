@@ -122,6 +122,9 @@ def apply(mesh,analysis,atlas,binding,report):
     face,bary,ambiguous=lookup(atlas['targetUv'],query,atlas['mappedPosition'][bt])
     if ambiguous:raise ValueError('Completed skin map has overlapping physical targets')
     if (face<0).any():raise ValueError('AF render address missing from completed skin map')
+    # Physical aliases may need a common movement address even when their
+    # valid texture corners belong to opposite sides of a render seam.
+    chart_uv=query.copy();chart_face=face.copy();chart_bary=bary.copy()
     # An estimated texture corner cannot overrule a trusted source-UV address
     # at the same physical vertex. Keep genuine mapped seam charts separate.
     trusted=binding.get('sourceUvBackedCorner',np.zeros(t.shape,bool))[sf].ravel()
@@ -212,5 +215,12 @@ def apply(mesh,analysis,atlas,binding,report):
             delta[free]=spsolve(Q[free][:,free].tocsc(),-Q[free][:,ids]@delta[ids])
             binding['effectiveTargetAnchor'][free]+=delta[free]
         report['skinReliefClothPropagationVertices']=len(free)
+    uv=binding['uv'][sf].copy();render_face=binding['skinRenderFace'][sf].copy();render_bary=binding['skinRenderBary'][sf].copy()
+    changed=covered&np.any(np.abs(uv.reshape(-1,2)-chart_uv)>1e-10,axis=1)
+    uv.reshape(-1,2)[covered]=chart_uv[covered]
+    render_face.reshape(-1)[covered]=chart_face[covered]
+    render_bary.reshape(-1,3)[covered]=chart_bary[covered]
+    binding['uv'][sf]=uv;binding['skinRenderFace'][sf]=render_face;binding['skinRenderBary'][sf]=render_bary
+    report.update(validTextureChartCornersPreserved=int(covered.sum()),physicalAliasTextureOverridesPrevented=int(changed.sum()))
     report.update(fixedUvVertices=int(binding['uvBackedVertex'].sum()),uvConflictVertices=[],mappedGeometryCorners=int(covered.sum()),estimatedSkinUvCorners=int((~covered).sum()),completedMapAliases=records,geometryMappingAuthority='Registered AF/vanilla physical correspondence; independent per-corner render charts')
     return binding,report
