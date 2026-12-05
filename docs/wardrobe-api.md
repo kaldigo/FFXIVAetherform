@@ -1,6 +1,6 @@
 # Aetherform wardrobe API v1
 
-This API is included in testing 0.4.0.61. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
+This API is included in testing 0.4.0.63. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
 
 | Endpoint | Arguments | Result |
 | --- | --- | --- |
@@ -19,3 +19,7 @@ Compatibility includes the requested body shape, size, existing output files and
 Release the preview context when closing or surrendering the native preview slot, including zoning/party-portrait pauses. Release live state when resetting or changing characters. The new integration still requires in-game verification of temporary collection assignment and native redraw, including different races and body sizes. Passing a build or fixture render does not establish those native acceptance results.
 
 Preview source is the effective collection of actor 0, including inherited and temporary mod settings, not Penumbra's selected/current or default collection. Renew the preview context every 1.5 seconds while its actor is in use. Unrenewed preview contexts expire after eight seconds and the provider checks cleanup every two seconds. Exact created temporary IDs are recorded in `wardrobe-preview-collections.json` in Aetherform's configuration directory before use. Successful cleanup removes their records and deletes an empty journal; failed deletions remain for retry and recovery on reload. Cleanup never enumerates user collections or deletes by name. No persistent collection assignment is created.
+
+Testing .63 corrects the collection creation IPC return to `(int, Guid)`. An untyped `object` is JSON-converted by Dalamud and is not a boxed ITuple. Source snapshots now index candidate paths off-thread and resolve them through Penumbra.ResolvePaths against the character's effective collection, including unworn equipment and all option containers. Current actor resources and aggregate metadata are included. Preview collections use AddTemporaryMod resource overrides; normal installed-mod settings are unsupported on Penumbra temporary collections. Resource priorities are retained, and managed body/refit choices are projected as resource data. Successful setup logs source/target IDs and redirect counts at information level.
+
+Restart the game once when upgrading from .61/.62: earlier response decoding could discard freshly created IDs before they reached the cleanup journal. Those collections are memory-only and cannot be safely targeted by the new exact-ID journal. New creations are typed, journalled and cleaned; a CollectionMissing deletion response clears a stale journal entry after restart.

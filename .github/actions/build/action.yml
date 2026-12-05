@@ -59,6 +59,8 @@ runs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --wardrobe
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tools/wardrobe-ipc-check/Check.csproj -c Release
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/analyzed-shape-check/Check.csproj -c Release
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/morph-clearance-check/Check.csproj -c Release -- src/bin/Release/net10.0-windows

@@ -8,6 +8,18 @@ internal static class WardrobeContract
 {
     // Penumbra's booleans mean IGNORE inheritance/temporary settings, not include them.
     internal static T EffectiveSettings<T>(Guid source,Func<Guid,bool,bool,int,T> read)=>read(source,false,false,0);
+    internal static Guid CreatedPreview((int Code,Guid Collection) result)
+    {
+        if(result.Code!=0 || result.Collection==Guid.Empty)
+            throw new InvalidDataException($"Penumbra preview collection creation failed (code {result.Code}, ID {result.Collection}).");
+        return result.Collection;
+    }
+    internal static bool PreviewDeleted(int code)=>code is 0 or 1 or 2;
+    internal static void RequirePreviewTarget(Guid source,Guid target)
+    {
+        if(target==Guid.Empty || target==source)
+            throw new InvalidDataException("Refusing to write preview resources to the source or empty collection.");
+    }
     internal sealed record Control(string Key,string Label,string Kind,string Value,string[] Choices);
     internal static Control[] Controls(JsonObject meta,string identity)
     {
