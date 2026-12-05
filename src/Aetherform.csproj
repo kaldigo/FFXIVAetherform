@@ -21,6 +21,7 @@
     <EmbeddedResource Include="../assets/motion.json.gz" LogicalName="Aetherform.motion.json.gz"/>
     <EmbeddedResource Include="../assets/mark.png" LogicalName="Aetherform.mark.png"/>
     <None Update="Aetherform.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="runtime-refit.json" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="Lumina" HintPath="$(DalamudDir)/Lumina.dll" Private="false"/>
   </ItemGroup>
 </Project>

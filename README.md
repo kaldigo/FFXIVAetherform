@@ -61,3 +61,18 @@ Maintainers run the following command with Python, NumPy and opencv-python. Supp
     python tools/bake_vanilla_af.py VANILLA_TOP.mdl VANILLA_LEGS.mdl AF_TOP.mdl AF_LEGS.mdl solver/VanillaAF.map.gz
 
 Commit the resulting map. The release builds embed that file in Proteus.Refit.dll. They do not invoke or package the maintainer tool.
+
+
+Runtime fitting now selects the analyzed 1x solver when a source-hash-matched
+construction analysis is available, with native export performed inside the
+plugin. Other gear uses the existing solver with the updated paired-body map.
+The analyzed engine is a versioned, SHA-256-checked optional runtime download;
+no separately installed Python, Node or .NET SDK is required. The existing
+solver remains usable during preparation and offline. The bundled analysis
+catalog currently covers seven source models. Higher density remains an offline
+custom-refit workflow.
+
+Generated gear mods use the shared Sizes/Options layout described in
+[the mod-format contract](docs/penumbra-mod-format.md). Source appearance is
+resolved without cloning all source option menus. Hip Dips and Soft Butt remain
+part of fitted-size identity; [AL] marks selectable instruction/custom-fit choices.
