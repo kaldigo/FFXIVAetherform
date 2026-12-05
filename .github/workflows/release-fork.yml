@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         with:
           internal-name: Aetherform
-          minimum-version: '0.4.0.0'
+          minimum-version: '0.4.0.66'
           source-commit: ${{ inputs.source_commit || github.sha }}
           tag: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - name: Build and test exact source
@@ -58,8 +58,9 @@ jobs:
         run: |
           python tools/package_feed.py $env:RELEASE_TAG
       - name: Publish verified assets and source feed
-        uses: kaldigo/DalamudPlugins/.github/actions/publish-release@b8b369ec2b8f45efa2a8eabb094b13226bc815b9
+        uses: kaldigo/DalamudPlugins/.github/actions/publish-release@b32bb968dc8c22794922c35b3f193e61d4f8a45c
         env:
           GH_TOKEN: ${{ github.token }}
         with:
           default-branch: main
+          prerelease: false
