@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt-in testing: integrates the full-set-tested general source analysis and refit solver, physical layer and attachment coherence, body-distance density preparation, native visibility handling and compiled constraint solving. Includes the source-precision contact correction for Edengrace. Runtime remains neutral 1x with no old-solver fallback or gear whitelist. Regenerate automatic fits to use the update. Full baseline: 447/448 passed, 98.66% valid below five minutes; the remaining case passes targeted retesting with the precision correction. Packaged regression and live in-game validation remain separate.')
+                Changelog='Adds the Aetherloom wardrobe API for body, nail and integration controls. Isolated character previews copy enabled Penumbra mods and apply the selected body with existing compatible refits, without permanently changing collection settings or generating refits. Includes preview collection diagnostics. Retains the testing .58 solver and runtime updates. Native preview behavior requires in-game validation.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

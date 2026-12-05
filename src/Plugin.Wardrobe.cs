@@ -244,6 +244,7 @@ public sealed partial class Plugin
                 if(preview)Check(pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(target,actor,true));
                 if(wardrobeContexts.TryGetValue(context,out var previous)&&previous.Preview&&previous.Collection!=target)DeleteWardrobeCollection(previous.Collection);
                 wardrobeContexts[context]=new(target,preview,revision);
+                log.Debug("Configured wardrobe {Context}: actor {Actor}, source {Source}, target {Target}, enabled source mods {Mods}, redirected files {Files}",context,actor,source,target,sourceSettings.Count(p=>p.Value.Enabled),files.Count);
                 pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(preview?actor:0,0);
                 return "";
             }
