@@ -14,12 +14,18 @@ def prepare(case,legacy,output):
     case=Path(case);out=Path(output);out.mkdir(parents=True,exist_ok=False)
     cfg=json.loads((case/'config.json').read_text());g=case/'geometry';run=json.loads((g/'run.json').read_text())
     snapshot,raw,meshes=load_snapshot(cfg['snapshot']);high=dict(np.load(g/'reconstruction/normal-map-reference.npz'));mesh=dict(np.load(run['finalMesh']))
-    high.update(face_domains(snapshot,meshes));analysis=json.loads((g/'analysis.json').read_text());attachments=np.load(g/'refit/attachments.npz');af=np.load(cfg['finalDensityReference']);binding=np.load(g/'bindings/bindings.npz');atlas=np.load(cfg['bodyAtlas'])
-    low=dict(np.load(case/'reduction/mesh.npz'));history=[]
+    high.update(face_domains(snapshot,meshes));analysis=json.loads((g/'analysis.json').read_text());attachments=np.load(g/'refit/attachments.npz');af=np.load(cfg['finalDensityReference'])
+    # NpzFile indexing decompresses a member on every access. These arrays
+    # are read per emitted corner, so materialize them once for this export.
+    with np.load(g/'bindings/bindings.npz') as archive:binding=dict(archive)
+    with np.load(cfg['bodyAtlas']) as archive:atlas=dict(archive)
+    preserve=cfg.get('nativeMeshMode')=='preserve-1x'
+    low=dict(np.load(case/'native-mesh.npz' if preserve else case/'reduction/mesh.npz'));history=[]
     metadata_ok='nativeSubmesh' in low and 'nativeShapeDomain' in low
     if metadata_ok:
         metadata_ok=np.all(high['sourceSubmesh'][low['cornerNativeFace']]==low['nativeSubmesh'][:,None]) and np.all(high['sourceShapeFace'][low['cornerNativeFace']]==low['nativeShapeDomain'][:,None])
     if not metadata_ok:
+        if preserve:raise ValueError('Runtime 1x export requires exact native domains; simplification is disabled')
         extra=np.array([],int)
         for attempt in range(10):
             low,reduction=simplify(high,mesh,af,cfg.get('densityGroups'),out/('reduce-'+str(attempt+1)),attachments,analysis=analysis,extra_locked=extra)
@@ -30,13 +36,19 @@ def prepare(case,legacy,output):
         require_reduction_quality(audit,reduction)
     targets=movement_targets(low,binding,af,atlas['bodyTriangles']);np.savez_compressed(out/'export-mesh.npz',**low)
     native_p,native_t=weld_garment(high);native_high=high['sourceNativeVertex'];blocked=np.zeros(len(high['position']),bool)
-    policy_path=g/'automatic-construction/policy.json'
-    if not policy_path.exists():policy_path=Path(cfg['constructionAnalysis'])
-    policy=json.loads(policy_path.read_text());lineage=out/'lineage.npz'
-    np.savez_compressed(lineage,**{k:high[k] for k in ['sourcePosition','sourceMesh','sourceModelHash','sourceFace','sourceBarycentric']})
-    replay,report=transfer(lineage,policy['compiled'],policy['denseSource']);body,_=classify_with_policy(replay['operations'],replay['sourceRegion'],policy)
-    if report['unmappedFaces']:raise ValueError('Incomplete source construction')
+    if cfg.get('zoneBodyReference'):
+        body=np.asarray(json.loads((g/'zone-native-policy.json').read_text())['bodyFace'],bool)
+        if body.shape!=(len(high['triangles']),):raise ValueError('Incomplete zone native policy')
+        report=dict(method='source-zones',unmappedFaces=0)
+    else:
+        policy_path=g/'automatic-construction/policy.json'
+        if not policy_path.exists():policy_path=Path(cfg['constructionAnalysis'])
+        policy=json.loads(policy_path.read_text());lineage=out/'lineage.npz'
+        np.savez_compressed(lineage,**{k:high[k] for k in ['sourcePosition','sourceMesh','sourceModelHash','sourceFace','sourceBarycentric']})
+        replay,report=transfer(lineage,policy['compiled'],policy['denseSource']);body,_=classify_with_policy(replay['operations'],replay['sourceRegion'],policy)
+        if report['unmappedFaces']:raise ValueError('Incomplete source construction')
     blocked[np.unique(high['triangles'][~body])]=True
+    if 'nativeSkinFace' in binding:blocked[np.unique(high['triangles'][binding['nativeSkinFace']])]=True
     native_positions={};held={};offset={};cursor=0
     for m in meshes:
         mid=m['id'];count=m['indexCount']//3;offset[mid]=cursor
@@ -49,9 +61,23 @@ def prepare(case,legacy,output):
         pinned=blocked[native_high[native_t[cursor:cursor+count]]]
         held[str(mid)]=np.unique(ids[pinned]).tolist();cursor+=count
     payload=dict(schema=1,sourceSha256=snapshot['sha256'],source=str(Path(snapshot['sourcePath']).resolve()),nativePositions=native_positions,heldNative=held,meshes=[])
+    render_face=np.full(low['triangles'].shape,-1,int);render_bary=np.zeros((*low['triangles'].shape,3))
+    native_skin_parts=set(map(int,high['sourceMesh'][high['sourceFace'][binding['nativeSkinFace']]])) if 'nativeSkinFace' in binding else set()
+    if 'skinRenderFace' in binding and preserve:
+        if not np.array_equal(low['triangles'],high['triangles']):raise ValueError('Runtime skin render lineage changed')
+        render_face[:]=binding['skinRenderFace'];render_bary[:]=binding['skinRenderBary']
+    else:
+        from garment_binding import lookup
+        roles=analysis['materialRoles'];skin_faces=np.flatnonzero([roles[str(int(m))]['role']=='skin' for m in low['material']])
+        if native_skin_parts:skin_faces=skin_faces[~np.isin(low['sourcePart'][skin_faces],list(native_skin_parts))]
+        if len(skin_faces):
+            f,b,amb=lookup(atlas['targetUv'],low['uv'][skin_faces].reshape(-1,2),atlas['mappedPosition'][atlas['bodyTriangles']])
+            if amb or (f<0).any():raise ValueError('Final skin render chart unresolved')
+            render_face[skin_faces]=f.reshape(-1,3);render_bary[skin_faces]=b.reshape(-1,3,3)
     low_parts=low['sourcePart'];low_tri=low['triangles'];normal=low['normal'];nf=low['cornerNativeFace'];nb=low['cornerNativeBarycentric']
     for m in meshes:
         mid=m['id'];faces=np.flatnonzero(low_parts==mid);mat=np.unique(low['material'][faces]);skin=all(analysis['materialRoles'][str(int(x))]['role']=='skin' for x in mat)
+        if mid in native_skin_parts:skin=False
         if len(mat)!=1:raise ValueError('One native draw acquired multiple materials')
         rows=[]
         for face in faces:
@@ -59,7 +85,16 @@ def prepare(case,legacy,output):
             if shape>=0 and np.any(nf[face]!=shape):raise ValueError('A source shape boundary lost exact lineage')
             corners=[]
             for k,vertex in enumerate(low_tri[face]):
-                corners.append(dict(group=int(low['sourceHighVertex'][vertex]),nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),positionMm=low['position'][vertex].tolist(),normal=normal[face,k].tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
+                emitted_normal=normal[face,k]
+                high_vertex=int(low['sourceHighVertex'][vertex]);blend=float(binding['skinInterfaceBlend'][high_vertex]) if skin and 'skinInterfaceBlend' in binding else 0.
+                if blend>0:
+                    interface_normals=atlas['nativeTargetNormal'] if 'nativeTargetNormal' in atlas else atlas['targetNormal']
+                    ref=targets['afTargetBarycentric'][vertex]@interface_normals[targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
+                    emitted_normal=(1-blend)*emitted_normal+blend*ref;emitted_normal/=np.linalg.norm(emitted_normal)
+                corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),sourcePositionMm=high['position'][high_vertex].tolist(),sourceBodyAnchorMm=binding['sourceAnchor'][high_vertex].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
+                if skin:
+                    if render_face[face,k]<0:raise ValueError('Missing skin render address')
+                    corners[-1].update(renderAfFace=int(render_face[face,k]),renderAfBary=render_bary[face,k].tolist())
             rows.append(dict(id=int(face),submesh=int(low['nativeSubmesh'][face]),shaped=shape>=0,corners=corners))
         payload['meshes'].append(dict(mesh=mid,skin=skin,faces=rows))
     payload.update(legacy);payload['output']=str((out/'fit.mdl').resolve());payload['report']=str((out/'native-report.json').resolve())

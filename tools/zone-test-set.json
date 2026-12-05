@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "id": "two-b",
+      "name": "No.2 Type B Leggings",
+      "model": "c0201e0649_dwn"
+    },
+    {
+      "id": "ao-dai",
+      "name": "Ao Dai",
+      "model": "c0201e6043_top"
+    },
+    {
+      "id": "hesychast",
+      "name": "Hesychast\u2019s Cyclas",
+      "model": "c0201e0773_top"
+    },
+    {
+      "id": "lunar-envoy",
+      "name": "Lunar Envoy\u2019s Trousers of Fending",
+      "model": "c0201e0769_dwn"
+    },
+    {
+      "id": "etoile",
+      "name": "\u00c9toile Longcoat",
+      "model": "c0201e0694_top"
+    },
+    {
+      "id": "scorpion",
+      "name": "Scorpion Harness",
+      "model": "c0201e6063_top"
+    },
+    {
+      "id": "credendum",
+      "name": "Augmented Credendum Cuirass of Maiming",
+      "model": "c0201e0818_top"
+    },
+    {
+      "id": "cotton-smalls",
+      "name": "Cotton Smalls / shared Valerian model",
+      "model": "c0201e0289_dwn"
+    },
+    {
+      "id": "mistwake",
+      "name": "Mistwake Kecks of Aiming",
+      "model": "c0201e0956_dwn"
+    },
+    {
+      "id": "holy-rainbow",
+      "name": "Holy Rainbow Coatee",
+      "model": "c0201e0038_top"
+    }
+  ]
+}

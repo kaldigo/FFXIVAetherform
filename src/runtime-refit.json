@@ -1,19 +1,8 @@
 {
   "schema": 1,
   "package": {
-    "version": "0.4.0.39",
-    "url": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.39/AFRefitRuntime.zip",
-    "sha256": "8949f4f923c157f20912a7df9dec386de31bf4020e8b221b1f63965a57a7439a",
-    "sources": {
-      "c0201e0649_dwn": "270ef5fe16f789bfe478cf9df5c4f894733673bb3fe696ea15cbf7acff1efb13",
-      "c0201e0694_top": "16f31da3417473601bb68a039ff59c2e087a02f3c51b8801c838972b041888fe",
-      "c0201e0769_dwn": "3b3d936aefdd7bd265671d106d46434b99b161e1d078698bf9d90e7545ecd438",
-      "c0201e0773_top": "fda3e8d512226edc5422fb9e22fed28a2e9412de7ec6d6d010eb3890ae2f261d",
-      "c0201e0818_top": "6bd94d6acd154982b7567c2dc9226acf98c54d13d6029988158f80929c8b25c0",
-      "c0201e6043_top": "448fd991f3e7f2bbf7dce6e47b8d3fdc27d8e99e6b89d1ab67e6c5d22a38890c",
-      "c0201e6063_top": "f5441d7cd2fd5341bed6c92a87015e487495c84329004716e066ace0f2b6420e",
-      "c0201e0824_dwn": "51c8c3a4fcedfc65825635d309c13226c0e44b189f05ce2e4245dcd5a92d02f8",
-      "c0201e6264_top": "4e991baf1c98a78a68cf210ca559bb387d17b5673866651a1ec924e92deacde8"
-    }
+    "version": "0.4.0.58",
+    "url": "https://github.com/kaldigo/FFXIVAetherform/releases/download/testing-runtime-v0.4.0.58/AFRefitRuntime.zip",
+    "sha256": "b27e8810262cacfb9d323d6fb8bc907ace381db419fc2dbb7ae50d47d6ffc1d0"
   }
 }

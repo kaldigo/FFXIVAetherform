@@ -9,11 +9,33 @@ from scipy.interpolate import CubicHermiteSpline
 from reference_surface import boundary_edges,unit
 
 
+def forward_tangent(metric,guide,directions,weight):
+    """Closest normal-guided tangent inside the incident forward half-spaces."""
+    directions=unit(np.asarray(directions,float));rhs=weight*guide
+    unconstrained=np.linalg.solve(metric,rhs);floor=1e-6*np.linalg.norm(guide)
+    if np.min(directions@unconstrained)>=floor:return unconstrained
+    inverse=np.linalg.solve(metric,directions.T);best=None
+    # A curve knot has at most two incident spans. Enumerate their active
+    # constraints exactly instead of rotating the tangent to an arbitrary axis.
+    for mask in range(1,1<<len(directions)):
+        active=np.flatnonzero([(mask>>i)&1 for i in range(len(directions))])
+        gram=directions[active]@inverse[:,active]
+        multiplier=np.linalg.lstsq(gram,np.full(len(active),floor)-directions[active]@unconstrained,rcond=None)[0]
+        candidate=unconstrained+inverse[:,active]@multiplier
+        if np.min(multiplier)<-1e-10 or np.min(directions@candidate)<floor-1e-10:continue
+        cost=float((candidate-unconstrained)@metric@(candidate-unconstrained))
+        if best is None or cost<best[0]:best=cost,candidate
+    if best is None:raise ValueError('Source curve has no consistent forward tangent')
+    return best[1]
+
+
 def normal_guided_tangents(points,normal_samples,prior_weight=.01,closed=False,validate=True):
     points=np.asarray(points,float)
     if points.ndim!=2 or points.shape[1]!=3 or len(normal_samples)!=len(points):raise ValueError('Boundary anchors and normal samples differ')
     if len(points)<3:raise ValueError('A free curve needs at least three source anchors')
-    if np.linalg.norm(points[0]-points[-1])<1e-8:raise ValueError('This boundary policy requires an open anchor chain')
+    # Open topological chains can end at separate aliases of the same source
+    # position. Their endpoint frames remain separate; no zero-length span is
+    # introduced unless the caller also asks to close that chain.
     path=np.r_[points,points[:1]] if closed else points
     length=np.linalg.norm(np.diff(path,axis=0),axis=1)
     if (length<=1e-8).any():raise ValueError('Repeated source curve anchors')
@@ -24,12 +46,16 @@ def normal_guided_tangents(points,normal_samples,prior_weight=.01,closed=False,v
         prior=(before[:,None]**2*(np.roll(points,-1,axis=0)-points)+after[:,None]**2*(points-np.roll(points,1,axis=0)))/(before*after*(before+after))[:,None]
     else:prior=np.gradient(points,knots,axis=0,edge_order=2)
     tangent=[];normal_error=[]
-    for guide,values in zip(prior,normal_samples):
+    for index,(guide,values) in enumerate(zip(prior,normal_samples)):
         n=unit(np.asarray(values,float))
         if not len(n):raise ValueError('Source normal evidence missing at curve anchor')
         # Normal signs do not matter for position tangency. This prevents the
         # front/back sheet normals cancelling when they have opposite signs.
-        tensor=n.T@n/len(n);d=np.linalg.solve(tensor+prior_weight*np.eye(3),prior_weight*guide)
+        tensor=n.T@n/len(n);metric=tensor+prior_weight*np.eye(3)
+        incident=[]
+        if closed or index>0:incident.append(points[index]-points[index-1])
+        if closed or index<len(points)-1:incident.append(points[(index+1)%len(points)]-points[index])
+        d=forward_tangent(metric,guide,incident,prior_weight)
         if np.linalg.norm(d)<1e-8 or d@guide<=0:raise ValueError('Normal guide does not establish a forward curve tangent')
         d=unit(d)*np.linalg.norm(guide);tangent.append(d);normal_error.append(float(np.sqrt(np.mean((n@unit(d))**2))))
     tangent=np.array(tangent)

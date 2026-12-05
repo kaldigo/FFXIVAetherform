@@ -45,6 +45,13 @@ internal static class CustomFitCheck
             Variants=new[]{new {Id="open",Name="Open",Mesh=new {Path="meshes/open.mdl",Sha256=Hash(replacement)}}}
         });
         object Read(byte[] bytes)=>recipeType.GetMethod("Read")!.Invoke(null,[bytes])!;
+        var originalRecipe=Read(Recipe("vanilla"));
+        if((string)recipeType.GetProperty("FitKind")!.GetValue(originalRecipe)! != "manual")throw new Exception("Legacy curated recipes lost their manual classification");
+        var classified=JsonNode.Parse(Recipe("vanilla"))!;classified["FitKind"]="automatic";classified["SourceBody"]="Vanilla";
+        Read(Encoding.UTF8.GetBytes(classified.ToJsonString()));
+        classified["FitKind"]="invalid";
+        try{Read(Encoding.UTF8.GetBytes(classified.ToJsonString()));throw new Exception("Unknown fit kind accepted");}
+        catch(TargetInvocationException ex) when(ex.InnerException is InvalidDataException){}
         object Library(string kind)
         {
             byte[] bytes=Recipe(kind);
@@ -82,6 +89,15 @@ internal static class CustomFitCheck
         var duplicate=finished.DeepClone();duplicate["Default"]!["Baked"]!.AsArray().Add(duplicate["Default"]!["Baked"]![0]!.DeepClone());
         Reject(()=>Read(Encoding.UTF8.GetBytes(duplicate.ToJsonString())));
         var legacy=finished.DeepClone();legacy["Schema"]=1;Reject(()=>Read(Encoding.UTF8.GetBytes(legacy.ToJsonString())));
+        byte[] morphAsset=[31,139,8,0];
+        var morphRecipe=finished.DeepClone();morphRecipe["Schema"]=3;
+        morphRecipe["FitKind"]="automatic";morphRecipe["SourceBody"]="Vanilla";
+        morphRecipe["Default"]!["Baked"]![0]!["Morph"]=JsonSerializer.SerializeToNode(new {Path="morphs/soft.gz",Sha256=Hash(morphAsset)});
+        Read(Encoding.UTF8.GetBytes(morphRecipe.ToJsonString()));
+        var unsupported=morphRecipe.DeepClone();unsupported["Schema"]=2;
+        Reject(()=>Read(Encoding.UTF8.GetBytes(unsupported.ToJsonString())));
+        unsupported=morphRecipe.DeepClone();unsupported["Default"]!["Baked"]![0]!["Morph"]!["Path"]="../escape.gz";
+        Reject(()=>Read(Encoding.UTF8.GetBytes(unsupported.ToJsonString())));
         var library=Library("family");
         if(libraryType.GetMethod("Match")!.Invoke(library,[game,"family",new byte[]{9}])!=null ||
             libraryType.GetMethod("Match")!.Invoke(library,[game,"vanilla",source])!=null)
@@ -154,10 +170,10 @@ internal static class CustomFitCheck
             if(saved["Groups"]![2]!["Options"]![1]!["Id"]!.GetValue<string>()!=optionId || saved["Groups"]![2]!["Options"]![1]!["Files"]!.AsObject().Count!=0)
                 throw new Exception("Retired custom variants moved option indices or left stale geometry");
 
-            var server=new Server();byte[] recipe=Encoding.UTF8.GetBytes(finished.ToJsonString());server.Files["meshes/finished.mdl"]=replacement;server.Files["recipes/coat.json"]=recipe;server.Files["meshes/open.mdl"]=replacement;
+            var server=new Server();byte[] recipe=Encoding.UTF8.GetBytes(morphRecipe.ToJsonString());server.Files["morphs/soft.gz"]=morphAsset;server.Files["meshes/finished.mdl"]=replacement;server.Files["recipes/coat.json"]=recipe;server.Files["meshes/open.mdl"]=replacement;
             byte[] Index(string hash)=>JsonSerializer.SerializeToUtf8Bytes(new {Schema=1,Entries=new[]{
-                new {Id="test-coat",GamePath=game,SourceKind="vanilla",SourceHash=Hash(source),Recipe="recipes/coat.json",Sha256=hash},
-                new {Id="unrelated",GamePath=game.Replace("0717","0119"),SourceKind="vanilla",SourceHash=Hash(source),Recipe="recipes/unrelated.json",Sha256=new string('b',64)}}});
+                new {Id="test-coat",GamePath=game,SourceKind="vanilla",SourceHash=Hash(source),Recipe="recipes/coat.json",Sha256=hash,FitKind="automatic",SourceBody="Vanilla"},
+                new {Id="unrelated",GamePath=game.Replace("0717","0119"),SourceKind="vanilla",SourceHash=Hash(source),Recipe="recipes/unrelated.json",Sha256=new string('b',64),FitKind="manual",SourceBody="Vanilla"}}});
             server.Files["index.json"]=Index(Hash(recipe));
             var warnings=new List<string>();
             object NewStore(HttpMessageHandler handler)=>Activator.CreateInstance(storeType,All,null,[root,(Action<string>)warnings.Add,handler],null)!;
@@ -175,7 +191,7 @@ internal static class CustomFitCheck
             {
                 storeType.GetMethod("Request",All)!.Invoke(store,[game]);Poll(store);Finish(store);
                 string good=Revision(Current(store),game);
-                if(good.Length!=64 || server.Requests.Count!=3) throw new Exception("Custom assets were not fetched on demand");
+                if(good.Length!=64 || server.Requests.Count!=4 || !server.Requests.Contains("morphs/soft.gz")) throw new Exception("Custom meshes and morphs were not fetched on demand");
                 int count=server.Requests.Count;Poll(store);Finish(store);
                 if(server.Requests.Count!=count) throw new Exception("Cached custom fit caused repeated network requests");
                 storeType.GetField("nextCheck",All)!.SetValue(store,0L);Poll(store);Finish(store);
@@ -190,6 +206,11 @@ internal static class CustomFitCheck
             try
             {
                 if(Revision(Current(store),game).Length!=64) throw new Exception("Offline restart lost the last good custom fit");
+                var cachedBundles=(System.Collections.IEnumerable)libraryType.GetProperty("Bundles")!.GetValue(Current(store))!;
+                var cachedRecipe=bundleType.GetProperty("Recipe")!.GetValue(cachedBundles.Cast<object>().Single())!;
+                if((string)recipeType.GetProperty("FitKind")!.GetValue(cachedRecipe)! != "automatic" ||
+                    (string)recipeType.GetProperty("SourceBody")!.GetValue(cachedRecipe)! != "Vanilla")
+                    throw new Exception("Offline restart lost the stored refit classification");
                 Poll(store);Finish(store);
                 if(Revision(Current(store),game).Length!=64) throw new Exception("Offline refresh lost custom fits");
             }

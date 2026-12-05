@@ -22,10 +22,8 @@ async Task Check(string name,byte[] archive,bool badHash,bool shouldSucceed)
     string folder=Path.Combine(root,name);Directory.CreateDirectory(folder);string settings=Path.Combine(folder,"runtime-refit.json"),sourceHash=new('b',64);
     File.WriteAllText(settings,JsonSerializer.Serialize(new{schema=1,package=new{version="0.4.0.38",url="https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.38/AFRefitRuntime.zip",sha256=badHash?new string('a',64):Hash(archive),sources=new Dictionary<string,string>{{"c0201e0649_dwn",sourceHash}}}}));
     var handler=new BytesHandler(archive);var messages=new List<string>();using var bootstrap=new RuntimeBackendBootstrap(folder,messages.Add,()=>new HttpClient(handler));
-    if(bootstrap.ReadySettings(settings)!=null||handler.Calls!=0)throw new Exception("Legacy-only startup downloaded the runtime");
-    bootstrap.Request("c0201e0649_dwn",new string('c',64));bootstrap.ReadySettings(settings);
-    if(handler.Calls!=0)throw new Exception("An unmatched source downloaded analysis data");
-    bootstrap.Request("c0201e0649_dwn",sourceHash);string? ready=null;
+    if(bootstrap.ReadySettings(settings)!=null||handler.Calls!=0)throw new Exception("Idle startup downloaded the runtime");
+    bootstrap.Request("c0201e9999_top",new string('c',64));string? ready=null;
     for(int i=0;i<300;i++){ready=bootstrap.ReadySettings(settings);if(ready!=null||messages.Any(m=>m.Contains("declined")))break;await Task.Delay(10);}
     if((ready!=null)!=shouldSucceed)throw new Exception("Unexpected bootstrap result for "+name);
     if(handler.Calls!=1)throw new Exception("Download count or retry backoff failed");
@@ -37,7 +35,7 @@ async Task Check(string name,byte[] archive,bool badHash,bool shouldSucceed)
 await Check("verified-extraction",Package(),false,true);
 await Check("checksum-rejected",Package(),true,false);
 await Check("path-traversal-rejected",Package(true),false,false);
-Console.WriteLine("On-demand source matching, verified activation, checksum/path rejection and cleanup passed.");
+Console.WriteLine("Unregistered gear triggers on-demand preparation; verified activation, checksum/path rejection and cleanup passed.");
 
 sealed class BytesHandler(byte[] bytes):HttpMessageHandler
 {

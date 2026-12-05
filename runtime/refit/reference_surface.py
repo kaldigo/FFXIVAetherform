@@ -54,7 +54,26 @@ def field(data, mesh, usage):
 def mesh_arrays(s, data, mesh, bone_names):
     ids = np.frombuffer(data, "<u2", mesh["indexCount"], mesh["indexOffset"]).reshape(-1, 3)
     p = field(data, mesh, 0)[ids, :3] * 1000
-    n = unit(field(data, mesh, 3)[ids, :3])
+    vertex_normal = field(data, mesh, 3)[:,:3]
+    raw_normal = vertex_normal[ids]
+    missing = np.linalg.norm(raw_normal,axis=2)<1e-12
+    if missing.any():
+        # Some native zero-area padding primitives contain an unset normal.
+        # Recover an attribute for those corners without changing positions;
+        # non-rendering primitives are excluded from geometric integration.
+        vertex_normal=vertex_normal.copy()
+        geometric=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0])
+        accumulated=np.zeros_like(vertex_normal)
+        for corner in range(3):np.add.at(accumulated,ids[:,corner],geometric)
+        for vertex in np.unique(ids[missing]):
+            replacement=accumulated[vertex]
+            incident=ids[np.any(ids==vertex,axis=1)].ravel()
+            good=vertex_normal[incident];good=good[np.linalg.norm(good,axis=1)>=1e-12]
+            if np.linalg.norm(replacement)<1e-12 and len(good):replacement=good[0]
+            if np.linalg.norm(replacement)<1e-12:raise ValueError('Source face has neither a usable normal nor geometric direction')
+            vertex_normal[vertex]=replacement
+        raw_normal=vertex_normal[ids]
+    n = unit(raw_normal)
     uv = field(data, mesh, 4)[ids, :2]
     weights = field(data, mesh, 1)
     # Weight and index codecs use the same four/eight byte influence layout.
@@ -268,34 +287,32 @@ def patches(p, n, tri, flat_faces=None):
     controls = {(3, 0, 0): p[:, 0], (0, 3, 0): p[:, 1], (0, 0, 3): p[:, 2]}
     if flat_faces is None:
         flat_faces = np.zeros(len(p), bool)
-    edge_controls = {}
     for i, j in ((0, 1), (1, 2), (2, 0)):
         for a, b in ((i, j), (j, i)):
             exponent = tuple(2 if k == a else 1 if k == b else 0 for k in range(3))
             delta = p[:, b] - p[:, a]
             control = (2 * p[:, a] + p[:, b] - np.sum(delta * n[:, a], axis=1)[:, None] * n[:, a]) / 3
             controls[exponent] = control.copy()
-        for f, (a, b) in enumerate(tri[:, [i, j]]):
-            key = (min(a, b), max(a, b))
-            edge_controls.setdefault(key, []).append((f, i, j))
-    fixed = 0
-    for rows in edge_controls.values():
-        # A boundary or nonmanifold edge stays on its original straight line.
-        # Interior edge aliases share one curve, including skin/cloth joins.
-        straight = len(rows) != 2 or any(flat_faces[f] for f, _, _ in rows)
-        fixed += straight
-        for endpoint in (0, 1):
-            refs, values = [], []
-            for f, i, j in rows:
-                a, b = sorted((i, j), key=lambda k: tri[f, k])
-                if endpoint:
-                    a, b = b, a
-                e = tuple(2 if k == a else 1 if k == b else 0 for k in range(3))
-                refs.append((f, e))
-                values.append((2 * p[f, a] + p[f, b]) / 3 if straight else controls[e][f])
-            common = np.mean(values, axis=0)
-            for f, e in refs:
-                controls[e][f] = common
+    # Group all edge occurrences once instead of constructing Python lists
+    # and reducing each edge separately. Occurrences retain the original
+    # edge/face order, including nonmanifold aliases and degenerate faces.
+    face=np.tile(np.arange(len(p)),3);i=np.repeat([0,1,2],len(p));j=np.repeat([1,2,0],len(p))
+    lower=tri[face,i]<=tri[face,j];a=np.where(lower,i,j);b=np.where(lower,j,i)
+    keys=np.stack((tri[face,a],tri[face,b]),axis=1)
+    _,group,counts=np.unique(keys,axis=0,return_inverse=True,return_counts=True)
+    straight=counts!=2;np.logical_or.at(straight,group,flat_faces[face]);fixed=int(straight.sum())
+    for endpoint in (0,1):
+        first,second=(a,b) if endpoint==0 else (b,a)
+        values=np.empty((len(face),3),dtype=controls[2,1,0].dtype)
+        for u,v in ((0,1),(1,0),(1,2),(2,1),(2,0),(0,2)):
+            selected=(first==u)&(second==v);f=face[selected]
+            exponent=tuple(2 if k==u else 1 if k==v else 0 for k in range(3))
+            values[selected]=np.where(straight[group[selected],None],(2*p[f,u]+p[f,v])/3,controls[exponent][f])
+        common=np.zeros((len(counts),3),dtype=values.dtype);np.add.at(common,group,values);common/=counts[:,None]
+        for u,v in ((0,1),(1,0),(1,2),(2,1),(2,0),(0,2)):
+            selected=(first==u)&(second==v)
+            exponent=tuple(2 if k==u else 1 if k==v else 0 for k in range(3))
+            controls[exponent][face[selected]]=common[group[selected]]
     edges = [v for e, v in controls.items() if max(e) == 2]
     average = np.mean(edges, axis=0)
     controls[1, 1, 1] = average + (average - p.mean(axis=1)) / 2

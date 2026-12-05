@@ -7,14 +7,20 @@ from reference_surface import unit
 
 
 def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
+    if state is not None:state.pop('feasibilityProjection',None)
     rho=float(state.get('rho',2.)) if state is not None else 2.;ctc=C.T@C;solve=factorized((Q+rho*ctc).tocsc())
     x=state['x'].copy() if state is not None and 'x' in state and len(state['x'])==Q.shape[0] else np.zeros(Q.shape[0])
     u=np.zeros(len(b));keys=np.arange(len(b)) if row_keys is None else np.asarray(row_keys)
     if state is not None and 'keys' in state:
         _,a,c=np.intersect1d(keys,state['keys'],return_indices=True);u[a]=state['u'][c]
     z=np.maximum(C@x+u,b)
-    for iteration in range(1,maximum_iterations+1):
-        x=solve(rho*(C.T@(z-u)));ax=C@x;old=z;z=np.maximum(ax+u,b);u+=ax-z
+    for iteration in range(1,2*maximum_iterations+1):
+        x=solve(rho*(C.T@(z-u)));ax=C@x;old=z
+        # Preserve every previously converged solution exactly. Only when the
+        # original budget is exhausted, continue the same quadratic with
+        # over-relaxation; constraints and convergence tolerances stay fixed.
+        relaxed=1.6*ax-.6*old if iteration>maximum_iterations else ax
+        z=np.maximum(relaxed+u,b);u+=relaxed-z
         primal=float(np.max(abs(ax-z)));dual=float(np.max(abs(rho*(C.T@(z-old)))))
         if iteration%100==0:print('vector layers',iteration,'primal',primal,'dual',dual,flush=True)
         if primal<tolerance and dual<tolerance:
@@ -23,10 +29,25 @@ def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
         if iteration%50==0:
             new=rho*2 if primal>5*dual else rho/2 if dual>5*primal else rho;new=np.clip(new,1/1024,1024)
             if new!=rho:u*=rho/new;rho=new;solve=factorized((Q+rho*ctc).tocsc())
+    # Exhausting an iterative budget does not prove these linear rows are
+    # infeasible. Try the same feasibility correction used by the final layer
+    # operator. The outer solve still checks actual areas, gaps and spacing.
+    from quadratic_feasibility import feasible_polish
+    # Normalized, nearly dependent source rows can disagree through roundoff.
+    # Keep LP precision well inside the existing
+    # source tolerance; the unchanged row, area and actual gap checks still
+    # decide acceptance. A stricter LP tolerance can falsely report infeasible.
+    polish_tolerance=max(1e-9,min(1e-7,tolerance*.001))
+    polished,projection=feasible_polish(Q,C,b,x,time_limit=15.,feasibility_tolerance=polish_tolerance)
+    projection['feasibilityTolerance']=polish_tolerance
+    violation=float(np.maximum(b-C@polished,0).max(initial=0))
+    if projection['applied'] and violation<tolerance:
+        if state is not None:state.update(x=polished.copy(),u=u.copy(),keys=keys.copy(),rho=rho,feasibilityProjection=projection)
+        return polished,iteration,violation,dual
     raise ValueError('Vector clearance did not converge: '+str((primal,dual)))
 
 
-def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,tolerance=1e-4,maximum_iterations=6000,directions=None,repair_vertices=None,**unused):
+def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,tolerance=1e-4,maximum_iterations=6000,directions=None,repair_vertices=None,spacing=None,**unused):
     from reconstruction_layers import gaps
     count=len(candidate);free=np.repeat(~fixed,3);m=len(w['normal'])
     if directions is None:
@@ -39,7 +60,11 @@ def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,to
     vertex=np.c_[t[w['clothFace']],t[w['skinFace']]];bary=np.c_[w['clothBary'],-w['skinBary']]
     values=bary[:,:,None]*w['normal'][:,None,:];columns=vertex[:,:,None]*3+np.arange(3)
     C=coo_matrix((values.ravel(),(np.repeat(np.arange(m),18),columns.ravel())),shape=(m,3*count)).tocsr()@B
-    deficit=w['sourceGapMm']-gaps(candidate,t,w);authority=np.sqrt(np.asarray(C.multiply(C).sum(1)).ravel());used=authority>1e-12
+    deficit=w['sourceGapMm']-gaps(candidate,t,w)
+    if spacing is not None and len(spacing['vertices']):
+        from garment_boundary_spacing import vector_rows
+        A,r=vector_rows(spacing,candidate);A=A@B;C=vstack((C,A,-A),format='csr');deficit=np.r_[deficit,r-.001,-r-.001]
+    authority=np.sqrt(np.asarray(C.multiply(C).sum(1)).ravel());used=authority>1e-12
     if np.any(~used&(deficit>tolerance)):raise ValueError('Vector source clearance conflicts with fixed controls')
     C=diags(1/authority[used])@C[used];b=deficit[used]/authority[used]
     L,mass=operator(flat,t);sv=np.zeros(count,bool);sv[np.unique(t[skin])]=True
@@ -75,9 +100,11 @@ def constrain(flat,t,candidate,skin,fixed,w,smoothing_mm=3.,cloth_fidelity=8.,to
         current=accepted;delta=trial;result=candidate+delta
         remaining=w['sourceGapMm']-gaps(result,t,w)
         history.append(dict(passNumber=step+1,acceptedFraction=alpha,minimumAreaRatio=float(ratio.min()),maximumClearanceDeficitMm=float(max(0,remaining.max())),iterations=it))
-        if remaining.max()<=2*tolerance:break
+        if 'feasibilityProjection' in state:history[-1]['feasibilityProjection']=state['feasibilityProjection']
+        if remaining.max()<=2*tolerance and np.maximum(b-C@current,0).max(initial=0)<=2*tolerance:break
         print('vector orientation refinement',step+1,'faces',int(active.sum()),'step',alpha,'gap',float(remaining.max()),flush=True)
     else:raise ValueError('Vector clearance/orientation did not converge')
     remaining=w['sourceGapMm']-gaps(result,t,w)
     if remaining.max()>2*tolerance:raise ValueError('Vector clearance validation failed')
+    if np.maximum(b-C@current,0).max(initial=0)>2*tolerance:raise ValueError('Vector contact spacing validation failed')
     return result,w,dict(method='vector-clearance-with-actual-area-step-control',constraints=m,iterations=iterations,orientationPasses=step+1,orientationConstrainedFaces=int(active.sum()),minimumProjectedAreaRatio=float(ratio.min()),maximumClearanceDeficitMm=float(max(0,remaining.max())),minimumGapMm=float(gaps(result,t,w).min()),primalResidualMm=primal,dualResidual=dual,lineSearchHistory=history,warmStartedQuadraticSolves=True)

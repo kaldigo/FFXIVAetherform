@@ -1,10 +1,44 @@
 using System.Numerics;
 using Proteus.Services;
+using static Aetherform.Geometry.SkinCoverage;
 
 namespace Aetherform.Geometry;
 
 internal static class BodyMotionTransfer
 {
+    internal sealed class FinalSampler
+    {
+        private readonly BodySurface source;
+        private readonly NativeSkinChart upper,lower;
+        internal readonly HashSet<string> BodyBones;
+        internal FinalSampler(IEnumerable<byte[]> originals,Dictionary<string,byte[]> targets,IReadOnlyDictionary<string,NativeSkinChart> charts)
+        {
+            source=new(originals,true);upper=charts["_top"];lower=charts["_dwn"];
+            BodyBones=new(source.Bones);
+            // A body bone introduced by the target skeleton is still a body
+            // bone, even if it was absent from the vanilla reference.
+            foreach(var body in targets.Values)
+            {
+                var model=SecondSkinWriter.Parse(body);
+                for(int mesh=model.Lod0MeshIndex;mesh<model.Lod0MeshIndex+model.Lod0MeshCount;mesh++)
+                {
+                    int h=model.MeshStart+36*mesh;
+                    if(!SecondSkinWriter.IsBodySkinMaterial(model.MatNames[BitConverter.ToUInt16(body,h+8)]))continue;
+                    int at=model.Ib+2*BitConverter.ToInt32(body,h+16),count=BitConverter.ToInt32(body,h+4);
+                    foreach(int vertex in Enumerable.Range(0,count).Select(i=>(int)BitConverter.ToUInt16(body,at+2*i)).Distinct())
+                        BodyBones.UnionWith(SurfaceSkinning.Read(body,model,mesh,vertex).Keys);
+                }
+            }
+        }
+        internal Dictionary<string,float> Fit(Vector3 rest,Vector3 fitted,Vector3 sourceAnchor,
+            IReadOnlyDictionary<string,float> authored,int face,Point bary,int capacity,float blend,bool skin)
+        {
+            var target=face<upper.Render.Length?upper.Motion(face,bary):lower.Motion(face-upper.Render.Length,bary);
+            if(skin)return MotionWeights.FitSkin(fitted,authored,target,BodyBones,capacity,blend);
+            return MotionWeights.FitFinal(rest,fitted,authored,source.Sample(sourceAnchor),target,BodyBones,capacity,blend);
+        }
+    }
+
     private sealed class BodySurface
     {
         private readonly ClearanceSurface surface;
@@ -124,7 +158,7 @@ internal static class BodyMotionTransfer
         return SurfaceSkinning.Apply(morphed,transfers,new[]{targets["_top"],targets["_dwn"]});
     }
 
-    private static HashSet<int> RigidVertices(GarmentClearance.Mesh mesh,Dictionary<string,float>[] weights)
+    internal static HashSet<int> RigidVertices(GarmentClearance.Mesh mesh,Dictionary<string,float>[] weights)
     {
         var parent=Enumerable.Range(0,mesh.P.Length).ToArray();
         int Root(int i)

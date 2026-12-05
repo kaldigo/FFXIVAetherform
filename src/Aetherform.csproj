@@ -20,8 +20,11 @@
     <EmbeddedResource Include="../assets/tiramisu-sources.bin" LogicalName="Aetherform.tiramisu-sources"/>
     <EmbeddedResource Include="../assets/motion.json.gz" LogicalName="Aetherform.motion.json.gz"/>
     <EmbeddedResource Include="../assets/mark.png" LogicalName="Aetherform.mark.png"/>
+    <EmbeddedResource Include="../assets/body-release.json" LogicalName="Aetherform.body-release.json"/>
     <None Update="Aetherform.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="runtime-refit.json" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="Lumina" HintPath="$(DalamudDir)/Lumina.dll" Private="false"/>
+    <Reference Include="Lumina.Excel" HintPath="$(DalamudDir)/Lumina.Excel.dll" Private="false"/>
   </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../assets/nail-options.zip" LogicalName="Aetherform.nail-options.zip" /></ItemGroup>
 </Project>

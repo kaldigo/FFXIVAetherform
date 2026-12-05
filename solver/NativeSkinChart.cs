@@ -18,6 +18,20 @@ internal sealed class NativeSkinChart
     internal readonly record struct Influence(string Bone, byte Weight);
     internal sealed record Payload(Vector3 PositionMm,Vector3 Normal,Point RenderUV,Influence[] Weights);
 
+    internal Dictionary<string,MotionWeights.Coefficient> Motion(int face,Point bary)
+    {
+        if((uint)face>=(uint)Render.Length)throw new InvalidDataException("Invalid AF motion face");
+        double[] blend=[1-bary.X-bary.Y,bary.X,bary.Y];
+        if(blend.Any(w=>!double.IsFinite(w)||w< -1e-6))throw new InvalidDataException("Invalid AF motion barycentric address");
+        var result=new Dictionary<string,MotionWeights.Coefficient>();
+        for(int k=0;k<3;k++)foreach(var (bone,mass) in cornerWeights[3*face+k])
+        {
+            string name=boneNames[bone];double w=blend[k]*mass/255d;var old=result.GetValueOrDefault(name);
+            result[name]=new(old.Mass+w,old.Moment+(float)w*PositionsMm[3*face+k]);
+        }
+        return result;
+    }
+
     internal Payload Evaluate(int face,Point bary)
     {
         int start=3*face;

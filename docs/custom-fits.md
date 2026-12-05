@@ -109,3 +109,7 @@ A vanilla plan can provide `Baked` entries containing `Chest` (XS, Small, Medium
 Recipe schema 2 requires Aetherform 0.4.0.37 or later. Schema 1 remains valid for rules and source-reference replacements. Finished meshes currently apply to vanilla item recipes; family source recipes retain the reference-space authoring workflow. The download/cache checks include all finished meshes. A matching item downloads its complete small size set once in the background, preserving offline size changes and retaining the previous verified snapshot if an update fails.
 
 The first catalog entries are White Moonfire Happi and Summer Sunset Beach Cover-up: eight reviewed draped fits each, with Yiggle, Hip Dips and Soft Butt. The default uses the draped fit when compatible; an additional Original automatic fit option keeps the standard resolver available. Static comparison sheets used vanilla legs as a consistent reference; rear clearance was additionally sampled against matching native AF bottoms. Animation testing is separate.
+
+## Manual and automatic classification
+
+Recipes and index entries distinguish `FitKind: "manual"` from `FitKind: "automatic"`, with `SourceBody` identifying the source topology family. Existing curated recipes default to manual. Cached automatic results use the same source/target checks and can be shared as finished `Baked` fits. Manual fits go under `Aetherform/Refits`; automatic fits go under `Aetherform/AutoRefits/Vanilla` or `Aetherform/AutoRefits/YAB` (including Rue). See [refit folder rules and authoring flags](refit-storage.md).

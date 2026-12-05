@@ -112,6 +112,27 @@ def policy_for(source,mesh,analysis):
     return analysis.get('contactContours') or detect(source,mesh,analysis)
 
 
+def contact_spacing(position,policy,spacing):
+    """Keep verified skin/cloth aliases coupled through subsequent solves.
+
+    Curve reconstruction establishes one physical contour. A later spacing
+    solve must not move its clothing side independently of the skin side.
+    Source offsets, UV domains and native anchors remain separate and exact.
+    """
+    rows=[];seen=set()
+    for pair in policy.get('pairs',[]):
+        for a,u in zip(pair['skinVertex'],pair['skinParameter']):
+            matches=[b for b,v in zip(pair['clothVertex'],pair['clothParameter']) if abs(u-v)<1e-8]
+            if len(matches)!=1:continue
+            b=matches[0];key=tuple(sorted((int(a),int(b))))
+            if a==b or key in seen:continue
+            seen.add(key);rows.append([int(a),int(b),int(b),int(b)])
+    if not rows:return spacing,dict(pairedSamples=0,verifiedSourceEdges=len(policy.get('pairs',[])))
+    vertices=np.asarray(rows,int);weights=np.tile([1.,-1.,0.,0.],(len(rows),1));offset=position[vertices[:,0]]-position[vertices[:,1]]
+    joined=dict(vertices=np.r_[spacing['vertices'],vertices],weights=np.r_[spacing['weights'],weights],offset=np.r_[spacing['offset'],offset])
+    return joined,dict(pairedSamples=len(rows),verifiedSourceEdges=len(policy['pairs']),sourceOffsetsRetained=True,geometryDomainsWelded=False)
+
+
 def reconstruct(source,v,t,pn,field,policy):
     result={key:value.copy() for key,value in pn.items()};changed=set();reports=[]
     pairs=policy['pairs']

@@ -1,4 +1,5 @@
 import json
+import gzip
 from pathlib import Path
 import subprocess
 import sys
@@ -9,6 +10,17 @@ import custom_fits
 
 
 class CatalogTests(unittest.TestCase):
+    def test_sparse_morph_validation(self):
+        base = b'finished model'
+        vertex = dict(Mesh=0, Index=1, DeltaMm=[0, 1, 0], Rotation=[0, 0, 0, 1])
+        morph = dict(Schema=1, BaseSha256=custom_fits.digest(base), Vertices=[vertex])
+        def check(m): custom_fits.validate_morph(gzip.compress(json.dumps(m).encode()), base)
+        check(morph)
+        with self.assertRaises(AssertionError): check(dict(morph, BaseSha256='0'*64))
+        with self.assertRaises(AssertionError): check(dict(morph, Vertices=[vertex, vertex]))
+        with self.assertRaises(AssertionError): check(dict(morph, Vertices=[dict(vertex, Rotation=[0, 0, 0, 0])]))
+        with self.assertRaises(AssertionError): check(dict(morph, Vertices=[dict(vertex, DeltaMm=[float('inf'), 0, 0])]))
+
     def test_authoring_and_checksum_validation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -23,6 +35,8 @@ class CatalogTests(unittest.TestCase):
             self.assertFalse((catalog / "source.mdl").exists())
             recipe = json.loads((catalog / "recipes/coat.json").read_text())
             self.assertEqual(recipe["SourceHash"], custom_fits.digest(source.read_bytes()))
+            self.assertEqual(recipe["FitKind"], "manual")
+            self.assertEqual(recipe["SourceBody"], "YAB")
             asset = catalog / recipe["Default"]["Mesh"]["Path"]
             asset.write_bytes(b"corrupted")
             with self.assertRaises(AssertionError):
@@ -44,6 +58,8 @@ class CatalogTests(unittest.TestCase):
             path.write_text(json.dumps(recipe))
             custom_fits.validate(root, build=True)
             custom_fits.validate(root)
+            entry = json.loads((root / "index.json").read_text())["Entries"][0]
+            self.assertEqual((entry["FitKind"], entry["SourceBody"]), ("manual", "Vanilla"))
             recipe["Default"]["Baked"].append(fit)
             path.write_text(json.dumps(recipe))
             with self.assertRaises(AssertionError):
@@ -63,6 +79,21 @@ class CatalogTests(unittest.TestCase):
             (root / "index.json").write_text('{"Schema":1,"Entries":[{}]}')
             with self.assertRaises(AssertionError):
                 custom_fits.validate(root)
+
+    def test_automatic_topology_classification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "recipes").mkdir()
+            recipe = dict(Schema=1, Id="automatic", GamePath="chara/equipment/e0649/model/c0201e0649_dwn.mdl",
+                          SourceKind="family", FitKind="automatic", SourceBody="YAB", SourceHash="a"*64,
+                          Default=dict(Id="default", Name="Shared automatic", Edits=[]))
+            path = root / "recipes/automatic.json"
+            path.write_text(json.dumps(recipe))
+            custom_fits.validate(root, build=True)
+            self.assertEqual(json.loads((root / "index.json").read_text())["Entries"][0]["FitKind"], "automatic")
+            for field, value in [("FitKind", "unknown"), ("SourceBody", "../../manual")]:
+                bad = dict(recipe, **{field: value});path.write_text(json.dumps(bad))
+                with self.assertRaises(AssertionError): custom_fits.validate(root, build=True)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ public sealed class CustomFitBaked
     public string[] LegOptions { get; init; } = [];
     public Dictionary<string,string[]> Targets { get; init; } = [];
     public CustomFitAsset Mesh { get; init; } = null!;
+    public CustomFitAsset? Morph { get; init; }
 }
 public sealed class CustomFitVariant
 {
@@ -38,6 +39,8 @@ public sealed class CustomFitRecipe
     public string Id { get; init; } = "";
     public string GamePath { get; init; } = "";
     public string SourceKind { get; init; } = "";
+    public string FitKind { get; init; } = RefitStorage.Manual;
+    public string SourceBody { get; init; } = "";
     public string SourceHash { get; init; } = "";
     public CustomFitVariant? Default { get; init; }
     public CustomFitVariant[] Variants { get; init; } = [];
@@ -51,8 +54,9 @@ public sealed class CustomFitRecipe
     public static CustomFitRecipe Read(byte[] bytes)
     {
         var r=JsonSerializer.Deserialize<CustomFitRecipe>(bytes) ?? throw new InvalidDataException("Empty custom fit recipe.");
-        if(r.Schema is not (1 or 2) || !IdValid(r.Id) || !HashValid(r.SourceHash) ||
+        if(r.Schema is not (1 or 2 or 3) || !IdValid(r.Id) || !HashValid(r.SourceHash) ||
             !GameValid(r.GamePath) || r.SourceKind is not ("vanilla" or "family") ||
+            !RefitStorage.KindValid(r.FitKind) || !RefitStorage.BodyValid(r.SourceBody) ||
             r.Variants==null || r.Variants.Length>32 || (r.Default==null && r.Variants.Length==0) ||
             r.Variants.Select(v=>v.Id).Distinct().Count()!=r.Variants.Length)
             throw new InvalidDataException("Invalid custom fit recipe.");
@@ -63,13 +67,13 @@ public sealed class CustomFitRecipe
             var keys=new HashSet<string>(StringComparer.Ordinal);
             foreach(var f in v.Baked)
                 if(r.SourceKind!="vanilla" || f.Chest is not ("XS" or "Small" or "Medium" or "Large") || f.Legs is not ("Medium" or "Large") ||
-                    f.Mesh==null || f.LegOptions==null || f.LegOptions.Any(o=>o is not ("Hip Dips" or "Soft Butt")) ||
+                    f.Mesh==null || (f.Morph!=null && r.Schema<3) || f.LegOptions==null || f.LegOptions.Any(o=>o is not ("Hip Dips" or "Soft Butt")) ||
                     f.LegOptions.Distinct().Count()!=f.LegOptions.Length || f.Targets==null || f.Targets.Count!=2 ||
                     !f.Targets.ContainsKey("_top") || !f.Targets.ContainsKey("_dwn") ||
                     f.Targets.Values.Any(h=>h==null || h.Length is <1 or >8 || h.Any(x=>!HashValid(x))) ||
                     !keys.Add(f.Chest+"|"+f.Legs+"|"+string.Join('|',f.LegOptions.Order())))
                     throw new InvalidDataException("Invalid or ambiguous finished custom fit.");
-            foreach(var a in new[]{v.Mesh,v.Classification}.OfType<CustomFitAsset>().Concat(v.Baked.Select(f=>f.Mesh)))
+            foreach(var a in Assets(v))
                 if(!PathValid(a.Path) || !HashValid(a.Sha256)) throw new InvalidDataException("Invalid custom fit asset.");
             if(r.SourceKind=="family" && v.Classification!=null) throw new InvalidDataException("Classifications apply only to vanilla recipes.");
             foreach(var e in v.Edits)
@@ -84,12 +88,20 @@ public sealed class CustomFitRecipe
 
     public static CustomFitAsset? SelectBaked(CustomFitVariant plan,IReadOnlyDictionary<string,string> hashes,
         string chestOption,string legOption,string[] legOptions)
+        =>SelectFinished(plan,hashes,chestOption,legOption,legOptions)?.Mesh;
+
+    public static IEnumerable<CustomFitAsset> Assets(CustomFitVariant v)=>
+        new[]{v.Mesh,v.Classification}.OfType<CustomFitAsset>()
+        .Concat(v.Baked.SelectMany(f=>new[]{f.Mesh,f.Morph}.OfType<CustomFitAsset>()));
+
+    public static CustomFitBaked? SelectFinished(CustomFitVariant plan,IReadOnlyDictionary<string,string> hashes,
+        string chestOption,string legOption,string[] legOptions)
     {
         string chest=chestOption.Split(" - ")[^1];
         string? legs=legOption.Split(" - ").FirstOrDefault(s=>s is "Medium" or "Large");
         var options=legOptions.ToHashSet(StringComparer.Ordinal);
         return plan.Baked.SingleOrDefault(f=>f.Chest==chest && f.Legs==legs && options.SetEquals(f.LegOptions) &&
-            f.Targets.All(p=>hashes.TryGetValue(p.Key,out var hash) && p.Value.Contains(hash,StringComparer.Ordinal)))?.Mesh;
+            f.Targets.All(p=>hashes.TryGetValue(p.Key,out var hash) && p.Value.Contains(hash,StringComparer.Ordinal)));
     }
 
     // Reference-space edits run before subdivision and fitting. A replacement
@@ -99,6 +111,11 @@ public sealed class CustomFitRecipe
         =>ApplyCore(source,variant,asset,false);
     internal static byte[] ApplyBaked(byte[] source,CustomFitAsset mesh,Func<CustomFitAsset,byte[]> asset)
         =>ApplyCore(source,new CustomFitVariant{Mesh=mesh},asset,true);
+    internal static byte[] ApplyFinished(byte[] source,CustomFitBaked fit,Func<CustomFitAsset,byte[]> asset)
+    {
+        var result=ApplyBaked(source,fit.Mesh,asset);
+        return fit.Morph==null?result:CustomFitMorph.Apply(result,asset(fit.Morph));
+    }
     private static byte[] ApplyCore(byte[] source,CustomFitVariant variant,Func<CustomFitAsset,byte[]> asset,bool finished)
     {
         var result=(byte[])(variant.Mesh==null?source:asset(variant.Mesh)).Clone();
@@ -191,8 +208,8 @@ public sealed class CustomFitLibrary
         var plan=variant??bundle.Recipe.Default;
         if(plan==null || plan.Baked.Length==0) return null;
         var hashes=targets.Where(p=>p.Key is "_top" or "_dwn").ToDictionary(p=>p.Key,p=>CustomFitRecipe.Hash(File.ReadAllBytes(p.Value)));
-        var mesh=CustomFitRecipe.SelectBaked(plan,hashes,chestOption,legOption,legOptions);
-        return mesh==null?null:CustomFitRecipe.ApplyBaked(source,mesh,bundle.Asset);
+        var fit=CustomFitRecipe.SelectFinished(plan,hashes,chestOption,legOption,legOptions);
+        return fit==null?null:CustomFitRecipe.ApplyFinished(source,fit,bundle.Asset);
     }
     public byte[] Prepare(string path,string kind,byte[] source,CustomFitBundle? chosen=null,CustomFitVariant? variant=null)
     {

@@ -11,7 +11,7 @@ runs:
       uses: actions/checkout@v4
       with:
         repository: kaldigo/FFXIV-AetherglassUI
-        ref: 9cd6071415e471690d5af68883805374ed3b0685
+        ref: 3a566f2e80b4c9cdd4ec4bf78b74402c57b031af
         path: vendor/AetherglassUI
         persist-credentials: false
     - uses: actions/setup-dotnet@v4
@@ -45,7 +45,21 @@ runs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --standalone-controls
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --body-setup
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --preset-layout
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --body-configuration
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tools/preset-wiring-check/Check.csproj -c Release -- src/bin/Release/net10.0-windows/Aetherform.dll
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         python tools/test_custom_fits.py
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --refit-storage
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --wardrobe
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tools/wardrobe-ipc-check/Check.csproj -c Release
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/analyzed-shape-check/Check.csproj -c Release
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -57,6 +71,21 @@ runs:
         if ($actual.ToString() -ne $env:RELEASE_VERSION) { throw "Incorrect assembly version: $actual" }
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+    - name: Validate separate testing body asset
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $body=Get-Content assets/body-release.json -Raw | ConvertFrom-Json
+        $bodyTag=([uri]$body.url).Segments[-2].TrimEnd('/')
+        New-Item -ItemType Directory -Force artifacts/body-validation | Out-Null
+        gh release download $bodyTag --repo $env:GITHUB_REPOSITORY --pattern Aetherform.pmp --dir artifacts/body-validation --clobber
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python tools/check_body_release.py artifacts/body-validation/Aetherform.pmp
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --body-options artifacts/body-validation/Aetherform.pmp artifacts/managed-body-validation
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
     - name: Validate versioned refit runtime asset
       shell: pwsh
       env:
@@ -64,7 +93,8 @@ runs:
       run: |
         $runtime=Get-Content assets/refit-runtime-release.json -Raw | ConvertFrom-Json
         New-Item -ItemType Directory -Force artifacts | Out-Null
-        gh release download ("v"+$runtime.package.version) --repo $env:GITHUB_REPOSITORY --pattern AFRefitRuntime.zip --dir artifacts --clobber
+        $runtimeTag=([uri]$runtime.package.url).Segments[-2].TrimEnd('/')
+        gh release download $runtimeTag --repo $env:GITHUB_REPOSITORY --pattern AFRefitRuntime.zip --dir artifacts --clobber
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         if ((Get-FileHash artifacts/AFRefitRuntime.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $runtime.package.sha256) { throw 'Runtime asset checksum mismatch' }
         python tools/test_refit_runtime_package.py artifacts/AFRefitRuntime.zip

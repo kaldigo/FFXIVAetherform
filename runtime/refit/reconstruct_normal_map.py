@@ -18,7 +18,7 @@ def error(v,t,target,valid):
     return dict(rmsDegrees=float(np.sqrt(np.mean(angle*angle))),p95Degrees=float(np.percentile(angle,95)),maxDegrees=float(angle.max()))
 
 
-def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None,fixed_vertices=None,height_regularizer=None):
+def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None,fixed_vertices=None,height_regularizer=None,spacing=None,maximum_newton_iterations=160):
     count=len(v);mass=np.zeros(count);area=areas(v[t]);rhs=np.zeros(count)
     rows=[];cols=[];vals=[]
     for k in range(3):np.add.at(mass,t[:,k],area/3)
@@ -33,6 +33,9 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
     if height_regularizer is not None:
         if height_regularizer.shape!=matrix.shape:raise ValueError('Height regularizer shape differs from vertex count')
         matrix+=height_regularizer
+    if spacing is not None and len(spacing['vertices']):
+        from garment_boundary_spacing import height_rows
+        C,r=height_rows(spacing,v,directions);matrix+=1e8*(C.T@C);rhs+=1e8*(C.T@r)
     anchor=mass*position_weight
     # Preserve open body-part joins exactly; these are positional constraints,
     # not smoothing or fabric suppression.
@@ -83,12 +86,12 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
             np.add.at(gradient,t[:,k],coeff*np.sum(g*directions[t[:,k]],axis=-1))
         return float(energy),gradient[ids]*scale
     success=False;message='Newton iteration limit reached';nit=0
-    for nit in range(41):
+    for nit in range(maximum_newton_iterations+1):
         x=height[ids]/scale;energy,gx=objective(x)
         gradient=np.zeros(count);gradient[ids]=gx/scale
         if np.max(abs(gradient[ids]))<1e-7:
             success=True;message='Gradient tolerance reached';break
-        if nit==40:break
+        if nit==maximum_newton_iterations:break
         ratio,q=ratios(height);z=(ratio-floor)/(1-floor);safe=np.maximum(z,.05)
         weight=np.zeros(len(t));weight[valid]=mu*area[valid]/((1-floor)**2*safe[valid]**2)
         g1=np.cross(q[:,2]-q[:,0],rest_norm);g2=np.cross(rest_norm,q[:,1]-q[:,0]);g0=-g1-g2
@@ -141,7 +144,7 @@ def run(args,normal_field=None):
     directions=np.zeros_like(v)
     for k in range(3):np.add.at(directions,t[:,k],authored[:,k]*areas(v[t])[:,None])
     directions=unit(directions)
-    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'fixed_vertices',None),getattr(args,'height_regularizer',None))
+    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'fixed_vertices',None),getattr(args,'height_regularizer',None),getattr(args,'spacing',None))
     area_ratio=areas(candidate[t])/areas(v[t])
     old=geometric(v,t);new=geometric(candidate,t)
     flips=np.sum(old*new,axis=-1)<=0

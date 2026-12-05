@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><PlatformTarget>x64</PlatformTarget>
+    <AetherglassSource Condition="'$(AetherglassSource)' == '' and Exists('../../vendor/AetherglassUI/Library/AetherglassUI.csproj')">../../vendor/AetherglassUI</AetherglassSource>
+    <AetherglassSource Condition="'$(AetherglassSource)' == ''">../../../AetherglassUI</AetherglassSource>
+    <DalamudDir>$(AppData)/XIVLauncher/addon/Hooks/dev</DalamudDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Aetherform.csproj" />
+    <ProjectReference Include="$(AetherglassSource)/Library/AetherglassUI.csproj" />
+    <Compile Include="$(AetherglassSource)/Preview/GlSurface.cs" Link="GlSurface.cs" />
+    <Reference Include="Dalamud" HintPath="$(DalamudDir)/Dalamud.dll" Private="true" />
+    <Reference Include="Lumina" HintPath="$(DalamudDir)/Lumina.dll" Private="true" />
+    <Reference Include="Dalamud.Bindings.ImGui" HintPath="$(DalamudDir)/Dalamud.Bindings.ImGui.dll" Private="true" />
+    <Reference Include="HexaGen.Runtime" HintPath="$(DalamudDir)/HexaGen.Runtime.dll" Private="true" />
+    <None Include="$(DalamudDir)/cimgui.dll" CopyToOutputDirectory="PreserveNewest" Link="cimgui.dll" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,142 @@
+{
+  "status": "source analyser with isolated experimental constraint-driven refits; installed runtime unchanged",
+  "entryPoint": "tools/zone-analysis/analyze_garment_zones.py",
+  "batchReview": "python tools/review_zone_analysis.py --bundle-root <runtime-engine-directory> --output <new-directory>",
+  "inputs": [
+    "hash-verified native LOD0 snapshot and original model",
+    "vanilla source reference from AFW2 map",
+    "optional global up direction"
+  ],
+  "notInputs": [
+    "old per-polygon behaviour labels",
+    "garment names",
+    "manual masks",
+    "selected AF size"
+  ],
+  "surfaceRecovery": [
+    "native index connectivity",
+    "mutually unique split-boundary matching",
+    "orientation separates double-sided sheets",
+    "ambiguous overlaps remain explicit"
+  ],
+  "inference": [
+    "whole-sheet hypothesis",
+    "multiscale spectral zone proposals",
+    "geometric support-contour and encircling-band proposals",
+    "sparse accessory support breaks",
+    "area-weighted model evidence",
+    "source rig articulation",
+    "articulated limb-shell hypothesis",
+    "support-boundary evidence including point and edge supports",
+    "zone/cut complexity penalty",
+    "compatible zone merging",
+    "geometry/normal/material/rig-verified symmetry coupling",
+    "small deformation probes",
+    "coherent geodesic transition bands",
+    "physical-sheet contact-rim evidence across rig-consistent zone partitions",
+    "source pelvis-rig bands recovered inside continuous sheets",
+    "shared clothing-rig proposals for body and drape separation",
+    "body-scale clearance evidence excludes remote layers from fitted-envelope priors",
+    "explicit armor-driver ownership supports articulated plates without treating flatness as rigidity",
+    "distributed body contact discounts sparse-accessory evidence only near complete contact",
+    "individual authored-fold proposals combined with fitted support contours",
+    "boundary cost discounts actual geometric folds",
+    "ordered body-to-cloth rig transition distinguished from unexplained mixed ownership",
+    "whole-piece bounded curvature evidence for supported formed panels without armor joints",
+    "reflected face-centre tie-break for coplanar symmetry candidates",
+    "model-balanced symmetry evidence prevents small sleeve regions being diluted by larger body regions",
+    "sparse accessory proximity discount requires tight body clearance rather than broad near-contact",
+    "sparse construction and clearance evidence retained for complete physical pieces across zone splits"
+  ],
+  "attachments": {
+    "savedIndependently": true,
+    "features": [
+      "native/shared boundary evidence",
+      "coincident boundary curves",
+      "near-surface contact candidates",
+      "compact-part carrier hypotheses",
+      "exact surface-based applied-carrier resolution",
+      "rim and rig-based articulated continuation",
+      "signed source contact gaps",
+      "complete support-curve projection and source rig agreement",
+      "narrow articulated trim follows its carrier at the support while retaining free offsets",
+      "formed details on hanging sheets inherit the sheet at their supports"
+    ],
+    "proximityCreatesHardFastening": false
+  },
+  "outputs": [
+    "analysis.json",
+    "zones.npz with native mesh/index lineage and transition fields",
+    "attachments.json",
+    "zones.png",
+    "supports.png"
+  ],
+  "limitations": [
+    "flatness does not establish rigidity",
+    "contact candidates are not exhaustive or proven fastenings",
+    "separate render pieces are retained until sufficient relationship evidence exists",
+    "uncertain support hypotheses and underdetermined support orientation remain marked",
+    "probe success is not final fit/animation acceptance",
+    "carrier deformation is available only through the isolated experimental refit entry point; previous analysis probes remain separate",
+    "symmetry is enforced through verified source correspondences, not assumed globally",
+    "hidden submeshes and alternate shapes are not fitted or changed by this analyser",
+    "formed-panel shell evidence requests broad authored curvature retention; it does not infer rigid material"
+  ],
+  "reviewTestSet": "python tools/review_zone_analysis.py --bundle-root <runtime-engine-directory> --output <new-directory> --cases tools/zone-test-set.json",
+  "experimentalRefit": {
+    "entryPoint": "tools/zone-analysis/zone_refit.py",
+    "batchReview": "tools/review_zone_refits.py --analysis-root <verified-zone-review> --output <new-directory>",
+    "sourceValidation": [
+      "native model hash and face order",
+      "material metadata hash",
+      "density reference hash and settings",
+      "exact barycentric cell lineage"
+    ],
+    "constraints": [
+      "all refined support-curve points, including inserted edge vertices",
+      "body and skin controls retain UV-backed attachments",
+      "root-guided bending extension for supported sheets and formed panels",
+      "carrier offset transport for applied details",
+      "support-only transport for free hanging details and articulated trims",
+      "shared topology retained with bending-aware carrier boundary residuals",
+      "source-addressed skin/clothing and linked-clothing layer inequalities",
+      "one assembly frame for independent hanging sheets; local body normal rotations are not applied to a whole drape",
+      "screened root residuals and leverage-regularized support rotations",
+      "geometry/rig verified mirrored support drivers retain independent exact roots and source shape",
+      "opposite thin-shell surface correspondence retains separate indices, UVs and movement data",
+      "independent clothing-layer ordering separate from carrier/attachment hypotheses",
+      "adaptive source-ordered separating planes constrain all corners of actual crossing triangle pairs"
+    ],
+    "transitionPolicy": "Analyzer band widths control support extension scale. Shared geometry and UV controls are hard; carrier proximity targets are soft. This is not a complete coupled C1 seam constraint solver.",
+    "clearancePolicy": "The deformation carries source offsets and supplies the shape/spacing prior. Collision correction preserves the original positive surface order with a numerical clearance of at most 0.01 mm, capped by a smaller source gap; it does not turn every old surface sample distance or air gap into a hard thickness. Verified opposite sides use soft deformation coherence. Independent-layer checks require an interior projection onto the finite target triangle. Inherited native-face crossing regions remain baseline exceptions. Protected conflicts decline acceptance but do not suppress available repairs elsewhere. Bounded quadratic solves retain finite progress, then actual geometry and clearance are audited.",
+    "geometryGates": [
+      "finite geometry",
+      "no new reversals against incoming body field",
+      "no new native face-pair intersection regions",
+      "trusted UV controls unchanged",
+      "support controls unchanged after layer solve",
+      "no conflicting UV attachments",
+      "provisional 15 percent uncertain-area ceiling"
+    ],
+    "routing": "Reports recommend the existing handler. No live routing or installed files are changed. Even a geometry-pass is not production approval.",
+    "poseProbes": "Four controlled authored-weight LBS poses per medium trial. Diagnostic targets only; no movement-weight conversion or pose collision acceptance.",
+    "preserves": [
+      "source UV/material/submesh/shape lineage",
+      "reconstructed topology and separate seam offsets",
+      "source and installed files",
+      "existing fits"
+    ],
+    "notImplemented": [
+      "production-calibrated acceptance thresholds",
+      "complete coupled C1 seam constraints",
+      "alternate native shape and hidden submesh fitting",
+      "zone-driven movement-weight conversion",
+      "physics/PHYB parameter conversion",
+      "native model emission and live runtime dispatch"
+    ],
+    "layerCorrectionSpace": "Surface normals preserve tangential drape shape. Local tangent degrees of freedom are added at actual crossing triangles and their two-ring neighbourhood. Triangle-area step control rejects newly folded correction steps.",
+    "layerDetection": "Source-addressed native corners/cell interiors; nearest 128 face centre candidates with exact projection within 80 mm, nearest per independent sheet. Candidate detection is not exhaustive; complete AABB crossing checks add source-ordered triangle constraints adaptively.",
+    "triangleSeparation": "New crossing regions add source-ordered constraints on all triangle corners in one assembly frame. Existing source crossings and coplanar source pairs are not forced apart. Passing layer rows is not equivalent to passing the final complete crossing audit.",
+    "attachmentAuthority": "UV controls, skin and body-relative geometry remain fixed during layer repair. An open-boundary support hypothesis is a deformation driver, not a proven fastening: its roots are soft in clearance repair. Shared geometry still has one value at every true body join. Root-driver adjustments and hard-control residuals are reported separately."
+  }
+}
