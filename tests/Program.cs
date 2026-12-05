@@ -4,6 +4,11 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args.Length==1 && args[0]=="--wardrobe")
+{
+    WardrobeContractCheck.Run();return;
+}
+
 if(args.Length==1 && args[0]=="--refit-storage")
 {
     RefitStorageCheck.Run();return;

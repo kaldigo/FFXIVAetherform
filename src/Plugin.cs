@@ -80,6 +80,7 @@ public sealed partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenConfigUi += Open;
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Subscribe(Reset);
         bodyReleaseCheck=BodySetup.AvailableRelease(downloadLifetime.Token);
+        RegisterWardrobe();
         framework.Update += Tick;
     }
 
@@ -310,6 +311,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     public void Dispose()
     {
+        DisposeWardrobe();
         downloadLifetime.Cancel();
         framework.Update -= Tick;
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Unsubscribe(Reset);

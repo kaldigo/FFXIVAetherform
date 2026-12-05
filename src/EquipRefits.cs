@@ -277,6 +277,24 @@ internal sealed class EquipRefits : IDisposable
     private static string Option(string preset,string shape,string slot,string revision,bool family=false) =>
         RefitModLayout.SizeFromPreset(preset);
 
+    internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected)
+    {
+        ReadChoices(Path.Combine(root,body));
+        var targets=new Dictionary<string,string>();var labels=new Dictionary<string,string>();
+        foreach(var (slot,group) in Groups)
+        {
+            string option=selected.GetValueOrDefault(group)?.FirstOrDefault()??defaults[slot];
+            if(choices[slot].TryGetValue(option,out var path))targets[slot]=path;
+            if(slot is "_top" or "_dwn")labels[slot]=option;
+        }
+        var legs=selected.GetValueOrDefault("Leg Options")?.Order().ToArray()??[];
+        var rig=rigResources.Capture(path=>Resolved(collection,path));
+        string shape=Hash("Vanilla/Aetherform/native-skin-v2|"+rig.Revision+"|"+gameVersion+"|"+string.Join('|',legs)+"|"+
+            string.Join('|',targets.Select(t=>t.Key+t.Value+File.GetLastWriteTimeUtc(t.Value).Ticks)));
+        string preset=string.Join(" / ",new[]{labels.GetValueOrDefault("_top",""),labels.GetValueOrDefault("_dwn","")}.Concat(legs));
+        return(shape,RefitModLayout.SizeFromPreset(preset));
+    }
+
     private bool SyncOptions(string root,Guid collection,string? shape,string? preset)
     {
         string key=root+"|"+collection+"|"+shape+"|"+priority+"|"+classifications.Generation+"|"+runtime.Generation;
