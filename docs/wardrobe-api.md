@@ -1,6 +1,6 @@
 # Aetherform wardrobe API v1
 
-This API is included in testing 0.4.0.60. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
+This API is included in testing 0.4.0.61. It is not present in the existing main/stable build. Invoke every endpoint on the framework thread. Aetherform remains responsible for describing and resolving body/refit settings; consumers must not enable arbitrary refit mods themselves.
 
 | Endpoint | Arguments | Result |
 | --- | --- | --- |

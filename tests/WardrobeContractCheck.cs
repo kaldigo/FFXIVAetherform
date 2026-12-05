@@ -5,6 +5,11 @@ internal static class WardrobeContractCheck
 {
     internal static void Run()
     {
+        var source=Guid.NewGuid();
+        var effective=WardrobeContract.EffectiveSettings(source,(Guid id,bool ignoreInheritance,bool ignoreTemporary,int key)=>
+            (Id:id,Inherited:!ignoreInheritance,Temporary:!ignoreTemporary,Key:key));
+        if(effective.Id!=source || !effective.Inherited || !effective.Temporary || effective.Key!=0)
+            throw new Exception("Penumbra's negative flags excluded inherited or temporary source settings.");
         string path=Path.Combine(Path.GetTempPath(),"aetherform-preview-ledger-"+Guid.NewGuid()+".json");
         try
         {

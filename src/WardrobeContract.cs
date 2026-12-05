@@ -6,6 +6,8 @@ namespace Aetherform;
 
 internal static class WardrobeContract
 {
+    // Penumbra's booleans mean IGNORE inheritance/temporary settings, not include them.
+    internal static T EffectiveSettings<T>(Guid source,Func<Guid,bool,bool,int,T> read)=>read(source,false,false,0);
     internal sealed record Control(string Key,string Label,string Kind,string Value,string[] Choices);
     internal static Control[] Controls(JsonObject meta,string identity)
     {

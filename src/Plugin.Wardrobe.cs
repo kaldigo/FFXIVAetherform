@@ -55,7 +55,7 @@ public sealed partial class Plugin
         if(bodyCatalog==null || body==null)throw new InvalidDataException("Aetherform body settings are not ready.");
         var preset=profiles.Presets.Assignments.GetValueOrDefault(collection) is {} id && profiles.Presets.Items.TryGetValue(id,out var existing)?existing.Copy():new AetherPreset();
         // Source collection settings, including temporary selections, are authoritative.
-        var current=ReadMod(collection,body!);
+        var current=ReadWardrobeMod(collection,body!);
         foreach(var group in bodyCatalog.Groups)
             if(current.Options.TryGetValue(group.Name,out var choices))preset.Body[group.Name]=choices.ToList();
         preset.Body=bodyCatalog.Migrate(preset.Body).Choices;BodySelection.Unify(bodyCatalog,preset.Body);
@@ -213,7 +213,7 @@ public sealed partial class Plugin
             var gear=JsonSerializer.Deserialize<Dictionary<uint,Dictionary<string,string>>>(gearJson)??[];
             if(state.Count==0 && gear.Count==0 && context.EndsWith("Live",StringComparison.Ordinal)){ReleaseWardrobe(context);return "";}
             Guid source=WardrobeSource();ScanWardrobeMods();
-            var (code,sourceSettings)=pi.GetIpcSubscriber<Guid,bool,bool,int,(int,Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>?)>("Penumbra.GetAllModSettings").InvokeFunc(source,true,true,0);
+            var (code,sourceSettings)=WardrobeContract.EffectiveSettings(source,pi.GetIpcSubscriber<Guid,bool,bool,int,(int,Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>?)>("Penumbra.GetAllModSettings").InvokeFunc);
             Check(code);if(sourceSettings==null)throw new InvalidDataException("Penumbra settings are unavailable.");
             string snapshot=JsonSerializer.Serialize(sourceSettings.Where(p=>p.Value.Enabled).OrderBy(p=>p.Key).Select(p=>new{Mod=p.Key,p.Value.Priority,p.Value.Options}));
             string revision=source+"|"+json+"|"+gearJson+"|"+bodyDataRevision+"|"+wardrobeRevision+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
@@ -265,7 +265,7 @@ public sealed partial class Plugin
                 {
                     if(state.TryGetValue("$race",out var race)&&race!="4")continue;
                     var choice=preset.Integration(id);if(!choice.Managed)continue;var mod=LinkedMod(id,choice)!;
-                    var settings=ReadMod(source,mod.Directory);var options=settings.Options.ToDictionary(p=>p.Key,p=>p.Value.ToList());
+                    var settings=ReadWardrobeMod(source,mod.Directory);var options=settings.Options.ToDictionary(p=>p.Key,p=>p.Value.ToList());
                     if(choice.Enabled){options[IntegrationGroup(id)]=[choice.Choice];if(id==IntegrationIds.Tuft)options["Earring fit"]=["Aetherform / YAS / IVCS skeleton"];}
                     SetWardrobeMod(target,mod.Directory,choice.Enabled,settings.Priority,options);
                 }
@@ -309,6 +309,14 @@ public sealed partial class Plugin
         IReadOnlyDictionary<string,IReadOnlyList<string>> values=options.ToDictionary(p=>p.Key,p=>(IReadOnlyList<string>)p.Value);
         Check(pi.GetIpcSubscriber<Guid,string,string,(bool,bool,int,IReadOnlyDictionary<string,IReadOnlyList<string>>),string,int,int>("Penumbra.SetTemporaryModSettings.V5")
             .InvokeFunc(collection,directory,"",(false,enabled,priority,values),"Aetherloom",WardrobeLock));
+    }
+    private ModSnapshot ReadWardrobeMod(Guid collection,string directory)
+    {
+        var result=WardrobeContract.EffectiveSettings(collection,(Guid source,bool ignoreInheritance,bool ignoreTemporary,int key)=>
+            pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,(int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp")
+                .InvokeFunc(source,directory,"",ignoreInheritance,ignoreTemporary,key));
+        Check(result.Item1);
+        return result.Item2 is {} value?new(value.Item1,value.Item2,BodyConfiguration.Copy(value.Item3),value.Item4):new(false,0,[],true);
     }
     private void DeleteWardrobeCollection(Guid id)=>wardrobePreviews!.Delete(id,owned=>Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(owned)));
     private void ReleaseWardrobe(string context)
