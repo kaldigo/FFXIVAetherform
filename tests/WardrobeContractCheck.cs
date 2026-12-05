@@ -22,9 +22,12 @@ internal static class WardrobeContractCheck
             ledger.Delete(id,_=>{});if(File.Exists(path)||ledger.Owned.Length!=0)throw new Exception("Successful cleanup left a preview journal behind.");
         }
         finally{File.Delete(path);File.Delete(path+".tmp");}
-        if(!WardrobeContract.ValidContext("Aetherloom.Live",0)||!WardrobeContract.ValidContext("Aetherloom.Preview",447)
+        if(!WardrobeContract.ValidContext("Aetherloom.Live",0)||!WardrobeContract.ValidContext("Aetherloom.Preview",200)||!WardrobeContract.ValidContext("Aetherloom.Preview",439)
             ||WardrobeContract.ValidContext("Aetherloom.Live",1)||WardrobeContract.ValidContext("Aetherloom.Preview",0)
+            ||WardrobeContract.ValidContext("Aetherloom.Preview",199)||WardrobeContract.ValidContext("Aetherloom.Preview",440)||WardrobeContract.ValidContext("Aetherloom.Preview",447)
             ||WardrobeContract.ValidContext("Other.Plugin",447))throw new Exception("Wardrobe actor scope changed.");
+        if(!WardrobeContract.PreviewIdentity("Aetherloom Previewabcdefgh") || WardrobeContract.PreviewIdentity("Aetherloom Preview")
+            ||WardrobeContract.PreviewIdentity("Actual Player")||WardrobeContract.PreviewIdentity("Aetherloom Preview12345678"))throw new Exception("Unowned character identities could receive preview overrides.");
         var before=WardrobeContract.SettingKey("source-mod-uuid","Options","[AL] Hide sleeves");
         var after=WardrobeContract.SettingKey("source-mod-uuid","Options","[AL] Hide sleeves");
         if(before!=after || before==WardrobeContract.SettingKey("different-source","Options","[AL] Hide sleeves")

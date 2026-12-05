@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fixes unmodded Aetherloom previews: decodes temporary collection creation with a typed IPC result, and snapshots the assigned collection through Penumbra file resolution and metadata rather than unsupported mod settings on temporary collections. Preserves normal mod priorities and adds preview-only body/refit changes using temporary resource overrides. Adds real Dalamud IPC regression coverage, resource counts, repeated-error suppression and cleanup after already-removed collections. Restart the game once after upgrading from .61/.62 to clear any untracked memory-only collections created by the broken response handling. Retains the .62 folder-placement hotfix and .58 fitting runtime.')
+                Changelog='Fixes Penumbra error 255 by accepting the separately owned client preview character in Aetherloom testing 0.1.0.75. Ordinary previews use the player-assigned collection directly without resource snapshots. Preview-only Aetherform settings retain an isolated temporary resource context, with owned-identity validation, explicit assignment errors and collection readback. Retains the .62 folder-placement hotfix, .63 typed IPC and cleanup fixes, and .58 fitting runtime.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

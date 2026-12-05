@@ -44,7 +44,9 @@ internal static class WardrobeContract
         return controls.ToArray();
     }
     internal static bool ValidContext(string context,int actor)=>context switch
-    {"Aetherloom.Live"=>actor==0,"Aetherloom.Preview"=>actor==447,_=>false};
+    {"Aetherloom.Live"=>actor==0,"Aetherloom.Preview"=>actor is >=200 and <440,_=>false};
+    internal static bool PreviewIdentity(string name)=>name.StartsWith("Aetherloom Preview",StringComparison.Ordinal)
+        && name.Length==26 && name[18..].All(c=>c is >= 'a' and <= 'z');
     internal static string SettingKey(string sourceIdentity,string group,string? option)=>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sourceIdentity+"|"+group+"|"+option)));
 }

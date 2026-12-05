@@ -209,7 +209,9 @@ public sealed partial class Plugin
         try
         {
             if(!WardrobeContract.ValidContext(context,actor))
-                throw new InvalidDataException("Unsupported wardrobe context.");
+                throw new InvalidDataException("Unsupported wardrobe actor. Update Aetherloom testing to use an owned character instead of a portrait actor.");
+            if(context=="Aetherloom.Preview" && (objects[actor] is not {} previewActor || !WardrobeContract.PreviewIdentity(previewActor.Name.TextValue)))
+                throw new InvalidDataException("Refusing a preview context for a character not owned by Aetherloom.");
             var state=JsonSerializer.Deserialize<Dictionary<string,string>>(json)??[];
             var gear=JsonSerializer.Deserialize<Dictionary<uint,Dictionary<string,string>>>(gearJson)??[];
             if(state.Count==0 && gear.Count==0 && context.EndsWith("Live",StringComparison.Ordinal)){ReleaseWardrobe(context);return "";}
@@ -220,7 +222,7 @@ public sealed partial class Plugin
             string revision=source+"|"+json+"|"+gearJson+"|"+bodyDataRevision+"|"+wardrobeRevision+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
             if(wardrobeContexts.TryGetValue(context,out var existing)&&existing.Revision==revision)
             {
-                if(existing.Preview)Check(pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(existing.Collection,actor,true));
+                if(existing.Preview)AssignPreviewCollection(existing.Collection,actor);
                 wardrobeContexts[context]=existing with{Seen=Environment.TickCount64};
                 wardrobeErrors.Remove(context);
                 return "";
@@ -250,7 +252,7 @@ public sealed partial class Plugin
             string tag=WardrobeTag+context;
             try
             {
-                if(preview)Check(pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(target,actor,true));
+                if(preview)AssignPreviewCollection(target,actor);
                 var previewMods=preview?new WardrobePreviewMods(pi,source,target,root,
                     sourceSettings.Where(p=>p.Value.Enabled).SelectMany(p=>wardrobePaths.GetValueOrDefault(p.Key)??[]),
                     sourceSettings.ToDictionary(p=>p.Key,p=>p.Value.Priority),tag):null;
@@ -280,7 +282,7 @@ public sealed partial class Plugin
                 previewMods?.Publish();
                 const int priority=int.MaxValue-512;
                 if(files.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,files,manipulations,priority));
-                if(preview)Check(pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(target,actor,true));
+                if(preview)AssignPreviewCollection(target,actor);
                 wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);
                 CleanupWardrobePreviews();
                 log.Information("Configured wardrobe {Context}: actor {Actor}, source {Source}, target {Target}, enabled source mods {Mods}, snapshot redirects {Snapshot}, body redirects {Files}",context,actor,source,target,sourceSettings.Count(p=>p.Value.Enabled),previewMods?.RedirectCount??0,files.Count);
@@ -317,6 +319,13 @@ public sealed partial class Plugin
                 if(settings.TryGetValue(ControlId(meta,directory,name,option),out var enabled))
                 {if(!options.TryGetValue(name,out var active))options[name]=active=[];active.Remove(option);if(enabled=="true")active.Add(option);}
         }
+    }
+    private void AssignPreviewCollection(Guid collection,int actor)
+    {
+        int code=pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(collection,actor,true);
+        if(code is not (0 or 1))throw new InvalidDataException($"Penumbra AssignTemporaryCollection failed for preview actor {actor} (code {code}).");
+        var (valid,_,actual)=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(actor);
+        if(!valid || actual.Item1!=collection)throw new InvalidDataException($"Penumbra did not bind preview actor {actor} to its owned collection {collection}; actual {actual.Item1}.");
     }
     private void SetWardrobeMod(Guid collection,string directory,bool enabled,int priority,Dictionary<string,List<string>> options,WardrobePreviewMods? preview=null)
     {
