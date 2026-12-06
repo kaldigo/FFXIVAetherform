@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fixes preview body materials masking Aetherstripe. Body resources now use the assigned mod priority, integration layers retain their underlying body fallback, and only generated nail colours receive the high-priority material override in preview collections. Adds collision, fallback and shape-change regression checks plus integration resource diagnostics. Live collection behaviour is unchanged. Retains prior actor binding, typed IPC, cleanup and folder-placement fixes.')
+                Changelog='Adds native clan marks and reusable traditional/shader overlays with preset colours and shader custom colours. Adds Off/Self/Everyone Miqote tails and existing replacement ears, with Off/Highlights ear tips. Reconstructs supported hair/face replacements from verified game files. Everyone includes supported NPC assets. Vanilla-ear tufts/tips and replacement-ear earring fitting are not included yet. Live visual, character targeting and collection-switching QA remains pending. Retains current stable refit/runtime fixes.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

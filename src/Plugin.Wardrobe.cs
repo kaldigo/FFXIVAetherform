@@ -49,7 +49,7 @@ public sealed partial class Plugin
     {
         var (valid,_,source)=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
         if(!valid || source.Item1==Guid.Empty)throw new InvalidDataException("The player's Penumbra collection is unavailable.");
-        return source.Item1;
+        return AppearanceSource(source.Item1);
     }
     private AetherPreset WardrobePreset(Guid collection,Dictionary<string,string> state)
     {

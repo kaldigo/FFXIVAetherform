@@ -152,6 +152,7 @@ public sealed partial class Plugin
             }));
         }
         if(nails.Count>0)groups.Add(new("nails","Nails",new Topic("Nails",nails.ToArray())));
+        AppearanceGroups(groups);
         foreach(string id in IntegrationIds.All)
         {
             var integration=Editing.Integration(id);if(!integration.Managed)continue;

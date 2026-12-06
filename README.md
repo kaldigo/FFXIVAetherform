@@ -1,5 +1,10 @@
 # Aetherform
 
+The local appearance integration adds native clan marks, traditional/shader
+overlay infrastructure and scoped Miqo’te tails/replacement ears. See
+[implementation status and validation](docs/appearance.md) for current support,
+the remaining vanilla-ear work, and in-game QA requirements.
+
 A Dalamud plugin for installing the Aetherform body and building physics presets in Penumbra. Open **/aetherform**. The installer and preset builder use the AetherglassUI window shell and controls.
 
 ## Install through Dalamud

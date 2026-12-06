@@ -22,6 +22,7 @@ internal sealed class AetherPreset
     public bool Refits{get;set;}=true;
     public NailColors Nails{get;set;}=new();
     public Dictionary<string,IntegrationChoice> Integrations{get;set;}=[];
+    public Dictionary<string,OverlayChoice> Overlays{get;set;}=[];
     internal AetherPreset Copy()=>JsonSerializer.Deserialize<AetherPreset>(JsonSerializer.Serialize(this))!;
     internal string Revision=>JsonSerializer.Serialize(this);
     internal IntegrationChoice Integration(string id)
@@ -32,6 +33,7 @@ internal sealed class PresetBook
     public Dictionary<Guid,AetherPreset> Items{get;set;}=[];
     public Dictionary<Guid,Guid?> Assignments{get;set;}=[];
     public int RefitPriority{get;set;}=-1;
+    public MiqoteOptions Miqote{get;set;}=new();
     public Guid Selected{get;set;}
     public bool Migrated{get;set;}
     internal AetherPreset Add(string name,AetherPreset? source=null)

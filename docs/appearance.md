@@ -1,0 +1,97 @@
+# Appearance integration: first implementation
+
+The existing Loom integration branch now has a native appearance catalogue in
+`assets/appearance.zip`. This is a local implementation, not a published plugin
+release. Native rendering and collection switching still need in-game QA.
+
+## Implemented
+
+- Body detail offers Clan marks with the existing colour presets and Custom.
+  Coverage comes from the assets; there are no face/body selection controls.
+- Four independent shader mask channels allow marks and tattoos to coexist
+  with separate colours. The catalogue can add another design without adding
+  design-specific controls or changing the shader. No tattoo artwork is bundled
+  yet; the test suite supplies an additional independently coloured mask layer.
+- Shader layers support fixed colours, Hair and Highlights. Material colours
+  are linear RGB; custom colour input is sRGB hex. Disabled channels have mode -1.
+- Traditional texture/file overlays are supported alongside shader overlays.
+  The existing Moon palettes retain their original texture/material files.
+  Traditional overlays do not offer Custom. Two traditional packs which replace
+  the same resource differently are rejected instead of silently hiding a layer;
+  combine those textures or convert one design to shader masks.
+- The shader is `aetherform_skin.shpk`. Only generated overlay materials refer
+  to it; the plugin does not replace the shared `skin.shpk`. Generation verifies
+  its native shader source hash. The extension preserves native shading,
+  normal/roughness and lipstick instructions. Unmarked body textures are retained.
+  Cleaned clan-mark face textures are used only for verified stock materials;
+  custom skins and traditional texture overrides retain their diffuse paths.
+- Better Miqo’te tails use Off / Self / Everyone, independently of physics.
+  The replacement ear option uses the same scopes and Off / Highlights tips.
+  Everyone includes NPCs using the supported Miqo’te assets and normal Penumbra
+  collections, and is independent of whether their collection enables AF's body.
+- Self uses an owned temporary collection containing resolved source resources.
+  Aetherform and its refit/wardrobe services retain the original collection as
+  their settings source. Other characters sharing that source are not rebound.
+  Owned collection IDs are journalled for cleanup. Persistent assignments and
+  imported Aethertuft/Aetherstripe files are not edited by appearance generation.
+- The 256 supported hair/face replacements are rebuilt from source-verified game
+  files using copy/literal recipes. No complete original hair or face models are
+  packaged. Custom model overrides are skipped; changed game originals reject the
+  build. Generated models are content-addressed and hash-verified.
+
+Existing linked-mod integrations remain available for compatibility. Disable the
+standalone Aetherstripe option in a collection before enabling native shader
+marks there; its shared shader replacement is a conflicting source.
+
+## Still to implement and verify
+
+- The new inner-ear tufts on vanilla ears, and Highlights tips on vanilla ears.
+  These are not exposed as working options. `tools/appearance-models` inspects
+  the native `atr_top` ear sections for that prototype. The vanilla face sections
+  use skin materials while hair sections use hair materials; they need separate
+  treatment and native headgear visibility must be retained.
+- Structural earring deformation merging for replacement ears. The pack
+  deliberately contains no `human.pbd` replacement, so current skeleton/hand
+  deformation data is retained and replacement-ear earring placement is pending.
+- Self while logging in/out, external collection reassignment, GPose and Loom
+  previews, other plugins' temporary actor collections, and redraw cleanup.
+  Everyone currently installs on known persistent Penumbra collections; it does
+  not take over another plugin's temporary actor collection.
+- Actual appearance of skin finish, lipstick, overlapping masks and coloured
+  marks on body variants. D3D11 shader creation is an artifact check, not visual QA.
+
+## Catalogue authoring
+
+`appearance.json` schema 1 contains `Overlays`, native shader parameters,
+generated assets, model recipes, and SHA-256 hashes for all referenced files.
+Each overlay has a stable `Id`, a `Name`, a default `Method` (Texture=0, Shader=1),
+`Colors`, `Masks`, and optional `TextureOptions`. A colour preset is a hex colour,
+`Hair`, or `Highlights`. A texture preset maps game paths to package assets.
+Texture presets can be retained on a shader-capable design during conversion.
+
+Masks are `AFM1` + little-endian ushort width/height + one byte per pixel.
+Designs sharing a material use matching mask dimensions. The first enabled design
+uses R, then G, B and A. Mips average each channel independently, without alpha
+premultiplication. Layer order follows catalogue order. Capacity is four shader
+layers per material and is validated before applying presets.
+
+Models use `AFP1`, a signed little-endian output length, and commands:
+0 + int length + int source offset copies bytes; 1 + int length + literal bytes
+inserts custom data. Both source and reconstructed model hashes are recorded.
+Recipes are specific to supported source content, not arbitrary custom hair.
+
+Rebuild with Python/Pillow, .NET 10, Windows D3DCompiler and the accepted local
+asset inputs. The raw directory may be a scratch directory; preparation validates
+all recipes in the same process before reporting success:
+
+```powershell
+python tools/appearance/build_assets.py --tuft "../exports/Aethertuft - 1.2.6.pmp" --stripe "../exports/Aetherstripe/Aetherstripe - 0.1.6.pmp" --clan "../Kitty Clan Marks" --raw artifacts/appearance/raw --game "GAME/game/sqpack" --output assets/appearance.zip
+dotnet build src/Aetherform.csproj -c Release -m:1 -p:UseSharedCompilation=false
+dotnet run --project tools/appearance-check/Check.csproj -p:UseSharedCompilation=false -- assets/appearance.zip "../Kitty Clan Marks/source/chara/human/c0801/obj/face/f0002/material/mt_c0801f0002_fac_a.mtrl" "../Kitty Clan Marks/source/shader/sm5/shpk/skin.shpk"
+dotnet run --project tools/preset-wiring-check/Check.csproj -p:UseSharedCompilation=false -- src/bin/Release/net10.0-windows/Aetherform.dll
+```
+
+The source extractor reads only the requested paths from the installed game. The
+preparation tool writes workspace/scratch assets and never patches imported mods
+or collections. Before any plugin publication, follow the root release rules and
+the installation feed repository's checks and live-feed verification.
