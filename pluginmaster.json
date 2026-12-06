@@ -3,7 +3,7 @@
     "Author": "kaldigo",
     "Name": "Aetherform",
     "InternalName": "Aetherform",
-    "AssemblyVersion": "0.4.0.40",
+    "AssemblyVersion": "0.4.0.69",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "LoadRequiredState": 0,
@@ -17,10 +17,10 @@
       "aetherform",
       "penumbra"
     ],
-    "IconUrl": "https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/v0.4.0.40/assets/icon.png",
-    "DownloadLinkInstall": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.40/Aetherform.zip",
-    "DownloadLinkUpdate": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.40/Aetherform.zip",
-    "DownloadLinkTesting": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.40/Aetherform.zip",
-    "Changelog": "Fixes analysis registration when Dalamud loads the plugin from memory, enabling the installed source-matched analyses for Alternative Ruffled Dress and Diadochos Bottoms. The established no-analysis handler now restores lost authored exterior clearance against the selected AF body, including Hip Dips and Soft Butt, while keeping shared cloth/skin joins together. Validated on Diadochos Bottoms and Summer Sunset Beach Cover-up. Existing fits are retained; regenerate a fit to apply geometry corrections. In-game animation and physics review remains necessary."
+    "IconUrl": "https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/v0.4.0.69/assets/icon.png",
+    "DownloadLinkInstall": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.69/Aetherform.zip",
+    "DownloadLinkUpdate": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.69/Aetherform.zip",
+    "DownloadLinkTesting": "https://github.com/kaldigo/FFXIVAetherform/releases/download/v0.4.0.69/Aetherform.zip",
+    "Changelog": "Promotes the current testing feature set to stable: automatic garment analysis and the 1x runtime refit pipeline, standardized Penumbra size/options groups, corrected refit folder placement, and the updated wardrobe and preview controls. Fixes valid skin texture charts being overwritten at physical seams, including the Exarchic shoulder and Summer top/trunks boundaries. Uses the verified 0.4.0.66 refit runtime. Existing fits are retained; regenerate affected fits to apply the UV correction. Some garment clipping and movement issues remain under investigation; this release does not claim full fit acceptance."
   }
 ]
