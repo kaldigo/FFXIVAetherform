@@ -9,7 +9,30 @@ public sealed partial class Plugin
     private Dictionary<string,string> wardrobeNativeBody=[];
     private string wardrobeNativeGlobals="";
     private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips})});
-    private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Ready=appearance!=null,Overlays=true,PerPresetEarTips=true,GlobalScopes=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
+    private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Ready=appearance!=null,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
+    private string WardrobeOverlayCatalogue(string json)
+    {
+        var definitions=appearance?.Manifest.Overlays.Select(d=>new{d.Id,d.Name,Colors=d.ColorChoices,Channels=d.ColorChannels,Defaults=d.CustomDefaults,SupportsCustom=d.Method==OverlayMethod.Shader,d.Author,d.Website}).ToArray();
+        object[] rows=[];string status=appearanceStatus;
+        try
+        {
+            if(appearance!=null)
+            {
+                var state=JsonSerializer.Deserialize<Dictionary<string,string>>(json)??[];
+                var preset=NativeWardrobePreset(WardrobeSource(),state);
+                // The wardrobe contract includes disabled selected layers. The
+                // native editor's Rows helper intentionally shows active layers only.
+                rows=preset.OverlayOrder.Concat(preset.Overlays.Where(p=>p.Value.Enabled).Select(p=>p.Key)).Distinct().Select(id=>
+                {
+                    var definition=appearance.Manifest.Overlays.FirstOrDefault(d=>d.Id==id);
+                    var choice=preset.Overlays.GetValueOrDefault(id)??definition?.NewChoice()??new();
+                    return (object)new{Id=id,choice.Enabled,choice.Color,CustomColors=Enumerable.Range(0,definition?.ColorChannels.Length??1).Select(i=>definition?.CustomColor(choice,i)??choice.Custom).ToArray()};
+                }).ToArray();
+            }
+        }
+        catch(Exception ex){status=ex.Message;}
+        return JsonSerializer.Serialize(new{Version=1,Ready=appearance!=null,Revision=NativeWardrobeRevision,Status=status,Definitions=definitions,Rows=rows});
+    }
     private string AppearanceGlobals()=>JsonSerializer.Serialize(new{Revision=JsonSerializer.Serialize(profiles.Presets.Miqote),Tails=profiles.Presets.Miqote.Tails.ToString(),Ears=profiles.Presets.Miqote.Ears.ToString(),ReplacementEars=profiles.Presets.Miqote.ReplacementEars,Status=appearanceStatus});
     private string ApplyAppearanceGlobals(string expected,string json)
     {

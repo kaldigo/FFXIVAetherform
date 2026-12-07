@@ -14,11 +14,29 @@ internal static class WardrobeAppearance
     }
     internal const string Prefix = "appearance:";
     internal const string Tips = "appearance:ear-tips";
+    internal const string Order = "appearance:overlay-order";
     internal static bool HasChoices(IReadOnlyDictionary<string,string> state) => state.Keys.Any(k => k.StartsWith(Prefix,StringComparison.Ordinal));
     internal static bool RequiresBody(IReadOnlyDictionary<string,string> state) => state.Keys.Any(k=>k!="$race"&&!k.StartsWith(Prefix,StringComparison.Ordinal)&&!k.StartsWith("integration:aetherform.integration.",StringComparison.Ordinal));
     internal static void Apply(AetherPreset preset, IReadOnlyDictionary<string,string> state, IEnumerable<OverlayDefinition> definitions)
     {
-        foreach(var definition in definitions)
+        var catalogue=definitions.ToArray();
+        string[]? order=null;
+        if(state.TryGetValue(Order,out var encoded))
+        {
+            try{order=System.Text.Json.JsonSerializer.Deserialize<string[]>(encoded)??throw new InvalidDataException("Missing overlay list.");}
+            catch(System.Text.Json.JsonException){throw new InvalidDataException("Invalid overlay list.");}
+            if(order.Any(string.IsNullOrWhiteSpace)||order.Distinct().Count()!=order.Length)throw new InvalidDataException("An overlay is listed more than once or has no design.");
+            if(order.Any(id=>!catalogue.Any(d=>d.Id==id)))throw new InvalidDataException("A selected overlay is not available in this Aetherform version.");
+            // An explicit list replaces the inherited list, including when empty.
+            foreach(var choice in preset.Overlays.Values)choice.Enabled=false;
+            preset.OverlayOrder=[..order];
+            foreach(string id in order)
+            {
+                if(!preset.Overlays.TryGetValue(id,out var choice))preset.Overlays[id]=choice=catalogue.Single(d=>d.Id==id).NewChoice();
+                choice.Enabled=true;
+            }
+        }
+        foreach(var definition in catalogue)
         {
             string prefix=Prefix+"overlay:"+definition.Id+":";
             if(!state.Keys.Any(k=>k.StartsWith(prefix,StringComparison.Ordinal)))continue;
@@ -38,10 +56,13 @@ internal static class WardrobeAppearance
                 if(choice.Color=="Custom")for(int i=1;i<definition.ColorChannels.Length;i++)definition.ResolveColor(new(){Color="Custom",Custom=definition.CustomColor(choice,i)});
             }
             preset.Overlays[definition.Id]=choice;
+            if(order!=null&&!order.Contains(definition.Id))choice.Enabled=false;
         }
         if(state.TryGetValue(Tips,out var tips))preset.HighlightTips=tips switch{"Off"=>false,"Highlights"=>true,_=>throw new InvalidDataException("Unknown ear-tip colour.")};
-        var known=definitions.SelectMany(d=>new[]{Prefix+"overlay:"+d.Id+":enabled",Prefix+"overlay:"+d.Id+":color",Prefix+"overlay:"+d.Id+":custom"}
-            .Concat(Enumerable.Range(1,Math.Max(0,d.ColorChannels.Length-1)).Select(i=>Prefix+"overlay:"+d.Id+":custom:"+i))).Append(Tips).ToHashSet();
-        if(state.Keys.Any(k=>k.StartsWith(Prefix,StringComparison.Ordinal)&&!known.Contains(k)))throw new InvalidDataException("This version of Aetherform does not support a saved appearance option.");
+        var known=catalogue.SelectMany(d=>new[]{Prefix+"overlay:"+d.Id+":enabled",Prefix+"overlay:"+d.Id+":color",Prefix+"overlay:"+d.Id+":custom"}
+            .Concat(Enumerable.Range(1,Math.Max(0,d.ColorChannels.Length-1)).Select(i=>Prefix+"overlay:"+d.Id+":custom:"+i))).Append(Tips).Append(Order).ToHashSet();
+        bool Retained(string key)=>order!=null&&key.StartsWith(Prefix+"overlay:",StringComparison.Ordinal)&&!order.Any(id=>key.StartsWith(Prefix+"overlay:"+id+":",StringComparison.Ordinal));
+        if(state.Keys.Any(k=>k.StartsWith(Prefix,StringComparison.Ordinal)&&!known.Contains(k)&&!Retained(k)))throw new InvalidDataException("This version of Aetherform does not support a saved appearance option.");
+        OverlayList.Validate(preset);
     }
 }

@@ -28,6 +28,7 @@ public sealed partial class Plugin
         pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").RegisterFunc(ApplyWardrobe);
         pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").RegisterAction(ReleaseWardrobe);
         pi.GetIpcProvider<string>("Aetherform.GetAppearanceCapabilities.V1").RegisterFunc(AppearanceCapabilities);
+        pi.GetIpcProvider<string,string>("Aetherform.GetAppearanceOverlayCatalogue.V1").RegisterFunc(WardrobeOverlayCatalogue);
         pi.GetIpcProvider<string>("Aetherform.GetAppearanceGlobals.V1").RegisterFunc(AppearanceGlobals);
         pi.GetIpcProvider<string,string,string>("Aetherform.ApplyAppearanceGlobals.V1").RegisterFunc(ApplyAppearanceGlobals);
     }
@@ -39,6 +40,7 @@ public sealed partial class Plugin
         pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").UnregisterFunc();
         pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").UnregisterAction();
         pi.GetIpcProvider<string>("Aetherform.GetAppearanceCapabilities.V1").UnregisterFunc();
+        pi.GetIpcProvider<string,string>("Aetherform.GetAppearanceOverlayCatalogue.V1").UnregisterFunc();
         pi.GetIpcProvider<string>("Aetherform.GetAppearanceGlobals.V1").UnregisterFunc();
         pi.GetIpcProvider<string,string,string>("Aetherform.ApplyAppearanceGlobals.V1").UnregisterFunc();
     }

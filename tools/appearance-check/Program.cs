@@ -81,6 +81,14 @@ Reject(()=>WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["ap
 Reject(()=>WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:overlay:unknown:enabled"]="true"},[shader,ipcTattoo]),"Unknown saved overlay silently applied");
 Reject(()=>WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:overlay:classic:color"]="Custom"},[new(){Id="classic",Name="Classic",Method=OverlayMethod.Texture,TextureOptions=new(){["Original"]=[]}}]),"Traditional overlay accepted custom through IPC");
 Guid first=Guid.NewGuid(),second=Guid.NewGuid();
+var listPreset=new AetherPreset{Overlays=new(){["marks"]=new(){Enabled=true,Color="Hair"}},OverlayOrder=["marks"]};
+WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[\"ipcTattoo\",\"marks\"]"},{"appearance:overlay:marks:enabled","false"}},[shader,ipcTattoo]);
+Check(listPreset.OverlayOrder.SequenceEqual(new[]{"ipcTattoo","marks"})&&listPreset.Overlays["ipcTattoo"].Enabled&&!listPreset.Overlays["marks"].Enabled,"Wardrobe order or disabled selected layer lost");
+WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[]"},{"appearance:overlay:retired:custom","#ABCDEF"}},[shader,ipcTattoo]);
+Check(listPreset.OverlayOrder.Count==0&&listPreset.Overlays.Values.All(c=>!c.Enabled),"Empty wardrobe list retained inherited overlays");
+Reject(()=>WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[\"marks\",\"marks\"]"}},[shader,ipcTattoo]),"Duplicate wardrobe layers accepted");
+Reject(()=>WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[\"unavailable\"]"}},[shader,ipcTattoo]),"Unavailable selected layer accepted");
+Reject(()=>WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[bad"}},[shader,ipcTattoo]),"Malformed layer list accepted");
 var before=new PresetBook{Items=new(){[preset.Id]=preset},Assignments=new(){[first]=preset.Id,[second]=preset.Id}};
 var after=JsonSerializer.Deserialize<PresetBook>(JsonSerializer.Serialize(before))!;after.Items[preset.Id].Overlays["marks"].Custom="#FFFFFF";
 Check(PresetPlan.Affected(before,after,[first,second]).Length==2,"Shared preset overlay change misses a collection");
@@ -136,7 +144,6 @@ try
     var withHair=assets.Overlays(clan,game=>game==hairRoute?hair:Read(game));
     Check(!withHair.ContainsKey(hairRoute)&&withHair.Count==rendered.Count&&rendered.All(p=>withHair.GetValueOrDefault(p.Key)==p.Value),"Unrelated body hair aborted or changed valid skin overlays");
     Console.WriteLine("Passed mixed skin/body-hair candidate regression; body hair without a diffuse sampler is left untouched.");
-
     Check(rendered.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&!rendered.ContainsKey("shader/sm5/shpk/skin.shpk")&&rendered.Keys.Any(k=>k.EndsWith(".mtrl")),"Clan marks did not generate isolated shader resources");
     var tattoo=new OverlayDefinition{Id="tattoo-test",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#102030"},Masks=new(assets.Manifest.Overlays[0].Masks)};
     assets.Manifest.Overlays.Add(tattoo);clan[tattoo.Id]=new(){Enabled=true,Color="Ink"};

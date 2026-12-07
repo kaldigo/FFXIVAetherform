@@ -34,15 +34,24 @@ palette is retained as provenance rather than exposed as separate controls.
 The Overlays page shows selected layers. Choose Add overlay, select a design,
 then choose its colour preset or edit its custom ink colours. Layers can be
 reordered or removed; removing one retains its saved colour choices. Only active
-layers are shown. The page uses the same flat rows and outlined cards as the
-unpublished Aetherloom overlay editor: one card per selected design, a searchable
-add picker, custom colour swatches, and compact layer action icons. There is no
-separate Enable control. The page has a distinct stacked-layers icon.
+layers are shown. The page uses Aetherloom-style outlined cards, flat rows, a
+searchable add picker, custom swatches and compact layer-action icons. There is
+no Enable toggle; the navigation icon is a distinct stack of layers.
+See [the rendered UI review](overlays/README.md).
 
-Candidate materials are checked for `skin.shpk` before any diffuse sampler is
-read. Bibo body-hair materials use `hair.shpk` and are left untouched. The full
-catalogue routing check covers a mixed skin/body-hair collection; a local check
-also uses the actual Bibo body-hair material without a diffuse sampler.
+Aetherloom can read definitions and effective selected rows through
+`GetAppearanceOverlayCatalogue.V1(string stateJson)`. `OverlayLists` capability
+advertises support for the flat wardrobe key `appearance:overlay-order`, whose
+string value is a JSON array of selected IDs. This is a complete list replacement,
+including when empty; disabled selected rows remain in the array. The wardrobe
+catalogue responses also retain those disabled rows, independently of
+the native editor's active-only list. Removing a row excludes it from the response
+while retaining its saved colour history.
+Existing `appearance:overlay:<id>:enabled/color/custom` keys continue to work, and
+`custom:1` onwards store additional inks when `MultiColorOverlays` is advertised.
+Duplicates and unavailable selected entries are rejected through the normal IPC
+error boundary. Removed designs can retain inactive colour history. Catalogue
+reads use a copied preset and never apply live scopes or preview collections.
 
 Coverage is selected automatically from the active material's diffuse layout.
 Known material layouts also support custom skins with private diffuse paths.
