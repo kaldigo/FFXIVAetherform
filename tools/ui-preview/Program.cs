@@ -27,6 +27,7 @@ internal sealed class Preview:Form
     private readonly System.Windows.Forms.Timer timer=new(){Interval=30};
     private GlSurface? surface;
     private int frame;
+    private readonly bool overlayPicker;
     private ImTextureID mark;
     private static readonly Assembly assembly=typeof(Aetherform.Plugin).Assembly;
     private static readonly BindingFlags flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
@@ -36,9 +37,14 @@ internal sealed class Preview:Form
     private static void Field(object target,string name,object? value)=>target.GetType().GetField(name,flags)!.SetValue(target,value);
     private static void Prop(object target,string name,object? value)=>target.GetType().GetProperty(name,flags)!.SetValue(target,value);
     private static object Get(object target,string name)=>target.GetType().GetProperty(name,flags)!.GetValue(target)!;
-    private Action Draw(string name)=>typeof(Aetherform.Plugin).GetMethod(name,flags)!.CreateDelegate<Action>(plugin);
+    private Action Draw(string name)
+    {
+        var draw=typeof(Aetherform.Plugin).GetMethod(name,flags)!.CreateDelegate<Action>(plugin);
+        return name=="DrawOverlays"&&overlayPicker?()=>{if(frame==1)Call(plugin,"OpenOverlayPicker");draw();if(frame>=3&&!ImGui.IsPopupOpen("overlay-picker"))throw new InvalidOperationException("Overlay picker did not stay open.");}:draw;
+    }
     internal Preview(string package,string page,string capture,bool compact)
     {
+        overlayPicker=page=="overlays-picker";if(overlayPicker)page="overlays";
         this.capture=capture;ClientSize=compact?new Size(480,820):new Size(760,900);Text="Aetherform layout review";
         SetStyle(ControlStyles.Opaque|ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint,true);
         plugin=RuntimeHelpers.GetUninitializedObject(typeof(Aetherform.Plugin));
@@ -67,13 +73,13 @@ internal sealed class Preview:Form
         if(page=="overlays")
         {
             var assets=New("AppearanceAssets",Path.GetFullPath("assets/appearance.zip"),Path.GetFullPath("artifacts/ui-preview-assets"),CancellationToken.None);
-            Field(plugin,"appearance",assets);Field(plugin,"appearanceStatus","");Field(plugin,"selectedOverlay","clan-marks");
+            Field(plugin,"appearance",assets);Field(plugin,"appearanceStatus","");Field(plugin,"overlaySearch","");
             var definitions=(System.Collections.IEnumerable)Get(Get(assets,"Manifest"),"Overlays");
             var selected=(System.Collections.IDictionary)Get(preset,"Overlays");
             foreach(var definition in definitions)
             {
-                string id=(string)Get(definition!,"Id");if(id is not ("clan-marks" or "jxt-dainty-blossom"))continue;
-                var choice=Call(definition!,"NewChoice")!;Prop(choice,"Enabled",true);Prop(choice,"Color","Custom");selected[id]=choice;
+                string id=(string)Get(definition!,"Id");if(id is not ("clan-marks" or "jxt-rosebud"))continue;
+                var choice=Call(definition!,"NewChoice")!;Prop(choice,"Enabled",true);Prop(choice,"Color",id=="clan-marks"?"Moon Two-tone":"Custom");selected[id]=choice;
             }
         }
         var profiles=New("Profiles");Prop(profiles,"Presets",JsonSerializer.Deserialize(JsonSerializer.Serialize(book),Type("PresetBook"))!);
@@ -85,6 +91,7 @@ internal sealed class Preview:Form
         Field(plugin,"selected",collection);Field(plugin,"collections",new Dictionary<Guid,string>{{collection,"Default"},{second,"Screenshots"}});
         Field(plugin,"bodyRelease",Type("BodySetup").GetField("Package",flags)!.GetValue(null));
         shell.Selected=page;shell.Close=()=>Close();shell.Dock=Draw("DrawPresetFooter");shell.DockHeight=PresetFooter.Height(ClientSize.Width-32);
+        if(page=="overlays")shell.BackdropSampler=typeof(Aetherform.Plugin).GetMethod("OverlayBackdrop",flags)!.CreateDelegate<Func<Vector2,Vector3>>();
         timer.Tick+=(_,_)=>{using var graphics=CreateGraphics();OnPaint(new PaintEventArgs(graphics,ClientRectangle));};
     }
     protected override CreateParams CreateParams{get{var p=base.CreateParams;p.ClassStyle|=0x20;return p;}}
@@ -98,7 +105,8 @@ internal sealed class Preview:Form
     protected override void OnPaint(PaintEventArgs e)
     {
         if(surface==null)return;
-        var io=ImGui.GetIO();io.DisplaySize=new(ClientSize.Width,ClientSize.Height);io.DeltaTime=1/30f;ImGui.NewFrame();
+        var io=ImGui.GetIO();io.DisplaySize=new(ClientSize.Width,ClientSize.Height);io.DeltaTime=1/30f;
+        ImGui.NewFrame();
         ImGui.SetNextWindowPos(Vector2.Zero);ImGui.SetNextWindowSize(io.DisplaySize);WindowShell.PushHostStyle();
         ImGui.Begin("Aetherform preview",WindowShell.HostFlags|ImGuiWindowFlags.NoMove|ImGuiWindowFlags.NoResize|ImGuiWindowFlags.NoSavedSettings);
         try{shell.Draw("Aetherform","",[
@@ -111,7 +119,7 @@ internal sealed class Preview:Form
             (p,s)=>ImGui.GetWindowDrawList().AddImage(mark,p,p+new Vector2(s),new Vector2(.1f),new Vector2(.9f)));}
         finally{ImGui.End();WindowShell.PopHostStyle();}
         ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);
-        if(++frame==4){surface.Capture(capture,ClientSize.Width,ClientSize.Height);BeginInvoke(Close);}
+        if(++frame==(overlayPicker?8:4)){surface.Capture(capture,ClientSize.Width,ClientSize.Height);BeginInvoke(Close);}
     }
     protected override void OnFormClosed(FormClosedEventArgs e){timer.Dispose();surface?.Dispose();ImGui.DestroyContext();base.OnFormClosed(e);}
 }

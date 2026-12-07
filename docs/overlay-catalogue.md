@@ -34,7 +34,9 @@ palette is retained as provenance rather than exposed as separate controls.
 The Overlays page shows selected layers. Choose Add overlay, select a design,
 then choose its colour preset or edit its custom ink colours. Layers can be
 reordered or removed; removing one retains its saved colour choices. Only active
-layers are shown. The compact list edits one selected design at a time, with no
+layers are shown. The page uses the same flat rows and outlined cards as the
+unpublished Aetherloom overlay editor: one card per selected design, a searchable
+add picker, custom colour swatches, and compact layer action icons. There is no
 separate Enable control. The page has a distinct stacked-layers icon.
 
 Candidate materials are checked for `skin.shpk` before any diffuse sampler is
