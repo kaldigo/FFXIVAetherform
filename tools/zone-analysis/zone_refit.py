@@ -112,6 +112,10 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         shell_contact=shell_classifier(mesh,graph['faceZone'],shell_pairs,native_shells)
         controls=hard_controls(t,graph['faceZone'],zones,binding['uvBackedVertex'])
         from zone_stage_geometry import prepare as prepare_stage
+        from zone_shared_support import apply as shared_support,waist_field
+        with np.load(atlas) as selected_body:
+            graph['sharedWaistSupportDriver']=waist_field(selected_body)
+            candidate,result['sharedWaistSupport']=shared_support(mesh,candidate,binding,zones,graph,selected_body,driver=graph['sharedWaistSupportDriver'])
         candidate,source_reference,result['shellCoherence'],result['orientationRepair']=prepare_stage(mesh,candidate,binding,zones,graph,result['solve'],shell_pairs,controls=controls)
         result['shellCoherence']['sourceEvidence']=evidence
         np.savez_compressed(out/'source-shell-coherence.npz',pairs=shell_pairs)

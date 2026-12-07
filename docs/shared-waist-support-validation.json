@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "feature": "Common waist support deformation and carried-offset rotation",
+  "candidateRuntimeVersion": "0.4.0.88",
+  "published": false,
+  "selectedBody": {
+    "chest": "Small",
+    "legs": "Medium",
+    "hipDips": false,
+    "softButt": false
+  },
+  "customisePreset": {
+    "waist": [
+      1,
+      0.95,
+      1.03
+    ],
+    "buttock": [
+      1.05,
+      1,
+      1
+    ],
+    "lowerButtock": [
+      1.1,
+      1.1,
+      1.1
+    ]
+  },
+  "coldFittingCases": 8,
+  "coldFittingPassed": 8,
+  "customiseCases": 4,
+  "finalStaticAndNativeExportPassed": 8,
+  "unitTestsPassed": 212,
+  "caseNames": [
+    "Weathered Fili Gilet / base",
+    "Cashmere Skirt of Aiming / base",
+    "Weathered Fili Gilet / Customise+",
+    "Cashmere Skirt of Aiming / Customise+",
+    "Ao Dai / Customise+",
+    "Ruffled Dress / base",
+    "Velveteen Coatee / Customise+",
+    "Scorpion armour / base"
+  ],
+  "coldSeconds": {
+    "minimum": 75.77048680000007,
+    "mean": 138.51048119999905,
+    "maximum": 263.21350860001985,
+    "timingScope": "Two concurrent isolated regression workers; not a standalone performance benchmark"
+  },
+  "finalizationScope": "Hash-verified accepted coupled-clearance stages, rerun corrected carried offsets, unchanged full static gates, native writer and independent readback",
+  "fractionalContinuationVerified": true,
+  "fullStepBehaviorBitwiseIdenticalOnAllEightSources": true,
+  "newIndependentPenetrations": 0,
+  "reversedFaces": 0,
+  "unsatisfiedFiniteRows": 0,
+  "sourceFitsUnchanged": true,
+  "publishedMovementPolicyRetained": true,
+  "runtimeArchiveSha256": "ebc561a6f24daa55a6c6c86db5c92802079df151bcdb6b41dec13c8e5f667e9e",
+  "sourceHashes": {
+    "tools/zone-analysis/zone_refit.py": "cc2e44527bf894489dd2fecf515d4fa51c6db1b0db07002f7f4311cbc01d2913",
+    "tools/zone-analysis/zone_shared_support.py": "fb3d4b4db453a2b9c1a7705ebe25ac03db0e3a7324af31b879da8c7e7600f83e",
+    "tools/zone-analysis/zone_continuation.py": "ed2e415d4cfa5a3c34592ca1418fa5f4da0abf4dcd8d421bcabbc46bd4e4b186",
+    "runtime/refit/local_sheet_clearance.py": "c751baada1542a506a1413d8f9dbac7e8ce1c2324fc0b54a3008eb83e8f106f5"
+  }
+}
