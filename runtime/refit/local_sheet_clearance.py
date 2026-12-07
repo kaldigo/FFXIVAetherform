@@ -5,6 +5,14 @@ from scipy.sparse.csgraph import dijkstra
 from compare_af_bases import closest_surface
 from triangle_ray_tree import TriangleRayTree
 
+def carried_positions(before,after,host,bary,children):
+    """Keep a carried detail's offset in its parent's moving surface frame."""
+    from zone_solve import triangle_frames
+    offset=before[children]-np.einsum('ni,nij->nj',bary,before[host])
+    rotation=triangle_frames(after[host])@triangle_frames(before[host]).transpose(0,2,1)
+    return np.einsum('ni,nij->nj',bary,after[host])+np.einsum('nij,nj->ni',rotation,offset)
+
+
 def correct(mesh,zones,face_zone,position,samples,fixed=None):
     import osqp
     q=np.asarray(position);p=mesh['nativeFlatPosition'];t=mesh['triangles'];N=len(q)
@@ -68,7 +76,15 @@ def correct(mesh,zones,face_zone,position,samples,fixed=None):
         driver_delta=np.zeros_like(q);driver_delta[variables]=solved.x.reshape(-1,3);delta=P@driver_delta
         np.testing.assert_array_equal(delta[locked],0.)
         result+=delta
+        transport=0.
+        if len(children):
+            host=t[master_faces[hit]]
+            moved=carried_positions(q,result,host,b,children)
+            free_child=~locked[children]
+            transport=float(np.linalg.norm(moved[free_child]-result[children[free_child]],axis=1).max(initial=0))
+            result[children[free_child]]=moved[free_child]
+            delta[children[free_child]]=moved[free_child]-q[children[free_child]]
         audits.append(dict(root=int(root),family=sorted(family),applied=True,rows=len(rows),driverVertices=len(variables),supportRadiusMm=radius,
             maximumMovementMm=float(np.linalg.norm(delta,axis=1).max(initial=0)),changedVertices=int((np.linalg.norm(delta,axis=1)>1e-8).sum()),
-            minimumRestoredConstraintMarginMm=float((A@solved.x-bound).min(initial=0))))
+            minimumRestoredConstraintMarginMm=float((A@solved.x-bound).min(initial=0)),maximumCarriedOffsetTransportMm=transport))
     return result,audits

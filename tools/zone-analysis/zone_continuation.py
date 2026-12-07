@@ -16,10 +16,13 @@ def advance(mesh,initial,binding,zones,graph,cloth,shell_evidence,context):
     for attempt in range(40):
         next_alpha=min(1.,alpha+step);rotation=polar((1-next_alpha)*np.eye(3)+next_alpha*binding['bodyRotation'])
         seed=p+next_alpha*(initial-p);stage_binding={**binding,'bodyRotation':rotation,'bodyMorphFraction':next_alpha}
-        stage_failure=None
+        stage_failure=None;solved={}
         try:
             supported,solved=solve(p,t,seed,rotation,binding['uvBackedVertex'],zones,graph)
             candidate=current+supported-previous_support;candidate[exact]=seed[exact]
+            if graph.get('sharedWaistSupportDriver') is not None:
+                from zone_shared_support import apply as shared_support
+                candidate,solved['sharedWaistSupport']=shared_support(mesh,candidate,stage_binding,zones,graph,driver=graph['sharedWaistSupportDriver'])
             candidate,reference,_,orientation_repair=prepare_stage(mesh,candidate,stage_binding,zones,graph,solved,pairs,controls=controls,exact=exact)
             candidate,audit=clearance(mesh,candidate,seed,stage_binding,zones,graph,cloth,solved['assemblyFrame'],source_reference_normals=reference,context=context,shell_evidence=shell_evidence)
             complete=audit['adopted'] and audit['remainingNovelSkinClothPairs']==0 and audit['remainingClothingPairs']==0
@@ -32,6 +35,7 @@ def advance(mesh,initial,binding,zones,graph,cloth,shell_evidence,context):
             orientation_repair=dict(stageRejected=True)
         history.append(dict(alpha=float(next_alpha),step=float(step),accepted=bool(complete),remainingSkinPairs=audit['remainingNovelSkinClothPairs'],remainingClothingPairs=audit['remainingClothingPairs'],orientationFailures=len(orientation['opposedFaces']),orientationRepair=orientation_repair))
         if stage_failure is not None:history[-1]['stageFailure']=stage_failure
+        if 'sharedWaistSupport' in solved:history[-1]['sharedWaistSupport']=solved['sharedWaistSupport']
         print('layer continuation',history[-1],flush=True)
         if not complete:
             step*=.5
