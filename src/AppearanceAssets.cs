@@ -33,6 +33,10 @@ internal sealed class ModelRecipe
     public string SourceHash { get; set; } = "";
     public string ResultHash { get; set; } = "";
     public string Patch { get; set; } = "";
+    public string EarlessHash { get; set; } = "";
+    public int[][] HiddenEarRanges { get; set; } = [];
+    public string ScalpPatch { get; set; } = "";
+    public string ScalpHash { get; set; } = "";
 }
 
 internal sealed class AppearanceAssets
@@ -154,9 +158,31 @@ internal sealed class AppearanceAssets
     internal string Generate(ModelRecipe recipe, byte[] original)
     {
         if (Hash(original) != recipe.SourceHash) throw new InvalidDataException("The game model changed; its Aetherform ear recipe needs updating.");
-        string ready = Path.Combine(cache, recipe.ResultHash + ".mdl");
-        EnsureFile(ready, () => ApplyRecipe(original, File.ReadAllBytes(Asset(recipe.Patch))), recipe.ResultHash);
+        string expected=recipe.ScalpHash.Length>0?recipe.ScalpHash:recipe.EarlessHash.Length>0?recipe.EarlessHash:recipe.ResultHash;
+        string ready = Path.Combine(cache, expected + ".mdl");
+        EnsureFile(ready, () =>
+        {
+            byte[] result=ApplyRecipe(original,File.ReadAllBytes(Asset(recipe.Patch)));
+            if(Hash(result)!=recipe.ResultHash)throw new InvalidDataException("Ear recipe result failed verification.");
+            result=HideEarTriangles(result,recipe.HiddenEarRanges);
+            if(recipe.ScalpPatch.Length==0)return result;
+            if(Hash(result)!=recipe.EarlessHash)throw new InvalidDataException("Scalp coverage source failed verification.");
+            return ApplyRecipe(result,File.ReadAllBytes(Asset(recipe.ScalpPatch)));
+        }, expected);
         return ready;
+    }
+    internal static byte[] HideEarTriangles(byte[] model,int[][] ranges)
+    {
+        // A full-mesh draw can bypass the per-part counts. Degenerate the native
+        // ear indices too, without touching hair vertices or the added ears.
+        int end=0;
+        foreach(var range in ranges)
+        {
+            if(range.Length!=2||range[0]<end||range[0]%2!=0||range[1]<=0||range[1]%6!=0||range[0]>model.Length-range[1])
+                throw new InvalidDataException("Invalid hidden ear triangle range.");
+            model.AsSpan(range[0],range[1]).Clear();end=range[0]+range[1];
+        }
+        return model;
     }
     internal static byte[] ApplyRecipe(byte[] original, byte[] patch)
     {
