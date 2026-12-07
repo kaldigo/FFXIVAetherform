@@ -13,6 +13,7 @@ public sealed partial class Plugin
     private readonly SettingsPage installationPage=new();
     private bool visible;
     private string presetError="";
+    private string presetErrorDetails="";
     private string presetName="";
     private Guid? pendingPreset;
     private bool removingPreset;
@@ -72,7 +73,9 @@ public sealed partial class Plugin
             try
             {
                 ImGui.PushTextWrapPos(ImGui.GetCursorPosX()+420);ImGui.TextWrapped(presetError);ImGui.PopTextWrapPos();
-                if(Controls.ActionButton("Close")){presetError="";ImGui.CloseCurrentPopup();}
+                if(Controls.ActionButton("Copy error details"))ImGui.SetClipboardText(presetErrorDetails);
+                ImGui.SameLine();
+                if(Controls.ActionButton("Close")){presetError="";presetErrorDetails="";ImGui.CloseCurrentPopup();}
             }
             finally{ImGui.EndPopup();}
         }

@@ -13,6 +13,19 @@ remains the twentieth design.
 All these catalogue entries use the shader method. The original Moon Two-tone,
 Moon Muted and Moon Light clan-mark presets are also shader ink fields now.
 Their spatial colours are retained; they are not reduced to a single RGB tint.
+
+Corresponding Kitty native face presets now use colour fields recovered from
+the original game diffuse, retaining stripe gradients and relative strength.
+Sun Dark matches face 2; Sun Light matches faces 3/4; Moon Two-tone matches 101;
+Moon Light matches 102/104; Moon Muted matches 103. The unmarked face background
+and alpha retain native skin detail instead of the smoothed clanless resource.
+Hair/Highlights retain their shader path and marking coverage. Other palette
+styles remain recolours; body/Wolfy art and other Bibo overlays are unchanged.
+`kitty-native-colour-validation.json` records native source hashes and golden
+mark/background samples; CI checks them against the actual shipped palette,
+coverage and clean diffuse. These numerical checks remain separate from
+in-game visual confirmation.
+
 Traditional file/texture overlays remain supported by the renderer for other
 assets that need them.
 

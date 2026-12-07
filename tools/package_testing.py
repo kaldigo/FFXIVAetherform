@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Restore converted overlay palette colours to their original diffuse-paint behaviour, including Kitty Clan Mark from Aetherstripe. Verify the Bibo routes of all supplied overlay designs against the original mods. Apply fixed colours before native skin shading and preserve the working Hair/Highlights path. Prevent transparent palette edges from darkening under texture filtering. Includes the previous multiple-collection Proteus compatibility and Customise+ refitting fixes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
+                Changelog='Restore native Kitty Clan Mark face colours, stripe gradients and relative strength on their corresponding vanilla presets, including Sun Light on faces 3 and 4. Preserve vanilla skin detail outside the marks instead of replacing it with a smoothed clanless face. Retain the corrected Bibo overlay shader and shared Wolfy colours. Add Copy error details to application failures so intermittent access-denied errors can be diagnosed without locating the log. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

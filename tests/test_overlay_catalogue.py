@@ -1,5 +1,5 @@
 """Content regressions for the supplied JxT designs and original colour choices."""
-import hashlib,json,re,unittest,zipfile
+import hashlib,json,re,struct,unittest,zipfile,zlib
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -26,6 +26,31 @@ class OverlayCatalogueTests(unittest.TestCase):
         self.assertEqual({row['Id'] for row in report['Checks']},expected)
         self.assertTrue(all(row['Route'].startswith('chara/bibo') for row in report['Checks']))
         self.assertEqual({x['File']:x['SHA256'] for x in report['Sources']},{x['File']:x['SHA256'] for x in self.catalogue['OverlaySources']})
+
+    def test_kitty_native_face_colours_and_unmarked_skin_are_preserved(self):
+        report=json.loads((ROOT/'docs/kitty-native-colour-validation.json').read_text(encoding='utf8'))
+        self.assertEqual({row['Face'] for row in report['Checks']},{2,3,4,101,102,103,104})
+        clan=self.designs['clan-marks']
+        with zipfile.ZipFile(ROOT/'assets/appearance.zip') as pack:
+            def field(name):
+                raw=pack.read(name)
+                if raw[3:4]==b'2':raw=raw[:8]+zlib.decompress(raw[8:])
+                return raw[8:]
+            for row in report['Checks']:
+                material=row['Material'];preset=row['Preset']
+                self.assertEqual(clan['PaletteImages'][preset][material],row['Palette'])
+                self.assertEqual(clan['PresetMasks'][material][preset],row['Mask'])
+                self.assertEqual(self.catalogue['CleanDiffuse'][material],row['Clean'])
+                clean=pack.read(row['Clean']);self.assertEqual(struct.unpack_from('<I',clean,4)[0],5200)
+                art=field(row['Palette']);mask=field(row['Mask'])
+                for index,r,g,b in row['Samples']:
+                    coverage=mask[index]/255;opacity=art[index*4+3]/255
+                    for c,expected in enumerate([r,g,b]):
+                        ink=(art[index*4+c]*art[index*4+3]+127)//255
+                        value=clean[80+index*4+2-c]*(1-coverage)+ink/max(opacity,1e-8)*coverage
+                        self.assertLessEqual(abs(value-expected),1.1,(row['Face'],index,c))
+                for index,r,g,b,a in row['BackgroundSamples']:
+                    self.assertEqual(list(clean[80+index*4:84+index*4]),[b,g,r,a])
 
     def test_kitty_display_name_is_unambiguous(self):
         self.assertEqual(self.designs['clan-marks']['Name'],'Kitty Clan Mark')
