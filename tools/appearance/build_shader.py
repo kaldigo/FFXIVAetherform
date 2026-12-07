@@ -2,7 +2,7 @@
 
 Adapted from Aetherstripe's lipstick-preserving shader extension. Original
 instructions remain intact. Fixed inks paint the sampled diffuse before native
-skin shading; Hair/Highlights keep the original late tint path.
+skin shading; dynamic ink composes beneath native decals before material tint.
 """
 import json, re, struct, zlib
 from pathlib import Path
@@ -16,6 +16,10 @@ PALETTES = [crc(f'g_SamplerAetherformPalette{i}') for i in range(4)]
 
 def helper(mat, custom, frame, diffuse, sampler, texture, paint=False):
     palette_declarations='\n'.join(f'Texture2D<float4> palette{i}:register(t{texture+1+i});' for i in range(4))
+    active='any(((modes>=0) && (modes<.5)) || ((modes>=2.5) && (modes<3.5)))' if paint else 'any(((modes>=.5) && (modes<2.5)) || ((modes>=3.5) && (modes<4.5)))'
+    signature='float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float3 decalBase:COLOR1, float decalAlpha:COLOR2')
+    initial='nativeColor' if paint else 'decalBase'
+    output='result' if paint else 'nativeColor+(result-decalBase)*(1-decalAlpha)'
     source = f'''cbuffer Material:register(b{mat}) {{ float4 material[30]; }};
 cbuffer Customize:register(b{custom}) {{ float4 customize[7]; }};
 cbuffer Frame:register(b{frame}) {{ float4 frame[1]; }};
@@ -23,12 +27,16 @@ Texture2D<float4> diffuseMap:register(t{diffuse});
 Texture2D<float4> overlayMap:register(t{texture});
 {palette_declarations}
 SamplerState normalSampler:register(s{sampler});
-float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0 {{
+float3 main({signature}):SV_Target0 {{
+ float3 result={initial};
+ // Ordinary skin materials use disabled defaults. Avoid sampling optional
+ // overlay textures unless this material actually enables a layer.
+ float4 modes=float4(material[26].w,material[27].w,material[28].w,material[29].w);
+ [branch] if({active}) {{
  float bias=material[16].x+frame[0].w;
  float4 masks=overlayMap.SampleBias(normalSampler,uv,bias);
  float3 base=diffuseMap.SampleBias(normalSampler,uv,bias).rgb;
- float3 shading=base*base*material[0].rgb*material[0].rgb;
- float3 result=nativeColor;
+ float3 shading=base*base;
 '''
     for i, channel in enumerate('rgba'):
         if paint:
@@ -39,25 +47,31 @@ float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0 {{
  float3 ink{i}=lerp(layer{i}.rgb*12.92,1.055*pow(max(layer{i}.rgb,0),1.0/2.4)-.055,step(.0031308,layer{i}.rgb));
  float4 sampled{i}=palette{i}.SampleBias(normalSampler,uv,bias);
  float3 art{i}=sampled{i}.rgb/max(sampled{i}.a,1e-8);
- ink{i}=lerp(ink{i},art{i},(float)(layer{i}.w>=2.5));
- float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5));
+ ink{i}=lerp(ink{i},art{i},(float)(layer{i}.w>=2.5 && layer{i}.w<3.5));
+ float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5 && layer{i}.w<3.5));
  result=lerp(result,ink{i},masks.{channel}*fixed{i});
 '''
         else:
-            # Keep Aetherstripe's working Hair/Highlights path unchanged. Fixed
-            # inks have already gone through the complete native skin pipeline.
+            # Compose against the pre-decal base, then add only the uncovered
+            # colour delta to the native result. This preserves native decals
+            # and exactly retains the old dynamic colour when decal alpha is 0,
+            # including native tile/detail coefficients on the base skin.
             source += f'''float4 layer{i}=material[{26+i}];
  float3 ink{i}=lerp(customize[2].rgb,customize[3].rgb,(float)(layer{i}.w>=1.5));
- result=lerp(result,ink{i}*shading,masks.{channel}*(float)(layer{i}.w>=0.5 && layer{i}.w<2.5));
+ // Mode 4 is face Highlights. Reduce the skin diffuse's warm colour cast
+ // while retaining luminance and the selected highlight RGB. Body mode 2
+ // and Hair mode 1 keep their original colour treatment.
+ float3 shade{i}=lerp(shading,dot(shading,float3(.2126,.7152,.0722)).xxx,.35*(float)(layer{i}.w>=3.5 && layer{i}.w<4.5));
+ result=lerp(result,ink{i}*shade{i},masks.{channel}*(float)((layer{i}.w>=0.5 && layer{i}.w<2.5)||(layer{i}.w>=3.5 && layer{i}.w<4.5)));
  // Later fixed ink covers earlier Hair/Highlights while retaining its native
  // shaded result. This keeps the selected order meaningful for mixed modes.
- float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5));
- result=lerp(result,nativeColor,masks.{channel}*fixed{i});
+ float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5 && layer{i}.w<3.5));
+ result=lerp(result,decalBase,masks.{channel}*fixed{i});
 '''
-    source += 'return result; }'
+    source += f'}} return {output}; }}'
     blob=compile_hlsl(source); t=disassemble(blob); parts=dict(chunks(blob)); _, code=instructions(parts.get(b'SHEX',parts.get(b'SHDR'))); lines=asm_lines(t)
     body=[ins for line,ins in zip(lines,code) if not line.startswith('dcl_') and line!='ret']
-    assert not any(line.startswith(('if','loop','call','discard','retc')) for line in lines)
+    assert not any(line.startswith(('loop','call','discard','retc')) for line in lines)
     declaration=[ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and any(re.search(r'\bt'+str(slot)+r'\b',line) for slot in range(texture,texture+5))]
     assert len(declaration)==(5 if paint else 1)
     return body,int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]),declaration,source
@@ -81,9 +95,16 @@ def patch(blob):
     body,temps,decl,source=helper(mat,custom,frame,diffuse,sampler,texture)
     paint_body,paint_temps,paint_decl,paint_source=helper(mat,custom,frame,diffuse,sampler,texture,True)
     parts=chunks(blob); shex=next(b for n,b in parts if n in (b'SHEX',b'SHDR')); version,code=instructions(shex); lines=asm_lines(t)
-    matches=[i for i,s in enumerate(lines) if re.fullmatch(r'mul r\d+\.[xyzw]{3}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}',s)]
-    assert len(matches)==1
-    point=matches[0]+1; assert lines[point].startswith('mul r')
+    # Preserve every native decal instruction. Insert after the native decal
+    # composite, before material tint, passing its pre-decal base and opacity.
+    # The helper adds (overlay-base)*(1-opacity) to the already shaded result.
+    decal=binding(t,'g_DecalColor','cb')
+    decal_points=[i for i,line in enumerate(lines) if line.startswith('mad r') and re.search(r'cb'+str(decal)+r'\[0\]\.[xyzw]{4}$',line)]
+    assert len(decal_points)==1
+    tint=[i for i,line in enumerate(lines) if re.fullmatch(r'mul r\d+\.[xyzw]{3}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}',line)]
+    assert len(tint)==1
+    point=tint[0]-1
+    assert point>decal_points[0] and lines[point].startswith('mad r')
     # Current native skin variants use v2.xy for the primary diffuse UV.
     assert re.search(r'sample[^\n]*v2\.[xyzw]+, t'+str(diffuse)+r'\.',t)
     samples=[i for i,line in enumerate(lines) if line.startswith('sample') and re.search(r'\bt'+str(diffuse)+r'\.',line)]
@@ -101,11 +122,28 @@ def patch(blob):
         swizzle=[0]*4
         for channel,position in enumerate(components):swizzle[position]=channel
         last=move(dest,register_operand(result,swizzle=tuple(swizzle)))
-        return [first]+relocate(helper_body,base,result,old_temps+2)+[last]
+        if paint:return [first]+relocate(helper_body,base,result,old_temps+4)+[last]
+        # Native mad: colour = opacity * (decalColour - base) + base.
+        args=operands(target);assert len(args)==4
+        scalar=[]
+        for operand in args[1:3]:
+            candidate=target[slice(*operand)].copy()
+            if ((candidate[0]>>12)&255)!=0:continue
+            channels=[(candidate[0]>>(4+2*j))&3 for j in components]
+            if len(set(channels))==1:scalar.append((candidate,channels[0]))
+        assert len(scalar)==1
+        opacity,channel=scalar[0]
+        opacity[0]=(opacity[0]&~(255<<4))|(sum(channel<<(2*j) for j in range(4))<<4)
+        under=target[slice(*args[3])].copy();assert ((under[0]>>12)&255)==0
+        swizzle=[(under[0]>>(4+2*j))&3 for j in range(4)]
+        ordered=[swizzle[j] for j in components+[components[0]]]
+        under[0]=(under[0]&~(255<<4))|(sum(v<<(2*j) for j,v in enumerate(ordered))<<4)
+        copies=[first,move(register_operand(old_temps+2,7),under),move(register_operand(old_temps+3,1),opacity)]
+        return copies+relocate(helper_body,base,result,old_temps+4,{2:old_temps+2,3:old_temps+3})+[last]
     injections={point:splice(code[point],body),paint_point:splice(code[paint_point],paint_body,True)}
     before=[x.copy() for x in code]
     for i,line in enumerate(lines):
-        if line.startswith('dcl_temps '):code[i][1]=old_temps+2+max(temps,paint_temps)
+        if line.startswith('dcl_temps '):code[i][1]=old_temps+4+max(temps,paint_temps)
         if line.startswith(f'dcl_constantbuffer CB{mat}['):code[i][operands(code[i])[0][0]+2]=30
     for line,a,b in zip(lines,before,code):
         if not line.startswith(('dcl_temps ',f'dcl_constantbuffer CB{mat}[')):assert a==b

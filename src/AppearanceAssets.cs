@@ -181,7 +181,13 @@ internal sealed class AppearanceAssets
             string path=CachedTexture("mask:"+string.Join('|',maskNames),()=>MaskTexture(maskNames.Select(n=>File.ReadAllBytes(Asset(n))).ToArray()));
             string game = "chara/aetherform/overlays/" + Path.GetFileName(path);
             var colors = Enumerable.Repeat(new Vector4(0, 0, 0, -1), 4).ToArray();
-            for (int i = 0; i < layers.Length; i++) colors[i] = layers[i].ResolveColor(choices[layers[i].Id]);
+            for (int i = 0; i < layers.Length; i++)
+            {
+                colors[i] = layers[i].ResolveColor(choices[layers[i].Id]);
+                // Keep body Highlights unchanged; face marks need less skin tint
+                // so the selected highlight colour stays closer to the hair.
+                if(colors[i].W==2&&material.Contains("/obj/face/",StringComparison.Ordinal))colors[i].W=4;
+            }
             var palettes=Enumerable.Repeat(CachedTexture("white",()=>Texture([255,255,255,255],1,1)),4).ToArray();
             for(int i=0;i<layers.Length;i++)
             {
@@ -202,7 +208,8 @@ internal sealed class AppearanceAssets
                 string cleanGame = "chara/aetherform/overlays/" + Path.GetFileName(clean);
                 source = AppearanceMaterial.Diffuse(source, cleanGame); files[cleanGame] = Asset(clean);
             }
-            source=AppearanceMaterial.Shader(source,"aetherform_skin.shpk");
+            // Keep skin.shpk identity: Penumbra's native skin/decal binding
+            // recognizes this name. Ordinary materials use disabled defaults.
             source=AppearanceMaterial.Overlay(source, game, Manifest.Sampler, Manifest.Parameters, colors);
             for(int i=0;i<Manifest.PaletteSamplers.Length;i++)
             {
@@ -211,7 +218,7 @@ internal sealed class AppearanceAssets
             }
             files[material] = Store(source, ".mtrl"); files[game] = path;
         }
-        files["shader/sm5/shpk/aetherform_skin.shpk"] = Asset(Manifest.Shader);
+        files["shader/sm5/shpk/skin.shpk"] = Asset(Manifest.Shader);
         return files;
     }
 

@@ -1,5 +1,5 @@
 """Release-time integrity checks that do not require an installed game."""
-import hashlib,json,struct,sys,zipfile,zlib
+import hashlib,json,re,struct,sys,zipfile,zlib
 from pathlib import Path
 
 def check(path):
@@ -28,7 +28,8 @@ def check(path):
             assert 1<=len(overlay.get('ColorChannels',['Colour']))<=4
             for option in overlay['TextureOptions'].values():assert set(option.values())<=set(m['Hashes'])
         # Creation on WARP checks DXBC resource declarations and executable code.
-        from shader_tools import Shpk,gpu_validate_pixel_shaders
+        from shader_tools import Shpk,gpu_validate_pixel_shaders,disassemble,asm_lines,chunks,instructions,operands
+        from patch_helpers import binding
         shader=Shpk(z.read(m['Shader']));assert shader.param_size==480
         # WARP creation alone cannot detect the game's material resource binding
         # classification. An unbound overlay mask can sample unrelated resources.
@@ -38,6 +39,27 @@ def check(path):
         assert set(m['Parameters'])<=set(struct.unpack_from('<I',shader.data,shader.params_offset+8*i)[0] for i in range(shader.param_count))
         patched=[(s['index'],s['blob']) for s in shader.shaders if s['stage']=='ps' and any(v[0]==m['Sampler'] for kind,pos,v in s['resources'])]
         assert len(patched)==m.get('PatchedVariants',192);gpu_validate_pixel_shaders(patched)
+        # Ordinary skin materials share the extended shader. They must default
+        # to zero effect when they have no AF parameters or overlay textures.
+        for i in range(4):
+            assert struct.unpack_from('<4f',shader.data,shader.defaults_offset+416+i*16)==(0,0,0,-1)
+        # Inspect the actual injected input moves for all variants. The helper
+        # receives native colour, pre-decal base and scalar decal opacity, then
+        # changes only (overlay-base)*(1-opacity). GPU tests verify that formula.
+        for index,blob in patched:
+            text=disassemble(blob);mat=binding(text,'g_MaterialParameter','cb');decal=binding(text,'g_DecalColor','cb')
+            lines=asm_lines(text);parts=dict(chunks(blob));_,code=instructions(parts.get(b'SHEX',parts.get(b'SHDR')))
+            decal_point=next(i for i,line in enumerate(lines) if line.startswith('mad r') and re.search(r'cb'+str(decal)+r'\[0\]\.[xyzw]{4}$',line))
+            overlay_point=next(i for i in range(decal_point+1,len(lines)) if re.search(r'cb'+str(mat)+r'\[(26|27|28|29)\]',lines[i]))
+            combine=max(i for i in range(decal_point+1,overlay_point) if lines[i].startswith('mad r'))
+            assert all(line.startswith('mov r') for line in lines[combine+1:combine+4]),f'Missing decal input capture in variant {index}'
+            native=code[combine];args=operands(native);dest=native[slice(*args[0])];components=[j for j in range(4) if dest[0]&(1<<(4+j))]
+            base=native[slice(*args[3])];swizzle=[(base[0]>>(4+2*j))&3 for j in components]
+            copied=code[combine+2];source=copied[slice(*operands(copied)[1])]
+            assert source[1:]==base[1:] and [(source[0]>>(4+2*j))&3 for j in range(3)]==swizzle,f'Wrong pre-decal base in variant {index}'
+            copied=code[combine+3];source=copied[slice(*operands(copied)[1])]
+            candidates=[native[slice(*operand)] for operand in args[1:3]]
+            assert any(source[1:]==candidate[1:] and len({(candidate[0]>>(4+2*j))&3 for j in components})==1 and ((source[0]>>4)&3)==((candidate[0]>>(4+2*components[0]))&3) for candidate in candidates),f'Wrong decal opacity in variant {index}'
         print(f'Appearance catalogue verified: {len(m["Hashes"])} hashes, {len(m["Models"])} source-verified recipes, {len(patched)} WARP-validated shader variants.')
 
 if __name__=='__main__':check(Path(sys.argv[1]))

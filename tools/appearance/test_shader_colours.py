@@ -47,16 +47,20 @@ class Warp:
         desc=TextureDesc(len(data),1,1,1,2,1,0,0,8,0,0);initial=Initial(C.cast(raw,P),data.nbytes,0)
         texture=self.create(5,[P,P],C.byref(desc),C.byref(initial))
         return self.create(7,[P,P],texture,None)
-    def evaluate(self,paint,base,masks,palettes,material,custom,native):
+    def evaluate(self,paint,base,masks,palettes,material,custom,native,decal=None):
         n=len(base);source=helper(0,1,2,0,0,1,paint)[3]
-        source=source.replace('float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0','float3 compose(float2 uv, float3 nativeColor)')
+        source=source.replace('float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float3 decalBase:COLOR1, float decalAlpha:COLOR2')+'):SV_Target0','float3 compose(float2 uv, float3 nativeColor'+('' if paint else ', float3 decalBase, float decalAlpha')+')')
+        extra='' if paint else ',decals[id.x].rgb,decals[id.x].a'
         source=source.replace('.SampleBias(normalSampler,uv,bias)','.SampleLevel(normalSampler,uv,0)')
-        source+=f"\nStructuredBuffer<float4> inputs:register(t6); RWStructuredBuffer<float4> output:register(u0); [numthreads(1,1,1)] void main(uint3 id:SV_DispatchThreadID) {{ output[id.x]=float4(compose(float2((id.x+.5)/{n},.5),inputs[id.x].rgb),1); }}"
+        source+=f"\nStructuredBuffer<float4> inputs:register(t6); StructuredBuffer<float4> decals:register(t7); RWStructuredBuffer<float4> output:register(u0); [numthreads(1,1,1)] void main(uint3 id:SV_DispatchThreadID) {{ output[id.x]=float4(compose(float2((id.x+.5)/{n},.5),inputs[id.x].rgb{extra}),1); }}"
         blob=compile_hlsl(source,'cs_5_0');raw=C.create_string_buffer(blob)
         shader=self.create(18,[P,C.c_size_t,P],raw,len(blob),None)
         srvs=[self.texture(x) for x in [base,masks,*palettes]]
         inp=self.buffer(np.asarray(native,np.float32).tobytes(),8,misc=64,stride=16)
         srvs.append(self.create(7,[P,P],inp,None))
+        if decal is None:decal=np.column_stack((np.asarray(native)[:,:3],np.zeros(n)))
+        dec=self.buffer(np.asarray(decal,np.float32).tobytes(),8,misc=64,stride=16)
+        srvs.append(self.create(7,[P,P],dec,None))
         out=self.buffer(bytes(n*16),128,misc=64,stride=16);uav=self.create(8,[P,P],out,None)
         staging=self.buffer(bytes(n*16),0,usage=3,access=0x20000)
         constants=[self.buffer(np.asarray(x,np.float32).tobytes()) for x in [material,custom,np.zeros((1,4))]]
@@ -122,19 +126,48 @@ class ShaderColours(unittest.TestCase):
             native[:,:3]=np.random.default_rng(18).uniform(0,1,(257,3))
             if mode==-1:expected=native[:,:3]
             else:
-                ink=custom[2 if mode==1 else 3,:3];shading=base[:,:3]**2*mat[0,:3]**2
+                ink=custom[2 if mode==1 else 3,:3];shading=base[:,:3]**2
                 expected=native[:,:3]*(1-masks[:,:1])+ink*shading*masks[:,:1]
             np.testing.assert_allclose(self.gpu.evaluate(False,*args),expected,atol=2e-6,rtol=0)
     def test_mixed_layer_order_covers_earlier_hair_with_later_fixed_ink(self):
         for modes in [(1,3),(3,1),(2,0),(0,2),(1,3,2,0)]:
             args=self.inputs(257);base,masks,palettes,mat,custom,native=args
             native[:,:3]=np.random.default_rng(23).uniform(0,1,(257,3))
-            expected=native[:,:3].copy();shading=base[:,:3]**2*mat[0,:3]**2
+            expected=native[:,:3].copy();shading=base[:,:3]**2
             for i,mode in enumerate(modes):
                 mat[26+i,3]=mode;masks[:,i]=np.linspace(0,1,257)
                 target=custom[2 if mode==1 else 3,:3]*shading if mode in [1,2] else native[:,:3]
                 expected=expected*(1-masks[:,i:i+1])+target*masks[:,i:i+1]
             np.testing.assert_allclose(self.gpu.evaluate(False,*args),expected,atol=2e-6,rtol=0)
+
+    def test_face_highlights_reduce_warm_tint_without_changing_body_highlights(self):
+        args=self.inputs(257);base,masks,palettes,mat,custom,native=args
+        base[:,:3]=[.75,.55,.45];native[:,:3]=base[:,:3];masks[:,0]=1;custom[3,:3]=[.6,.28,.46]
+        mat[26,3]=2;body=self.gpu.evaluate(False,*args)
+        np.testing.assert_allclose(body,custom[3,:3]*base[:,:3]**2,atol=2e-6,rtol=0)
+        mat[26,3]=4
+        np.testing.assert_allclose(self.gpu.evaluate(True,*args),base[:,:3],atol=2e-6,rtol=0)
+        face=self.gpu.evaluate(False,*args);shade=base[:,:3]**2
+        neutral=shade@np.array([.2126,.7152,.0722]);expected=custom[3,:3]*(shade*.65+neutral[:,None]*.35)
+        np.testing.assert_allclose(face,expected,atol=2e-6,rtol=0)
+        # Pink remains closer to the selected highlight hue instead of acquiring
+        # the red/blue ratio of the skin diffuse. Luminance of the shade is kept.
+        source_ratio=custom[3,0]/custom[3,2]
+        self.assertLess(abs(face[0,0]/face[0,2]-source_ratio),abs(body[0,0]/body[0,2]-source_ratio))
+        self.assertLess((face[0].max()-face[0].min())/face[0].max(),(body[0].max()-body[0].min())/body[0].max())
+
+    def test_native_decals_remain_visible_over_opaque_dynamic_layers(self):
+        for mode in [1,2,4]:
+            args=self.inputs(257);base,masks,palettes,mat,custom,native=args
+            mat[26,3]=mode;masks[:,0]=1
+            coverage=np.linspace(0,1,257)[:,None];colour=np.array([.08,.04,.03]);under=native[:,:3].copy()
+            native[:,:3]=under*(1-coverage)+colour*coverage
+            decal=np.column_stack((under,coverage))
+            actual=self.gpu.evaluate(False,*args,decal=decal)
+            shade=base[:,:3]**2
+            if mode==4:shade=shade*.65+(shade@np.array([.2126,.7152,.0722]))[:,None]*.35
+            expected=custom[2 if mode==1 else 3,:3]*shade*(1-coverage)+colour*coverage
+            np.testing.assert_allclose(actual,expected,atol=2e-6,rtol=0)
 
     def test_fixed_finish_keeps_native_skin_and_lipstick(self):
         for mode in [0,3]:

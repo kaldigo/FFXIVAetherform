@@ -1,8 +1,7 @@
-# Appearance integration: first implementation
+# Native appearance integration
 
-The existing Loom integration branch now has a native appearance catalogue in
-`assets/appearance.zip`. This is a local implementation, not a published plugin
-release. Native rendering and collection switching still need in-game QA.
+Aetherform embeds its native appearance catalogue in `assets/appearance.zip`.
+Artifact and regression checks are separate from in-game visual QA.
 
 ## Implemented
 
@@ -10,21 +9,21 @@ release. Native rendering and collection switching still need in-game QA.
   Coverage comes from the assets; there are no face/body selection controls.
 - Four independent shader mask channels allow marks and tattoos to coexist
   with separate colours. The catalogue can add another design without adding
-  design-specific controls or changing the shader. No tattoo artwork is bundled
-  yet; the test suite supplies an additional independently coloured mask layer.
+  design-specific controls or changing the shader. Bundled artwork has source
+  attribution and hash-verified masks/palettes.
 - Shader layers support fixed colours, Hair and Highlights. Material colours
   are linear RGB; custom colour input is sRGB hex. Disabled channels have mode -1.
 - Traditional texture/file overlays are supported alongside shader overlays.
-  The existing Moon palettes retain their original texture/material files.
+  Bundled Moon palettes use shader ink fields.
   Traditional overlays do not offer Custom. Two traditional packs which replace
   the same resource differently are rejected instead of silently hiding a layer;
   combine those textures or convert one design to shader masks.
-- The shader is `aetherform_skin.shpk`. Only generated overlay materials refer
-  to it; the plugin does not replace the shared `skin.shpk`. Generation verifies
-  its native shader source hash. The extension preserves native shading,
-  normal/roughness and lipstick instructions. Unmarked body textures are retained.
-  Cleaned clan-mark face textures are used only for verified stock materials;
-  custom skins and traditional texture overrides retain their diffuse paths.
+- Overlay collections use the extended shader under its native `skin.shpk`
+  name. This retains the game's and Penumbra's native skin/decal setup, including
+  the legacy body tattoo. Materials without overlay parameters default to
+  disabled and skip the optional overlay texture samples. Dynamic overlay
+  colour is composited beneath native decals, preserving their opacity and
+  the original dynamic colour calculation before material tint.
 - Better Miqo’te tails and replacement ears each select zero or more named
   Penumbra collections, independently of physics. No selections means Off.
   Ear tips remain Off / Highlights per preset. Targets use collection IDs, so

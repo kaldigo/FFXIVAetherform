@@ -154,7 +154,17 @@ try
     var withHair=assets.Overlays(clan,game=>game==hairRoute?hair:Read(game));
     Check(!withHair.ContainsKey(hairRoute)&&withHair.Count==rendered.Count&&rendered.All(p=>withHair.GetValueOrDefault(p.Key)==p.Value),"Unrelated body hair aborted or changed valid skin overlays");
     Console.WriteLine("Passed mixed skin/body-hair candidate regression; body hair without a diffuse sampler is left untouched.");
-    Check(rendered.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&!rendered.ContainsKey("shader/sm5/shpk/skin.shpk")&&rendered.Keys.Any(k=>k.EndsWith(".mtrl")),"Clan marks did not generate isolated shader resources");
+    Check(rendered.ContainsKey("shader/sm5/shpk/skin.shpk")&&!rendered.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&rendered.Keys.Any(k=>k.EndsWith(".mtrl")),"Clan marks did not retain native skin shader identity");
+    Check(rendered.Where(p=>p.Key.EndsWith(".mtrl")).All(p=>AppearanceMaterial.IsSkin(File.ReadAllBytes(p.Value))),"Overlay renamed a skin material and bypassed native decal binding");
+    var highlightRows=assets.Overlays(new(){{"clan-marks",new(){Enabled=true,Color="Highlights"}}},Read);
+    float FirstMode(byte[] m)
+    {
+        int h=Header(m),cb=h+12+U(m,h+2)*8,vb=cb+U(m,h+4)*8+U(m,h+6)*12;
+        for(int j=0;j<U(m,h+4);j++)if(BitConverter.ToUInt32(m,cb+j*8)==ids[0])return BitConverter.ToSingle(m,vb+U(m,cb+j*8+4)+12);
+        throw new Exception("Missing overlay colour parameter");
+    }
+    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/face/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/face/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==4),"Face Highlights did not use reduced skin tint");
+    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/body/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/body/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==2),"Body Highlights were changed by face colour correction");
     var tattoo=new OverlayDefinition{Id="tattoo-test",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#102030"},Masks=new(assets.Manifest.Overlays[0].Masks)};
     assets.Manifest.Overlays.Add(tattoo);clan[tattoo.Id]=new(){Enabled=true,Color="Ink"};
     var combined=assets.Overlays(clan,Read);
@@ -166,10 +176,10 @@ try
     Reject(()=>assets.Overlays(clan,_=>new byte[20]),"Unsupported game shader accepted");
     var fixedChoice=new Dictionary<string,OverlayChoice>{{"clan-marks",new(){Enabled=true,Color="Moon Two-tone"}}};
     var legacy=assets.Overlays(fixedChoice,Read);
-    Check(legacy.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&!legacy.ContainsKey("shader/sm5/shpk/skin.shpk"),"Moon palette was not converted to an isolated shader");
+    Check(legacy.ContainsKey("shader/sm5/shpk/skin.shpk")&&!legacy.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk"),"Moon palette lost native skin shader identity");
     var traditional=new OverlayDefinition{Id="legacy-test",Name="Traditional",Method=OverlayMethod.Texture,TextureOptions=new(){["Preset"]=new(){["chara/aetherform/test-legacy.tex"]=assets.Manifest.Tails.First(p=>p.Key.EndsWith(".tex")).Value}}};
     assets.Manifest.Overlays.Add(traditional);clan[traditional.Id]=new(){Enabled=true,Color="Preset"};
-    var mixed=assets.Overlays(clan,Read);Check(mixed.ContainsKey("chara/aetherform/test-legacy.tex")&&mixed.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk"),"Traditional and shader overlays cannot coexist");
+    var mixed=assets.Overlays(clan,Read);Check(mixed.ContainsKey("chara/aetherform/test-legacy.tex")&&mixed.ContainsKey("shader/sm5/shpk/skin.shpk"),"Traditional and shader overlays cannot coexist");
     Console.WriteLine("Passed real catalogue extraction/hashes, native material preservation, custom clan marks, simultaneous independently coloured tattoo layer, shader-version rejection and shader Moon palette rendering.");
 }
 finally
