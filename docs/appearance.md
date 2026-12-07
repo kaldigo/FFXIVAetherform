@@ -62,6 +62,21 @@ marks there; its shared shader replacement is a conflicting source.
 
 ## Catalogue authoring
 
+### Aetherloom wardrobe contract
+
+The additive native wardrobe integration is documented in the sibling
+`Aetherloom/docs/wardrobe/native-aetherform.md`. Wardrobe V1 signatures are
+unchanged. Capability detection and separate global read/apply endpoints keep
+plugin-wide tail/ear scopes out of presets and preview requests. Overlays and
+Off/Highlights ear-tip colour are per preset. Older saved presets retain the old
+global HighlightTips value as a fallback until an explicit preset choice is made.
+
+Native wardrobe previews compose generated resources in the existing owned
+temporary collection, using clean source inputs and resolved preview refits.
+Live native choices are projected through the owned Self appearance layer.
+Neither path changes the saved global scope settings. Unsupported vanilla-ear
+features and missing tattoo artwork are not advertised as working options.
+
 `appearance.json` schema 1 contains `Overlays`, native shader parameters,
 generated assets, model recipes, and SHA-256 hashes for all referenced files.
 Each overlay has a stable `Id`, a `Name`, a default `Method` (Texture=0, Shader=1),

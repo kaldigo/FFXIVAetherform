@@ -23,6 +23,8 @@ internal sealed class AetherPreset
     public NailColors Nails{get;set;}=new();
     public Dictionary<string,IntegrationChoice> Integrations{get;set;}=[];
     public Dictionary<string,OverlayChoice> Overlays{get;set;}=[];
+    // Null preserves the former plugin-wide value for existing saved presets.
+    public bool? HighlightTips{get;set;}
     internal AetherPreset Copy()=>JsonSerializer.Deserialize<AetherPreset>(JsonSerializer.Serialize(this))!;
     internal string Revision=>JsonSerializer.Serialize(this);
     internal IntegrationChoice Integration(string id)

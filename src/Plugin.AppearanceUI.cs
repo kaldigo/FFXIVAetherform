@@ -41,7 +41,7 @@ public sealed partial class Plugin
         if (options.Ears != AppearanceScope.Off)
         {
             ears.Add(new("ear-highlights","Ear tips",() => {
-                string value=ChoiceControls.Select("##tips",options.HighlightTips?"Highlights":"Off",[new("Off","Off"),new("Highlights","Highlights")]); options.HighlightTips=value=="Highlights";
+                string value=ChoiceControls.Select("##tips",(Editing.HighlightTips??options.HighlightTips)?"Highlights":"Off",[new("Off","Off"),new("Highlights","Highlights")]); Editing.HighlightTips=value=="Highlights";
             }));
         }
         groups.Add(new("ear-appearance","Ears",new Topic("Appearance",ears.ToArray())));

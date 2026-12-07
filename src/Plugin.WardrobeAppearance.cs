@@ -1,0 +1,119 @@
+using System.Text.Json;
+
+namespace Aetherform;
+
+public sealed partial class Plugin
+{
+    private Dictionary<string,string>? wardrobeNativeState;
+    private Dictionary<string,string> wardrobeNativeFiles=[];
+    private Dictionary<string,string> wardrobeNativeBody=[];
+    private string wardrobeNativeGlobals="";
+    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Overlays,p.Value.HighlightTips})});
+    private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Ready=appearance!=null,Overlays=true,PerPresetEarTips=true,GlobalScopes=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=false});
+    private string AppearanceGlobals()=>JsonSerializer.Serialize(new{Revision=JsonSerializer.Serialize(profiles.Presets.Miqote),Tails=profiles.Presets.Miqote.Tails.ToString(),Ears=profiles.Presets.Miqote.Ears.ToString(),ReplacementEars=profiles.Presets.Miqote.ReplacementEars,Status=appearanceStatus});
+    private string ApplyAppearanceGlobals(string expected,string json)
+    {
+        try
+        {
+            if(appearance==null)throw new InvalidDataException("Aetherform appearance assets are not ready.");
+            if(Changes>0)throw new InvalidDataException("Apply or discard pending changes in Aetherform first.");
+            var values=JsonSerializer.Deserialize<Dictionary<string,string>>(json)??throw new InvalidDataException("Missing appearance settings.");
+            var next=WardrobeAppearance.GlobalUpdate(profiles.Presets.Miqote,expected,values);
+            var before=profiles.Presets.Miqote;
+            try{profiles.Presets.Miqote=next;Save();}catch{profiles.Presets.Miqote=before;throw;}
+            if(editBook!=null)DiscardPreset();
+            return "";
+        }
+        catch(Exception ex){return ex.Message;}
+    }
+    private void NativeWardrobeControls(List<WardrobeControl> controls,AetherPreset preset)
+    {
+        if(appearance==null)return;
+        foreach(var definition in appearance.Manifest.Overlays)
+        {
+            var choice=preset.Overlays.GetValueOrDefault(definition.Id)??new(){Color=definition.ColorChoices.First()};
+            string prefix=WardrobeAppearance.Prefix+"overlay:"+definition.Id+":";
+            controls.Add(new(prefix+"enabled",definition.Name,"Marks & tattoos","Toggle",choice.Enabled?"true":"false",[]));
+            controls.Add(new(prefix+"color",definition.Name+" colour","Marks & tattoos","Choice",choice.Color,definition.ColorChoices,choice.Enabled));
+            if(choice.Color=="Custom"&&definition.Method==OverlayMethod.Shader)
+                controls.Add(new(prefix+"custom",definition.Name+" custom colour","Marks & tattoos","Color",choice.Custom,[],choice.Enabled));
+        }
+        var options=profiles.Presets.Miqote;
+        controls.Add(new(WardrobeAppearance.Tips,"Ear tips","Miqo'te","Choice",(preset.HighlightTips??options.HighlightTips)?"Highlights":"Off",["Off","Highlights"],options.Ears!=AppearanceScope.Off&&options.ReplacementEars,4));
+    }
+    private AetherPreset NativeWardrobePreset(Guid source,IReadOnlyDictionary<string,string> state)
+    {
+        if(appearance==null&&WardrobeAppearance.HasChoices(state))throw new InvalidDataException("Aetherform appearance assets are still loading.");
+        var preset=profiles.Presets.Assignments.GetValueOrDefault(source) is {} id&&profiles.Presets.Items.TryGetValue(id,out var existing)?existing.Copy():new();
+        WardrobeAppearance.Apply(preset,state,appearance?.Manifest.Overlays??[]);
+        appearance?.Validate(preset.Overlays);
+        return preset;
+    }
+    private T WithoutNativeAppearance<T>(Guid source,Func<T> read)
+    {
+        bool published=appearanceCollections.Contains(source);
+        try{if(published)RemoveAppearance(source);return read();}
+        finally
+        {
+            if(published&&appearancePublished.TryGetValue(source,out var files))
+            {
+                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,files,"",AppearancePriority));
+                appearanceCollections.Add(source);
+            }
+        }
+    }
+    // Resolve clean inputs with only our native overlays suspended. No collection
+    // settings are edited and no redraw occurs while these inputs are captured.
+    private Dictionary<string,string> NativeWardrobeFiles(Guid source,AetherPreset preset,IReadOnlyDictionary<string,string>? bodyFiles=null)
+    {
+        var assets=appearance??throw new InvalidDataException("Aetherform appearance assets are still loading.");
+        var options=profiles.Presets.Miqote;
+        var result=new Dictionary<string,string>();
+        bool published=appearanceCollections.Contains(source);
+        try
+        {
+            if(published)RemoveAppearance(source);
+            string[] candidates=assets.Manifest.Overlays.SelectMany(d=>d.Masks.Keys).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
+                .Concat(assets.Manifest.HighlightTips.Keys).Concat(options.Ears!=AppearanceScope.Off&&options.ReplacementEars?assets.Manifest.Models.Keys:[])
+                .Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
+            var (resolveCode,resolved,_)=pi.GetIpcSubscriber<Guid,string[],string[],(int,string[],string[][])>("Penumbra.ResolvePaths").InvokeFunc(source,candidates,[]);
+            Check(resolveCode);if(resolved.Length!=candidates.Length)throw new InvalidDataException("Incomplete appearance source resolution.");
+            var resolvedPaths=candidates.Zip(resolved).ToDictionary(p=>p.First,p=>p.Second);
+            var captured=new Dictionary<string,byte[]?>();
+            byte[]? Read(string game)
+            {
+                if(captured.TryGetValue(game,out var cached))return cached;
+                if(bodyFiles?.TryGetValue(game,out var bodyPath)==true)
+                    return captured[game]=Path.IsPathFullyQualified(bodyPath)?File.ReadAllBytes(bodyPath):gameData.GetFile(bodyPath)?.Data;
+                string path=resolvedPaths[game];
+                return captured[game]=Path.IsPathFullyQualified(path)?File.ReadAllBytes(path):gameData.GetFile(path)?.Data;
+            }
+            // Mask any previously applied native overlay, including traditional
+            // redirects, when the next preset disables it.
+            foreach(string game in assets.Manifest.Overlays.SelectMany(d=>d.Masks.Keys).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys))).Distinct()
+                .Where(game=>appearancePublished.GetValueOrDefault(source)?.ContainsKey(game)==true))
+                if(Read(game) is {} bytes)result[game]=assets.Store(bytes,Path.GetExtension(game));
+            foreach(var pair in assets.Overlays(preset.Overlays,Read))result[pair.Key]=pair.Value;
+            if(options.Tails!=AppearanceScope.Off)foreach(var pair in assets.Files(assets.Manifest.Tails))result[pair.Key]=pair.Value;
+            if(options.Ears!=AppearanceScope.Off&&options.ReplacementEars)
+            {
+                foreach(var pair in assets.Files(assets.Manifest.ReplacementEars))result[pair.Key]=pair.Value;
+                // Off must mask an inherited Highlights selection too.
+                foreach(string game in assets.Manifest.HighlightTips.Keys)
+                    if(!result.ContainsKey(game)&&Read(game) is {} bytes)result[game]=assets.Store(bytes,Path.GetExtension(game));
+                if(preset.HighlightTips??options.HighlightTips)foreach(var pair in assets.Files(assets.Manifest.HighlightTips))result[pair.Key]=pair.Value;
+                foreach(var (game,recipe) in assets.Manifest.Models)
+                    if(Read(game) is {} original&&AppearanceAssets.Hash(original)==recipe.SourceHash)result[game]=assets.Generate(recipe,original);
+            }
+            return result;
+        }
+        finally
+        {
+            if(published&&appearancePublished.TryGetValue(source,out var files))
+            {
+                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,files,"",AppearancePriority));
+                appearanceCollections.Add(source);
+            }
+        }
+    }
+}

@@ -110,6 +110,36 @@ try
     var editedBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;ResetCalls();Apply();
     Check(!state.Mods[(a,"AF")].Enabled&&state.Mods[(b,"AF")].Enabled&&Count("physics-remove")==1&&((HashSet<Guid>)Get(profiles,"RefitDisabled")).Contains(a),"Disabled collection did not stop its body, physics and refits independently.");
     Check(File.ReadAllBytes(Path.Combine(directory,"finger.mtrl")).SequenceEqual(material),"Apply changed a source material.");
+    // Exercise the real global contract and source suspension used by native
+    // wardrobe previews. No renderer or game assets are needed at this boundary.
+    Field(plugin,"appearance",RuntimeHelpers.GetUninitializedObject(T("AppearanceAssets")));
+    string globalsJson=(string)Call(plugin,"AppearanceGlobals")!;
+    var globalSnapshot=JsonNode.Parse(globalsJson)!;string globalRevision=globalSnapshot["Revision"]!.GetValue<string>();
+    string globalValues="""{"Tails":"Self","Ears":"Everyone","ReplacementEars":"true"}""";
+    ResetCalls();
+    Check(((string)Call(plugin,"ApplyAppearanceGlobals","stale",globalValues)!).Length>0&&(string)Call(plugin,"AppearanceGlobals")! == globalsJson,"Stale global settings changed native state.");
+    Check((string)Call(plugin,"ApplyAppearanceGlobals",globalRevision,globalValues)! == ""&&state.Calls.Count==0,"Global Apply edited source mods instead of leaving rendering to the appearance service.");
+    var updatedGlobals=JsonNode.Parse((string)Call(plugin,"AppearanceGlobals")!)!;
+    Check(updatedGlobals["Tails"]!.GetValue<string>()=="Self"&&updatedGlobals["Ears"]!.GetValue<string>()=="Everyone","Global scopes were not independent.");
+    Prop(Get(Editing(),"Nails"),"Finger1","#000001");
+    Check(((string)Call(plugin,"ApplyAppearanceGlobals",updatedGlobals["Revision"]!.GetValue<string>(),globalValues)!).Contains("pending"),"Global IPC overwrote an Aetherform draft.");
+    Call(plugin,"DiscardPreset");
+    string savedGlobals=(string)Call(plugin,"AppearanceGlobals")!;
+    string previewRevision=(string)Get(plugin,"NativeWardrobeRevision");
+    Field(plugin,"appearanceStatus","Preparing appearance resources…");
+    Check((string)Get(plugin,"NativeWardrobeRevision")==previewRevision,"Progress text invalidated an unchanged character preview.");
+    Field(plugin,"appearanceStatus",null);
+    var published=new Dictionary<string,string>{{"chara/test.mtrl","native-overlay.mtrl"}};
+    var appearanceCollections=new HashSet<Guid>{a};Field(plugin,"appearanceCollections",appearanceCollections);
+    Field(plugin,"appearancePublished",new Dictionary<Guid,Dictionary<string,string>>{{a,published}});
+    state.Overrides[(a,"Aetherform appearance")]=new(published);
+    var suspend=T("Plugin").GetMethod("WithoutNativeAppearance",flags)!.MakeGenericMethod(typeof(int));
+    ResetCalls();bool sawClean=false;
+    try{suspend.Invoke(plugin,[a,(Func<int>)(()=>{sawClean=!state.Overrides.ContainsKey((a,"Aetherform appearance"));throw new IOException("Simulated preview preparation failure");})]);}
+    catch(TargetInvocationException ex)when(ex.InnerException is IOException){}
+    Check(sawClean&&appearanceCollections.Contains(a)&&state.Overrides[(a,"Aetherform appearance")]["chara/test.mtrl"]=="native-overlay.mtrl","Failed preview did not restore suspended native resources.");
+    Check(Count("redraw")==0&&(string)Call(plugin,"AppearanceGlobals")! == savedGlobals,"Preview preparation changed live scopes or redrew the real character while inputs were suspended.");
+    Console.WriteLine("Native global IPC Apply/Discard, stale-write protection, independent scopes and failed-preview source restoration passed.");
     ((IDisposable)bank).Dispose();
     Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, integration takeover/disable/release, inheritance, rejected-write rollback and independent collection disable.");
 }
