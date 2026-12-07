@@ -251,7 +251,14 @@ internal sealed class AppearanceAssets
         while (true)
         {
             offsets.Add((int)output.Length);
-            for (int i = 0; i < w * h; i++) output.Write(new[] { rgba[4 * i + 2], rgba[4 * i + 1], rgba[4 * i], rgba[4 * i + 3] });
+            // Palette RGB is stored premultiplied so bilinear/trilinear filtering
+            // cannot mix transparent black into the authored ink. The shader
+            // divides by sampled alpha; mask textures keep their data channels.
+            for (int i = 0; i < w * h; i++)
+            {
+                byte Channel(int c)=>(byte)(colorMips?(rgba[4*i+c]*rgba[4*i+3]+127)/255:rgba[4*i+c]);
+                output.Write(new[] { Channel(2), Channel(1), Channel(0), rgba[4*i+3] });
+            }
             if (w == 1 && h == 1) break;
             int nw = Math.Max(1, w / 2), nh = Math.Max(1, h / 2); var next = new byte[nw * nh * 4];
             for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) for (int c = 0; c < 4; c++)

@@ -1,7 +1,8 @@
 """Extend native skin shading with four independent opt-in mask/colour layers.
 
 Adapted from Aetherstripe's lipstick-preserving shader extension. Original
-instructions remain intact; overlays blend before native finish/lipstick work.
+instructions remain intact. Fixed inks paint the sampled diffuse before native
+skin shading; Hair/Highlights keep the original late tint path.
 """
 import json, re, struct, zlib
 from pathlib import Path
@@ -13,7 +14,7 @@ PARAMETERS = [crc(f'g_AetherformOverlayColor{i}') for i in range(4)]
 SAMPLER = crc('g_SamplerAetherformOverlay')
 PALETTES = [crc(f'g_SamplerAetherformPalette{i}') for i in range(4)]
 
-def helper(mat, custom, frame, diffuse, sampler, texture):
+def helper(mat, custom, frame, diffuse, sampler, texture, paint=False):
     palette_declarations='\n'.join(f'Texture2D<float4> palette{i}:register(t{texture+1+i});' for i in range(4))
     source = f'''cbuffer Material:register(b{mat}) {{ float4 material[30]; }};
 cbuffer Customize:register(b{custom}) {{ float4 customize[7]; }};
@@ -30,20 +31,35 @@ float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0 {{
  float3 result=nativeColor;
 '''
     for i, channel in enumerate('rgba'):
-        source += f'''float4 layer{i}=material[{26+i}];
- float3 ink{i}=lerp(layer{i}.rgb,customize[2].rgb,(float)(layer{i}.w>=0.5));
- ink{i}=lerp(ink{i},customize[3].rgb,(float)(layer{i}.w>=1.5));
- float3 art{i}=palette{i}.SampleBias(normalSampler,uv,bias).rgb;
- art{i}=lerp(art{i}/12.92,pow(max((art{i}+.055)/1.055,0),2.4),step(.04045,art{i}));
+        if paint:
+            # ResolveColor supplies linear sRGB; extracted palette textures already
+            # contain encoded diffuse ink. Blend both before native skin shading,
+            # exactly where the source mods painted their diffuse textures.
+            source += f'''float4 layer{i}=material[{26+i}];
+ float3 ink{i}=lerp(layer{i}.rgb*12.92,1.055*pow(max(layer{i}.rgb,0),1.0/2.4)-.055,step(.0031308,layer{i}.rgb));
+ float4 sampled{i}=palette{i}.SampleBias(normalSampler,uv,bias);
+ float3 art{i}=sampled{i}.rgb/max(sampled{i}.a,1e-8);
  ink{i}=lerp(ink{i},art{i},(float)(layer{i}.w>=2.5));
- result=lerp(result,ink{i}*shading,masks.{channel}*(float)(layer{i}.w>=0));
+ float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5));
+ result=lerp(result,ink{i},masks.{channel}*fixed{i});
+'''
+        else:
+            # Keep Aetherstripe's working Hair/Highlights path unchanged. Fixed
+            # inks have already gone through the complete native skin pipeline.
+            source += f'''float4 layer{i}=material[{26+i}];
+ float3 ink{i}=lerp(customize[2].rgb,customize[3].rgb,(float)(layer{i}.w>=1.5));
+ result=lerp(result,ink{i}*shading,masks.{channel}*(float)(layer{i}.w>=0.5 && layer{i}.w<2.5));
+ // Later fixed ink covers earlier Hair/Highlights while retaining its native
+ // shaded result. This keeps the selected order meaningful for mixed modes.
+ float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5));
+ result=lerp(result,nativeColor,masks.{channel}*fixed{i});
 '''
     source += 'return result; }'
     blob=compile_hlsl(source); t=disassemble(blob); parts=dict(chunks(blob)); _, code=instructions(parts.get(b'SHEX',parts.get(b'SHDR'))); lines=asm_lines(t)
     body=[ins for line,ins in zip(lines,code) if not line.startswith('dcl_') and line!='ret']
     assert not any(line.startswith(('if','loop','call','discard','retc')) for line in lines)
     declaration=[ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and any(re.search(r'\bt'+str(slot)+r'\b',line) for slot in range(texture,texture+5))]
-    assert len(declaration)==5
+    assert len(declaration)==(5 if paint else 1)
     return body,int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]),declaration,source
 
 def reflection(body):
@@ -63,33 +79,43 @@ def patch(blob):
     diffuse=binding(t,'g_SamplerDiffuse.T','t');sampler=binding(t,'g_SamplerNormal.S','s')
     texture=max(map(int,re.findall(r'\bt(\d+)\b',t)))+1
     body,temps,decl,source=helper(mat,custom,frame,diffuse,sampler,texture)
+    paint_body,paint_temps,paint_decl,paint_source=helper(mat,custom,frame,diffuse,sampler,texture,True)
     parts=chunks(blob); shex=next(b for n,b in parts if n in (b'SHEX',b'SHDR')); version,code=instructions(shex); lines=asm_lines(t)
     matches=[i for i,s in enumerate(lines) if re.fullmatch(r'mul r\d+\.[xyzw]{3}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}',s)]
     assert len(matches)==1
     point=matches[0]+1; assert lines[point].startswith('mul r')
     # Current native skin variants use v2.xy for the primary diffuse UV.
     assert re.search(r'sample[^\n]*v2\.[xyzw]+, t'+str(diffuse)+r'\.',t)
-    target=code[point];start,end=operands(target)[0];dest=target[start:end]
-    assert ((dest[0]>>12)&255)==0
-    components=[i for i in range(4) if (dest[0]>>(4+i))&1];assert len(components)==3
+    samples=[i for i,line in enumerate(lines) if line.startswith('sample') and re.search(r'\bt'+str(diffuse)+r'\.',line)]
+    assert len(samples)==1
+    paint_point=samples[0]
+    assert re.search(r'\) r\d+\.xyz[w]?,',lines[paint_point])
+    assert paint_point<point
     old_temps=int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]);base=old_temps;result=base+1
-    first=move(register_operand(base,7),register_operand(dest[1],swizzle=tuple(components+[components[0]])))
-    swizzle=[0]*4
-    for channel,position in enumerate(components):swizzle[position]=channel
-    last=move(dest,register_operand(result,swizzle=tuple(swizzle)))
+    def splice(target,helper_body,paint=False):
+        start,end=operands(target)[0];dest=target[start:end].copy()
+        if paint:dest[0]=(dest[0]&~(15<<4))|(7<<4)
+        assert ((dest[0]>>12)&255)==0
+        components=[i for i in range(4) if (dest[0]>>(4+i))&1];assert len(components)==3
+        first=move(register_operand(base,7),register_operand(dest[1],swizzle=tuple(components+[components[0]])))
+        swizzle=[0]*4
+        for channel,position in enumerate(components):swizzle[position]=channel
+        last=move(dest,register_operand(result,swizzle=tuple(swizzle)))
+        return [first]+relocate(helper_body,base,result,old_temps+2)+[last]
+    injections={point:splice(code[point],body),paint_point:splice(code[paint_point],paint_body,True)}
     before=[x.copy() for x in code]
     for i,line in enumerate(lines):
-        if line.startswith('dcl_temps '):code[i][1]=old_temps+2+temps
+        if line.startswith('dcl_temps '):code[i][1]=old_temps+2+max(temps,paint_temps)
         if line.startswith(f'dcl_constantbuffer CB{mat}['):code[i][operands(code[i])[0][0]+2]=30
     for line,a,b in zip(lines,before,code):
         if not line.startswith(('dcl_temps ',f'dcl_constantbuffer CB{mat}[')):assert a==b
-    code[point+1:point+1]=[first]+relocate(body,base,result,old_temps+2)+[last]
+    for index,injection in sorted(injections.items(),reverse=True):code[index+1:index+1]=injection
     at=next(i for i,line in enumerate(lines) if line.startswith('dcl_resource_'))
-    code[at:at]=decl
+    code[at:at]=paint_decl
     words=[version,0]+[word for ins in code for word in ins];words[1]=len(words)
     replacement=struct.pack('<'+'I'*len(words),*words)
     rebuilt=container([(n,replacement if n in (b'SHEX',b'SHDR') else reflection(b) if n==b'RDEF' else b) for n,b in parts if n!=b'STAT'])
-    return rebuilt,texture,source
+    return rebuilt,texture,paint_source+"\n// Hair/Highlights finish\n"+source
 
 def build(original):
     native=Shpk(original);assert native.param_size==416 and native.has_defaults

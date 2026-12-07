@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fix refitting silently stopping when a Customise+ profile or template is selected in Aetherform or Aetherloom. Recognize the exact morphed body files published to Penumbra before accepting refit targets, while still rejecting unrelated shared-body and race-specific overrides. Includes the testing 0.4.0.80 multiple-collection appearance selections and Proteus compatibility changes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
+                Changelog='Restore converted overlay palette colours to their original diffuse-paint behaviour, including Clan Marks from Aetherstripe. Apply fixed colours before native skin shading and preserve the working Hair/Highlights path. Prevent transparent palette edges from darkening under texture filtering. Includes the previous multiple-collection Proteus compatibility and Customise+ refitting fixes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

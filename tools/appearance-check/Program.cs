@@ -27,7 +27,8 @@ byte[] region=Encoding.ASCII.GetBytes("AFR1").Concat(BitConverter.GetBytes((usho
 byte[] twoInk=OverlayPalette.Custom(region,multi,multiChoice);
 byte[] edgePalette=Encoding.ASCII.GetBytes("AFI1").Concat(BitConverter.GetBytes((ushort)2)).Concat(BitConverter.GetBytes((ushort)1)).Concat(new byte[]{255,255,255,255,0,0,0,0}).ToArray();
 byte[] edgeTex=OverlayPalette.Preset(edgePalette);int edgeMip=BitConverter.ToInt32(edgeTex,32);
-Check(edgeTex[edgeMip]==255&&edgeTex[edgeMip+1]==255&&edgeTex[edgeMip+2]==255,"Palette mipmaps darken ink against transparent background");
+Check(edgeTex[edgeMip+3]==128&&Enumerable.Range(0,3).All(c=>edgeTex[edgeMip+c]==edgeTex[edgeMip+3]),"Filtered palette does not recover white after dividing by coverage");
+Check(edgeTex[80]==255&&edgeTex[84]==0&&edgeTex[87]==0,"Palette level zero lost premultiplied coverage");
 Check(twoInk[82]==255&&twoInk[81]==0&&twoInk[86]==0&&twoInk[85]==255,"Custom ink regions collapsed to one colour");
 multi.SetCustomColor(multiChoice,1,"#0000FF");byte[] changedInk=OverlayPalette.Custom(region,multi,multiChoice);
 Check(changedInk[82]==255&&changedInk[84]==255&&changedInk[85]==0,"Secondary custom colour changed the primary region");

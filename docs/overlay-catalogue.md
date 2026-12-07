@@ -16,6 +16,21 @@ Their spatial colours are retained; they are not reduced to a single RGB tint.
 Traditional file/texture overlays remain supported by the renderer for other
 assets that need them.
 
+Fixed colours and extracted palettes paint the sampled diffuse RGB before the
+native skin shader squares and shades it. This preserves the source mods'
+texture-paint behaviour, skin customization and lipstick instead of multiplying
+linear ink into an already shaded diffuse. Hair and Highlights retain the
+Aetherstripe shader path. Fixed layers compose in their selected order; later fixed ink also covers
+earlier Hair/Highlights at its authored coverage. Palette textures store premultiplied RGB and recover
+straight ink after sampling so filtering does not introduce transparent black.
+
+`python tools/appearance/test_shader_colours.py` executes the production blend
+HLSL on D3D11 WARP: original Clan Marks colours across all opacities, multiple
+palette layers, transparent edges and unchanged Hair/Highlights/native finish.
+`refresh_shader.py <catalogue> <native skin.shpk>` updates only the embedded
+shader after checking the recorded native source hash. Run `catalogue_parts.py --split` afterwards to register the rebuilt catalogue.
+
+
 Original colour names remain presets, including Yucca's six choices,
 Magnolia Black/White, and the Hrothgal Sun Tribe
 Tan/Warm/Natural/Midnight/Moonlight choices. Designs with one original colouring
