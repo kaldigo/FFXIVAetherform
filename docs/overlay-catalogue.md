@@ -7,7 +7,7 @@ The supplied fifteen archives provide nineteen selectable designs/layouts:
 Dainty Blossom, Yucca Clanmarks, Lóng Tattoo, Hocus Asymmetric, Hocus Symmetric,
 Rosebud, X-Bound, X-Bound without the arm line, Tarot, Wolfy Clan Marks, Wolfy
 without collarbone marks, Candy Kitsune, Magnolia, Sun Tribe Hrothgals,
-Starchild Bibo+, Starchild TBSE, Old World, Astro, and Sun Tribe. Kitty Clan Marks
+Starchild Bibo+, Starchild TBSE, Old World, Astro, and Sun Tribe. Kitty Clan Mark
 remains the twentieth design.
 
 All these catalogue entries use the shader method. The original Moon Two-tone,
@@ -86,7 +86,15 @@ expand to full uncompressed image arrays in the installation cache.
 Source files are read without installing or modifying the supplied archives.
 `appearance.json` records source SHA-256 values and author attribution.
 `artifacts/overlay-expansion/conversion-report.json` records extraction methods,
-layouts and colour labels for review. Artifact checks verify conversion math,
+layouts and colour labels for review. The AF release source comparison is
+restricted to Bibo body UVs (plus Kitty
+face marks checked separately). Gen2/TBSE source layouts are outside that
+release scope. `overlay-source-validation.json` records the Bibo comparisons
+against all fifteen original archives; Wolfy retains only the shared Kitty
+colours. `audit_source_colours.py` defaults to this Bibo scope and checks
+original cutouts or recomposed painted textures, plus sampled production HLSL.
+
+Artifact checks verify conversion math,
 independent custom regions, mipmaps, compressed fields, all asset hashes and
 D3D11 WARP shader creation, including Hrothgar variants. In-game visual QA remains
 necessary; these checks do not establish native render acceptance.

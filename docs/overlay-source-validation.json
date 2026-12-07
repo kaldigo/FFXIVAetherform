@@ -1,0 +1,1174 @@
+{
+  "Sources": [
+    {
+      "File": "[JxT] Dainty Blossom.pmp",
+      "SHA256": "ed9326a591788d69b9eb0b0e11a8c56551d539c245c7704d109311b8962f7257"
+    },
+    {
+      "File": "[JxT] Yucca Clanmarks.pmp",
+      "SHA256": "749f4285241f8729fb480d379bbd5c3358981f32ee8969ed98e3ed5141059ea6"
+    },
+    {
+      "File": "[JxT] L\u00f3ng Tattoo (bibo+).pmp",
+      "SHA256": "e70ceb4442111d64481028e761b4d539482e2c8cf54ab0067a6cc26731ee9888"
+    },
+    {
+      "File": "JxT_Hocus.zip",
+      "SHA256": "71e030dbc25813babb2a4f8c6b8984ba8431c2f5c389bdf860e8a79c87115672"
+    },
+    {
+      "File": "JxT_Rosebud.zip",
+      "SHA256": "9e0555c52b2e02ee7925a2ced2c8edb464b309095e17cc5e8ccdc2db8ef34f7f"
+    },
+    {
+      "File": "JxT_XBound(dt).zip",
+      "SHA256": "42e83ba5c81f74a5e04b2d58db41a89fa3610da85b2d9798b4908feac2b5df78"
+    },
+    {
+      "File": "JxT_Tarot.zip",
+      "SHA256": "261fad81a404b81ba12877f7fc4f0ddb4e8d7087b8a534e600f8471b69161928"
+    },
+    {
+      "File": "[JxT] Wolfy Clan Marks.pmp",
+      "SHA256": "7fd5a341a4a0b13d643397240d81637463959df29d1ebbc96c2fb3ca6539c95c"
+    },
+    {
+      "File": "JxT_CandyKitsune.zip",
+      "SHA256": "8488bbffb863dc50ca5acffb76136d046a6c98d460c8466b21623e4ae5dd2328"
+    },
+    {
+      "File": "JxT_Magnolia.zip",
+      "SHA256": "f3880912e46d5781e5121aa32ac926e1e97ed32a47fe332dc0a9fd49597105a3"
+    },
+    {
+      "File": "[JxT] Sun Tribe Tattoo (hrothgals).pmp",
+      "SHA256": "24c3c6b0d90424c8a339cab66f063d79d440d09fafe8ebf16f37b4e7232e262e"
+    },
+    {
+      "File": "JxT_StarchildTattoos.zip",
+      "SHA256": "70b8c878e23a4c1d47c065119a4abd5542bc4f36fa2508054fb4da1dd4e0fed4"
+    },
+    {
+      "File": "JxT_OldWorld.zip",
+      "SHA256": "123d3d32e05f17931cfc26e55d6bb5896647333232dd01161893ae5a97705f4b"
+    },
+    {
+      "File": "JxT_Astro.zip",
+      "SHA256": "d50687fefab5d2bfeabeb03d54588ddf5d2495a47e3c29cd1c8f89fbe196d5d9"
+    },
+    {
+      "File": "JxT_SunTribe.zip",
+      "SHA256": "0eb84cda4ffbe3fb803ddf07fbaccb1c794b321e2349a67cacf433e0a5e0828c"
+    }
+  ],
+  "Checks": [
+    {
+      "Id": "jxt-dainty-blossom",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.08657560161515795,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/common/20/bibo_mid_base.tex"
+    },
+    {
+      "Id": "jxt-dainty-blossom",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-dainty-blossom",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-dainty-blossom",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.2529120931438367,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/au ra - xaela - skin detail/smooth/chara/bibo_xaela_base.tex"
+    },
+    {
+      "Id": "jxt-dainty-blossom",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.22004782545800264,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/au ra - raen - skin detail/smooth/chara/bibo_raen_base.tex"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "White",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000065565109235,
+      "P9999ByteError": 1.9999953508376944,
+      "MeanByteError": 0.010247097531219676,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Black",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.1696090707346016e-05,
+      "P9999ByteError": 1.64508819400222e-05,
+      "MeanByteError": 7.062035608385361e-06,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun A",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000065565109235,
+      "P9999ByteError": 1.9999952912330532,
+      "MeanByteError": 0.012428030210060927,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon A",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000065565109235,
+      "P9999ByteError": 1.9999952912330532,
+      "MeanByteError": 0.012336201581695225,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun B",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000065565109235,
+      "P9999ByteError": 1.9999952912330532,
+      "MeanByteError": 0.012499342349544916,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon B",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000065565109235,
+      "P9999ByteError": 1.9999952912330532,
+      "MeanByteError": 0.01236838667479237,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "White",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Black",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun A",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon A",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun B",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon B",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "White",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 1.9999998509883898,
+      "P9999ByteError": 0.9999999701976758,
+      "MeanByteError": 0.00038570390909768796,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Black",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.1815299961480683e-05,
+      "P9999ByteError": 1.3828277612981665e-05,
+      "MeanByteError": 7.098447044367491e-06,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun A",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 0.9999999701976758,
+      "P9999ByteError": 0.9999940991401757,
+      "MeanByteError": 0.0025851654994385616,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon A",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 1.9999994337558729,
+      "P9999ByteError": 0.9999940991401757,
+      "MeanByteError": 0.002467570492665003,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun B",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 0.9999999701976758,
+      "P9999ByteError": 0.9999940991401757,
+      "MeanByteError": 0.0026327194896165577,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon B",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 0.9999999701976758,
+      "P9999ByteError": 0.9999940991401757,
+      "MeanByteError": 0.0025309431937542083,
+      "GpuSamples": 257,
+      "Baseline": "source Black/White pair"
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "White",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Black",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun A",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon A",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun B",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon B",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "White",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Black",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun A",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon A",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Sun B",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-yucca",
+      "Preset": "Moon B",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-long",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.11977736435684545,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/common/20/bibo_mid_base.tex"
+    },
+    {
+      "Id": "jxt-long",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-long",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-long",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.26875431023391994,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/au ra - raen - skin detail/smooth/chara/bibo_raen_base.tex"
+    },
+    {
+      "Id": "jxt-long",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.2571791910657698,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/au ra - xaela - skin detail/smooth/chara/bibo_xaela_base.tex"
+    },
+    {
+      "Id": "jxt-long",
+      "Preset": "Original",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.29940781499825286,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/hrothgar - skin detail/chara/bibo_hroth_base.tex"
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo/midlander_d.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo/highlander_d.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo/raen_d.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo/xaela_d.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo/viera_d.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-asym",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo/midlander_d.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo/highlander_d.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo/raen_d.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo/xaela_d.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo/viera_d.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-hocus-sym",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-rosebud",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-rosebud",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-rosebud",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-xbound",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-xbound",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-xbound",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-xbound",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-xbound",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-xbound-no-arm-line",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-xbound-no-arm-line",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-xbound-no-arm-line",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-tarot",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-tarot",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-tarot",
+      "Preset": "Original",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-tarot",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-tarot",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-tarot",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-wolfy",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.6958177440225567e-07
+    },
+    {
+      "Id": "jxt-wolfy",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.6958177440225567e-07
+    },
+    {
+      "Id": "jxt-wolfy",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.583068845657849e-06,
+      "MeanByteError": 1.699137897019706e-07
+    },
+    {
+      "Id": "jxt-wolfy",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_viera_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.6958177440225567e-07
+    },
+    {
+      "Id": "jxt-wolfy",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.6958177440225567e-07
+    },
+    {
+      "Id": "jxt-wolfy-no-collarbone",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_high_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.521093722088851e-07
+    },
+    {
+      "Id": "jxt-wolfy-no-collarbone",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.521093722088851e-07
+    },
+    {
+      "Id": "jxt-wolfy-no-collarbone",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.583068845657849e-06,
+      "MeanByteError": 1.525820536555109e-07
+    },
+    {
+      "Id": "jxt-wolfy-no-collarbone",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_viera_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.521093722088851e-07
+    },
+    {
+      "Id": "jxt-wolfy-no-collarbone",
+      "Preset": "Shared Kitty coverage",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "source black/white coverage",
+      "MaxByteError": 8.821487438859243e-06,
+      "MeanByteError": 1.521093722088851e-07
+    },
+    {
+      "Id": "jxt-candy-kitsune",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-candy-kitsune",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-candy-kitsune",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "Black",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "White",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "Black",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "White",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "Black",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "White",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "Black",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "White",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "Black",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-magnolia",
+      "Preset": "White",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-sun-tribe-hrothgals",
+      "Preset": "Tan",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.313566212560616,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/hrothgar - skin detail/chara/bibo_hroth_base.tex"
+    },
+    {
+      "Id": "jxt-sun-tribe-hrothgals",
+      "Preset": "Warm",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.3070174441618073,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/hrothgar - skin detail/chara/bibo_hroth_base.tex"
+    },
+    {
+      "Id": "jxt-sun-tribe-hrothgals",
+      "Preset": "Natural",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.30619894476497855,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/hrothgar - skin detail/chara/bibo_hroth_base.tex"
+    },
+    {
+      "Id": "jxt-sun-tribe-hrothgals",
+      "Preset": "Midnight",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.30893402473599274,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/hrothgar - skin detail/chara/bibo_hroth_base.tex"
+    },
+    {
+      "Id": "jxt-sun-tribe-hrothgals",
+      "Preset": "Moonlight",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original painted diffuse",
+      "Pixels": 4194304,
+      "MaxByteError": 2.0000000000000213,
+      "P9999ByteError": 2.0000000000000213,
+      "MeanByteError": 0.3029527318243885,
+      "GpuSamples": 257,
+      "Baseline": "Bibo+/hrothgar - skin detail/chara/bibo_hroth_base.tex"
+    },
+    {
+      "Id": "jxt-starchild",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-starchild",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-starchild",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-starchild",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-starchild",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-old-world",
+      "Preset": "Original",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-old-world",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-old-world",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-old-world",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-old-world",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-old-world",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-astro",
+      "Preset": "Original",
+      "Route": "chara/bibo_hroth_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-astro",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-astro",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-astro",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-astro",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-astro",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-sun-tribe",
+      "Preset": "Original",
+      "Route": "chara/bibo_mid_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-sun-tribe",
+      "Preset": "Original",
+      "Route": "chara/bibo_high_base.tex",
+      "Reused": true
+    },
+    {
+      "Id": "jxt-sun-tribe",
+      "Preset": "Original",
+      "Route": "chara/bibo_raen_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-sun-tribe",
+      "Preset": "Original",
+      "Route": "chara/bibo_xaela_base.tex",
+      "Kind": "original RGBA cutout",
+      "Pixels": 4194304,
+      "MaxByteError": 0.0,
+      "P9999ByteError": 0.0,
+      "MeanByteError": 0.0,
+      "GpuSamples": 257
+    },
+    {
+      "Id": "jxt-sun-tribe",
+      "Preset": "Original",
+      "Route": "chara/bibo_viera_base.tex",
+      "Reused": true
+    }
+  ],
+  "Failures": [],
+  "Scope": "AF Bibo body overlays",
+  "ExcludedDesigns": [
+    "jxt-starchild-tbse"
+  ],
+  "CatalogueSha256": "068945c69d0ff5ded883139c18107a0fc988d40ffcfb2b519ee49ac8d916c24c"
+}

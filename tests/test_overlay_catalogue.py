@@ -1,5 +1,5 @@
 """Content regressions for the supplied JxT designs and original colour choices."""
-import json,re,unittest,zipfile
+import hashlib,json,re,unittest,zipfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -17,6 +17,19 @@ class OverlayCatalogueTests(unittest.TestCase):
         self.assertEqual(set(self.designs['jxt-yucca']['Colors']),{'White','Black','Sun A','Moon A','Sun B','Moon B'})
         self.assertEqual(set(self.designs['jxt-sun-tribe-hrothgals']['Colors']),{'Tan','Warm','Natural','Midnight','Moonlight'})
         self.assertEqual(set(self.designs['jxt-magnolia']['Colors']),{'Black','White'})
+    def test_bibo_source_audit_matches_this_catalogue(self):
+        report=json.loads((ROOT/'docs/overlay-source-validation.json').read_text(encoding='utf8'))
+        self.assertEqual(report['Scope'],'AF Bibo body overlays')
+        self.assertEqual(report['CatalogueSha256'],hashlib.sha256((ROOT/'assets/appearance.zip').read_bytes()).hexdigest())
+        self.assertFalse(report['Failures'])
+        expected={id for id,d in self.designs.items() if any(route.startswith('chara/bibo') for route in d.get('DiffuseMasks',{}))}
+        self.assertEqual({row['Id'] for row in report['Checks']},expected)
+        self.assertTrue(all(row['Route'].startswith('chara/bibo') for row in report['Checks']))
+        self.assertEqual({x['File']:x['SHA256'] for x in report['Sources']},{x['File']:x['SHA256'] for x in self.catalogue['OverlaySources']})
+
+    def test_kitty_display_name_is_unambiguous(self):
+        self.assertEqual(self.designs['clan-marks']['Name'],'Kitty Clan Mark')
+
     def test_wolfy_uses_the_same_palette_as_kitty(self):
         clan=self.designs['clan-marks']
         self.assertEqual(list(clan['Colors']),['Hair','Highlights','Sun Light','Sun Dark','Moon Two-tone','Moon Muted','Moon Light'])
