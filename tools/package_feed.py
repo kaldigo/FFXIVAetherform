@@ -20,7 +20,7 @@ url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
                 IconUrl=f"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{tag}/assets/icon.png",
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
-                Changelog="Promotes the current testing feature set to stable: automatic garment analysis and the 1x runtime refit pipeline, standardized Penumbra size/options groups, corrected refit folder placement, and the updated wardrobe and preview controls. Fixes valid skin texture charts being overwritten at physical seams, including the Exarchic shoulder and Summer top/trunks boundaries. Uses the verified 0.4.0.66 refit runtime. Existing fits are retained; regenerate affected fits to apply the UV correction. Some garment clipping and movement issues remain under investigation; this release does not claim full fit acceptance.")
+                Changelog='Adds the complete native appearance overlay catalogue with twenty designs/layouts, retained colour presets, independent custom inks and shared Kitty/Wolfy palettes. Exposes selected overlay lists and ordering to Aetherloom, preserves disabled selected rows and remembered colours, and keeps preview contexts isolated from global tail/ear scopes. Includes the skin/body-hair material routing fix and compact overlay cards. Retains standalone integrations in Aetherform. Vanilla-ear tufts/tips and replacement-ear earring fitting remain unfinished; in-game visual acceptance is still pending.')
 package = out / "Aetherform.zip"
 with ZipFile(package, "w", ZIP_DEFLATED) as archive:
     add_solver(archive, root, build)
