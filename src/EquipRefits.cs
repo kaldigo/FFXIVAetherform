@@ -36,7 +36,8 @@ internal sealed class EquipRefits : IDisposable
     private DateTime manifestTime;
     private Dictionary<string,Dictionary<string,string>> choices = [];
     private readonly Dictionary<string,string> defaults = [];
-    private readonly HashSet<string> failures = [];
+    private readonly RefitDeclines failures = new();
+    internal bool HasDeclined=>failures.Any;
     private sealed record Item(string Path, string Output, string Slot, ushort Race, ClassificationStore.Entry Classification,
         FamilyRefit.Input? Family = null,string CustomRevision="",RuntimeRefitService.Entry? Runtime=null)
     {
@@ -506,6 +507,7 @@ internal sealed class EquipRefits : IDisposable
 
     private Batch Generate(Snapshot request, CancellationToken token)
     {
+        long attemptGeneration=failures.Generation;
         names ??= GarmentFit.ItemLookup(data,log);
         var fits = new List<Fit>();
         var errors = new List<(string,string)>();
@@ -573,7 +575,7 @@ internal sealed class EquipRefits : IDisposable
             {
                 if (!File.Exists(output))
                 {
-                    if (failures.Contains(key)) { errors.Add((item.Path, "Previously declined for this shape.")); continue; }
+                    if (failures.Contains(key)) { errors.Add((item.Path, "Previously declined for this shape. Retry declined fits is available in the refit queue.")); continue; }
                     var result=SolveVanilla(request,item,token);
                     token.ThrowIfCancellationRequested();
                     Write(output,result);
@@ -595,7 +597,8 @@ internal sealed class EquipRefits : IDisposable
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                if (ex is InvalidDataException) failures.Add(key);
+                token.ThrowIfCancellationRequested();
+                if (ex is InvalidDataException) failures.Add(key,attemptGeneration);
                 errors.Add((item.Path, ex.GetBaseException().Message));
             }
         }
@@ -834,7 +837,7 @@ internal sealed class EquipRefits : IDisposable
         if (result is not (0 or 1)) throw new InvalidOperationException($"Penumbra refit registration returned {result}.");
     }
 
-    public void Reset() { synced=""; committed=""; if(job == null) queue.Clear(); }
+    public void Reset() { failures.Reset();jobStop?.Cancel();synced=""; committed=""; if(job == null) queue.Clear(); }
     public void Dispose()
     {
         stop.Cancel();

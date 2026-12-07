@@ -81,7 +81,7 @@ internal sealed class Preview:Form
             if(entries.Length>0)Prop(preset,"Customise",Get(entries.GetValue(0)!,"Morph"));
         }
         var profiles=New("Profiles");Prop(profiles,"Presets",JsonSerializer.Deserialize(JsonSerializer.Serialize(book),Type("PresetBook"))!);
-        var fits=RuntimeHelpers.GetUninitializedObject(Type("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"<Status>k__BackingField","");
+        var fits=RuntimeHelpers.GetUninitializedObject(Type("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"failures",New("RefitDeclines"));Field(fits,"<Status>k__BackingField","");
         Field(plugin,"profiles",profiles);Field(plugin,"editBook",book);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyEditor",New("BodyEditor"));Field(plugin,"detailsPage",new SettingsPage());Field(plugin,"physicsPage",new SettingsPage());
         var installationPage=new SettingsPage();installationPage.SetCollapsed("advanced",true);installationPage.SetCollapsed("migration",true);Field(plugin,"installationPage",installationPage);
         Field(plugin,"bank",bank);Field(plugin,"draft",physics);Field(plugin,"fits",fits);

@@ -60,7 +60,23 @@ try
     Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
     foreach(string name in new[]{"active","bodyActive","versions"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
-    var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
+    var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"failures",New("RefitDeclines"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
+    var declined=New("RefitDeclines");Field(fits,"failures",declined);
+    long attempt=(long)Get(declined,"Generation");Call(declined,"Add","shape/runtime/source",attempt);
+    Check((bool)Get(fits,"HasDeclined")&&(bool)Call(declined,"Contains","shape/runtime/source")!,"Declined refit was not remembered");
+    Check(!(bool)Call(declined,"Contains","new-shape/runtime/source")!,"A declined shape blocks different inputs");
+    Field(fits,"committed","failed snapshot");Field(fits,"synced","old snapshot");
+    using(var pendingSolve=new CancellationTokenSource())
+    {
+        Field(fits,"jobStop",pendingSolve);Call(fits,"Reset");
+        Check(pendingSolve.IsCancellationRequested&&!(bool)Get(fits,"HasDeclined")&&((string)T("EquipRefits").GetField("committed",flags)!.GetValue(fits)!)=="","Retry did not cancel stale work and clear the committed snapshot/declines");
+        Field(fits,"jobStop",null);
+    }
+    Call(declined,"Add","shape/runtime/source",attempt);
+    Check(!(bool)Call(declined,"Contains","shape/runtime/source")!,"Cancelled worker restored a cleared decline");
+    Call(declined,"Add","shape/runtime/source",(long)Get(declined,"Generation"));
+    Check((bool)Get(fits,"HasDeclined"),"A fresh unsafe result bypassed decline tracking");Call(fits,"Reset");
+    Console.WriteLine("Declined refits can be retried without restart; reset cancels stale solves and late failures cannot reinstate the blocker.");
     var objectTableType=T("Plugin").GetField("objects",flags)!.FieldType;
     var objectTable=DispatchProxy.Create(objectTableType,typeof(TestObjects));
     var actorType=objectTableType.GetInterfaces().Single(t=>t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(IEnumerable<>)).GetGenericArguments()[0];

@@ -1,5 +1,12 @@
 # Generic testing zone runtime — 0.4.0.47
 
+Declined automatic fits are cached in memory by their shape, source and runtime
+revision. They are not a permanent exclusion. The refit queue offers **Retry
+declined fits** for the currently applied shape. Reset clears declined results and
+the committed snapshot, cancels pending work and prevents an old cancelled solve
+from restoring its decline. Retrying runs the same geometry safety checks; it
+does not force rejected output into the game or discard existing edited fits.
+
 The testing plugin connects the source-zone analyzer and optimized static refit
 to the existing native model writer. Each incoming native model is inspected at
 runtime, including its geometry, weights, materials, submeshes and alternate

@@ -236,6 +236,7 @@ public sealed partial class Plugin
         queueRows.Add(new("queued-count","Queued refits",()=>ImGui.TextUnformatted(queue.Waiting.Length.ToString())));
         foreach(var entry in queue.Waiting)queueRows.Add(new("queued-"+entry.Key,"Queued item",()=>ImGui.TextWrapped(entry.Name)));
         if(fits.Status.Length>0)queueRows.Add(new("refit-status","Status",()=>ImGui.TextWrapped(fits.Status)));
+        if(fits.HasDeclined)queueRows.Add(new("retry-declined","Declined fits",()=>{if(Controls.ActionButton("Retry declined fits")){fits.Reset();nextPoll=0;}},Detail:"Retries equipped gear using the currently applied shape. Fit safety checks still apply."));
         groups.Add(new("queue","Refit queue",new Topic("Queue",queueRows.ToArray())));
         if(editBook!=null)groups.Add(new("advanced","Advanced refit settings",new Topic("Priority",new Setting("priority","Minimum generated refit priority",()=>{int priority=editBook.RefitPriority;if(ImGui.InputInt("##priority",ref priority))editBook.RefitPriority=priority;}))));
         if(bodyMigrationNotes.Length>0)groups.Add(new("migration","Migrated choices",new Topic("Changes",bodyMigrationNotes.Select((note,index)=>new Setting("note-"+index,"Change "+(index+1),()=>ImGui.TextWrapped(note))).ToArray())));
