@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Removes standalone Aethertuft/Aetherstripe linking, the Integrations page, legacy Body detail controls and wardrobe mod management. Native tails, ears, clan marks and tattoos remain available. Saved legacy keys cannot re-enable standalone mods; current mod states are preserved and old snapshots remain recovery-only. Retains all fifteen JxT packs, custom inks, shared Kitty/Wolfy palettes and the Aetherloom-style overlay editor. Includes the skin/body-hair material routing fix.')
+                Changelog='Removes standalone Aethertuft/Aetherstripe linking, the Integrations page, legacy Body detail controls and wardrobe mod management. Native tails, ears, clan marks and tattoos remain available. Saved legacy keys cannot re-enable standalone mods; current mod states are preserved and old snapshots remain recovery-only. Preserves native ordered Aetherloom overlay lists, disabled selections and remembered colours. Retains all fifteen JxT packs, custom inks, shared Kitty/Wolfy palettes and the Aetherloom-style overlay editor. Includes the skin/body-hair material routing fix.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
