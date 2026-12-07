@@ -115,12 +115,17 @@ try
     Field(plugin,"appearance",RuntimeHelpers.GetUninitializedObject(T("AppearanceAssets")));
     string globalsJson=(string)Call(plugin,"AppearanceGlobals")!;
     var globalSnapshot=JsonNode.Parse(globalsJson)!;string globalRevision=globalSnapshot["Revision"]!.GetValue<string>();
-    string globalValues="""{"Tails":"Self","Ears":"Everyone","ReplacementEars":"true"}""";
+    string globalValues=JsonSerializer.Serialize(new Dictionary<string,string>{{"Tails",JsonSerializer.Serialize(new[]{a,b})},{"Ears",JsonSerializer.Serialize(new[]{b})},{"ReplacementEars","true"}});
     ResetCalls();
     Check(((string)Call(plugin,"ApplyAppearanceGlobals","stale",globalValues)!).Length>0&&(string)Call(plugin,"AppearanceGlobals")! == globalsJson,"Stale global settings changed native state.");
     Check((string)Call(plugin,"ApplyAppearanceGlobals",globalRevision,globalValues)! == ""&&state.Calls.Count==0,"Global Apply edited source mods instead of leaving rendering to the appearance service.");
     var updatedGlobals=JsonNode.Parse((string)Call(plugin,"AppearanceGlobals")!)!;
-    Check(updatedGlobals["Tails"]!.GetValue<string>()=="Self"&&updatedGlobals["Ears"]!.GetValue<string>()=="Everyone","Global scopes were not independent.");
+    Check(JsonSerializer.Deserialize<Guid[]>(updatedGlobals["Tails"]!.GetValue<string>())!.ToHashSet().SetEquals([a,b])&&JsonSerializer.Deserialize<Guid[]>(updatedGlobals["Ears"]!.GetValue<string>())!.SequenceEqual([b]),"Multiple collection targets were not independent.");
+    var collectionNames=(Dictionary<Guid,string>)T("Plugin").GetField("collections",flags)!.GetValue(plugin)!;
+    string originalName=collectionNames[a];collectionNames[a]="Renamed character collection";
+    var renamedGlobals=JsonNode.Parse((string)Call(plugin,"AppearanceGlobals")!)!;
+    Check(renamedGlobals["Revision"]!.GetValue<string>()==updatedGlobals["Revision"]!.GetValue<string>()&&renamedGlobals["Tails"]!.GetValue<string>()==updatedGlobals["Tails"]!.GetValue<string>()&&renamedGlobals["Collections"]!.AsArray().Any(row=>row!["Name"]!.GetValue<string>()=="Renamed character collection"),"Renaming a collection lost its saved IDs or failed to update its display name.");
+    collectionNames[a]=originalName;
     Prop(Get(Editing(),"Nails"),"Finger1","#000001");
     Check(((string)Call(plugin,"ApplyAppearanceGlobals",updatedGlobals["Revision"]!.GetValue<string>(),globalValues)!).Contains("pending"),"Global IPC overwrote an Aetherform draft.");
     Call(plugin,"DiscardPreset");
@@ -172,6 +177,7 @@ try
     // A failed generation must be retried even when its requested revision stays identical.
     var miqote=Get(Get(profiles,"Presets"),"Miqote");
     foreach(string scope in new[]{"Tails","Ears"})Prop(miqote,scope,Enum.Parse(T("AppearanceScope"),"Off"));
+    Prop(miqote,"TailCollections",new List<Guid>());Prop(miqote,"EarCollections",new List<Guid>());
     Field(plugin,"collections",new Dictionary<Guid,string>());
     Field(plugin,"appearanceCollections",new HashSet<Guid>());Field(plugin,"appearancePublished",new Dictionary<Guid,Dictionary<string,string>>());
     Field(plugin,"wardrobeCatalogueAt",long.MaxValue);Field(plugin,"wardrobeRevision","test");
@@ -187,6 +193,30 @@ try
     Check(jobField.GetValue(plugin) is Task retry&&!ReferenceEquals(retry,failedJob),"Failed appearance generation remained stuck on the pending revision.");
     ((Task)jobField.GetValue(plugin)!).GetAwaiter().GetResult();
     Console.WriteLine("Identical-revision appearance generation retries after failure.");
+    // Run actual publication with independent multi-collection targets and a live
+    // wardrobe overlay. The fake deliberately has no temporary actor binding API.
+    Guid unselected=Guid.NewGuid();
+    Prop(miqote,"TailCollections",new List<Guid>{a,b});Prop(miqote,"EarCollections",new List<Guid>{b});
+    Prop(catalogueManifest,"Tails",new Dictionary<string,string>{{"chara/test-tail.mdl","tail.mdl"}});
+    Prop(catalogueManifest,"ReplacementEars",new Dictionary<string,string>{{"chara/test-ear.mdl","ear.mdl"}});
+    Prop(catalogueManifest,"Hashes",new Dictionary<string,string>{{"tail.mdl","fixture"},{"ear.mdl","fixture"}});
+    Field(catalogueAssets,"<Root>k__BackingField",root);
+    Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Personal"},{b,"Other collection"},{unselected,"Untargeted"}});
+    Field(plugin,"appearanceJob",null);Field(plugin,"appearanceRevision","");Field(plugin,"appearancePending","");
+    Field(plugin,"wardrobeNativeState",new Dictionary<string,string>{{"appearance:overlay-order","[]"}});
+    Field(plugin,"wardrobeNativeFiles",new Dictionary<string,string>{{"chara/live-overlay.mtrl",Path.Combine(root,"overlay.mtrl")}});
+    Field(plugin,"wardrobeNativeGlobals",a+"|"+(string)Get(plugin,"NativeWardrobeRevision"));
+    state.Mods[(a,"Proteus")]=new(true,10,[],false);
+    ResetCalls();Call(plugin,"PollAppearance",root);((Task)jobField.GetValue(plugin)!).GetAwaiter().GetResult();Call(plugin,"PollAppearance",root);
+    Check(state.Overrides[(a,"Aetherform appearance")].ContainsKey("chara/test-tail.mdl")&&!state.Overrides[(a,"Aetherform appearance")].ContainsKey("chara/test-ear.mdl"),"Tail selection enabled ears in an unselected collection.");
+    Check(state.Overrides[(b,"Aetherform appearance")].ContainsKey("chara/test-tail.mdl")&&state.Overrides[(b,"Aetherform appearance")].ContainsKey("chara/test-ear.mdl"),"Multiple selected collections lost tail/ear resources.");
+    Check(!state.Overrides.ContainsKey((unselected,"Aetherform appearance")),"Appearance resources leaked into an unselected collection.");
+    Check(state.Overrides[(a,"Aetherform appearance")].ContainsKey("chara/live-overlay.mtrl"),"Aetherloom overlays were not published to the persistent player collection.");
+    state.Invoke("Penumbra.TrySetMod.V5",[a,"Proteus","",true]);
+    int redrawCount=Count("redraw");for(int poll=0;poll<10;poll++)Call(plugin,"PollAppearance",root);
+    Check(jobField.GetValue(plugin)==null&&Count("redraw")==redrawCount,"Steady collection targets kept publishing or redrawing.");
+    Check(state.Mods[(a,"Proteus")].Enabled,"The persistent player collection stopped accepting Proteus settings.");
+    Console.WriteLine("Multiple collection publication, persistent Proteus-compatible player settings, live overlays, untargeted isolation and ten idle polls without redraws passed.");
     Console.WriteLine("Native global IPC Apply/Discard, stale-write protection, independent scopes, overlay/body priorities and failed-preview source restoration passed.");
     ((IDisposable)bank).Dispose();
     Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, retired integration isolation, inheritance, rejected-write rollback and independent collection disable.");
@@ -249,6 +279,7 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
         if(label=="Penumbra.GetAvailableModSettings.V5")return (IReadOnlyDictionary<string,(string[],int)>)JsonNode.Parse(File.ReadAllBytes(metadata))!["Groups"]!.AsArray().ToDictionary(g=>g!["Name"]!.GetValue<string>(),g=>(g!["Options"]!.AsArray().Select(o=>o!["Name"]!.GetValue<string>()).ToArray(),0));
         if(label=="Penumbra.GetCollections.V5")return Mods.Keys.Select(k=>k.Item1).Distinct().Append(Guid.Empty).ToDictionary(id=>id,id=>id.ToString());
         if(label=="Penumbra.GetCollectionForObject.V5")return (true,true,(actorCollection,"Default"));
+        if(label=="Penumbra.GetAllModSettings")return (0,((Dictionary<string,(bool,int,Dictionary<string,List<string>>,bool,bool)>?)Mods.Where(p=>p.Key.Item1==(Guid)args[0]!).ToDictionary(p=>p.Key.Item2,p=>(p.Value.Enabled,p.Value.Priority,p.Value.Copy().Options,p.Value.Inherited,false))));
         if(label=="Penumbra.RedrawObject.V5"){Calls.Add("redraw");return null;}
         if(label=="Penumbra.GetCurrentModSettingsWithTemp")
         {

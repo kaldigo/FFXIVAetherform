@@ -6,11 +6,13 @@ namespace Aetherform;
 internal enum AppearanceScope { Off, Self, Everyone }
 internal enum OverlayMethod { Texture, Shader }
 
-// Scopes are plugin-wide: Everyone must not depend on an NPC's body preset.
+// Legacy scopes remain readable for migration. Active targets are persistent IDs.
 internal sealed class MiqoteOptions
 {
     public AppearanceScope Tails { get; set; }
     public AppearanceScope Ears { get; set; }
+    public List<Guid>? TailCollections { get; set; }
+    public List<Guid>? EarCollections { get; set; }
     public bool ReplacementEars { get; set; } = true;
     public bool HighlightTips { get; set; }
 }
@@ -71,6 +73,14 @@ internal sealed class OverlayDefinition
 
 internal static class AppearanceTarget
 {
-    internal static bool Includes(AppearanceScope scope, bool self, bool miqote) =>
-        miqote && (scope == AppearanceScope.Everyone || scope == AppearanceScope.Self && self);
+    internal static bool Includes(IReadOnlyCollection<Guid>? targets,Guid collection)=>collection!=Guid.Empty&&targets?.Contains(collection)==true;
+    internal static bool Migrate(MiqoteOptions options,IEnumerable<Guid> known,Guid source)
+    {
+        var ids=known.Where(id=>id!=Guid.Empty).Distinct().Order().ToArray();bool changed=false;
+        List<Guid>? Targets(AppearanceScope legacy)=>legacy switch
+        {AppearanceScope.Off=>[],AppearanceScope.Everyone=>[..ids],AppearanceScope.Self when ids.Contains(source)=>[source],_=>null};
+        if(options.TailCollections==null&&Targets(options.Tails) is {} tails){options.TailCollections=tails;changed=true;}
+        if(options.EarCollections==null&&Targets(options.Ears) is {} ears){options.EarCollections=ears;changed=true;}
+        return changed;
+    }
 }

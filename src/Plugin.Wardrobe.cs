@@ -19,6 +19,7 @@ public sealed partial class Plugin
     private Dictionary<string,JsonObject> wardrobeMods=[];
     private Dictionary<string,string[]> wardrobePaths=[];
     private string wardrobeRevision="";
+    private readonly WardrobeMetadataIndex wardrobeMetadata=new();
     private Task<(Dictionary<string,JsonObject> Mods,Dictionary<string,string[]> Paths,string Revision)>? wardrobeScan;
     private void RegisterWardrobe()
     {
@@ -115,11 +116,8 @@ public sealed partial class Plugin
         string previousRevision=wardrobeRevision;var previous=wardrobeMods;var previousPaths=wardrobePaths;
         wardrobeScan=Task.Run(()=>
         {
-            var paths=installed.Keys.Select(directory=>(Directory:directory,Folder:Path.Combine(root,directory))).Where(p=>Directory.Exists(p.Folder)).ToArray();
-            string signature=string.Join('|',paths.Select(p=>p.Directory+File.GetLastWriteTimeUtc(Path.Combine(p.Folder,"meta.json")).Ticks+
-                File.GetLastWriteTimeUtc(Path.Combine(p.Folder,"default_mod.json")).Ticks+
-                string.Join(',',Directory.EnumerateFiles(p.Folder,"group_*.json").Order().Select(f=>f+File.GetLastWriteTimeUtc(f).Ticks))));
-            string revision=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(signature)));
+            var paths=installed.Keys.Order(StringComparer.Ordinal).Select(directory=>(Directory:directory,Folder:Path.Combine(root,directory))).Where(p=>Directory.Exists(p.Folder)).ToArray();
+            string revision=wardrobeMetadata.Revision(root,paths.Select(p=>p.Directory));
             if(revision==previousRevision)return(previous,previousPaths,revision);
             var result=new Dictionary<string,JsonObject>();var pathIndex=new Dictionary<string,string[]>();
             foreach(var entry in paths)
@@ -179,7 +177,7 @@ public sealed partial class Plugin
             Guid collection=WardrobeSource();
             if(bodyCatalog==null||body==null)
             {
-                NativeWardrobeControls(controls,NativeWardrobePreset(collection,state));
+                NativeWardrobeControls(controls,NativeWardrobePreset(collection,state),collection);
                 return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision,Status=appearance!=null?"Native appearance settings supplied by Aetherform. Body settings are not ready.":"Aetherform appearance assets are still loading.",Settings=controls});
             }
             var preset=WardrobePreset(collection,state);
@@ -207,7 +205,7 @@ public sealed partial class Plugin
                 if(groups.Length>0)controls.Add(new("paint:"+key,"Paint "+label,"Nails","Toggle",groups.All(g=>preset.Body[g.Name].Contains("Painted Nails"))?"true":"false",[]));
             }
             foreach(var (key,label,value) in new[]{("Finger1","Fingernails · Colour 1",preset.Nails.Finger1),("Finger2","Fingernails · Colour 2",preset.Nails.Finger2),("Toe1","Toenails · Colour 1",preset.Nails.Toe1),("Toe2","Toenails · Colour 2",preset.Nails.Toe2)})controls.Add(new("nail:"+key,label,"Nails","Color",value,[]));
-            NativeWardrobeControls(controls,preset);
+            NativeWardrobeControls(controls,preset,collection);
             if(!customiseLoaded)RefreshCustomise();
             var morphLabels=customiseChoices.ToDictionary(c=>c.Id,c=>c.Name);morphLabels["none"]="None";
             if(preset.Customise is {} savedMorph)morphLabels.TryAdd(savedMorph.SourceId,savedMorph.Name+" (saved)");

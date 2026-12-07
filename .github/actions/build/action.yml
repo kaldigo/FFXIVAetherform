@@ -55,6 +55,8 @@ runs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/preset-wiring-check/Check.csproj -c Release -- src/bin/Release/net10.0-windows/Aetherform.dll
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tools/wardrobe-metadata-check/Check.csproj -c Release
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/appearance-check/Check.csproj -c Release
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/appearance-check/Check.csproj -c Release --no-build -- assets/appearance.zip

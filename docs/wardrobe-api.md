@@ -30,6 +30,21 @@ Testing .65 fixes an observed collision between Aetherform's body material and A
 
 ## Customise+ geometry morph
 
+Testing .80 advertises `CollectionTargets: true`. The appearance globals response
+includes `Collections` entries with stable `Id` strings and display `Name` values.
+`Tails` and `Ears` are strings encoding JSON arrays of selected collection GUIDs;
+an empty array is Off. Apply accepts the same strings, validates IDs, and retains
+optimistic revision checks. Consumers should display multi-select collection names
+and preserve IDs, including already saved targets that have since been deleted.
+The player retains their persistent Penumbra collection. Native live wardrobe
+overlays follow that collection, as body choices already do; temporary collections
+are reserved for owned preview actors. No Proteus changes are required.
+
+Testing .80 derives the background metadata revision from file contents, in
+canonical mod/file order. File timestamps only decide which cached hashes need
+refreshing. Rewriting identical managed output must not create a new wardrobe
+revision or trigger another appearance collection/redraw cycle.
+
 Testing .79 adds `Session` and `Revision` to the appearance capabilities response.
 `Session` changes when Aetherform loads or Penumbra initializes. `Revision` changes
 with saved body, nail, overlay and morph selections. A consumer should replay its

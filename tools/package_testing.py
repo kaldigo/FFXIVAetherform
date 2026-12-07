@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fixes native overlays being hidden by Aetherloom body overrides and generated morph snapshots. Retry failed appearance generation instead of leaving it stuck. Exposes session and saved body/morph revisions so Aetherloom restores applied settings after updates and Penumbra reloads and refreshes stale live overrides. Pair with Aetherloom testing 0.1.0.86. Preserves stable releases and the existing Customise+ geometry integration; native visual acceptance remains pending.')
+                Changelog='Replace Off/Self/Everyone scopes with independent multi-collection selections for tails and replacement ears; no selection means Off. Saved collection IDs survive renames. Migrate old Self to the current player collection and Everyone to existing collections. Keep the player on the persistent Penumbra collection so unmodified Proteus can read and configure its output; only owned previews use temporary collections. Stop timestamp-only managed-output rewrites from causing appearance/redraw loops. Includes the testing 0.4.0.79 fixes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

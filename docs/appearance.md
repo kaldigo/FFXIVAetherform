@@ -25,15 +25,21 @@ release. Native rendering and collection switching still need in-game QA.
   normal/roughness and lipstick instructions. Unmarked body textures are retained.
   Cleaned clan-mark face textures are used only for verified stock materials;
   custom skins and traditional texture overrides retain their diffuse paths.
-- Better Miqo’te tails use Off / Self / Everyone, independently of physics.
-  The replacement ear option uses the same scopes and Off / Highlights tips.
-  Everyone includes NPCs using the supported Miqo’te assets and normal Penumbra
-  collections, and is independent of whether their collection enables AF's body.
-- Self uses an owned temporary collection containing resolved source resources.
-  Aetherform and its refit/wardrobe services retain the original collection as
-  their settings source. Other characters sharing that source are not rebound.
-  Owned collection IDs are journalled for cleanup. Persistent assignments and
-  imported Aethertuft/Aetherstripe files are not edited by appearance generation.
+- Better Miqo’te tails and replacement ears each select zero or more named
+  Penumbra collections, independently of physics. No selections means Off.
+  Ear tips remain Off / Highlights per preset. Targets use collection IDs, so
+  renames preserve selections. Penumbra controls which players or NPCs use them;
+  a selected collection does not need to enable AF's body.
+- Live appearance redirects are published to those persistent collections.
+  Aetherform never swaps the player's collection, allowing unmodified Proteus to
+  read and configure its output normally. Other characters using the same
+  collection share its appearance. Use a dedicated character collection for a
+  personal appearance. Only owned preview actors use temporary collections.
+- Old Off migrates to no targets, Self to the current player's collection and
+  Everyone to the existing collections. Offline Self migration waits for a valid
+  player collection. New collections are not automatically selected. Deleted
+  targets stay visible as unavailable until explicitly removed. Old owned Self
+  snapshot IDs are cleaned up using their exact-ID journal.
 - The 256 supported hair/face replacements are rebuilt from source-verified game
   files using copy/literal recipes. No complete original hair or face models are
   packaged. Custom model overrides are skipped; changed game originals reject the

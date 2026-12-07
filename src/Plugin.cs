@@ -87,7 +87,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
 
     private void Open() { visible = true; nextPoll = 0; }
-    private void Reset() { wardrobeContexts.Clear();wardrobeSession=Guid.NewGuid().ToString("N"); active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceSelf=appearanceSource=Guid.Empty;appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
+    private void Reset() { wardrobeContexts.Clear();wardrobeSession=Guid.NewGuid().ToString("N"); active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
     private void Save()
     {
         File.WriteAllText(settings + ".tmp", JsonSerializer.Serialize(profiles));
