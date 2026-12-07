@@ -57,14 +57,16 @@ internal static class CustomiseMorphStore
         }
         return result;
     }
-    internal static Dictionary<string,string>? RefitTargets(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,ushort race,Func<string,string> resolve)
+    internal static Dictionary<string,string>? RefitTargets(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,ushort race,Func<string,string> resolve,Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable=null)
     {
-        // SyncBody publishes the morphed files. Compare those exact outputs with
-        // Penumbra's winners, retaining the gate against an unrelated body mod.
+        // Compare Penumbra's winners with the same published paths as SyncBody.
+        // Keep private working paths as solver targets so shape/cache identity
+        // stays consistent with wardrobe capture and existing generated fits.
         var targets=Apply(cache,files,morph);
-        if(!VanillaToAetherform.Supplies("_top",race,targets,resolve)||!VanillaToAetherform.Supplies("_dwn",race,targets,resolve))return null;
+        var published=publishable?.Invoke(targets)??targets;
+        if(!VanillaToAetherform.Supplies("_top",race,published,resolve)||!VanillaToAetherform.Supplies("_dwn",race,published,resolve))return null;
         foreach(string part in new[]{"_glv","_sho"})
-            if(!VanillaToAetherform.Supplies(part,race,targets,resolve))targets.Remove(part);
+            if(!VanillaToAetherform.Supplies(part,race,published,resolve))targets.Remove(part);
         return targets;
     }
 }

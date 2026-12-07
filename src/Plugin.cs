@@ -70,7 +70,7 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph);
+        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles);
         InitializeAppearance(config);
         draft = [];
         shell.Close = () => visible = false;

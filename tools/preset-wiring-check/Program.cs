@@ -243,11 +243,33 @@ try
     bool originalAccepted=(bool)T("VanillaToAetherform").GetMethod("Supplies",flags)!.Invoke(null,["_top",(ushort)801,originalTargets,(Func<string,string>)ResolveTarget])!;
     Check(!originalAccepted,"Customise+ regression did not reproduce original-body gate rejection.");
     var refitGate=morphStore.GetMethod("RefitTargets",flags)!;
-    var acceptedTargets=(Dictionary<string,string>?)refitGate.Invoke(null,[morphCache,originalTargets,identityMorph,(ushort)801,(Func<string,string>)ResolveTarget]);
+    var acceptedTargets=(Dictionary<string,string>?)refitGate.Invoke(null,[morphCache,originalTargets,identityMorph,(ushort)801,(Func<string,string>)ResolveTarget,null]);
     Check(acceptedTargets!=null&&acceptedTargets["_top"]==activeTargets["_top"]&&acceptedTargets["_dwn"]==activeTargets["_dwn"],"Active Customise+ body was rejected or refitting used a different body than display.");
     string OtherBody(string game)=>game.EndsWith("c0201e0000_top.mdl")?Path.Combine(root,"unrelated.mdl"):ResolveTarget(game);
-    Check(refitGate.Invoke(null,[morphCache,originalTargets,identityMorph,(ushort)801,(Func<string,string>)OtherBody])==null,"Customise+ target detection accepted an unrelated body override.");
-    Console.WriteLine("Customise+ generated-body recognition regression and unrelated-body protection passed.");
+    Check(refitGate.Invoke(null,[morphCache,originalTargets,identityMorph,(ushort)801,(Func<string,string>)OtherBody,null])==null,"Customise+ target detection accepted an unrelated body override.");
+    // Reproduce the real publication boundary: private morphed bodies are copied
+    // into the installed mod before Penumbra resolves them.
+    string privateCache=Path.Combine(state.ConfigRoot,"geometry-morphs");
+    var publisher=New("SyncedResources");
+    Dictionary<string,string> Publish(IReadOnlyDictionary<string,string> files)=>(Dictionary<string,string>)Call(publisher,"Prepare",root,"AF",state.ConfigRoot,files)!;
+    foreach(var selectedMorph in new object?[]{identityMorph,null})
+    {
+        var working=(Dictionary<string,string>)morphStore.GetMethod("Apply",flags)!.Invoke(null,[privateCache,originalTargets,selectedMorph,null])!;
+        var publishedTargets=Publish(working);
+        if(selectedMorph!=null)Check(publishedTargets["_top"]!=working["_top"]&&publishedTargets["_top"].StartsWith(Path.Combine(root,"AF")),"Sync regression fixture did not publish private morphed bodies into the installed mod.");
+        foreach(ushort race in new ushort[]{201,801})
+        {
+            string ResolvePublished(string game)=>game.EndsWith("_top.mdl")?publishedTargets["_top"]:game.EndsWith("_dwn.mdl")?publishedTargets["_dwn"]:game;
+            var accepted=(Dictionary<string,string>?)refitGate.Invoke(null,[privateCache,originalTargets,selectedMorph,race,(Func<string,string>)ResolvePublished,(Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>)Publish]);
+            Check(accepted!=null&&accepted["_top"]==working["_top"]&&accepted["_dwn"]==working["_dwn"],"Published AF body was rejected or canonical solver shape identity changed.");
+            foreach(string overridden in new[]{"c0201e0000_top.mdl",$"c{race:0000}e0000_dwn.mdl"})
+            {
+                string ResolveOverride(string game)=>game.EndsWith(overridden)?Path.Combine(root,"unrelated.mdl"):ResolvePublished(game);
+                Check(refitGate.Invoke(null,[privateCache,originalTargets,selectedMorph,race,(Func<string,string>)ResolveOverride,(Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>)Publish])==null,"An unrelated shared/racial body override bypassed published target protection.");
+            }
+        }
+    }
+    Console.WriteLine("Published Customise+ and unmorphed body recognition, canonical refit shape identity and shared/racial unrelated-body protection passed.");
     Console.WriteLine("Native global IPC Apply/Discard, stale-write protection, independent scopes, overlay/body priorities and failed-preview source restoration passed.");
     ((IDisposable)bank).Dispose();
     Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, retired integration isolation, inheritance, rejected-write rollback and independent collection disable.");

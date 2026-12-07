@@ -80,13 +80,15 @@ internal sealed class EquipRefits : IDisposable
     private readonly Func<Guid,Dictionary<string,List<string>>?> configuredBody;
     private readonly Func<Guid,Guid> sourceCollection;
     private readonly Func<Guid,BodyGeometryMorph?> configuredMorph;
-    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody,Func<Guid,Guid>? sourceCollection=null,Func<Guid,BodyGeometryMorph?>? configuredMorph=null)
+    private readonly Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable;
+    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody,Func<Guid,Guid>? sourceCollection=null,Func<Guid,BodyGeometryMorph?>? configuredMorph=null,Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable=null)
     {
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
         this.configuredBody=configuredBody;
         this.sourceCollection=sourceCollection??(id=>id);
         this.configuredMorph=configuredMorph??(_=>null);
+        this.publishable=publishable;
         runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!,NativeVisibilityStates);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
@@ -194,7 +196,7 @@ internal sealed class EquipRefits : IDisposable
             if (slot is "_top" or "_dwn") labels[slot] = selected;
         }
         var morph=configuredMorph(id);
-        var supplied=CustomiseMorphStore.RefitTargets(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph,wearerRace,path=>Resolved(id,path));
+        var supplied=CustomiseMorphStore.RefitTargets(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph,wearerRace,path=>Resolved(id,path),publishable);
         if(supplied==null)return Inactive();
         targets=supplied;
         var legs = bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
