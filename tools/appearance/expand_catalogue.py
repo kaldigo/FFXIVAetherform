@@ -152,7 +152,9 @@ def expand(args):
         for option in group.get('Options',[]):
             for game,local in option.get('Files',{}).items():
                 if is_diffuse(game):baseline_routes.setdefault(game,[]).append(bibo/local.replace('\\','/'))
-                if game.endswith('.mtrl') and '/obj/body/' in game:material_candidates.add(game)
+                if game.endswith('.mtrl') and '/obj/body/' in game:
+                    from build_assets import material_shader
+                    if material_shader((bibo/local.replace('\\','/')).read_bytes())=='skin.shpk':material_candidates.add(game)
     for native in (scratch/'native').glob('chara/**/*.tex'):
         relative=native.relative_to(scratch/'native').as_posix();baseline_routes.setdefault(relative,[]).append(native)
         baseline_routes.setdefault(relative.replace('_base.tex','_d.tex'),[]).append(native)

@@ -10,6 +10,10 @@ from build_shader import build
 
 def digest(b): return hashlib.sha256(b).hexdigest()
 
+def material_shader(data):
+    start=16+4*sum(data[12:15]);offset=struct.unpack_from('<H',data,10)[0]
+    return data[start+offset:].split(b'\0',1)[0].decode()
+
 def recipe(source, result):
     blocks={source[i:i+32]:i for i in range(0,max(0,len(source)-31),32)}
     commands=[];literal=bytearray();i=0

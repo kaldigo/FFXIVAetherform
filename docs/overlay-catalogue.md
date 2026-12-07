@@ -33,7 +33,14 @@ palette is retained as provenance rather than exposed as separate controls.
 
 The Overlays page shows selected layers. Choose Add overlay, select a design,
 then choose its colour preset or edit its custom ink colours. Layers can be
-disabled, reordered or removed; removing one retains its saved colour choices.
+reordered or removed; removing one retains its saved colour choices. Only active
+layers are shown. The compact list edits one selected design at a time, with no
+separate Enable control. The page has a distinct stacked-layers icon.
+
+Candidate materials are checked for `skin.shpk` before any diffuse sampler is
+read. Bibo body-hair materials use `hair.shpk` and are left untouched. The full
+catalogue routing check covers a mixed skin/body-hair collection; a local check
+also uses the actual Bibo body-hair material without a diffuse sampler.
 
 Coverage is selected automatically from the active material's diffuse layout.
 Known material layouts also support custom skins with private diffuse paths.

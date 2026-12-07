@@ -5,6 +5,16 @@ using Aetherform;
 
 void Check(bool value,string message) { if (!value) throw new Exception(message); }
 void Reject(Action action,string message) { try { action(); } catch (InvalidDataException) { return; } throw new Exception(message); }
+byte[] MaterialFixture(string shaderName,bool diffuse)
+{
+    byte[] path=Encoding.ASCII.GetBytes("chara/test.tex\0"),name=Encoding.ASCII.GetBytes(shaderName+'\0');
+    using var stream=new MemoryStream();using var writer=new BinaryWriter(stream,Encoding.UTF8,true);
+    writer.Write(0x01000003u);writer.Write((ushort)0);writer.Write((ushort)0);writer.Write((ushort)(path.Length+name.Length));writer.Write((ushort)path.Length);
+    writer.Write(new byte[]{1,0,0,0});writer.Write(0u);writer.Write(path);writer.Write(name);
+    writer.Write((ushort)0);writer.Write((ushort)0);writer.Write((ushort)0);writer.Write((ushort)1);writer.Write(0u);
+    writer.Write(diffuse?0x115306beu:0x0c5ec1f1u);writer.Write(0u);writer.Write(0u);
+    byte[] bytes=stream.ToArray();BitConverter.GetBytes((ushort)bytes.Length).CopyTo(bytes,4);return bytes;
+}
 var shader=new OverlayDefinition{Id="marks",Name="Marks",Method=OverlayMethod.Shader,Colors=new(){["Hair"]="Hair",["Highlights"]="Highlights",["Sun"]="#956556"}};
 Check(shader.ResolveColor(new(){Color="Hair"}).W==1,"Hair binding lost");
 Check(shader.ResolveColor(new(){Color="Highlights"}).W==2,"Highlight binding lost");
@@ -95,7 +105,9 @@ string root=Path.Combine(Path.GetTempPath(),"aetherform-appearance-check-"+Guid.
 try
 {
     var assets=new AppearanceAssets(args[0],root);
-    byte[] native=File.ReadAllBytes(args[1]);
+    byte[] native=args.Length==1?MaterialFixture("skin.shpk",true):File.ReadAllBytes(args[1]);
+    byte[] nativeShader=args.Length==1?Encoding.ASCII.GetBytes("Routing test shader fixture"):File.ReadAllBytes(args[2]);
+    if(args.Length==1)assets.Manifest.ShaderSourceHash=AppearanceAssets.Hash(nativeShader);
     uint[] ids=assets.Manifest.Parameters;
     byte[] modified=AppearanceMaterial.Overlay(native,"chara/aetherform/test.tex",assets.Manifest.Sampler,ids,[new(1,0,0,0),new(0,1,0,0),new(0,0,0,-1),new(0,0,0,-1)]);
     int U(byte[] b,int p)=>BitConverter.ToUInt16(b,p);
@@ -106,8 +118,24 @@ try
     Check(native.AsSpan(a+12,U(native,a+2)*8).SequenceEqual(modified.AsSpan(b+12,U(modified,b+2)*8)),"Native shading keys changed");
     Reject(()=>AppearanceMaterial.Overlay(modified,"chara/test.tex",assets.Manifest.Sampler,ids,new Vector4[4]),"Repeated shader application accepted");
     var clan=new Dictionary<string,OverlayChoice>{{"clan-marks",new(){Enabled=true,Color="Custom",Custom="#123456"}}};
-    byte[]? Read(string game)=>game=="shader/sm5/shpk/skin.shpk"?File.ReadAllBytes(args[2]):native;
+    byte[]? Read(string game)=>game=="shader/sm5/shpk/skin.shpk"?nativeShader:native;
     var rendered=assets.Overlays(clan,Read);
+    // A real Bibo body-hair material is an optional local regression fixture.
+    // CI uses a skin fixture with the shader name changed to hair.shpk and its
+    // diffuse sampler removed, reproducing the catalogue's unrelated target.
+    byte[] hair=AppearanceMaterial.Shader(native,"hair.shpk");int hh=Header(hair),ss=hh+12+U(hair,hh+2)*8+U(hair,hh+4)*8;
+    int diffuseIndex=Enumerable.Range(0,U(hair,hh+6)).Single(i=>BitConverter.ToUInt32(hair,ss+i*12)==0x115306be);
+    int remove=ss+diffuseIndex*12;
+    hair=hair.Take(remove).Concat(hair.Skip(remove+12)).ToArray();BitConverter.GetBytes((ushort)hair.Length).CopyTo(hair,4);BitConverter.GetBytes((ushort)(U(hair,hh+6)-1)).CopyTo(hair,hh+6);
+    if(args.Length>3)hair=File.ReadAllBytes(args[3]);
+    Check(!AppearanceMaterial.IsSkin(hair),"Body hair was classified as skin");
+    Reject(()=>AppearanceMaterial.DiffusePath(hair),"Body-hair fixture unexpectedly has a diffuse sampler");
+    const string hairRoute="chara/aetherform/test-body-hair.mtrl";
+    assets.Manifest.MaterialCandidates=[..assets.Manifest.MaterialCandidates,hairRoute];
+    var withHair=assets.Overlays(clan,game=>game==hairRoute?hair:Read(game));
+    Check(!withHair.ContainsKey(hairRoute)&&withHair.Count==rendered.Count&&rendered.All(p=>withHair.GetValueOrDefault(p.Key)==p.Value),"Unrelated body hair aborted or changed valid skin overlays");
+    Console.WriteLine("Passed mixed skin/body-hair candidate regression; body hair without a diffuse sampler is left untouched.");
+
     Check(rendered.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&!rendered.ContainsKey("shader/sm5/shpk/skin.shpk")&&rendered.Keys.Any(k=>k.EndsWith(".mtrl")),"Clan marks did not generate isolated shader resources");
     var tattoo=new OverlayDefinition{Id="tattoo-test",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#102030"},Masks=new(assets.Manifest.Overlays[0].Masks)};
     assets.Manifest.Overlays.Add(tattoo);clan[tattoo.Id]=new(){Enabled=true,Color="Ink"};

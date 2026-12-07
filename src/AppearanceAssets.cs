@@ -166,7 +166,12 @@ internal sealed class AppearanceAssets
         {
             byte[]? source = files.TryGetValue(material, out var legacy) ? File.ReadAllBytes(legacy) : read(material);
             if (source == null) continue; // Optional race/material absent in this collection.
-            string diffuse=AppearanceMaterial.DiffusePath(source);
+            // Body packages also carry hair materials (e.g. Bibo body hair).
+            // They are not skin overlay targets and need no diffuse sampler.
+            if(!AppearanceMaterial.IsSkin(source))continue;
+            string diffuse;
+            try{diffuse=AppearanceMaterial.DiffusePath(source);}
+            catch(InvalidDataException ex){throw new InvalidDataException("Could not prepare skin overlay material "+material+": "+ex.Message,ex);}
             string layout=Manifest.MaterialLayouts.GetValueOrDefault(material,"");
             var layers = shaders.Where(d => d.Masks.ContainsKey(material)||d.DiffuseMasks.ContainsKey(diffuse)||d.DiffuseMasks.ContainsKey(layout)).ToArray();
             if(layers.Length==0)continue;

@@ -5,7 +5,7 @@ namespace Aetherform;
 internal static class OverlayList
 {
     private const string Pending="$new:";
-    internal static string[] Rows(AetherPreset preset)=>preset.OverlayOrder
+    internal static string[] Rows(AetherPreset preset)=>preset.OverlayOrder.Where(id=>IsPending(id)||preset.Overlays.GetValueOrDefault(id)?.Enabled==true)
         .Concat(preset.Overlays.Where(p=>p.Value.Enabled).Select(p=>p.Key)).Distinct().ToArray();
     internal static bool IsPending(string key)=>key.StartsWith(Pending,StringComparison.Ordinal);
     internal static void Add(AetherPreset preset)=>preset.OverlayOrder=[..Rows(preset),Pending+Guid.NewGuid().ToString("N")];

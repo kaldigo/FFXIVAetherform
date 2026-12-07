@@ -64,6 +64,18 @@ internal sealed class Preview:Form
             var integration=Call(preset,"Integration",id)!;Prop(integration,"Managed",true);Prop(integration,"Enabled",true);Prop(integration,"ModIdentity",name);Prop(integration,"Choice",options[0]);
             mods.SetValue(New("Plugin+IntegrationMod",id,name,name,name,new Dictionary<string,string[]>{{group,options},{"Earring fit",["Aetherform / YAS / IVCS skeleton"]}}),i);
         }
+        if(page=="overlays")
+        {
+            var assets=New("AppearanceAssets",Path.GetFullPath("assets/appearance.zip"),Path.GetFullPath("artifacts/ui-preview-assets"),CancellationToken.None);
+            Field(plugin,"appearance",assets);Field(plugin,"appearanceStatus","");Field(plugin,"selectedOverlay","clan-marks");
+            var definitions=(System.Collections.IEnumerable)Get(Get(assets,"Manifest"),"Overlays");
+            var selected=(System.Collections.IDictionary)Get(preset,"Overlays");
+            foreach(var definition in definitions)
+            {
+                string id=(string)Get(definition!,"Id");if(id is not ("clan-marks" or "jxt-dainty-blossom"))continue;
+                var choice=Call(definition!,"NewChoice")!;Prop(choice,"Enabled",true);Prop(choice,"Color","Custom");selected[id]=choice;
+            }
+        }
         var profiles=New("Profiles");Prop(profiles,"Presets",JsonSerializer.Deserialize(JsonSerializer.Serialize(book),Type("PresetBook"))!);
         var fits=RuntimeHelpers.GetUninitializedObject(Type("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"<Status>k__BackingField","");
         Field(plugin,"profiles",profiles);Field(plugin,"editBook",book);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyEditor",New("BodyEditor"));Field(plugin,"detailsPage",new SettingsPage());Field(plugin,"physicsPage",new SettingsPage());Field(plugin,"integrationsPage",new SettingsPage());
@@ -92,6 +104,7 @@ internal sealed class Preview:Form
         try{shell.Draw("Aetherform","",[
             new Destination("body","Body","",Draw("DrawBody")){DrawIcon=PageIcons.For(PageIcon.Body)},
             new Destination("details","Body detail","",Draw("DrawDetails")){DrawIcon=PageIcons.For(PageIcon.Details)},
+            new Destination("overlays","Overlays","",Draw("DrawOverlays")){DrawIcon=(p,s,c)=>Call(plugin,"DrawOverlayIcon",p,s,c)},
             new Destination("physics","Physics","",Draw("DrawPhysics")){DrawIcon=PageIcons.For(PageIcon.Physics)},
             new Destination("refits","Installation & refits","",Draw("DrawInstallation")){DrawIcon=PageIcons.For(PageIcon.Refits)},
             new Destination("integrations","Integrations","",Draw("DrawIntegrations")){DrawIcon=PageIcons.For(PageIcon.Integrations)}],

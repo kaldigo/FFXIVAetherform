@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Adds all fifteen supplied JxT packs as nineteen shader overlay designs/variants alongside Kitty marks, with colour presets and independent custom ink colours. Adds an Overlays page to add, select, reorder and remove layers. Wolfy shares Kitty colour options. Corrects overlay texture binding that could tint the whole skin and vary with viewing angle; supports mixed-resolution masks. Preserves native Aetherloom controls, tails/ears and stable refit/runtime fixes. Credits Juliet / Juliext (JxT). In-game visual confirmation remains pending; vanilla-ear tufts/tips and replacement-ear earring fitting are not included yet.')
+                Changelog='Fixes overlay generation aborting with no diffuse sampler when it encounters Bibo body-hair materials. Filters skin materials before reading diffuse bindings and leaves hair materials untouched. Simplifies Overlays to a compact active-layer list with one selected editor, removes the redundant Enable control, and adds a distinct layers icon. Adds a full-catalogue skin/body-hair routing regression. Retains all fifteen supplied JxT packs, independent custom inks and shared Kitty/Wolfy palettes. In-game visual confirmation remains pending.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

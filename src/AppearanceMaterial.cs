@@ -9,6 +9,16 @@ internal static class AppearanceMaterial
     private static ushort U(byte[] b, int p) => BitConverter.ToUInt16(b, p);
     private static void W(byte[] b, int p, int value) => BitConverter.GetBytes(checked((ushort)value)).CopyTo(b, p);
 
+    internal static bool IsSkin(byte[] b)
+    {
+        if(b.Length<16)throw new InvalidDataException("Truncated overlay material.");
+        int start=16+4*(b[12]+b[13]+b[14]),offset=start+U(b,10),end=start+U(b,8);
+        if(offset<start||offset>=end||end>b.Length)throw new InvalidDataException("Invalid material shader name.");
+        int nul=Array.IndexOf(b,(byte)0,offset,end-offset);
+        if(nul<0)throw new InvalidDataException("Invalid material shader name.");
+        return Encoding.UTF8.GetString(b,offset,nul-offset)=="skin.shpk";
+    }
+
     internal static byte[] Shader(byte[] original,string name)
     {
         int start=16+4*(original[12]+original[13]+original[14]),length=U(original,8),offset=U(original,10);
