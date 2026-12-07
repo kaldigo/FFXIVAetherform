@@ -5,6 +5,40 @@ using Aetherform;
 
 void Check(bool value,string message) { if (!value) throw new Exception(message); }
 void Reject(Action action,string message) { try { action(); } catch (InvalidDataException) { return; } throw new Exception(message); }
+if(args.Length==3&&args[0]=="--models")
+{
+    string modelRoot=Path.Combine(Path.GetTempPath(),"af-ear-model-check-"+Guid.NewGuid().ToString("N"));
+    try
+    {
+        var assets=new AppearanceAssets(args[1],modelRoot);
+        int checkedModels=0;
+        foreach(var (game,recipe) in assets.Manifest.Models)
+        {
+            byte[] nativeModel=File.ReadAllBytes(Path.Combine(args[2],game));
+            byte[] original=AppearanceAssets.ApplyRecipe(nativeModel,File.ReadAllBytes(assets.Asset(recipe.Patch)));
+            byte[] actual=File.ReadAllBytes(assets.Generate(recipe,nativeModel));
+            Check(AppearanceAssets.Hash(actual)==recipe.EarlessHash,"Corrected ear model hash differs: "+game);
+            int cursor=0;
+            foreach(var range in recipe.HiddenEarRanges)
+            {
+                Check(original.AsSpan(cursor,range[0]-cursor).SequenceEqual(actual.AsSpan(cursor,range[0]-cursor)),"Unrelated model data changed: "+game);
+                Check(actual.AsSpan(range[0],range[1]).IndexOfAnyExcept((byte)0)<0,"Native ear indices remain drawable: "+game);
+                cursor=range[0]+range[1];
+            }
+            Check(original.AsSpan(cursor).SequenceEqual(actual.AsSpan(cursor)),"Replacement ears or trailing data changed: "+game);
+            checkedModels++;
+        }
+        Console.WriteLine($"Verified actual generation of {checkedModels} hair/face models: native ear triangles degenerate; every other byte preserved.");
+    }
+    finally { if(Directory.Exists(modelRoot))Directory.Delete(modelRoot,true); }
+    return;
+}
+byte[] earTriangles=Enumerable.Range(1,30).Select(i=>(byte)i).ToArray();
+byte[] hiddenTriangles=AppearanceAssets.HideEarTriangles((byte[])earTriangles.Clone(),[[6,6],[18,6]]);
+Check(hiddenTriangles.AsSpan(6,6).IndexOfAnyExcept((byte)0)<0&&hiddenTriangles.AsSpan(18,6).IndexOfAnyExcept((byte)0)<0,"Full-mesh native ear triangles remain drawable");
+Check(hiddenTriangles.Take(6).SequenceEqual(earTriangles.Take(6))&&hiddenTriangles.Skip(12).Take(6).SequenceEqual(earTriangles.Skip(12).Take(6))&&hiddenTriangles.Skip(24).SequenceEqual(earTriangles.Skip(24)),"Ear removal damaged hair or replacement-ear indices");
+foreach(var ranges in new int[][][]{[[1,6]],[[0,7]],[[24,12]],[[12,6],[6,6]]})
+    Reject(()=>AppearanceAssets.HideEarTriangles(new byte[30],ranges),"Malformed ear geometry ranges accepted");
 byte[] MaterialFixture(string shaderName,bool diffuse)
 {
     byte[] path=Encoding.ASCII.GetBytes("chara/test.tex\0"),name=Encoding.ASCII.GetBytes(shaderName+'\0');

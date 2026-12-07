@@ -1,0 +1,8532 @@
+{
+  "chara/human/c0701/obj/hair/h0001/model/c0701h0001_hir.mdl": {
+    "SourceHash": "3f5e77788e599006fb96be955b9d74dc4d0758fdcc888d1bbe4e926d6ad72e4e",
+    "ResultHash": "1e9565f1c3b536060b071241946c2e17154493c9ea08034d7790da2843408b9b",
+    "EarlessHash": "4d9705f319b6ece0844ca87718ec6dccdd491e8f301bb7ee307fe64923c33468",
+    "HiddenEarRanges": [
+      [
+        126228,
+        1104
+      ],
+      [
+        206168,
+        114
+      ],
+      [
+        206282,
+        114
+      ],
+      [
+        206558,
+        54
+      ],
+      [
+        206612,
+        54
+      ],
+      [
+        206666,
+        18
+      ],
+      [
+        206684,
+        18
+      ],
+      [
+        206738,
+        48
+      ],
+      [
+        206786,
+        48
+      ],
+      [
+        207122,
+        36
+      ],
+      [
+        207158,
+        36
+      ],
+      [
+        207350,
+        36
+      ],
+      [
+        207386,
+        36
+      ],
+      [
+        268104,
+        54
+      ],
+      [
+        268158,
+        54
+      ],
+      [
+        268212,
+        102
+      ],
+      [
+        268314,
+        102
+      ]
+    ],
+    "RemovedTriangles": 338
+  },
+  "chara/human/c0701/obj/hair/h0002/model/c0701h0002_hir.mdl": {
+    "SourceHash": "80f48330970f48255522964003124657830142ecfe66420332a9fdef97286e6d",
+    "ResultHash": "f9ada0d77f87ceacaf3cc788a7dbfa1d08ef64ceeb12e84fd5db7d395dc46f7f",
+    "EarlessHash": "871482b02a48465f0b3914ddf5aaa8dfc2f2db2987cd38554d3cba5f908296d6",
+    "HiddenEarRanges": [
+      [
+        127984,
+        1104
+      ],
+      [
+        197940,
+        60
+      ],
+      [
+        198000,
+        156
+      ],
+      [
+        198156,
+        60
+      ],
+      [
+        198216,
+        156
+      ],
+      [
+        198372,
+        18
+      ],
+      [
+        198390,
+        18
+      ],
+      [
+        198408,
+        60
+      ],
+      [
+        198474,
+        54
+      ],
+      [
+        198528,
+        42
+      ],
+      [
+        198570,
+        42
+      ],
+      [
+        198612,
+        42
+      ],
+      [
+        198654,
+        42
+      ],
+      [
+        255392,
+        54
+      ],
+      [
+        255446,
+        12
+      ],
+      [
+        255458,
+        66
+      ],
+      [
+        255524,
+        30
+      ],
+      [
+        255554,
+        66
+      ],
+      [
+        255620,
+        54
+      ],
+      [
+        255674,
+        12
+      ],
+      [
+        255686,
+        30
+      ]
+    ],
+    "RemovedTriangles": 363
+  },
+  "chara/human/c0701/obj/hair/h0003/model/c0701h0003_hir.mdl": {
+    "SourceHash": "2d0c6dc7ad8771637909af096192121cc28a93def62c7c80d0b058bcb2b80788",
+    "ResultHash": "bb01cd3f8c5005ca4fd8a54c2ff9b58e7f0309d79b3fe0913c751d5d05f327c3",
+    "EarlessHash": "d851f1fa9bfe8bcc3431b85b92f70b549472839d15a0d1805864109b23c877fe",
+    "HiddenEarRanges": [
+      [
+        130120,
+        1104
+      ],
+      [
+        215432,
+        54
+      ],
+      [
+        215978,
+        24
+      ],
+      [
+        216002,
+        60
+      ],
+      [
+        216062,
+        60
+      ],
+      [
+        216122,
+        24
+      ],
+      [
+        216590,
+        54
+      ],
+      [
+        217460,
+        48
+      ],
+      [
+        217508,
+        48
+      ],
+      [
+        217580,
+        36
+      ],
+      [
+        217682,
+        36
+      ],
+      [
+        217718,
+        36
+      ],
+      [
+        218402,
+        36
+      ],
+      [
+        218438,
+        36
+      ],
+      [
+        218474,
+        36
+      ],
+      [
+        280456,
+        12
+      ],
+      [
+        280468,
+        48
+      ],
+      [
+        280516,
+        48
+      ],
+      [
+        280564,
+        12
+      ],
+      [
+        281086,
+        42
+      ],
+      [
+        281140,
+        30
+      ],
+      [
+        281266,
+        42
+      ],
+      [
+        281320,
+        30
+      ],
+      [
+        281752,
+        30
+      ],
+      [
+        281782,
+        30
+      ]
+    ],
+    "RemovedTriangles": 336
+  },
+  "chara/human/c0701/obj/hair/h0004/model/c0701h0004_hir.mdl": {
+    "SourceHash": "3f84c064da78254f430b1a62a8c0007b4982626afb1050dc748f41a7af068452",
+    "ResultHash": "a19f43dd5dcdda6928e9a1626092b8c39d0dd4548fbfe71d4180d1950039ad52",
+    "EarlessHash": "324eca7d4a0b7586976530b985d164aaa1701d681c011f6885d2445b264a94cb",
+    "HiddenEarRanges": [
+      [
+        116132,
+        1152
+      ],
+      [
+        191914,
+        18
+      ],
+      [
+        191932,
+        42
+      ],
+      [
+        191974,
+        18
+      ],
+      [
+        191992,
+        54
+      ],
+      [
+        192046,
+        42
+      ],
+      [
+        192088,
+        36
+      ],
+      [
+        192124,
+        54
+      ],
+      [
+        192178,
+        36
+      ],
+      [
+        192466,
+        36
+      ],
+      [
+        192502,
+        36
+      ],
+      [
+        193414,
+        36
+      ],
+      [
+        193450,
+        36
+      ],
+      [
+        193510,
+        30
+      ],
+      [
+        193540,
+        30
+      ],
+      [
+        252646,
+        12
+      ],
+      [
+        252658,
+        30
+      ],
+      [
+        252688,
+        12
+      ],
+      [
+        252700,
+        30
+      ],
+      [
+        252826,
+        30
+      ],
+      [
+        252856,
+        30
+      ],
+      [
+        253222,
+        24
+      ],
+      [
+        253246,
+        24
+      ],
+      [
+        253282,
+        24
+      ],
+      [
+        253318,
+        24
+      ]
+    ],
+    "RemovedTriangles": 316
+  },
+  "chara/human/c0701/obj/hair/h0005/model/c0701h0005_hir.mdl": {
+    "SourceHash": "6059b2e36fb38549fdf92ba8a9a9a8fae8aec067d03a1e324f68844bf502ef24",
+    "ResultHash": "7a723a287cfc7779d4537327865d954d27da0f39205c099bbd589a1aab0addda",
+    "EarlessHash": "cd20e9a666d0e83370b86cb41219e86e20b0af3326153ec11e22c26c9e941ac5",
+    "HiddenEarRanges": [
+      [
+        139668,
+        1104
+      ],
+      [
+        142776,
+        60
+      ],
+      [
+        219640,
+        126
+      ],
+      [
+        219766,
+        126
+      ],
+      [
+        219892,
+        48
+      ],
+      [
+        219940,
+        48
+      ],
+      [
+        219988,
+        12
+      ],
+      [
+        220000,
+        12
+      ],
+      [
+        220012,
+        42
+      ],
+      [
+        220054,
+        42
+      ],
+      [
+        220096,
+        30
+      ],
+      [
+        220126,
+        30
+      ],
+      [
+        220156,
+        30
+      ],
+      [
+        220186,
+        30
+      ],
+      [
+        220444,
+        24
+      ],
+      [
+        220468,
+        24
+      ],
+      [
+        278798,
+        60
+      ],
+      [
+        278858,
+        60
+      ],
+      [
+        278918,
+        30
+      ],
+      [
+        278948,
+        30
+      ],
+      [
+        278978,
+        12
+      ],
+      [
+        278990,
+        12
+      ],
+      [
+        279002,
+        24
+      ],
+      [
+        279026,
+        30
+      ]
+    ],
+    "RemovedTriangles": 341
+  },
+  "chara/human/c0701/obj/hair/h0006/model/c0701h0006_hir.mdl": {
+    "SourceHash": "bc9ae6c82ef1b1a999ead70d540a45c4328395cb0db8954b79c402bc9cd3ec33",
+    "ResultHash": "d6ee78128fea7a1fcb9d92cbd53f19e0c74cf3c5b6701e139ce248ed64f528ee",
+    "EarlessHash": "86a31d3f7dc8f06de91ea63104b8ddbb41cacce9f57d6b90069b50f41acd999d",
+    "HiddenEarRanges": [
+      [
+        124228,
+        1104
+      ],
+      [
+        198744,
+        156
+      ],
+      [
+        198900,
+        156
+      ],
+      [
+        199056,
+        66
+      ],
+      [
+        199122,
+        66
+      ],
+      [
+        199188,
+        18
+      ],
+      [
+        199206,
+        18
+      ],
+      [
+        199224,
+        60
+      ],
+      [
+        199284,
+        60
+      ],
+      [
+        199344,
+        42
+      ],
+      [
+        199386,
+        42
+      ],
+      [
+        199428,
+        42
+      ],
+      [
+        199470,
+        42
+      ],
+      [
+        258960,
+        12
+      ],
+      [
+        258972,
+        60
+      ],
+      [
+        259032,
+        114
+      ],
+      [
+        259146,
+        12
+      ],
+      [
+        259158,
+        60
+      ],
+      [
+        259218,
+        114
+      ]
+    ],
+    "RemovedTriangles": 374
+  },
+  "chara/human/c0701/obj/hair/h0007/model/c0701h0007_hir.mdl": {
+    "SourceHash": "62ae10f93aac6c93e7e4aef04f9724ba0892e97abd5e9bb433c391f272d6da41",
+    "ResultHash": "061908033351cea49c4c5d7eafba0936b9386fd58cf2bb8148eb7bdaa47e3b60",
+    "EarlessHash": "d08b98ed9e801b1111529dde45342e8cec6cd93f2ef5bfedae6ce0a8ad0c900d",
+    "HiddenEarRanges": [
+      [
+        123332,
+        1104
+      ],
+      [
+        196632,
+        156
+      ],
+      [
+        196788,
+        156
+      ],
+      [
+        198426,
+        78
+      ],
+      [
+        198504,
+        78
+      ],
+      [
+        198582,
+        18
+      ],
+      [
+        198600,
+        18
+      ],
+      [
+        198618,
+        60
+      ],
+      [
+        198678,
+        60
+      ],
+      [
+        198738,
+        54
+      ],
+      [
+        198792,
+        54
+      ],
+      [
+        198846,
+        48
+      ],
+      [
+        198894,
+        48
+      ],
+      [
+        259180,
+        54
+      ],
+      [
+        259234,
+        78
+      ],
+      [
+        259312,
+        60
+      ],
+      [
+        259372,
+        72
+      ],
+      [
+        259660,
+        12
+      ],
+      [
+        259672,
+        30
+      ],
+      [
+        259702,
+        12
+      ],
+      [
+        259714,
+        30
+      ]
+    ],
+    "RemovedTriangles": 380
+  },
+  "chara/human/c0701/obj/hair/h0008/model/c0701h0008_hir.mdl": {
+    "SourceHash": "b9d519ee3e86166c3873f8ab321d77dab5c4e3d506131bc12c7e3a855aef56c4",
+    "ResultHash": "5d896684ee935385e1d0228d691b250fe492a9dfc145617c2191072131a87d68",
+    "EarlessHash": "efa0d201f096164e67d084583b63ea64aa641a46ea8a431ac0d291a1fb3934af",
+    "HiddenEarRanges": [
+      [
+        126612,
+        1104
+      ],
+      [
+        198564,
+        66
+      ],
+      [
+        198630,
+        66
+      ],
+      [
+        198696,
+        18
+      ],
+      [
+        198714,
+        18
+      ],
+      [
+        198732,
+        156
+      ],
+      [
+        198888,
+        156
+      ],
+      [
+        199044,
+        60
+      ],
+      [
+        199104,
+        60
+      ],
+      [
+        199164,
+        42
+      ],
+      [
+        199206,
+        42
+      ],
+      [
+        199248,
+        42
+      ],
+      [
+        199290,
+        42
+      ],
+      [
+        254094,
+        102
+      ],
+      [
+        255522,
+        60
+      ],
+      [
+        255582,
+        60
+      ],
+      [
+        255642,
+        12
+      ],
+      [
+        255654,
+        102
+      ],
+      [
+        255756,
+        12
+      ]
+    ],
+    "RemovedTriangles": 370
+  },
+  "chara/human/c0701/obj/hair/h0009/model/c0701h0009_hir.mdl": {
+    "SourceHash": "d4c5a4cf776655b1efe1e9b84f7b0c98cffcbb590e3a79b6e70f03eb235e8e89",
+    "ResultHash": "1b0b9d85110ae59034f0dbfb7595e6be14aac7ea1e679190e61a6ce172051bad",
+    "EarlessHash": "a303c0092d08fad96dd0b430d226bb45cd48e6b86e7556a93b8db68d929f60cf",
+    "HiddenEarRanges": [
+      [
+        119536,
+        1044
+      ],
+      [
+        189948,
+        492
+      ],
+      [
+        243812,
+        192
+      ]
+    ],
+    "RemovedTriangles": 288
+  },
+  "chara/human/c0701/obj/hair/h0010/model/c0701h0010_hir.mdl": {
+    "SourceHash": "d787dc522a9ef8f53e4fa9ffbe4245cc570690b64a645bc52a088a80fcf9106d",
+    "ResultHash": "6ce8ac6c2ba3b3ab4ff974ad95f78cf1e4a4a961c49e395e9846dbdc72c1dc74",
+    "EarlessHash": "de2cd4bef4617efdedca178558f7a16ebda60ace52fb2d6fc017b04d14c87edf",
+    "HiddenEarRanges": [
+      [
+        168230,
+        1074
+      ],
+      [
+        252082,
+        696
+      ],
+      [
+        317378,
+        186
+      ]
+    ],
+    "RemovedTriangles": 326
+  },
+  "chara/human/c0701/obj/hair/h0011/model/c0701h0011_hir.mdl": {
+    "SourceHash": "1e932dd9cb9d91a07f6fd791c2febf4d125e9f6583e40d83e0728d8d9dafca2d",
+    "ResultHash": "340eb520fd25dfb3a17f4b75be466281aeca364de053b02fb80e81da1512ff47",
+    "EarlessHash": "20ef51a2124c198def8d328725ef232174b573b3a7ee6775abd06a05e3e557a7",
+    "HiddenEarRanges": [
+      [
+        105416,
+        1092
+      ],
+      [
+        174450,
+        708
+      ],
+      [
+        228674,
+        444
+      ]
+    ],
+    "RemovedTriangles": 374
+  },
+  "chara/human/c0701/obj/hair/h0012/model/c0701h0012_hir.mdl": {
+    "SourceHash": "40dbc146b9c3aa13dedad5a4ef335f9d91568245ae904843830d8518813e769c",
+    "ResultHash": "50690a2720a99897bb36b5133fa905d7eb5307b6960f39cb286f64bdbcee6585",
+    "EarlessHash": "afcce1c287703bcef0388177ba7e64611470b0fa77c9f80989a221b28ed3a6ec",
+    "HiddenEarRanges": [
+      [
+        127096,
+        1104
+      ],
+      [
+        203000,
+        696
+      ],
+      [
+        261388,
+        348
+      ]
+    ],
+    "RemovedTriangles": 358
+  },
+  "chara/human/c0701/obj/hair/h0061/model/c0701h0061_hir.mdl": {
+    "SourceHash": "3905df0e6c44b285efb62c925e61b34dacee5480b68da2a090660e18cca1db80",
+    "ResultHash": "589a925be71014ec2b35dd2d9efeb93af90fe790ae11a1f0b0a6c1303d7bf633",
+    "EarlessHash": "3289ec5e7e497738062488a4c6a36b37cd60eceac27d9f0efd8028c8635907e0",
+    "HiddenEarRanges": [
+      [
+        110880,
+        900
+      ],
+      [
+        179690,
+        126
+      ],
+      [
+        179816,
+        42
+      ],
+      [
+        179858,
+        36
+      ],
+      [
+        179894,
+        12
+      ],
+      [
+        179906,
+        36
+      ],
+      [
+        179942,
+        108
+      ],
+      [
+        180050,
+        42
+      ],
+      [
+        180092,
+        36
+      ],
+      [
+        180128,
+        12
+      ],
+      [
+        180140,
+        18
+      ],
+      [
+        180158,
+        36
+      ],
+      [
+        232380,
+        54
+      ],
+      [
+        232434,
+        54
+      ],
+      [
+        232488,
+        18
+      ],
+      [
+        232506,
+        24
+      ],
+      [
+        232530,
+        18
+      ],
+      [
+        232548,
+        24
+      ]
+    ],
+    "RemovedTriangles": 266
+  },
+  "chara/human/c0701/obj/hair/h0101/model/c0701h0101_hir.mdl": {
+    "SourceHash": "7039fee1659a74022ac55c871a92dc71037e382d15b4ba57c600b1bd2eda7151",
+    "ResultHash": "085768aaa600d75661309205772e9bf1ba515ca74c600f9e87735e4fd1e7bac4",
+    "EarlessHash": "7b45e782e2dd94e3cf4bd321533d172d06805e283cf280a07ee1ed9481400389",
+    "HiddenEarRanges": [
+      [
+        135032,
+        1176
+      ],
+      [
+        221832,
+        66
+      ],
+      [
+        223890,
+        66
+      ],
+      [
+        223956,
+        36
+      ],
+      [
+        223992,
+        24
+      ],
+      [
+        224016,
+        24
+      ],
+      [
+        224040,
+        36
+      ],
+      [
+        224076,
+        18
+      ],
+      [
+        224094,
+        18
+      ],
+      [
+        287018,
+        84
+      ],
+      [
+        287102,
+        48
+      ],
+      [
+        287150,
+        24
+      ]
+    ],
+    "RemovedTriangles": 270
+  },
+  "chara/human/c0701/obj/hair/h0102/model/c0701h0102_hir.mdl": {
+    "SourceHash": "d26eae0bc7ed8d883ccdb6d77a254a1d220cfa49e2da22e8874ca5b97dc3d45f",
+    "ResultHash": "db4d58c2a3d6e71b165fddfd320d896897c34e34db5e6232232c46818557844f",
+    "EarlessHash": "a73a81bb74178ab399ec2edd56cfa69e11d0a199333052d134e8ef1995c20573",
+    "HiddenEarRanges": [
+      [
+        125272,
+        1116
+      ],
+      [
+        209084,
+        492
+      ],
+      [
+        209576,
+        84
+      ],
+      [
+        264926,
+        42
+      ],
+      [
+        264968,
+        42
+      ],
+      [
+        265010,
+        18
+      ],
+      [
+        265028,
+        6
+      ],
+      [
+        265034,
+        24
+      ],
+      [
+        265076,
+        18
+      ],
+      [
+        265094,
+        6
+      ],
+      [
+        265100,
+        24
+      ]
+    ],
+    "RemovedTriangles": 312
+  },
+  "chara/human/c0701/obj/hair/h0103/model/c0701h0103_hir.mdl": {
+    "SourceHash": "5aa0bb7326072f45b53eb9aae6b5b8cb432a49818b21b02ff3564ef4c7f154ae",
+    "ResultHash": "e55b01acc5838a9117260406d66f953cfea51dca9c8ed807deb4277367935934",
+    "EarlessHash": "b7656d3385ded49a5f86a3270e63a3f287bb25a0e22d0af6e22bd825db92d797",
+    "HiddenEarRanges": [
+      [
+        135712,
+        864
+      ],
+      [
+        224172,
+        600
+      ],
+      [
+        292896,
+        420
+      ]
+    ],
+    "RemovedTriangles": 314
+  },
+  "chara/human/c0701/obj/hair/h0105/model/c0701h0105_hir.mdl": {
+    "SourceHash": "bf1efb35f97a67c129eba4d9451532a0c866defacfebf8867cfe79c44e516a7c",
+    "ResultHash": "3215df0557a5bfc033c85de6a16a3d0090f9944dc1035b83e774164d81737d41",
+    "EarlessHash": "44a78b2b2d9711e809622b49cb8f70eca249d5631a46a138a5610466c51428db",
+    "HiddenEarRanges": [
+      [
+        121808,
+        1116
+      ],
+      [
+        215342,
+        516
+      ],
+      [
+        215858,
+        144
+      ],
+      [
+        272554,
+        204
+      ],
+      [
+        272758,
+        36
+      ]
+    ],
+    "RemovedTriangles": 336
+  },
+  "chara/human/c0701/obj/hair/h0106/model/c0701h0106_hir.mdl": {
+    "SourceHash": "9a1ab17bb1a9db8cd1028add6969717339f02430d57bab73ad076fca81b28078",
+    "ResultHash": "90257a1658fbe58d99a1de72bd9c5ca1b8305aa756ee193ed8a3b75f86babb97",
+    "EarlessHash": "978f15760c961c24635a8816c7dafbd902d03528fa88aef5ef32b004a99e1bc6",
+    "HiddenEarRanges": [
+      [
+        125328,
+        1044
+      ],
+      [
+        208236,
+        510
+      ],
+      [
+        263848,
+        54
+      ],
+      [
+        263902,
+        54
+      ],
+      [
+        263956,
+        18
+      ],
+      [
+        263974,
+        6
+      ],
+      [
+        263980,
+        24
+      ],
+      [
+        264004,
+        18
+      ],
+      [
+        264022,
+        6
+      ],
+      [
+        264028,
+        24
+      ]
+    ],
+    "RemovedTriangles": 293
+  },
+  "chara/human/c0701/obj/hair/h0107/model/c0701h0107_hir.mdl": {
+    "SourceHash": "70c5f0ed738019eb3cd7f4dcf18a1320d2a1838655ddf9a9c44053f2a63fcbf1",
+    "ResultHash": "e693f220700f84b14fce0cf07b7084db6695b2207cb175e0cb42f733ad796aa4",
+    "EarlessHash": "33df1b0691351e4b3839be2cc0d33e126eeb4203e23bbc8d35e6d4c5c7561c20",
+    "HiddenEarRanges": [
+      [
+        137810,
+        1044
+      ],
+      [
+        217814,
+        108
+      ],
+      [
+        218024,
+        36
+      ],
+      [
+        218060,
+        42
+      ],
+      [
+        218102,
+        12
+      ],
+      [
+        218114,
+        36
+      ],
+      [
+        218324,
+        120
+      ],
+      [
+        218444,
+        42
+      ],
+      [
+        218486,
+        36
+      ],
+      [
+        218522,
+        12
+      ],
+      [
+        218534,
+        42
+      ],
+      [
+        218576,
+        6
+      ],
+      [
+        218582,
+        18
+      ],
+      [
+        218744,
+        12
+      ],
+      [
+        310602,
+        342
+      ]
+    ],
+    "RemovedTriangles": 318
+  },
+  "chara/human/c0701/obj/hair/h0108/model/c0701h0108_hir.mdl": {
+    "SourceHash": "4e689ad969f113e162868cde3b92d5d1366cf5881167bc3553fcc3a19e33c974",
+    "ResultHash": "9085a5cc951fe9683df4c9a1dde03cf3c2ef1cfebf3e965301c75e4a487c76a7",
+    "EarlessHash": "584c159cfb46392da3e8f6c6d4e1e3637a1e35df1c63a2694740f7e0f118796f",
+    "HiddenEarRanges": [
+      [
+        136728,
+        1164
+      ],
+      [
+        217354,
+        96
+      ],
+      [
+        219010,
+        36
+      ],
+      [
+        219616,
+        114
+      ],
+      [
+        219730,
+        36
+      ],
+      [
+        219766,
+        12
+      ],
+      [
+        219778,
+        42
+      ],
+      [
+        219820,
+        42
+      ],
+      [
+        219904,
+        42
+      ],
+      [
+        219946,
+        36
+      ],
+      [
+        219982,
+        12
+      ],
+      [
+        219994,
+        42
+      ],
+      [
+        220036,
+        18
+      ],
+      [
+        275872,
+        54
+      ],
+      [
+        276268,
+        54
+      ],
+      [
+        276352,
+        18
+      ],
+      [
+        276370,
+        6
+      ],
+      [
+        276376,
+        24
+      ],
+      [
+        276400,
+        18
+      ],
+      [
+        276418,
+        6
+      ],
+      [
+        276424,
+        24
+      ]
+    ],
+    "RemovedTriangles": 316
+  },
+  "chara/human/c0701/obj/hair/h0109/model/c0701h0109_hir.mdl": {
+    "SourceHash": "e3e61fa7d90a7052dcc2ffebbca5736871fb97eac1cd9c6e31041db4d9966683",
+    "ResultHash": "8790352b4bb7ea578cc6fd8ea3a7e584a9a4f833d02952f8d243ac4bc3852a0b",
+    "EarlessHash": "14a0a63b2a05c54fa3f8421cba04940e9ffa2c378933c2842da9e05f2b6e4168",
+    "HiddenEarRanges": [
+      [
+        102968,
+        1152
+      ],
+      [
+        172010,
+        66
+      ],
+      [
+        172076,
+        66
+      ],
+      [
+        172142,
+        36
+      ],
+      [
+        172178,
+        24
+      ],
+      [
+        172202,
+        24
+      ],
+      [
+        172226,
+        36
+      ],
+      [
+        172262,
+        18
+      ],
+      [
+        172280,
+        18
+      ],
+      [
+        250232,
+        396
+      ]
+    ],
+    "RemovedTriangles": 306
+  },
+  "chara/human/c0701/obj/hair/h0111/model/c0701h0111_hir.mdl": {
+    "SourceHash": "50630df2cb6946634001313690af04c7ecd46a70a34c64e1ae202832622e991d",
+    "ResultHash": "09e6953db67e59cf039d463b03d57e4afaab71da93c602e0d4bc40065f217370",
+    "EarlessHash": "afafaf618cfc6af3dce8ed6458b7107abc9409d1a41b428d4e61e206bccd5003",
+    "HiddenEarRanges": [
+      [
+        122148,
+        1152
+      ],
+      [
+        200290,
+        66
+      ],
+      [
+        200356,
+        66
+      ],
+      [
+        200422,
+        36
+      ],
+      [
+        200458,
+        24
+      ],
+      [
+        200482,
+        24
+      ],
+      [
+        200506,
+        36
+      ],
+      [
+        200542,
+        18
+      ],
+      [
+        200560,
+        18
+      ],
+      [
+        288484,
+        348
+      ]
+    ],
+    "RemovedTriangles": 298
+  },
+  "chara/human/c0701/obj/hair/h0112/model/c0701h0112_hir.mdl": {
+    "SourceHash": "cdfe5787ce6fe0d23d280a1fc24dfb47d79dd02753611c246aa8845a43cf7f75",
+    "ResultHash": "0042691420a62fed7cc5723e78d57e1a8a843746a60f87f39bdd79b9f623aaea",
+    "EarlessHash": "5c3eb23365af7bc4198e24c0a05258cc1ce09a06cbb0cde6a9e23520a0e56898",
+    "HiddenEarRanges": [
+      [
+        119338,
+        1152
+      ],
+      [
+        120490,
+        348
+      ],
+      [
+        202184,
+        240
+      ],
+      [
+        202424,
+        84
+      ],
+      [
+        202508,
+        36
+      ],
+      [
+        202544,
+        24
+      ],
+      [
+        202568,
+        24
+      ],
+      [
+        202592,
+        36
+      ],
+      [
+        202628,
+        30
+      ],
+      [
+        202658,
+        30
+      ],
+      [
+        202688,
+        36
+      ],
+      [
+        287626,
+        666
+      ],
+      [
+        288292,
+        318
+      ]
+    ],
+    "RemovedTriangles": 504
+  },
+  "chara/human/c0701/obj/hair/h0113/model/c0701h0113_hir.mdl": {
+    "SourceHash": "eabed763e94e5a9be730c8bdbdc27bb9e1c7362a2ebe7363d7f8e2df6b24cbb6",
+    "ResultHash": "ba6ff3353ddbdece588ce4178e900a97ccee9681b033db07f6ff0786280b73ea",
+    "EarlessHash": "27fdc864d0dc0999031c1dd9860fac74ea601c5057302ea7fbfe39a8b459e7ee",
+    "HiddenEarRanges": [
+      [
+        116976,
+        1170
+      ],
+      [
+        224560,
+        1170
+      ],
+      [
+        313880,
+        720
+      ]
+    ],
+    "RemovedTriangles": 510
+  },
+  "chara/human/c0701/obj/hair/h0114/model/c0701h0114_hir.mdl": {
+    "SourceHash": "ca243a7d4389549aa0c520b2d8f2402ecd1e24422212978a66bbe78ed7c09e36",
+    "ResultHash": "fc438e4fcf297a05945f6931a7f9a7b1bf32a11e6a35357b8c0f22bddcd391a6",
+    "EarlessHash": "d5e25267d69f3d6c43ee4a12509101bffb6465107abab2ee4ef5bc1a534e3a27",
+    "HiddenEarRanges": [
+      [
+        118966,
+        1110
+      ],
+      [
+        188632,
+        288
+      ],
+      [
+        270356,
+        414
+      ]
+    ],
+    "RemovedTriangles": 302
+  },
+  "chara/human/c0701/obj/hair/h0116/model/c0701h0116_hir.mdl": {
+    "SourceHash": "88c5d313a53e56aa2036340c44aba4754745cc0319d9ff23ab2c254d2d408707",
+    "ResultHash": "00f1d249448fc68aa89040dd10911f9d09ca73dd46048a8aa30060c2fee13e2d",
+    "EarlessHash": "774fa36b3066f05d26e18aedd56122accc202514e41b615c4b050613f9b99e56",
+    "HiddenEarRanges": [
+      [
+        111010,
+        1158
+      ],
+      [
+        180766,
+        66
+      ],
+      [
+        180832,
+        6
+      ],
+      [
+        180838,
+        66
+      ],
+      [
+        180904,
+        36
+      ],
+      [
+        180940,
+        24
+      ],
+      [
+        180964,
+        24
+      ],
+      [
+        180988,
+        36
+      ],
+      [
+        181024,
+        18
+      ],
+      [
+        181042,
+        18
+      ],
+      [
+        263488,
+        600
+      ]
+    ],
+    "RemovedTriangles": 342
+  },
+  "chara/human/c0701/obj/hair/h0117/model/c0701h0117_hir.mdl": {
+    "SourceHash": "81bca473b6287bed70b2d7fe1bbf4b694f6ff86945ebfec20b0c8d54b78e250c",
+    "ResultHash": "c4e22803bb96ce80ab1f0adbd8e2f382bcdb7de480ce18294b265fa129c64a7b",
+    "EarlessHash": "d43eab244daa78b6c439950fdbbf0b106b7af2addaf05f7b2e9cbefba56d29bb",
+    "HiddenEarRanges": [
+      [
+        99888,
+        1152
+      ],
+      [
+        173066,
+        288
+      ],
+      [
+        250880,
+        492
+      ]
+    ],
+    "RemovedTriangles": 322
+  },
+  "chara/human/c0701/obj/hair/h0120/model/c0701h0120_hir.mdl": {
+    "SourceHash": "86d6868c4734dedad68fa527730f91b0573fb191323670d9fec3348d9281fc8a",
+    "ResultHash": "1d9dd0d984201b608aceb23984aa3af9b4c9557b801fedfab8c5c81b9047e54c",
+    "EarlessHash": "c8eb7b4fda85b1f149cacfc22c8b11fb6ce5472129085b9845a4786163c79d58",
+    "HiddenEarRanges": [
+      [
+        91660,
+        1152
+      ],
+      [
+        92812,
+        348
+      ],
+      [
+        159504,
+        66
+      ],
+      [
+        159570,
+        324
+      ],
+      [
+        159894,
+        66
+      ],
+      [
+        159960,
+        36
+      ],
+      [
+        159996,
+        24
+      ],
+      [
+        160020,
+        24
+      ],
+      [
+        160044,
+        36
+      ],
+      [
+        160080,
+        18
+      ],
+      [
+        160098,
+        18
+      ],
+      [
+        234974,
+        618
+      ],
+      [
+        235592,
+        336
+      ]
+    ],
+    "RemovedTriangles": 511
+  },
+  "chara/human/c0701/obj/hair/h0121/model/c0701h0121_hir.mdl": {
+    "SourceHash": "2b078a123787f58078ad750cc25bb93d5beff1d5540edab5a83be854d4742266",
+    "ResultHash": "d24bbb097efae2a3f2bd16118340a7a41d436bc9f1c318d8f7cf0351cb988649",
+    "EarlessHash": "f445cd6c63041f9606ce973b919b3f9cb171d342db30e38cbfe349b88fb462a5",
+    "HiddenEarRanges": [
+      [
+        92104,
+        1056
+      ],
+      [
+        157820,
+        66
+      ],
+      [
+        157886,
+        66
+      ],
+      [
+        157952,
+        36
+      ],
+      [
+        157988,
+        24
+      ],
+      [
+        158012,
+        24
+      ],
+      [
+        158036,
+        36
+      ],
+      [
+        158072,
+        18
+      ],
+      [
+        158090,
+        18
+      ],
+      [
+        234094,
+        618
+      ]
+    ],
+    "RemovedTriangles": 327
+  },
+  "chara/human/c0701/obj/hair/h0122/model/c0701h0122_hir.mdl": {
+    "SourceHash": "a50c4570305c1fb0027a3a4e696207a2b431a43a9cd6a07daf5c298cae1a369c",
+    "ResultHash": "161152267ae7d0140ef383c1fe6e36d1bdf5455b536e658cd29ba859af86a545",
+    "EarlessHash": "1f92127f0759a8732ce04aff40ea20c8ba91ee78221e8a647bc3fce3b7ca0c13",
+    "HiddenEarRanges": [
+      [
+        120012,
+        1152
+      ],
+      [
+        121164,
+        348
+      ],
+      [
+        194480,
+        288
+      ],
+      [
+        275374,
+        450
+      ],
+      [
+        275824,
+        336
+      ]
+    ],
+    "RemovedTriangles": 429
+  },
+  "chara/human/c0701/obj/hair/h0123/model/c0701h0123_hir.mdl": {
+    "SourceHash": "db8e9f1dd62ec08a399e33c190f66593bcbae495bee9b1d6fc4b07f5071630e9",
+    "ResultHash": "356d002678aa5679e788deac6ac6e2c8a355ba28732a9a1cfef1439d48195ea2",
+    "EarlessHash": "62380a255d1ae30dc79414583819ca7eeab36812f8f0aa14cbf1a741834c3463",
+    "HiddenEarRanges": [
+      [
+        93390,
+        1320
+      ],
+      [
+        161202,
+        390
+      ],
+      [
+        161592,
+        66
+      ],
+      [
+        161658,
+        36
+      ],
+      [
+        161694,
+        24
+      ],
+      [
+        161718,
+        24
+      ],
+      [
+        161742,
+        36
+      ],
+      [
+        161778,
+        18
+      ],
+      [
+        161796,
+        18
+      ],
+      [
+        235866,
+        696
+      ]
+    ],
+    "RemovedTriangles": 438
+  },
+  "chara/human/c0701/obj/hair/h0124/model/c0701h0124_hir.mdl": {
+    "SourceHash": "971897b38ca198a715043c559448f646671afd75ea5a589a0503a9e1613d10cd",
+    "ResultHash": "d0b961b04aac74ae8dbc4b9ef8633bce712ba85609170c245f66f256cffb2f5e",
+    "EarlessHash": "e18f151fe232678d959a651ed29e393c26d71e5eeddd7c14f53ac20bb4d181bc",
+    "HiddenEarRanges": [
+      [
+        97460,
+        1320
+      ],
+      [
+        167184,
+        372
+      ],
+      [
+        167556,
+        66
+      ],
+      [
+        167622,
+        36
+      ],
+      [
+        167658,
+        24
+      ],
+      [
+        167682,
+        24
+      ],
+      [
+        167706,
+        36
+      ],
+      [
+        167742,
+        18
+      ],
+      [
+        167760,
+        18
+      ],
+      [
+        244726,
+        666
+      ]
+    ],
+    "RemovedTriangles": 430
+  },
+  "chara/human/c0701/obj/hair/h0125/model/c0701h0125_hir.mdl": {
+    "SourceHash": "07a50b0e154b32fbdc6c9078e907dec4465d1590d322ef2e1727ab1281a5d86d",
+    "ResultHash": "9378822da69afb567bd0d2e534a07817fd9f4cd0f310edb7dca6b41218da927b",
+    "EarlessHash": "58aae3d25ef1ff6712582061c178c50047864a3173589edfbb4960600fdb51ce",
+    "HiddenEarRanges": [
+      [
+        129700,
+        1152
+      ],
+      [
+        230934,
+        270
+      ],
+      [
+        324392,
+        132
+      ]
+    ],
+    "RemovedTriangles": 259
+  },
+  "chara/human/c0701/obj/hair/h0126/model/c0701h0126_hir.mdl": {
+    "SourceHash": "e8b87b8f0352acef428dbfee2ffd97aa60312a5b7fd296cca948144013ea5972",
+    "ResultHash": "d6f6cd7276165020bf1434437e519be864d3a0b3c423815a28eeff416c786d16",
+    "EarlessHash": "3ea1bb35fbccbb98ba36daf9592712bd8c511710d9584f8753e36d008e2fa452",
+    "HiddenEarRanges": [
+      [
+        120072,
+        1158
+      ],
+      [
+        121230,
+        6
+      ],
+      [
+        195546,
+        66
+      ],
+      [
+        195612,
+        66
+      ],
+      [
+        195678,
+        36
+      ],
+      [
+        195714,
+        24
+      ],
+      [
+        195738,
+        24
+      ],
+      [
+        195762,
+        36
+      ],
+      [
+        195798,
+        18
+      ],
+      [
+        195816,
+        18
+      ],
+      [
+        281048,
+        444
+      ],
+      [
+        281492,
+        6
+      ]
+    ],
+    "RemovedTriangles": 317
+  },
+  "chara/human/c0701/obj/hair/h0127/model/c0701h0127_hir.mdl": {
+    "SourceHash": "50b9049ca8168d0922201b8ae0c29d780248eee91f9b988f5deacc1a9dc2d4b6",
+    "ResultHash": "22ba08bc8834df6305e1df46877157c91798580a838aad06fb9228e2cff0949d",
+    "EarlessHash": "2eaa3b79aaae3cedc755d897ecdb46ff48419e1496017966e285e5d086666423",
+    "HiddenEarRanges": [
+      [
+        113032,
+        1158
+      ],
+      [
+        117712,
+        348
+      ],
+      [
+        191016,
+        222
+      ],
+      [
+        194310,
+        66
+      ],
+      [
+        194376,
+        36
+      ],
+      [
+        194412,
+        24
+      ],
+      [
+        194436,
+        24
+      ],
+      [
+        194460,
+        36
+      ],
+      [
+        194496,
+        18
+      ],
+      [
+        194514,
+        18
+      ],
+      [
+        276024,
+        324
+      ],
+      [
+        278160,
+        300
+      ]
+    ],
+    "RemovedTriangles": 429
+  },
+  "chara/human/c0701/obj/hair/h0128/model/c0701h0128_hir.mdl": {
+    "SourceHash": "0e1786ad84863d55134b5f58d94d6623ca1b7dcac647b9bb813b89bc2604fbc3",
+    "ResultHash": "01754f55504593eaf19cac3fc3df809dc77fb6dee8bf225859fd8b5907edb6b3",
+    "EarlessHash": "90d37322908380d84e314b7bbdf7841f0544c627c52c47ad1ca552b23619190e",
+    "HiddenEarRanges": [
+      [
+        120394,
+        1152
+      ],
+      [
+        235482,
+        1152
+      ],
+      [
+        323424,
+        708
+      ]
+    ],
+    "RemovedTriangles": 502
+  },
+  "chara/human/c0701/obj/hair/h0129/model/c0701h0129_hir.mdl": {
+    "SourceHash": "a5e168a818ecbd37d789ff2bf67641e420a9c24c251ac1e020510cc51ec4e8b1",
+    "ResultHash": "92016ddb6795395fa08689166011b1022231e789da5187d7656c712b62503eb4",
+    "EarlessHash": "db43d64fee0e9ec181bae950e19dd3910a3cdf39e76046ad1b770e0242469983",
+    "HiddenEarRanges": [
+      [
+        103580,
+        1068
+      ],
+      [
+        175310,
+        522
+      ],
+      [
+        257524,
+        588
+      ]
+    ],
+    "RemovedTriangles": 363
+  },
+  "chara/human/c0701/obj/hair/h0131/model/c0701h0131_hir.mdl": {
+    "SourceHash": "38facd8af30da2b5f1f1233eb437981f2ebab2af009060197fab214bc6fc44cf",
+    "ResultHash": "bed9ba9cecb4d95a7ad0800e05a73e691efcb00042cedada657c9e21ade49c7f",
+    "EarlessHash": "f5bcb3c89bdabbad100ee54397ae7458e2e8f867d56797224001881a85d3e313",
+    "HiddenEarRanges": [
+      [
+        95232,
+        1152
+      ],
+      [
+        177670,
+        390
+      ],
+      [
+        178060,
+        66
+      ],
+      [
+        178174,
+        36
+      ],
+      [
+        178246,
+        24
+      ],
+      [
+        178270,
+        24
+      ],
+      [
+        178294,
+        36
+      ],
+      [
+        178330,
+        18
+      ],
+      [
+        178348,
+        18
+      ],
+      [
+        253928,
+        456
+      ]
+    ],
+    "RemovedTriangles": 370
+  },
+  "chara/human/c0701/obj/hair/h0132/model/c0701h0132_hir.mdl": {
+    "SourceHash": "504262832270aa1df70f06dd2038aeb67abf0fc5b56fb4b05825ba36cd19631d",
+    "ResultHash": "7e1bbb8ea01fe3f9c92e9a879e99214382063dbd227901bf0a9d0b86eb41591f",
+    "EarlessHash": "43754ecc3c4f8b8917dd9b47621387b00c19e9d367982f26487ac34d7955c102",
+    "HiddenEarRanges": [
+      [
+        97378,
+        1152
+      ],
+      [
+        161442,
+        234
+      ],
+      [
+        161676,
+        66
+      ],
+      [
+        161742,
+        36
+      ],
+      [
+        161778,
+        24
+      ],
+      [
+        161802,
+        24
+      ],
+      [
+        161826,
+        36
+      ],
+      [
+        161862,
+        18
+      ],
+      [
+        161880,
+        18
+      ],
+      [
+        237460,
+        702
+      ]
+    ],
+    "RemovedTriangles": 385
+  },
+  "chara/human/c0701/obj/hair/h0135/model/c0701h0135_hir.mdl": {
+    "SourceHash": "5beff002cd012810128017800ac931b28eb3c0102f8d7095b4cfdab08e901afa",
+    "ResultHash": "e2432fc505834d4e0daf8be5caf0ab5b866e79dff8d57bfd446c45ec80834644",
+    "EarlessHash": "8977bc74686394066afbc863700564afb58b8eedbf03c246aa8286d21217df92",
+    "HiddenEarRanges": [
+      [
+        105984,
+        1152
+      ],
+      [
+        210960,
+        1152
+      ],
+      [
+        294992,
+        702
+      ]
+    ],
+    "RemovedTriangles": 501
+  },
+  "chara/human/c0701/obj/hair/h0136/model/c0701h0136_hir.mdl": {
+    "SourceHash": "df257c6eb32d73da0316e11e46607852a8e39e465fb00d00315dfc2b87db15d5",
+    "ResultHash": "88fb6ba651fd362c76918d01142ed4e33674dba9756fec4b3fd51fd51f4a16da",
+    "EarlessHash": "977d184cc4b2d9ee707ae2e8fbbd9f8620b46fb14c87d93a42d6d5f62bedbf62",
+    "HiddenEarRanges": [
+      [
+        120192,
+        1152
+      ],
+      [
+        204608,
+        696
+      ],
+      [
+        287936,
+        666
+      ]
+    ],
+    "RemovedTriangles": 419
+  },
+  "chara/human/c0701/obj/hair/h0137/model/c0701h0137_hir.mdl": {
+    "SourceHash": "286e5a4ab3e6a1177e6911cd1c2eb3147fec6e46f3e7f6a586d77b5999a97bb9",
+    "ResultHash": "4645412a18452f2ff08c3cff349b95cefd08a552c2375b4fed5518adf4bf20c6",
+    "EarlessHash": "8159e0a79dae7f4f98b765c2f0c963b6febe163db60535c3de864c231e5de0b8",
+    "HiddenEarRanges": [
+      [
+        118472,
+        1152
+      ],
+      [
+        203300,
+        696
+      ],
+      [
+        285896,
+        702
+      ]
+    ],
+    "RemovedTriangles": 425
+  },
+  "chara/human/c0701/obj/hair/h0138/model/c0701h0138_hir.mdl": {
+    "SourceHash": "3502b29a8fbea92b60e0fa97b06285b433c2584fa4bd35ebaa96ef0f682adb28",
+    "ResultHash": "2ff9aa7c69d34c0e4461ecd44500349ce9edd28e287dc2dd2818f922c643d2f2",
+    "EarlessHash": "5a522315f65826d58e85b2d912cd24a40a3dd76b8d933d644c73f923067fb909",
+    "HiddenEarRanges": [
+      [
+        105928,
+        1152
+      ],
+      [
+        214120,
+        1152
+      ],
+      [
+        298072,
+        720
+      ]
+    ],
+    "RemovedTriangles": 504
+  },
+  "chara/human/c0701/obj/hair/h0140/model/c0701h0140_hir.mdl": {
+    "SourceHash": "cda4ad06bcf66cfd4f7a929aeb1cce2bbc4294082768560953ab543ff8c2ab24",
+    "ResultHash": "60cdabb0cc41a18e001a90c7bf14429f0c877968d7a84b2f5f93f3c56f9edda2",
+    "EarlessHash": "fc8aa8dfa3fbf0ab8d2ae72253b06a37349327faf1a3831532e7883a4458567a",
+    "HiddenEarRanges": [
+      [
+        99984,
+        1152
+      ],
+      [
+        203056,
+        1152
+      ],
+      [
+        289856,
+        720
+      ]
+    ],
+    "RemovedTriangles": 504
+  },
+  "chara/human/c0701/obj/hair/h0141/model/c0701h0141_hir.mdl": {
+    "SourceHash": "81035112466169ffb65b15d816d838aeea25e8ba32295b67d36c61d96924609e",
+    "ResultHash": "a5a4d1809d30b6dbfb8a0fea36af723f5864d28d32066291cb44568a5c0246f9",
+    "EarlessHash": "15d8798a6c3e0da112b2f37c1f6356f3d4a0d6a2df6d2c1346e8a95af882f44e",
+    "HiddenEarRanges": [
+      [
+        134872,
+        1116
+      ],
+      [
+        258168,
+        1116
+      ],
+      [
+        359640,
+        690
+      ]
+    ],
+    "RemovedTriangles": 487
+  },
+  "chara/human/c0701/obj/hair/h0142/model/c0701h0142_hir.mdl": {
+    "SourceHash": "5be5f5e8f437ed10ddcdb78e1f1206712aad82dbb3617b4ca7be7458569f736b",
+    "ResultHash": "7a1218297fe7377afed933457cc765d0f73aa4031d4a1871d972fc714b2b62ae",
+    "EarlessHash": "e3e7b98f5d39f2d5d3c1ef0c169ff698d3ef615be4a4f1af2b42a9a102a1021e",
+    "HiddenEarRanges": [
+      [
+        103400,
+        1152
+      ],
+      [
+        205768,
+        1152
+      ],
+      [
+        292424,
+        720
+      ]
+    ],
+    "RemovedTriangles": 504
+  },
+  "chara/human/c0701/obj/hair/h0143/model/c0701h0143_hir.mdl": {
+    "SourceHash": "d95c26b669977a6a000888db1df28840b8322b53d75dd00baf382acedba15bec",
+    "ResultHash": "a5e6971724a65e2942e3e443036a17fc8481c169885fa9fce168359cb649cfc0",
+    "EarlessHash": "915d0179569ab35084e86fdaabb07a563e48048ce1d38d227507647df9e60bff",
+    "HiddenEarRanges": [
+      [
+        147324,
+        1116
+      ],
+      [
+        276572,
+        1116
+      ],
+      [
+        372818,
+        678
+      ]
+    ],
+    "RemovedTriangles": 485
+  },
+  "chara/human/c0701/obj/hair/h0145/model/c0701h0145_hir.mdl": {
+    "SourceHash": "7307c1c856e7bf9b8ec9e3d8033765323584d5239b01981fb4ff227dbeb8c79e",
+    "ResultHash": "0784250c7cbe2515d30cdc91cc91881fa88cfbc7044ed1935df4efe99e31b0c9",
+    "EarlessHash": "ff59c5ee7411857b9cbdb4aec9931c3510a8180ad4b56ec2e4f43c2793117a07",
+    "HiddenEarRanges": [
+      [
+        117672,
+        1152
+      ],
+      [
+        227864,
+        1152
+      ],
+      [
+        318088,
+        720
+      ]
+    ],
+    "RemovedTriangles": 504
+  },
+  "chara/human/c0701/obj/hair/h0146/model/c0701h0146_hir.mdl": {
+    "SourceHash": "c846bf2b984b1f5f260ac5bec807e2e8a5f4fac54095fea1ba40b95bf9059543",
+    "ResultHash": "32afbab46651ee32d836fe830ff451b5ebe189d60a9ec0ae57878bda96ce7c48",
+    "EarlessHash": "2267240e516f7c35a7dc3a1345a0194b24ec7a01a2bf72c726ee4a83552be548",
+    "HiddenEarRanges": [
+      [
+        111480,
+        1164
+      ],
+      [
+        222376,
+        1164
+      ],
+      [
+        308584,
+        726
+      ]
+    ],
+    "RemovedTriangles": 509
+  },
+  "chara/human/c0701/obj/hair/h0147/model/c0701h0147_hir.mdl": {
+    "SourceHash": "7b26b3a2c2fe5debcfce4ef39548d3dbbed4c91b2b126a2564149cde69f8e698",
+    "ResultHash": "b89df8bfe496d04f60da60b70b3c6a454d68e8fe774f8b1b147d87aa32777cb4",
+    "EarlessHash": "19bbbec67a552353512287c70c5c34a93b3b77b21a9ddeb1f4b2740a63a7ac67",
+    "HiddenEarRanges": [
+      [
+        116320,
+        1152
+      ],
+      [
+        208624,
+        666
+      ],
+      [
+        290784,
+        636
+      ]
+    ],
+    "RemovedTriangles": 409
+  },
+  "chara/human/c0701/obj/hair/h0148/model/c0701h0148_hir.mdl": {
+    "SourceHash": "f2d700059a05d93a863e80f727ced221b65b2d7fb6c414bb6a3ff6a815765747",
+    "ResultHash": "656558f5317974c1b73e2d55b2a7ad680d6ec1eec7595fedf37908e673d19b14",
+    "EarlessHash": "83b865ff80e67ee1d30bfc2204fbe1ccd21c5e800946ded39933ddb9c6751ad6",
+    "HiddenEarRanges": [
+      [
+        154250,
+        1164
+      ],
+      [
+        291210,
+        1164
+      ],
+      [
+        392716,
+        630
+      ]
+    ],
+    "RemovedTriangles": 493
+  },
+  "chara/human/c0701/obj/hair/h0149/model/c0701h0149_hir.mdl": {
+    "SourceHash": "12bf0d9a7b40888fc9394249ba809dfe564d372b399393d9c1aff60ee212179b",
+    "ResultHash": "53944f09903afa4fe04f45de70e2adbdca1a6df3b5071cdd62625776a129c46a",
+    "EarlessHash": "4d62d8d9ddc7ee2a1897dec5b8fa6995514e8fa6d32b3876d8150af8a0561057",
+    "HiddenEarRanges": [
+      [
+        111072,
+        1164
+      ],
+      [
+        218544,
+        1164
+      ],
+      [
+        307104,
+        726
+      ]
+    ],
+    "RemovedTriangles": 509
+  },
+  "chara/human/c0701/obj/hair/h0150/model/c0701h0150_hir.mdl": {
+    "SourceHash": "f8b842c109d39ab5935153a847429c5b31148abdf85a5cf9dd7ea59860ad21be",
+    "ResultHash": "5dc8e97ef15a114ea706dc77f6a67831413bc0a7bc9f3921d404f7f82eef6400",
+    "EarlessHash": "982aee41903b93e88994582ac856ea310b953f5125a48f642e07372487c1d134",
+    "HiddenEarRanges": [
+      [
+        166584,
+        1152
+      ],
+      [
+        317848,
+        1152
+      ],
+      [
+        441298,
+        630
+      ]
+    ],
+    "RemovedTriangles": 489
+  },
+  "chara/human/c0701/obj/hair/h0151/model/c0701h0151_hir.mdl": {
+    "SourceHash": "36a857548c6eaec46acb46b9e5219fc9817498c6ca1430565d9f083c81e17030",
+    "ResultHash": "70b9e7e762a9d18c69b6c34b19428bb3c08a6c1270c35953ceccebf4e3e2ca0f",
+    "EarlessHash": "2bb860e5c97fef22683821b7f07345a50fcc358ab10f7110d5a3a6902db3fe6e",
+    "HiddenEarRanges": [
+      [
+        114872,
+        1164
+      ],
+      [
+        227064,
+        1164
+      ],
+      [
+        315496,
+        702
+      ]
+    ],
+    "RemovedTriangles": 505
+  },
+  "chara/human/c0701/obj/hair/h0152/model/c0701h0152_hir.mdl": {
+    "SourceHash": "a1b8c48ba089e5e898aad2db33b785a9dfe735e7e27650a9585b915313bb03d5",
+    "ResultHash": "e747d0f512b887b8b24c4a3582d52f7ae7050ccbc6645338a4b91cfcc033978c",
+    "EarlessHash": "e753dda219de6eddab7a9e3a739dd082b78fda91c62a1c57dde1d67965a77753",
+    "HiddenEarRanges": [
+      [
+        113366,
+        1164
+      ],
+      [
+        215654,
+        1164
+      ],
+      [
+        301054,
+        762
+      ]
+    ],
+    "RemovedTriangles": 515
+  },
+  "chara/human/c0701/obj/hair/h0153/model/c0701h0153_hir.mdl": {
+    "SourceHash": "06f18fcd9505a5cb23e17b0163b1e604d13b85de1cdf79366e584c553458258d",
+    "ResultHash": "75fa8fbba8667918aaefe00ad4f65ba843d9cd2cfa83a6b8afdc793b828bdd0b",
+    "EarlessHash": "7945ab497623c12a37225d1fb39581d8ca60df8a8731921d3ff48ae619dd1a77",
+    "HiddenEarRanges": [
+      [
+        116288,
+        1212
+      ],
+      [
+        227824,
+        1212
+      ],
+      [
+        315824,
+        750
+      ]
+    ],
+    "RemovedTriangles": 529
+  },
+  "chara/human/c0701/obj/hair/h0154/model/c0701h0154_hir.mdl": {
+    "SourceHash": "ccc67bb3c0eae8da08d7fe10fe0f2bc26390bd6f615d21ae53ff3254e334ff8a",
+    "ResultHash": "b4d1ee90c6d09af08f7e643638062c82d1208c3d4e3b84d034c35277ba7373c3",
+    "EarlessHash": "6a434b742bd90fadd3497f1a2bfa73b25b500801dab07ee05a1b2b3bf122aa12",
+    "HiddenEarRanges": [
+      [
+        119880,
+        1152
+      ],
+      [
+        231672,
+        1152
+      ],
+      [
+        313950,
+        690
+      ]
+    ],
+    "RemovedTriangles": 499
+  },
+  "chara/human/c0701/obj/hair/h0155/model/c0701h0155_hir.mdl": {
+    "SourceHash": "b598b77df9d9cf88e712a6184916d2daf85040cb59a6c587ca75f936816ad4a4",
+    "ResultHash": "96818201d1adaa74c7a3c2731a42d391bf96e6a4588bb504cf4b7e4b4be0cd1c",
+    "EarlessHash": "fecc6b52c5100f45d8775f0c1179d10794418bad022c71de314a97459e4b98a3",
+    "HiddenEarRanges": [
+      [
+        131906,
+        1164
+      ],
+      [
+        249762,
+        1164
+      ],
+      [
+        339216,
+        720
+      ]
+    ],
+    "RemovedTriangles": 508
+  },
+  "chara/human/c0701/obj/hair/h0156/model/c0701h0156_hir.mdl": {
+    "SourceHash": "4bb0c2820b4a01f58f693f17a2863e876d1be3e32f18627e08d585fecfa632b3",
+    "ResultHash": "c7f77a557d9e69370b1e3e67fea2423caa9896e093b289292cf2b27cdbb695b5",
+    "EarlessHash": "1478a3c29a5e9470956dfeadb99eaebb34d886b9a91db78d01947dd37c750049",
+    "HiddenEarRanges": [
+      [
+        150650,
+        1152
+      ],
+      [
+        280986,
+        1152
+      ],
+      [
+        374804,
+        702
+      ]
+    ],
+    "RemovedTriangles": 501
+  },
+  "chara/human/c0701/obj/hair/h0157/model/c0701h0157_hir.mdl": {
+    "SourceHash": "eb6bd5079369fe65c3da380dfe3cee84571f99643c0a295b33f645f8fef5bc6b",
+    "ResultHash": "d960c13ff6c544f1232addb7068fd0a5532cddaba2d4f9bbb7aa4247a1beedcd",
+    "EarlessHash": "e50692f96a0b655e9484adc72f08c81599971b608baacf00bfb5b535f4c9321b",
+    "HiddenEarRanges": [
+      [
+        129154,
+        1170
+      ],
+      [
+        248338,
+        1170
+      ],
+      [
+        335446,
+        684
+      ]
+    ],
+    "RemovedTriangles": 504
+  },
+  "chara/human/c0701/obj/hair/h0158/model/c0701h0158_hir.mdl": {
+    "SourceHash": "64f14ba7350028f4890a8d39197ed152ab1a04a1e07174dc00bf015243d4175a",
+    "ResultHash": "9e44b1b29771727449cbd38ce7932cf984dadb74c81be1aa27eb21e0d30d9330",
+    "EarlessHash": "02b7e61f3188c42a626c0546c0d823ffcf05739cffb08b5ceb153375b649cd27",
+    "HiddenEarRanges": [
+      [
+        142296,
+        1182
+      ],
+      [
+        267752,
+        1182
+      ],
+      [
+        357340,
+        732
+      ]
+    ],
+    "RemovedTriangles": 516
+  },
+  "chara/human/c0701/obj/hair/h0160/model/c0701h0160_hir.mdl": {
+    "SourceHash": "be7f1806239c51f894470c2b08f2030a04d9f16430b1a023f60be81bbefbbc77",
+    "ResultHash": "ccdd3351cd5ae42870ab91f900abfe7afcd63fe21e4c1cf1b4ac11be5bbdb556",
+    "EarlessHash": "c8b03497f9a088ddf074076903198b0e806250517f0256cc378d2fd890582595",
+    "HiddenEarRanges": [
+      [
+        114258,
+        1170
+      ],
+      [
+        220866,
+        1170
+      ],
+      [
+        303800,
+        744
+      ]
+    ],
+    "RemovedTriangles": 514
+  },
+  "chara/human/c0701/obj/hair/h0161/model/c0701h0161_hir.mdl": {
+    "SourceHash": "53ab3e495e07302b74b6a39545deb08b8db0c3970bc22094aa5f3e0d778c5886",
+    "ResultHash": "41c9ab7fc3395f514a95d0aa75e14bd55c03dc68f672cf10acdd758d9f86258b",
+    "EarlessHash": "aa10ee6903c2d6b7f06e1e747f45d94e6fbd45d5e7f6ffa8b1cde8b90d16eebd",
+    "HiddenEarRanges": [
+      [
+        133256,
+        1164
+      ],
+      [
+        259032,
+        1164
+      ],
+      [
+        354744,
+        690
+      ]
+    ],
+    "RemovedTriangles": 503
+  },
+  "chara/human/c0701/obj/hair/h0162/model/c0701h0162_hir.mdl": {
+    "SourceHash": "0ab08f07724612e25cb9a78b6b65d23a4d2745f25a60bcd9466612128a4c2f61",
+    "ResultHash": "a1007b8c5849d104a9501a525ccc78a37faafb55ffc11d1aa47439d4afeadd92",
+    "EarlessHash": "a2fa6f2db533968a990bb358b47a619c3a01bea1afbc4f0517c8d7786ae25dda",
+    "HiddenEarRanges": [
+      [
+        125520,
+        1152
+      ],
+      [
+        241296,
+        1152
+      ],
+      [
+        326780,
+        708
+      ]
+    ],
+    "RemovedTriangles": 502
+  },
+  "chara/human/c0701/obj/hair/h0163/model/c0701h0163_hir.mdl": {
+    "SourceHash": "597c7f7e8529f6a8f61fcd33dd1e21312cb71167406255441c6873b7a2cf55f0",
+    "ResultHash": "c635d632709c8a469df35c7505f2998a14596740957ab33182b575f8655bd86e",
+    "EarlessHash": "614a169001a246e2bfaa91829335f2a486534c36c27cdcf21f587f42659f0ce2",
+    "HiddenEarRanges": [
+      [
+        139588,
+        1152
+      ],
+      [
+        260244,
+        1152
+      ],
+      [
+        347924,
+        726
+      ]
+    ],
+    "RemovedTriangles": 505
+  },
+  "chara/human/c0701/obj/hair/h0164/model/c0701h0164_hir.mdl": {
+    "SourceHash": "bbc755131835bbebc9c04dec86421c38376f9a114103e4f9fa928d3af7eb06b6",
+    "ResultHash": "c927fc0b9e99c18d12e2b584ea52f6e0f806558b6457f7ee41c27cea872bb504",
+    "EarlessHash": "1acf20bc6cbeb74432e6ff9f78e702d38fd904e5c70ada64cb40dc3ff8e4bcf9",
+    "HiddenEarRanges": [
+      [
+        116600,
+        1152
+      ],
+      [
+        225112,
+        1152
+      ],
+      [
+        308132,
+        756
+      ]
+    ],
+    "RemovedTriangles": 510
+  },
+  "chara/human/c0701/obj/hair/h0165/model/c0701h0165_hir.mdl": {
+    "SourceHash": "cbf9275afae4b0248a5a2df5fc105ee479dec13938b3b0f7d98c6f1f200ac3ca",
+    "ResultHash": "863dcbce9c8b8a881b4ff0d87b4903e0fb41fe159309ce068b0426ac326a1d91",
+    "EarlessHash": "a3695027eb09cc80b906c930225ae5d868d4cd8e0333fe2d3c415ff370c5f08e",
+    "HiddenEarRanges": [
+      [
+        121656,
+        1152
+      ],
+      [
+        233832,
+        1152
+      ],
+      [
+        319166,
+        738
+      ]
+    ],
+    "RemovedTriangles": 507
+  },
+  "chara/human/c0701/obj/hair/h0166/model/c0701h0166_hir.mdl": {
+    "SourceHash": "87a1aa56036d2a41fc55168795259bbb1d45d1b7fee6a89bd11ae854ecd3bfa8",
+    "ResultHash": "557d146eead95ba838854feb23059f51a6d45550093ba604db22fb88db39a6f6",
+    "EarlessHash": "7455827a7fb29440204c008f9682786c34241576fd355862b1129c2fd6743d95",
+    "HiddenEarRanges": [
+      [
+        115962,
+        1182
+      ],
+      [
+        225018,
+        1182
+      ],
+      [
+        307184,
+        768
+      ]
+    ],
+    "RemovedTriangles": 522
+  },
+  "chara/human/c0701/obj/hair/h0167/model/c0701h0167_hir.mdl": {
+    "SourceHash": "58e6083b63f7718de55673a669946db6c5edd84d0b08dee949aca10f1ad8326c",
+    "ResultHash": "5170da3c2a84284fcfd6dba5bde1cd7467474ec88191611f3f776cc87e074bb3",
+    "EarlessHash": "47b723daaff5477dc5dd79e71d964fd041c989e28f56af94005b1324a70de863",
+    "HiddenEarRanges": [
+      [
+        120096,
+        1152
+      ],
+      [
+        232576,
+        1152
+      ],
+      [
+        318600,
+        702
+      ]
+    ],
+    "RemovedTriangles": 501
+  },
+  "chara/human/c0701/obj/hair/h0168/model/c0701h0168_hir.mdl": {
+    "SourceHash": "5083aba72e7f7e338fbdc3b5fc659b6c82bcd33f42bf0bc775dd78c6cf9b022e",
+    "ResultHash": "5e49cbdc528233ace4531e41d4e175be87f6afa88ff05e7b42135d6da98eaf22",
+    "EarlessHash": "eb653f54cb196744671ddf99d07ea8f8fc32713d6a9f9449ce30d2c5143836e8",
+    "HiddenEarRanges": [
+      [
+        146856,
+        1194
+      ],
+      [
+        278216,
+        1194
+      ],
+      [
+        374984,
+        798
+      ]
+    ],
+    "RemovedTriangles": 531
+  },
+  "chara/human/c0701/obj/hair/h0169/model/c0701h0169_hir.mdl": {
+    "SourceHash": "276b6e2245ca893ddce0943b51fb2de223af3b986f342f75fe91eef1140edcc0",
+    "ResultHash": "5f2552a468f5976279d525744fdc286219733b114bd58187e9c31d1b6f5df2ea",
+    "EarlessHash": "168e6015fa9271a6e31834fbecb59697eaf4275e58bfa79c074a4c69137eed31",
+    "HiddenEarRanges": [
+      [
+        133876,
+        1164
+      ],
+      [
+        258116,
+        1164
+      ],
+      [
+        346736,
+        708
+      ]
+    ],
+    "RemovedTriangles": 506
+  },
+  "chara/human/c0701/obj/hair/h0170/model/c0701h0170_hir.mdl": {
+    "SourceHash": "d5b655ab2ccbdc39996a02a6f8a2891acb3a7a8dd056fa3b5cd6cbe4e3be637f",
+    "ResultHash": "b09db634d50a54a68547057b2610548a48404b54457d9f6956549887ca92bed9",
+    "EarlessHash": "8617f5402404772391cafef2236d664121b14debc63bb0b52878a7d69a99db4b",
+    "HiddenEarRanges": [
+      [
+        111048,
+        1158
+      ],
+      [
+        221752,
+        1158
+      ],
+      [
+        306680,
+        726
+      ]
+    ],
+    "RemovedTriangles": 507
+  },
+  "chara/human/c0701/obj/hair/h0171/model/c0701h0171_hir.mdl": {
+    "SourceHash": "929f7fc0b7b6844277d3faecf2bacee457cce0355e2c006c37a37485786e4130",
+    "ResultHash": "987d6726360276072ebf844a4a7f7cc9695bf64fb2c01d42a597ad449594b6fe",
+    "EarlessHash": "85c2c6cbe4d93145b5aae1ee5bdb0af6cfc5a5bac306c87a5587aafd67d57157",
+    "HiddenEarRanges": [
+      [
+        114164,
+        1158
+      ],
+      [
+        216628,
+        1158
+      ],
+      [
+        301604,
+        756
+      ]
+    ],
+    "RemovedTriangles": 512
+  },
+  "chara/human/c0701/obj/hair/h0173/model/c0701h0173_hir.mdl": {
+    "SourceHash": "1f51a94ce68b7bcec242c0c7b61389ffdf25ac21acc2485da001ee75c197d904",
+    "ResultHash": "fefc5521a71b220193bae70d59809ac680131592843c5063bd191b8971e9f0af",
+    "EarlessHash": "e60d4ac8a13ea12a2ebac4dc67e561c16d08c33d71e376a2d67aae128182f202",
+    "HiddenEarRanges": [
+      [
+        104496,
+        1152
+      ],
+      [
+        194928,
+        750
+      ],
+      [
+        271168,
+        624
+      ]
+    ],
+    "RemovedTriangles": 421
+  },
+  "chara/human/c0701/obj/hair/h0174/model/c0701h0174_hir.mdl": {
+    "SourceHash": "8ae7eb819a6d4226285768d99b581d3436a9c79423c842f6a6814d7d06d6c867",
+    "ResultHash": "381bc5b173480ffc5925510253aa40a6bf404beb07f2fa2d8f07af48dfeb1f5e",
+    "EarlessHash": "c507e4898f68f58ded6845b9f0e5a2a607503554f9596794ac40616c7c3cd913",
+    "HiddenEarRanges": [
+      [
+        130764,
+        1164
+      ],
+      [
+        253116,
+        1164
+      ],
+      [
+        340898,
+        666
+      ]
+    ],
+    "RemovedTriangles": 499
+  },
+  "chara/human/c0701/obj/hair/h0175/model/c0701h0175_hir.mdl": {
+    "SourceHash": "228e3e2b4cfca03bca84f1a48db4020b5dd26a5a7cb7c6ae6bb8e4647ca2f2d2",
+    "ResultHash": "dc14d718f5ff6865a15a3bc4e9c06fd3d9ce752fc346500bee9f3c965e0eccaa",
+    "EarlessHash": "3bb7577cc6b5ecc80e59301b4e3ff7ac348c56f74c6edb899e3bc4ce93674df3",
+    "HiddenEarRanges": [
+      [
+        98832,
+        1158
+      ],
+      [
+        200848,
+        1158
+      ],
+      [
+        286272,
+        750
+      ]
+    ],
+    "RemovedTriangles": 511
+  },
+  "chara/human/c0701/obj/hair/h0176/model/c0701h0176_hir.mdl": {
+    "SourceHash": "dae9dbda572f1325e52f816f9f92c160df260f9ad593b4e341d2d035aa095215",
+    "ResultHash": "babf365706d5019eebb748e30515e31a391d542b76adc9095835c2585fa4cf2b",
+    "EarlessHash": "c866e7713a7944116a325c44dd7154c9eeab2c3214c270ed1336246b13688868",
+    "HiddenEarRanges": [
+      [
+        154694,
+        1158
+      ],
+      [
+        291062,
+        1158
+      ],
+      [
+        387616,
+        666
+      ]
+    ],
+    "RemovedTriangles": 497
+  },
+  "chara/human/c0701/obj/hair/h0177/model/c0701h0177_hir.mdl": {
+    "SourceHash": "b23e4701a00850b459cfbefdd2e8af00ec0b94f37f1302516b97fa688e850582",
+    "ResultHash": "1b5c8012dda5e6bee34b1404a54f776a993a0f4cae2b660b20d1f177cd1525aa",
+    "EarlessHash": "464d14e32df014d64580ea0702883dd7342fd29c8b609e610309dd282c7db1d6",
+    "HiddenEarRanges": [
+      [
+        125976,
+        1152
+      ],
+      [
+        244504,
+        1152
+      ],
+      [
+        334920,
+        708
+      ]
+    ],
+    "RemovedTriangles": 502
+  },
+  "chara/human/c0701/obj/hair/h0178/model/c0701h0178_hir.mdl": {
+    "SourceHash": "bc7dd448bd91b1d75394bc365b2385f854f659aa17a1bb9205b2d54ba3b00e9a",
+    "ResultHash": "01c5f263b892571e94513c83efab230c122bf594a8c3849ab660ab9a26f5483e",
+    "EarlessHash": "6347fb42bc675a721e2ed0263d4fa050f7cdf07d6caa38da6a039a4159fec452",
+    "HiddenEarRanges": [
+      [
+        196084,
+        1200
+      ],
+      [
+        330598,
+        846
+      ],
+      [
+        421228,
+        654
+      ]
+    ],
+    "RemovedTriangles": 450
+  },
+  "chara/human/c0701/obj/hair/h0179/model/c0701h0179_hir.mdl": {
+    "SourceHash": "31e31f4afa0678ec50cfb8166cb380747a97a28cd84194c63a33bf786f8d6ae1",
+    "ResultHash": "4856b39c122f7081125c8ef9ecb94f424d72b178f90fc205e16cdf6ad670292c",
+    "EarlessHash": "18c6b3a3844320557a824252085c6ec6b7a9bac0e2e3a5601f4a385add89dcd8",
+    "HiddenEarRanges": [
+      [
+        139030,
+        1152
+      ],
+      [
+        264632,
+        1152
+      ],
+      [
+        351058,
+        702
+      ]
+    ],
+    "RemovedTriangles": 501
+  },
+  "chara/human/c0701/obj/hair/h0180/model/c0701h0180_hir.mdl": {
+    "SourceHash": "845607535062259932095390304c2f99626a26b5c2a9cf484b6e20b4bad70290",
+    "ResultHash": "540e563d88d7f29848776c634948c1675b799c0cdaf4819d8b987b8e200bc8ce",
+    "EarlessHash": "25c1271f48eb0628382985f6a43c1d53f3dd02031842610d6d301fab29923756",
+    "HiddenEarRanges": [
+      [
+        264284,
+        1152
+      ],
+      [
+        413052,
+        780
+      ],
+      [
+        507776,
+        624
+      ]
+    ],
+    "RemovedTriangles": 426
+  },
+  "chara/human/c0701/obj/hair/h0181/model/c0701h0181_hir.mdl": {
+    "SourceHash": "0c9e3ef152edf2ecd6e30c8d6e99f7260fbe68bbf9c054fe9c703642c1be108a",
+    "ResultHash": "684002ce4be1d06343837c1773615d95f207cd4d266b4e409365ee4ec4c7d7c4",
+    "EarlessHash": "6c9ca64d30e8c1778f2e4501d702c7fdfef8448241a6b6f800b40881f0b18cb5",
+    "HiddenEarRanges": [
+      [
+        268486,
+        1200
+      ],
+      [
+        424250,
+        786
+      ],
+      [
+        534574,
+        660
+      ]
+    ],
+    "RemovedTriangles": 441
+  },
+  "chara/human/c0701/obj/hair/h0182/model/c0701h0182_hir.mdl": {
+    "SourceHash": "384d511346acba8dc541b830acbb48d92f24610c013860e23fbba36704be7f5c",
+    "ResultHash": "3182543ede8a54d6548c138c034934b08a902e3df8f126e61732b36827a4b3eb",
+    "EarlessHash": "da662b2eb419f10dfdca16aec49add6779601c51e6f9d80e764771f794b43c7e",
+    "HiddenEarRanges": [
+      [
+        125636,
+        1158
+      ],
+      [
+        241316,
+        1158
+      ],
+      [
+        324362,
+        540
+      ]
+    ],
+    "RemovedTriangles": 476
+  },
+  "chara/human/c0701/obj/hair/h0183/model/c0701h0183_hir.mdl": {
+    "SourceHash": "0dc199e2404ab9842326db6712e527de91a5da628dcc09fc94dc6dc054d9f6c8",
+    "ResultHash": "f8bbb85ec4abf4d75be759c54b9e07b19de9c6fccac0b206ff82d6a199e7a74b",
+    "EarlessHash": "b5d221a623456a3c26afb1a5c62fa3e990c6ddb758eb50d513150a6f4825a23f",
+    "HiddenEarRanges": [
+      [
+        141616,
+        1200
+      ],
+      [
+        267344,
+        1200
+      ],
+      [
+        358000,
+        702
+      ]
+    ],
+    "RemovedTriangles": 517
+  },
+  "chara/human/c0701/obj/hair/h0184/model/c0701h0184_hir.mdl": {
+    "SourceHash": "c17266f619c21f8827d0300aa93c6942b3ff934c69ce5d20fe0515a84fdbef55",
+    "ResultHash": "6431f87844ea45a6a0b6b377cd1a05044ded92de1c0c5cce3b018d3164c5ef36",
+    "EarlessHash": "72544ff9ccc4069543a1d90b8f156feb73d0c3ef1fca2ba0bb95935d82de5c10",
+    "HiddenEarRanges": [
+      [
+        131868,
+        1200
+      ],
+      [
+        255292,
+        1200
+      ],
+      [
+        338276,
+        732
+      ]
+    ],
+    "RemovedTriangles": 522
+  },
+  "chara/human/c0701/obj/hair/h0185/model/c0701h0185_hir.mdl": {
+    "SourceHash": "dc13a4dfac9f8939717aaa4e188aa7eba7ed95e69166e68297a858d94a979940",
+    "ResultHash": "2e40c362a560fd060d703b336523bc6e8c3a4eb8ff21405040ad23ba38f44c49",
+    "EarlessHash": "9f93c30ea44959c202e45ee7e88342e97c6c24b4a8c39b8a912ebf770d61d898",
+    "HiddenEarRanges": [
+      [
+        250606,
+        1200
+      ],
+      [
+        385388,
+        804
+      ],
+      [
+        473236,
+        660
+      ]
+    ],
+    "RemovedTriangles": 444
+  },
+  "chara/human/c0701/obj/hair/h0186/model/c0701h0186_hir.mdl": {
+    "SourceHash": "1a485d14c7bb7e107db70c5768466ae66edb74cb6578712d02232e29fbe11ca0",
+    "ResultHash": "e7f023015a1cf20ca2fffa6adab28f54eee56d785133c6f46b71dc9caba03aef",
+    "EarlessHash": "590d74f6b550478aadbffb2e3c6f6ea917d84f2a9f95ce43c8ba33a69e7f284a",
+    "HiddenEarRanges": [
+      [
+        152136,
+        1200
+      ],
+      [
+        287208,
+        1092
+      ],
+      [
+        381416,
+        702
+      ]
+    ],
+    "RemovedTriangles": 499
+  },
+  "chara/human/c0701/obj/hair/h0187/model/c0701h0187_hir.mdl": {
+    "SourceHash": "8d5b54651a2b378992355f755e5b3da041b1d6f0ad87a0f3449ec017ec98073e",
+    "ResultHash": "8ff89a7b7397b4059a66373d784c105971a7150c8ea43dcbff87e4493498a2ef",
+    "EarlessHash": "f787ad60876729718cb8819bfb48ab410ef9024d649e7d781d69b96e997fc995",
+    "HiddenEarRanges": [
+      [
+        207064,
+        1200
+      ],
+      [
+        351960,
+        1038
+      ],
+      [
+        447512,
+        660
+      ]
+    ],
+    "RemovedTriangles": 483
+  },
+  "chara/human/c0701/obj/hair/h0188/model/c0701h0188_hir.mdl": {
+    "SourceHash": "cdf9ab9f062e042f193b6ee6ddde3034e3f70b8d3165f3963591cdf0934a44a3",
+    "ResultHash": "de6ac225623e11f57da8d8b0e0d59b65cff7f86e1b90febb39ab833e54143617",
+    "EarlessHash": "5c74bd3834b8cacb23e7d650d96ade48e6b84e967ead02de826d8a91bfc0e3d2",
+    "HiddenEarRanges": [
+      [
+        215912,
+        1200
+      ],
+      [
+        343238,
+        924
+      ],
+      [
+        427200,
+        654
+      ]
+    ],
+    "RemovedTriangles": 463
+  },
+  "chara/human/c0701/obj/hair/h0189/model/c0701h0189_hir.mdl": {
+    "SourceHash": "e7b7792371cfebf72f6feffb69cc64fc6f75328c4224dbe8471939cc509847df",
+    "ResultHash": "3f479fff3471e3f88b9162d179ba5238c0c4dfcdd6ea3e66b5ffa0ae2c076f63",
+    "EarlessHash": "35e0284a074b9b9f56cb558fc1cc1bb5a3043b05636046188336ee04da79ef23",
+    "HiddenEarRanges": [
+      [
+        278100,
+        1200
+      ],
+      [
+        442290,
+        720
+      ],
+      [
+        572798,
+        648
+      ]
+    ],
+    "RemovedTriangles": 428
+  },
+  "chara/human/c0701/obj/hair/h0190/model/c0701h0190_hir.mdl": {
+    "SourceHash": "5aacfcf96ccfdcd9869ef8eaf08a2c767849987fa5577db4b6d30f3fff23fe38",
+    "ResultHash": "2b4482b996729bb798c5988cbe9d6fcd5d8753589e4a19bf85ad0c1efbe3d2c2",
+    "EarlessHash": "2e90764c074fd85409f2bdd20fe0f74aaaceb8ef3b3e757752b8e0e654430415",
+    "HiddenEarRanges": [
+      [
+        316150,
+        1200
+      ],
+      [
+        488512,
+        786
+      ],
+      [
+        605412,
+        648
+      ]
+    ],
+    "RemovedTriangles": 439
+  },
+  "chara/human/c0701/obj/hair/h0191/model/c0701h0191_hir.mdl": {
+    "SourceHash": "6aed9a070e27d4d35f8b43fa7393aee55a9d4cdeac05cf289ca2864ba0ee9e53",
+    "ResultHash": "2362dceeb3e42a33f4c2861a1dd581923dbff760dcaa68064a61cb4c9d93b609",
+    "EarlessHash": "d7209a876c7f801c989f4803d80d7fd6d79c6f0590aa55d11c05da033c146b6e",
+    "HiddenEarRanges": [
+      [
+        288684,
+        1200
+      ],
+      [
+        445542,
+        804
+      ],
+      [
+        548546,
+        648
+      ]
+    ],
+    "RemovedTriangles": 442
+  },
+  "chara/human/c0701/obj/hair/h0192/model/c0701h0192_hir.mdl": {
+    "SourceHash": "c112d597ba3b6c5ce61ef3e5a1c7515e96965106becd42315efa1ebf9978a951",
+    "ResultHash": "883c60e82121ec229fd4fe58ffb598376ed5d06b2248948635a8b52f71c76add",
+    "EarlessHash": "126a9b59068226e765adae4766827c21c99441bb032336275512eb451b16fd9b",
+    "HiddenEarRanges": [
+      [
+        285494,
+        1200
+      ],
+      [
+        440852,
+        762
+      ],
+      [
+        536432,
+        642
+      ]
+    ],
+    "RemovedTriangles": 434
+  },
+  "chara/human/c0701/obj/hair/h0193/model/c0701h0193_hir.mdl": {
+    "SourceHash": "e8a39cfb124b0ccc948e2ea57d363eed24551300a83a0254637b21da024a0e39",
+    "ResultHash": "2cf21345326a35a49961923f2ca4e18c8b1926b01c1bba016f75bd625cf453b7",
+    "EarlessHash": "4d88c7880ac0ccc055f5fe03c364b059856f7c2c92f7ba8221f42d6d620e0516",
+    "HiddenEarRanges": [
+      [
+        135028,
+        1200
+      ],
+      [
+        258772,
+        1200
+      ],
+      [
+        347314,
+        750
+      ]
+    ],
+    "RemovedTriangles": 525
+  },
+  "chara/human/c0701/obj/hair/h0194/model/c0701h0194_hir.mdl": {
+    "SourceHash": "3650a74e5e78ce91fe013fe84be4a1963616b0dd4a834493beb2295c180138d7",
+    "ResultHash": "fcd3ef236011565947b7187f579b29e0dc42c5e31a7bf63d89bec5e04e81218b",
+    "EarlessHash": "f511b9567c9f571b8ccd9b3177d352a72e51bcd90fac22d66d816b02c282fbf1",
+    "HiddenEarRanges": [
+      [
+        301612,
+        1200
+      ],
+      [
+        464876,
+        822
+      ],
+      [
+        571690,
+        636
+      ]
+    ],
+    "RemovedTriangles": 443
+  },
+  "chara/human/c0701/obj/hair/h0195/model/c0701h0195_hir.mdl": {
+    "SourceHash": "9091448683d1812f50e61fee4a5c5cf843341f9f3005819c2f77875dfc581ffd",
+    "ResultHash": "28401c3c3348a93630b3d8f1ca2dc4ded69cc216a1d2c713317c3a37e0acfdfb",
+    "EarlessHash": "6041d7754aea6bcc0dd098a64c4a21f15136c68465d1cc5b8a381973c0655c96",
+    "HiddenEarRanges": [
+      [
+        314870,
+        1200
+      ],
+      [
+        480612,
+        798
+      ],
+      [
+        590348,
+        624
+      ]
+    ],
+    "RemovedTriangles": 437
+  },
+  "chara/human/c0701/obj/hair/h0201/model/c0701h0201_hir.mdl": {
+    "SourceHash": "68aaa51543b8836b0cc9cc6ef39cb9792814ddaf9cab71a1557e158276bfef78",
+    "ResultHash": "16c94931b8c086e2a9e8eb2444eeeb78cbe60dd4a06e944e1547f7e868e730a8",
+    "EarlessHash": "15bbd694f2e2f73d2835602f71b7b497f4539a78b2eeb02ec1da587bcc28ed8b",
+    "HiddenEarRanges": [
+      [
+        118656,
+        1104
+      ],
+      [
+        206992,
+        660
+      ],
+      [
+        270784,
+        258
+      ]
+    ],
+    "RemovedTriangles": 337
+  },
+  "chara/human/c0701/obj/hair/h0202/model/c0701h0202_hir.mdl": {
+    "SourceHash": "9d365dd4030e588d0df018258c508a391c1896af9c51f98c941295f776d783d3",
+    "ResultHash": "f7d3d2dda20dee19cb08dd3bec1fb4632b78e982596ed1b2fafc949aa28657bd",
+    "EarlessHash": "1a8a1c37664c257c5ffac578ec62752f950841122fd3e636fffb53046fe3aab8",
+    "HiddenEarRanges": [
+      [
+        95374,
+        1110
+      ],
+      [
+        193534,
+        1110
+      ],
+      [
+        269464,
+        654
+      ]
+    ],
+    "RemovedTriangles": 479
+  },
+  "chara/human/c0701/obj/hair/h0203/model/c0701h0203_hir.mdl": {
+    "SourceHash": "7f894588d08025dd818a1236a6630c0b2ca365175f97f3b40a9a2971905bf94b",
+    "ResultHash": "811fef571c1b99f85547d39faa0c0284cdf83960e56fafd2713880a5df149ec6",
+    "EarlessHash": "330ecb8976e6fce450dc0eca9f48b8662d5829a00a8fabad1f27528aae1945e2",
+    "HiddenEarRanges": [
+      [
+        114176,
+        1104
+      ],
+      [
+        201248,
+        672
+      ],
+      [
+        265168,
+        252
+      ]
+    ],
+    "RemovedTriangles": 338
+  },
+  "chara/human/c0701/obj/hair/h0205/model/c0701h0205_hir.mdl": {
+    "SourceHash": "bc85ff02ba6a4af1569836daed8e767889e60b86b0962076caceca9dfcf8f288",
+    "ResultHash": "0e70215205aff2acb0b999cc047388812ed910ad748337dcfc198d8be8678d62",
+    "EarlessHash": "62ce699182235756b80908e8c8261ef05bd95259bafac53795a664d24bb2fa10",
+    "HiddenEarRanges": [
+      [
+        130102,
+        432
+      ],
+      [
+        130534,
+        60
+      ],
+      [
+        130870,
+        192
+      ],
+      [
+        131062,
+        36
+      ],
+      [
+        131158,
+        132
+      ],
+      [
+        132076,
+        120
+      ],
+      [
+        132484,
+        132
+      ],
+      [
+        228664,
+        96
+      ],
+      [
+        228760,
+        42
+      ],
+      [
+        229006,
+        90
+      ],
+      [
+        229096,
+        18
+      ],
+      [
+        229150,
+        48
+      ],
+      [
+        229654,
+        36
+      ],
+      [
+        229876,
+        60
+      ],
+      [
+        314754,
+        72
+      ],
+      [
+        314826,
+        24
+      ],
+      [
+        315042,
+        48
+      ],
+      [
+        315090,
+        12
+      ],
+      [
+        315114,
+        18
+      ],
+      [
+        315504,
+        36
+      ],
+      [
+        315708,
+        42
+      ]
+    ],
+    "RemovedTriangles": 291
+  },
+  "chara/human/c0701/obj/hair/h0206/model/c0701h0206_hir.mdl": {
+    "SourceHash": "e3396cce24771f39e9097d45ec8d3950d97aa5a5fe6bc97d2837ea8cc9c7bb3d",
+    "ResultHash": "a113562fc645b35ad91b01eaf9c226d64320af1c28d5c4a93ac6986226a0ae3a",
+    "EarlessHash": "ad4e802413d775e21d994fc7623b730b033db47ac27cd384bafb014875b241b1",
+    "HiddenEarRanges": [
+      [
+        112300,
+        924
+      ],
+      [
+        197328,
+        552
+      ],
+      [
+        263730,
+        462
+      ]
+    ],
+    "RemovedTriangles": 323
+  },
+  "chara/human/c0701/obj/face/f0001/model/c0701f0001_fac.mdl": {
+    "SourceHash": "dd282bac8ce5fa81ba83852b0ec3affcfe5ed4fb393f6324e162a43b37727528",
+    "ResultHash": "88564778d8e7f1cb0ac961b9d3eb4ff634a59abd2e71d2ea42933e81c3865574",
+    "EarlessHash": "c9648a4be888b685649000da031513ac9e57d53d6e094b0bd87c8f5222a343f3",
+    "HiddenEarRanges": [
+      [
+        724944,
+        204
+      ],
+      [
+        977800,
+        198
+      ],
+      [
+        991328,
+        168
+      ]
+    ],
+    "RemovedTriangles": 95
+  },
+  "chara/human/c0701/obj/face/f0002/model/c0701f0002_fac.mdl": {
+    "SourceHash": "56e77b1a6c602deda7ee49c172d1a86ee4f34e2f4ab7203e0bf423fbf9ce78e0",
+    "ResultHash": "dee5950da8e083167a013d3c67c14e2a834b62dc0f4ec33b82cc2d3230a1bb3f",
+    "EarlessHash": "58b3d7384a28ba5b6ba89cdd5e60455f0ee0ae8a58316da04f6e4c0602cd1a66",
+    "HiddenEarRanges": [
+      [
+        741408,
+        204
+      ],
+      [
+        992824,
+        168
+      ],
+      [
+        1007164,
+        168
+      ]
+    ],
+    "RemovedTriangles": 90
+  },
+  "chara/human/c0701/obj/face/f0003/model/c0701f0003_fac.mdl": {
+    "SourceHash": "1b4b62bb259e84fb59b9f88bc2120384a09b519b18382a12e8d6db1f0a8e657e",
+    "ResultHash": "986a90a4f1048d5983b665f68aa93b101be40cebde8e14da3baf22ae98195c23",
+    "EarlessHash": "03cb3910a37ef34f124799514ac318195f690cae0b028fda9269caae437e03b4",
+    "HiddenEarRanges": [
+      [
+        777914,
+        204
+      ],
+      [
+        1048992,
+        198
+      ],
+      [
+        1062408,
+        168
+      ]
+    ],
+    "RemovedTriangles": 95
+  },
+  "chara/human/c0701/obj/face/f0004/model/c0701f0004_fac.mdl": {
+    "SourceHash": "5504f6accfc7eba1b39406504a94b90942e6daa9c97ee7b347f7ddc4abacd835",
+    "ResultHash": "658a2993912948319a00a8424aa09d2452f30b6b2f442c26e17baae8b070dccd",
+    "EarlessHash": "94e880fe64b80a02ea8de9e938a80c188f7ad4e42466e3490178a21d6437831a",
+    "HiddenEarRanges": [
+      [
+        827452,
+        204
+      ],
+      [
+        1100098,
+        168
+      ],
+      [
+        1114376,
+        168
+      ]
+    ],
+    "RemovedTriangles": 90
+  },
+  "chara/human/c0701/obj/face/f0101/model/c0701f0101_fac.mdl": {
+    "SourceHash": "43a552930c3c3390ffb61872ba2de53502f645d12d0ea448bfa565f5da03e566",
+    "ResultHash": "25ba85b225c5d719bc650c0fc70da9cdd378774caff9b960fa9fb267dbb43289",
+    "EarlessHash": "6bd1ecf2cd057e3e2f1d68a36402f60e06f4aa3b5a4cdecee3cad6d006995889",
+    "HiddenEarRanges": [
+      [
+        702060,
+        204
+      ],
+      [
+        954094,
+        204
+      ],
+      [
+        967336,
+        168
+      ]
+    ],
+    "RemovedTriangles": 96
+  },
+  "chara/human/c0701/obj/face/f0102/model/c0701f0102_fac.mdl": {
+    "SourceHash": "acd8dd9b73782925531759b9810c266b69988fb06d812f69ca4235aa4e48d3fa",
+    "ResultHash": "aee64e6df7c7e92a4b6f0d3c3334310a9bc9c683d99d45ab9ed69e11fe47d8b5",
+    "EarlessHash": "434a3f32cda2b24595f898c6c8d5adf89b5899ddf047a44c523000c306243cac",
+    "HiddenEarRanges": [
+      [
+        718430,
+        204
+      ],
+      [
+        962988,
+        186
+      ],
+      [
+        977376,
+        168
+      ]
+    ],
+    "RemovedTriangles": 93
+  },
+  "chara/human/c0701/obj/face/f0103/model/c0701f0103_fac.mdl": {
+    "SourceHash": "dcbf16218a8fff5e7df7865b3ecbb0e79b73aa437afdcf879c7f393fa7ee8fd4",
+    "ResultHash": "f90977b02d7f4b286fdacb5ac14306b48bb4e6f8d29c3f51b31baa5c928a7121",
+    "EarlessHash": "a03aad0e3f395b1d5fa05dc5f098502c411450aaa2940fc8f7180ae0e1df0012",
+    "HiddenEarRanges": [
+      [
+        765976,
+        204
+      ],
+      [
+        1037084,
+        204
+      ],
+      [
+        1050284,
+        168
+      ]
+    ],
+    "RemovedTriangles": 96
+  },
+  "chara/human/c0701/obj/face/f0104/model/c0701f0104_fac.mdl": {
+    "SourceHash": "a1ac76e1f782c63cd7312770aa5298abfe4fe2f1f024a2fb4b7b408664c04a5a",
+    "ResultHash": "bc7acc50d6a6026bc964198990f97784a337a5e8af2e597b7bffbac182dbb6b8",
+    "EarlessHash": "0e3074644f9cdca9a5b09f6ef81a3758999ef527c1661d45af3c382a86758005",
+    "HiddenEarRanges": [
+      [
+        811060,
+        204
+      ],
+      [
+        1077950,
+        168
+      ],
+      [
+        1092200,
+        168
+      ]
+    ],
+    "RemovedTriangles": 90
+  },
+  "chara/human/c0701/obj/face/f0201/model/c0701f0201_fac.mdl": {
+    "SourceHash": "2ff98f503f579b758bac1a7e0f01c5dc9406b50b8400d370a58384ab44c8b1d5",
+    "ResultHash": "c9acb8e7abea6e16f5201421fc01c3cf3371bf96b65244d3acbce0266f65c300",
+    "EarlessHash": "9fe0e1d97f5d9cea13ae503c33fb473d25441d145cf5640fc85d13d888555d08",
+    "HiddenEarRanges": [
+      [
+        137168,
+        204
+      ],
+      [
+        232548,
+        204
+      ],
+      [
+        277914,
+        102
+      ]
+    ],
+    "RemovedTriangles": 85
+  },
+  "chara/human/c0701/obj/face/f0202/model/c0701f0202_fac.mdl": {
+    "SourceHash": "776f554db56c0f31f6141f5a4424c3c5389d781354754b0a07045f851736258c",
+    "ResultHash": "132d57eeb732608437fe1366f608d892c06d11968a39b1d1fc6221a925df5693",
+    "EarlessHash": "02eaa2f9f6469a19259d5ebf30de0480ca3ab17d441fca122517b7907cf53a3f",
+    "HiddenEarRanges": [
+      [
+        121536,
+        204
+      ],
+      [
+        213664,
+        204
+      ],
+      [
+        256858,
+        138
+      ]
+    ],
+    "RemovedTriangles": 91
+  },
+  "chara/human/c0701/obj/face/f0203/model/c0701f0203_fac.mdl": {
+    "SourceHash": "333ddd0f5619bcfde60e6110980e9ace7a81a74e81a9d1a21b69a950bfa0194e",
+    "ResultHash": "b6ae464e010155b51647ed3e6f6fb27f811cc155e3d6f66ae75c8787ec2b60f7",
+    "EarlessHash": "6c5adf71e55f70c7f26a804e61a64620f55e0fb41444ed0bafeb22ac46642c7e",
+    "HiddenEarRanges": [
+      [
+        152040,
+        204
+      ],
+      [
+        250394,
+        168
+      ],
+      [
+        298006,
+        84
+      ]
+    ],
+    "RemovedTriangles": 76
+  },
+  "chara/human/c0701/obj/face/f0204/model/c0701f0204_fac.mdl": {
+    "SourceHash": "727e987d47c2391f75db320873c8379ce38f727a54e39064b9b87c19a2a85abf",
+    "ResultHash": "44dc0fbcb79105c10129c93a884a6a0ef2cc898925bcbc8f76350b7374b13632",
+    "EarlessHash": "535b7b117d2bc3b102ecc8c2cc5b87ccfeca5bf49c5557c7ac13853153f25d68",
+    "HiddenEarRanges": [
+      [
+        139134,
+        204
+      ],
+      [
+        234276,
+        204
+      ],
+      [
+        278958,
+        114
+      ]
+    ],
+    "RemovedTriangles": 87
+  },
+  "chara/human/c0801/obj/hair/h0001/model/c0801h0001_hir.mdl": {
+    "SourceHash": "8f2c4d90c023aed689f7034d5a4d1d5df74fbddf3d39b072c41c23f721a9cc0b",
+    "ResultHash": "e96d2c99dfa1e1afba4a85f299efe9a406245f7c03468412de49dca23a80d50f",
+    "EarlessHash": "b2a71a6b1439084c7d8c1b8eb68a615ed60641af141183b3ff98eadd685f08c5",
+    "HiddenEarRanges": [
+      [
+        136384,
+        1044
+      ],
+      [
+        217100,
+        156
+      ],
+      [
+        217304,
+        156
+      ],
+      [
+        219932,
+        42
+      ],
+      [
+        219974,
+        42
+      ],
+      [
+        220016,
+        108
+      ],
+      [
+        220124,
+        108
+      ],
+      [
+        281976,
+        90
+      ],
+      [
+        282066,
+        90
+      ],
+      [
+        283440,
+        48
+      ],
+      [
+        283488,
+        48
+      ]
+    ],
+    "RemovedTriangles": 322
+  },
+  "chara/human/c0801/obj/hair/h0002/model/c0801h0002_hir.mdl": {
+    "SourceHash": "39e36b522d87587a1d39ebe6babdecf0e4e03e6f5ec8d6f940dcbacb10ab8d15",
+    "ResultHash": "8295d1b2fa52a524158649eda7e65b0b0e5b454a26701140692cd4ec3ff8d1e4",
+    "EarlessHash": "fd394dbe662dca7654754f70c4fa3ea47556fd7b5753c318cdf35b1aaf7e3844",
+    "HiddenEarRanges": [
+      [
+        131996,
+        1020
+      ],
+      [
+        209338,
+        102
+      ],
+      [
+        209464,
+        114
+      ],
+      [
+        210634,
+        156
+      ],
+      [
+        210790,
+        30
+      ],
+      [
+        211360,
+        30
+      ],
+      [
+        211390,
+        156
+      ],
+      [
+        274312,
+        54
+      ],
+      [
+        274366,
+        54
+      ],
+      [
+        274420,
+        60
+      ],
+      [
+        274540,
+        60
+      ]
+    ],
+    "RemovedTriangles": 306
+  },
+  "chara/human/c0801/obj/hair/h0003/model/c0801h0003_hir.mdl": {
+    "SourceHash": "c3dfc9b8b8276060dcef1a9c83fdd3e0c434e7cb8094118a2426d819f35030a1",
+    "ResultHash": "615e240210268e68f4f2eed9d886e5058b6529da00f26731c8895d650d65c93a",
+    "EarlessHash": "a978e29e581d0259cfa9638e4d43f725006066e9f666e7f7009a8cc00aa4f2d3",
+    "HiddenEarRanges": [
+      [
+        148092,
+        1092
+      ],
+      [
+        240926,
+        102
+      ],
+      [
+        241028,
+        42
+      ],
+      [
+        241070,
+        42
+      ],
+      [
+        241112,
+        102
+      ],
+      [
+        241214,
+        156
+      ],
+      [
+        241370,
+        12
+      ],
+      [
+        241382,
+        156
+      ],
+      [
+        241538,
+        12
+      ],
+      [
+        305244,
+        66
+      ],
+      [
+        305310,
+        66
+      ],
+      [
+        305376,
+        36
+      ],
+      [
+        305412,
+        36
+      ],
+      [
+        305448,
+        90
+      ],
+      [
+        305538,
+        12
+      ],
+      [
+        305550,
+        90
+      ],
+      [
+        305640,
+        12
+      ]
+    ],
+    "RemovedTriangles": 354
+  },
+  "chara/human/c0801/obj/hair/h0004/model/c0801h0004_hir.mdl": {
+    "SourceHash": "73b54cec1c05132b9a411451c219f1a67c4750496b48fb1ff065e8e68f383e7e",
+    "ResultHash": "8e21d4ce497123187d408f218e3ae631c41bb74eeb005d48efc69f64bcbbe1c6",
+    "EarlessHash": "309f753d3fd759e8e9a4db8bb416403c72f098f84daadf491225cbf5c6424dd4",
+    "HiddenEarRanges": [
+      [
+        137564,
+        1140
+      ],
+      [
+        219310,
+        726
+      ],
+      [
+        283508,
+        6
+      ],
+      [
+        283550,
+        6
+      ],
+      [
+        283556,
+        90
+      ],
+      [
+        283646,
+        90
+      ],
+      [
+        283736,
+        120
+      ]
+    ],
+    "RemovedTriangles": 363
+  },
+  "chara/human/c0801/obj/hair/h0005/model/c0801h0005_hir.mdl": {
+    "SourceHash": "d9e73c0edc6ea4f02ac6d5968d70e14c8a7cebcd23524b40ae93114b0b9de501",
+    "ResultHash": "235ef270777b594981bf4df9df6a01edb8745c30763be85d8f1980529655791f",
+    "EarlessHash": "066cc1dec8c234cfb25099ada9a4d2b2e7ec0e5816904aa5818803493ff0d581",
+    "HiddenEarRanges": [
+      [
+        111934,
+        1068
+      ],
+      [
+        113002,
+        24
+      ],
+      [
+        182404,
+        102
+      ],
+      [
+        182506,
+        108
+      ],
+      [
+        182614,
+        48
+      ],
+      [
+        182662,
+        42
+      ],
+      [
+        182704,
+        168
+      ],
+      [
+        182872,
+        168
+      ],
+      [
+        240330,
+        60
+      ],
+      [
+        240390,
+        60
+      ],
+      [
+        240450,
+        72
+      ],
+      [
+        240522,
+        72
+      ]
+    ],
+    "RemovedTriangles": 332
+  },
+  "chara/human/c0801/obj/hair/h0006/model/c0801h0006_hir.mdl": {
+    "SourceHash": "00cdb3e98b313c22e3913b9638bce96223df3604595b387820632a81fade4e0f",
+    "ResultHash": "3ea75cb342055412ccf3b06efba490a89907859b70588764c0419f73e4ddf707",
+    "EarlessHash": "ec69c603058e16af5d93b18120d29dca06c338bec8f4388a2d69d56d5f4c1c5c",
+    "HiddenEarRanges": [
+      [
+        126382,
+        1176
+      ],
+      [
+        127558,
+        234
+      ],
+      [
+        201996,
+        24
+      ],
+      [
+        202020,
+        24
+      ],
+      [
+        202044,
+        6
+      ],
+      [
+        202050,
+        6
+      ],
+      [
+        202596,
+        66
+      ],
+      [
+        202662,
+        42
+      ],
+      [
+        202704,
+        72
+      ],
+      [
+        202776,
+        36
+      ],
+      [
+        203508,
+        102
+      ],
+      [
+        203610,
+        102
+      ],
+      [
+        203964,
+        36
+      ],
+      [
+        204000,
+        18
+      ],
+      [
+        204018,
+        30
+      ],
+      [
+        204048,
+        6
+      ],
+      [
+        204054,
+        24
+      ],
+      [
+        204078,
+        24
+      ],
+      [
+        204102,
+        18
+      ],
+      [
+        204204,
+        48
+      ],
+      [
+        204252,
+        48
+      ],
+      [
+        264250,
+        66
+      ],
+      [
+        264316,
+        126
+      ],
+      [
+        265330,
+        66
+      ],
+      [
+        265396,
+        126
+      ]
+    ],
+    "RemovedTriangles": 421
+  },
+  "chara/human/c0801/obj/hair/h0007/model/c0801h0007_hir.mdl": {
+    "SourceHash": "6dc4bc0409a7dc75f7a3a43015e6fe279648baa25e0f9780c78dbe9e07f6383d",
+    "ResultHash": "5480558a349a7c23fc93e49fdff6c6d29a5567203638f9287a05acf340d15671",
+    "EarlessHash": "bbade7d7026fa4b0ad79b45f321e33d89647feb1774db8bbbe933e58017f1f87",
+    "HiddenEarRanges": [
+      [
+        117974,
+        1092
+      ],
+      [
+        190696,
+        108
+      ],
+      [
+        190816,
+        174
+      ],
+      [
+        190990,
+        48
+      ],
+      [
+        191038,
+        48
+      ],
+      [
+        191086,
+        108
+      ],
+      [
+        191206,
+        174
+      ],
+      [
+        250512,
+        54
+      ],
+      [
+        250584,
+        66
+      ],
+      [
+        250650,
+        24
+      ],
+      [
+        250674,
+        24
+      ],
+      [
+        250698,
+        54
+      ],
+      [
+        250770,
+        66
+      ]
+    ],
+    "RemovedTriangles": 340
+  },
+  "chara/human/c0801/obj/hair/h0008/model/c0801h0008_hir.mdl": {
+    "SourceHash": "3dfa0d24e775829ab4752042279a6ed14c5143c7122a95dd6dbddb76f2428e80",
+    "ResultHash": "70810415b6fc1bf76b52274f9b39c87e1f0941ddc8d60b8822333db857422610",
+    "EarlessHash": "c752416775cfd32868495df487e63200feee6737860972f33757c7b339428fd5",
+    "HiddenEarRanges": [
+      [
+        118448,
+        1092
+      ],
+      [
+        192604,
+        96
+      ],
+      [
+        192700,
+        174
+      ],
+      [
+        192874,
+        96
+      ],
+      [
+        192970,
+        174
+      ],
+      [
+        193144,
+        36
+      ],
+      [
+        193180,
+        36
+      ],
+      [
+        252412,
+        60
+      ],
+      [
+        252472,
+        78
+      ],
+      [
+        252658,
+        60
+      ],
+      [
+        252718,
+        78
+      ]
+    ],
+    "RemovedTriangles": 330
+  },
+  "chara/human/c0801/obj/hair/h0009/model/c0801h0009_hir.mdl": {
+    "SourceHash": "ab46f6092ee778ef79822b992581291bda7a27ce6821a1263ad7ff2f9d50a0e8",
+    "ResultHash": "870f60c25587499bc594f99d74de35e6426e26f6fb2af5518e0a671da26c4c28",
+    "EarlessHash": "375ce1a1f67550aa63d8c31b0aaa3d34d9310c4453b60afa26fa98f7c4228bb3",
+    "HiddenEarRanges": [
+      [
+        118720,
+        1068
+      ],
+      [
+        192876,
+        84
+      ],
+      [
+        192960,
+        102
+      ],
+      [
+        193062,
+        36
+      ],
+      [
+        193098,
+        36
+      ],
+      [
+        193134,
+        36
+      ],
+      [
+        193170,
+        48
+      ],
+      [
+        193218,
+        84
+      ],
+      [
+        193302,
+        102
+      ],
+      [
+        193404,
+        36
+      ],
+      [
+        193440,
+        48
+      ],
+      [
+        193488,
+        36
+      ],
+      [
+        193524,
+        36
+      ],
+      [
+        251272,
+        42
+      ],
+      [
+        251314,
+        42
+      ],
+      [
+        251356,
+        90
+      ],
+      [
+        251446,
+        90
+      ]
+    ],
+    "RemovedTriangles": 336
+  },
+  "chara/human/c0801/obj/hair/h0010/model/c0801h0010_hir.mdl": {
+    "SourceHash": "646330a4a8084c901440713caac38b9754dff4b5357f45768656c9c73c893bc2",
+    "ResultHash": "0cb18770f088eacba2ed993c625e39bef577ebadcfdfa4579f06e6e7c8f39e07",
+    "EarlessHash": "3db05eb0992e3777e98ad2bc693edf71d4f7585a2be81a414a1b977a13a8b131",
+    "HiddenEarRanges": [
+      [
+        119362,
+        942
+      ],
+      [
+        120304,
+        6
+      ],
+      [
+        120310,
+        60
+      ],
+      [
+        120370,
+        384
+      ],
+      [
+        190744,
+        6
+      ],
+      [
+        190978,
+        6
+      ],
+      [
+        192520,
+        30
+      ],
+      [
+        192550,
+        30
+      ],
+      [
+        192580,
+        36
+      ],
+      [
+        192616,
+        36
+      ],
+      [
+        192724,
+        84
+      ],
+      [
+        192808,
+        84
+      ],
+      [
+        192892,
+        108
+      ],
+      [
+        193000,
+        108
+      ],
+      [
+        256518,
+        18
+      ],
+      [
+        256536,
+        6
+      ],
+      [
+        256542,
+        18
+      ],
+      [
+        256560,
+        6
+      ],
+      [
+        256566,
+        12
+      ],
+      [
+        256578,
+        12
+      ],
+      [
+        256590,
+        6
+      ],
+      [
+        256596,
+        6
+      ],
+      [
+        256602,
+        6
+      ],
+      [
+        256608,
+        6
+      ],
+      [
+        256614,
+        54
+      ],
+      [
+        256668,
+        54
+      ],
+      [
+        256722,
+        24
+      ],
+      [
+        256746,
+        24
+      ],
+      [
+        256770,
+        120
+      ],
+      [
+        256890,
+        114
+      ]
+    ],
+    "RemovedTriangles": 401
+  },
+  "chara/human/c0801/obj/hair/h0011/model/c0801h0011_hir.mdl": {
+    "SourceHash": "c9d1b4c69af65f465ff226cc72614520500f18812f8e174a0d5864f395916399",
+    "ResultHash": "380224c8250743854be8da2a235216b706ce783e5d221516c6ab5e310600273b",
+    "EarlessHash": "ddc28fe5222566cedd7a9c7bbfa395f3e477732c2ca96a097dc0d89624b3f5c7",
+    "HiddenEarRanges": [
+      [
+        122140,
+        1056
+      ],
+      [
+        201360,
+        12
+      ],
+      [
+        201372,
+        12
+      ],
+      [
+        201384,
+        78
+      ],
+      [
+        201462,
+        78
+      ],
+      [
+        201540,
+        18
+      ],
+      [
+        201558,
+        72
+      ],
+      [
+        201630,
+        72
+      ],
+      [
+        201702,
+        36
+      ],
+      [
+        201738,
+        12
+      ],
+      [
+        201750,
+        36
+      ],
+      [
+        201786,
+        18
+      ],
+      [
+        201804,
+        12
+      ],
+      [
+        201816,
+        12
+      ],
+      [
+        201828,
+        42
+      ],
+      [
+        201870,
+        48
+      ],
+      [
+        201918,
+        36
+      ],
+      [
+        201954,
+        36
+      ],
+      [
+        201990,
+        48
+      ],
+      [
+        202038,
+        48
+      ],
+      [
+        202086,
+        42
+      ],
+      [
+        202128,
+        42
+      ],
+      [
+        202170,
+        12
+      ],
+      [
+        202182,
+        12
+      ],
+      [
+        202194,
+        12
+      ],
+      [
+        202206,
+        54
+      ],
+      [
+        202260,
+        54
+      ],
+      [
+        261852,
+        48
+      ],
+      [
+        261900,
+        48
+      ],
+      [
+        261948,
+        60
+      ],
+      [
+        262008,
+        60
+      ],
+      [
+        262068,
+        42
+      ],
+      [
+        262110,
+        42
+      ],
+      [
+        262152,
+        42
+      ],
+      [
+        262194,
+        42
+      ],
+      [
+        262236,
+        30
+      ],
+      [
+        262266,
+        30
+      ],
+      [
+        262296,
+        18
+      ],
+      [
+        262314,
+        18
+      ]
+    ],
+    "RemovedTriangles": 415
+  },
+  "chara/human/c0801/obj/hair/h0012/model/c0801h0012_hir.mdl": {
+    "SourceHash": "946476dc9d4cd4b04e1459f9984a83080e37d100b312ab4cb1b88bb9e73f956a",
+    "ResultHash": "6af98870403b977af05b10702cb066b513f7ac8017b42c6e8e20d958324a8f48",
+    "EarlessHash": "22f4f80a153cafe383d1c314d3bf05432474104afd2d07d29737fa7240e8cc85",
+    "HiddenEarRanges": [
+      [
+        98992,
+        1512
+      ],
+      [
+        174848,
+        90
+      ],
+      [
+        174938,
+        90
+      ],
+      [
+        175028,
+        18
+      ],
+      [
+        175046,
+        12
+      ],
+      [
+        175058,
+        78
+      ],
+      [
+        175136,
+        78
+      ],
+      [
+        175214,
+        30
+      ],
+      [
+        175244,
+        30
+      ],
+      [
+        175274,
+        12
+      ],
+      [
+        175286,
+        12
+      ],
+      [
+        175298,
+        18
+      ],
+      [
+        175316,
+        24
+      ],
+      [
+        175340,
+        54
+      ],
+      [
+        175394,
+        54
+      ],
+      [
+        175448,
+        48
+      ],
+      [
+        175496,
+        48
+      ],
+      [
+        175544,
+        54
+      ],
+      [
+        175598,
+        54
+      ],
+      [
+        175652,
+        42
+      ],
+      [
+        175694,
+        42
+      ],
+      [
+        175736,
+        18
+      ],
+      [
+        175754,
+        18
+      ],
+      [
+        175772,
+        60
+      ],
+      [
+        175832,
+        54
+      ],
+      [
+        175886,
+        12
+      ],
+      [
+        175898,
+        12
+      ],
+      [
+        175952,
+        18
+      ],
+      [
+        175970,
+        18
+      ],
+      [
+        233520,
+        36
+      ],
+      [
+        233556,
+        36
+      ],
+      [
+        233592,
+        12
+      ],
+      [
+        233604,
+        12
+      ],
+      [
+        233616,
+        66
+      ],
+      [
+        233682,
+        66
+      ],
+      [
+        233748,
+        30
+      ],
+      [
+        233778,
+        30
+      ],
+      [
+        233808,
+        12
+      ],
+      [
+        233820,
+        12
+      ],
+      [
+        233832,
+        42
+      ],
+      [
+        233874,
+        42
+      ],
+      [
+        233976,
+        48
+      ],
+      [
+        234024,
+        48
+      ],
+      [
+        234072,
+        30
+      ],
+      [
+        234102,
+        30
+      ]
+    ],
+    "RemovedTriangles": 527
+  },
+  "chara/human/c0801/obj/hair/h0051/model/c0801h0051_hir.mdl": {
+    "SourceHash": "6c50e2270cac68a38edbf776569c54642accd62ae17d2b44ac840163072ec312",
+    "ResultHash": "001186f4f2ff3f39b24bf66045c01b7621fb031fc4abc16f5539132db34dc12d",
+    "EarlessHash": "4bbab6d289222d3f2cd74e28e9f82bd663faade01388b08a7d9adcfbe9b786a1",
+    "HiddenEarRanges": [
+      [
+        136424,
+        1044
+      ],
+      [
+        217252,
+        156
+      ],
+      [
+        217456,
+        156
+      ],
+      [
+        220084,
+        42
+      ],
+      [
+        220126,
+        42
+      ],
+      [
+        220168,
+        108
+      ],
+      [
+        220276,
+        108
+      ],
+      [
+        282256,
+        78
+      ],
+      [
+        282334,
+        12
+      ],
+      [
+        282346,
+        78
+      ],
+      [
+        282424,
+        12
+      ],
+      [
+        283720,
+        48
+      ],
+      [
+        283768,
+        48
+      ]
+    ],
+    "RemovedTriangles": 322
+  },
+  "chara/human/c0801/obj/hair/h0052/model/c0801h0052_hir.mdl": {
+    "SourceHash": "04e47a05b8410e0cce0233afbbe315aa3bb55ca5690fce1851fa4d7f6221762f",
+    "ResultHash": "689315de15467a674e357972415ea01dbc877935b0036662d797a0143699e4ce",
+    "EarlessHash": "4b8a5286eeea5ecf99d30b397f1344757585d6a7864150cb265eb7eeda5790c2",
+    "HiddenEarRanges": [
+      [
+        136424,
+        1044
+      ],
+      [
+        217140,
+        156
+      ],
+      [
+        217344,
+        156
+      ],
+      [
+        219972,
+        42
+      ],
+      [
+        220014,
+        42
+      ],
+      [
+        220056,
+        108
+      ],
+      [
+        220164,
+        108
+      ],
+      [
+        282256,
+        78
+      ],
+      [
+        282334,
+        12
+      ],
+      [
+        282346,
+        78
+      ],
+      [
+        282424,
+        12
+      ],
+      [
+        283720,
+        48
+      ],
+      [
+        283768,
+        48
+      ]
+    ],
+    "RemovedTriangles": 322
+  },
+  "chara/human/c0801/obj/hair/h0053/model/c0801h0053_hir.mdl": {
+    "SourceHash": "df3417e9d4d7184be6373d9f771d2fed53e0ea471ffc4ed83e05f4eb591d34a2",
+    "ResultHash": "3cbd766c4442174702d0a07577098926d13cd8ed6d1c1199ec460f5fc52cb406",
+    "EarlessHash": "3516d600dac80170186528cb322acbc6c612adce09475dac5928576cc3cf6523",
+    "HiddenEarRanges": [
+      [
+        136424,
+        1044
+      ],
+      [
+        217140,
+        156
+      ],
+      [
+        217344,
+        156
+      ],
+      [
+        219972,
+        42
+      ],
+      [
+        220014,
+        42
+      ],
+      [
+        220056,
+        108
+      ],
+      [
+        220164,
+        108
+      ],
+      [
+        282256,
+        78
+      ],
+      [
+        282334,
+        12
+      ],
+      [
+        282346,
+        78
+      ],
+      [
+        282424,
+        12
+      ],
+      [
+        283720,
+        48
+      ],
+      [
+        283768,
+        48
+      ]
+    ],
+    "RemovedTriangles": 322
+  },
+  "chara/human/c0801/obj/hair/h0054/model/c0801h0054_hir.mdl": {
+    "SourceHash": "bf4322100715a6ef1febc26f576dc4ff6f3b51d7667f25b8aba3e3888a9bd6ad",
+    "ResultHash": "ed4aa195379a5849a559055e27c7d119d77e2c174c194f9d7f44de9c581aab80",
+    "EarlessHash": "8a3af71b201b317669b5bfcb905806bb5fb6e6958853f31e4cb069a9beaf6a4c",
+    "HiddenEarRanges": [
+      [
+        137620,
+        1140
+      ],
+      [
+        219398,
+        690
+      ],
+      [
+        220088,
+        36
+      ],
+      [
+        283884,
+        6
+      ],
+      [
+        283926,
+        6
+      ],
+      [
+        283932,
+        90
+      ],
+      [
+        284022,
+        90
+      ],
+      [
+        284112,
+        120
+      ]
+    ],
+    "RemovedTriangles": 363
+  },
+  "chara/human/c0801/obj/hair/h0055/model/c0801h0055_hir.mdl": {
+    "SourceHash": "74670cb98cfaf453f20e05a7f9f0bd13e5163634db93facf3d06e96eea8a08d4",
+    "ResultHash": "b724020ba4ffd8386323226a2d065bb30a2db1e7a783654fff33a0a02d22e913",
+    "EarlessHash": "68d0bd5f2e9782fe788ef45fba40a89f702ae671b3a22d379201b72244357522",
+    "HiddenEarRanges": [
+      [
+        115792,
+        1092
+      ],
+      [
+        190124,
+        96
+      ],
+      [
+        190220,
+        174
+      ],
+      [
+        190394,
+        96
+      ],
+      [
+        190490,
+        174
+      ],
+      [
+        190664,
+        36
+      ],
+      [
+        190700,
+        36
+      ],
+      [
+        249840,
+        60
+      ],
+      [
+        249900,
+        78
+      ],
+      [
+        249978,
+        60
+      ],
+      [
+        250038,
+        78
+      ]
+    ],
+    "RemovedTriangles": 330
+  },
+  "chara/human/c0801/obj/hair/h0061/model/c0801h0061_hir.mdl": {
+    "SourceHash": "591c24b348eed7ada2b424a08c6a5d5b54b3c57d37950281d1093e255cad056b",
+    "ResultHash": "9ff0a8ed65516cde0cec967e3ce47fd07ec5e55f762a1ca5c9c47bb5e74158ce",
+    "EarlessHash": "7242ec4cf92b9f3dc793fd3a1c1878ad533bd39bd241db9611c252088683f3ba",
+    "HiddenEarRanges": [
+      [
+        103276,
+        1008
+      ],
+      [
+        172258,
+        18
+      ],
+      [
+        172276,
+        54
+      ],
+      [
+        172330,
+        42
+      ],
+      [
+        172372,
+        60
+      ],
+      [
+        172432,
+        36
+      ],
+      [
+        172468,
+        18
+      ],
+      [
+        172486,
+        42
+      ],
+      [
+        172528,
+        36
+      ],
+      [
+        172564,
+        24
+      ],
+      [
+        172588,
+        24
+      ],
+      [
+        172612,
+        18
+      ],
+      [
+        172630,
+        18
+      ],
+      [
+        228464,
+        30
+      ],
+      [
+        228494,
+        42
+      ],
+      [
+        228536,
+        30
+      ],
+      [
+        228566,
+        42
+      ],
+      [
+        228608,
+        36
+      ],
+      [
+        228644,
+        18
+      ],
+      [
+        228662,
+        36
+      ],
+      [
+        228698,
+        18
+      ]
+    ],
+    "RemovedTriangles": 275
+  },
+  "chara/human/c0801/obj/hair/h0101/model/c0801h0101_hir.mdl": {
+    "SourceHash": "6d8ed41ca1fd435a884cf9b458a10b56e28d026def5d456bf93263fb1b8f1b4f",
+    "ResultHash": "dc18acd99c94d4f58bf4e1a51f942df1c4fd814526deff3dae88bd5fb5d1f752",
+    "EarlessHash": "041682c9f6589b42b80cd5643fe876abc34943c5259fa272a31065191ea23675",
+    "HiddenEarRanges": [
+      [
+        122544,
+        1044
+      ],
+      [
+        123588,
+        282
+      ],
+      [
+        208224,
+        564
+      ],
+      [
+        285968,
+        564
+      ]
+    ],
+    "RemovedTriangles": 409
+  },
+  "chara/human/c0801/obj/hair/h0102/model/c0801h0102_hir.mdl": {
+    "SourceHash": "bff894b9bef136cacfecec8f647848ce6d0c8aa7ec18b47df652451b95c08c48",
+    "ResultHash": "99e7186f32389fbe0a6e2a786e8c786f59e06e1bb4cc793dd815f8e373c73125",
+    "EarlessHash": "88f462cf929d096c754ef2b4821304bd0fd9d9551fc58e39c4e61109a53156eb",
+    "HiddenEarRanges": [
+      [
+        159802,
+        1008
+      ],
+      [
+        253108,
+        456
+      ],
+      [
+        313142,
+        36
+      ],
+      [
+        313178,
+        36
+      ],
+      [
+        313214,
+        30
+      ],
+      [
+        313244,
+        30
+      ],
+      [
+        313274,
+        24
+      ],
+      [
+        313298,
+        18
+      ],
+      [
+        313316,
+        24
+      ],
+      [
+        313340,
+        18
+      ]
+    ],
+    "RemovedTriangles": 280
+  },
+  "chara/human/c0801/obj/hair/h0103/model/c0801h0103_hir.mdl": {
+    "SourceHash": "06d7b65e6c689fcadccf65e9a14e93f0b88b7940c928848cf90570ebcb8bcd85",
+    "ResultHash": "edb1bd256f5ee2091ff3c0f786c17dc0e36e133bba6c8859baf5f3b7b71b06eb",
+    "EarlessHash": "f7841aea167d2b4774ac97c8616660bdd39dafa641013599826a5e50551ec8f3",
+    "HiddenEarRanges": [
+      [
+        123398,
+        888
+      ],
+      [
+        124286,
+        24
+      ],
+      [
+        193886,
+        510
+      ],
+      [
+        250072,
+        456
+      ]
+    ],
+    "RemovedTriangles": 313
+  },
+  "chara/human/c0801/obj/hair/h0105/model/c0801h0105_hir.mdl": {
+    "SourceHash": "5c452570e0e7cb771ea8ddd29ff59f8e557a425f0a083779c561da3adcab9aae",
+    "ResultHash": "9128a3e5c7f8355744c47134d95eeb254c3c46af482cb3167a8b1c428758355a",
+    "EarlessHash": "dc8c95d58598a43a337716aa3c3800f96d6aebe014fa573d8a99b4ae6fb1f865",
+    "HiddenEarRanges": [
+      [
+        115654,
+        1056
+      ],
+      [
+        188222,
+        384
+      ],
+      [
+        188606,
+        72
+      ],
+      [
+        244230,
+        24
+      ],
+      [
+        244254,
+        18
+      ],
+      [
+        244272,
+        24
+      ],
+      [
+        244296,
+        18
+      ],
+      [
+        244314,
+        30
+      ],
+      [
+        244344,
+        24
+      ],
+      [
+        244368,
+        6
+      ],
+      [
+        244380,
+        24
+      ],
+      [
+        244404,
+        6
+      ],
+      [
+        244410,
+        36
+      ]
+    ],
+    "RemovedTriangles": 287
+  },
+  "chara/human/c0801/obj/hair/h0106/model/c0801h0106_hir.mdl": {
+    "SourceHash": "e771685e722bf74d01fd9420106bbc6fd15aa8c64ac2910e20c7c68b14d19571",
+    "ResultHash": "211e3090381aea4dc8c297de62e9ee9eb0201b7826a9a363db1b5b0fa2a77314",
+    "EarlessHash": "86297633d36340828f146426013ce7069422c59110772145f16ef8a2b9264f01",
+    "HiddenEarRanges": [
+      [
+        140596,
+        948
+      ],
+      [
+        207028,
+        36
+      ],
+      [
+        207064,
+        24
+      ],
+      [
+        207088,
+        18
+      ],
+      [
+        207106,
+        36
+      ],
+      [
+        207142,
+        24
+      ],
+      [
+        207166,
+        18
+      ],
+      [
+        207184,
+        30
+      ],
+      [
+        207214,
+        30
+      ],
+      [
+        263668,
+        36
+      ],
+      [
+        263704,
+        24
+      ],
+      [
+        263728,
+        18
+      ],
+      [
+        263746,
+        36
+      ],
+      [
+        263782,
+        24
+      ],
+      [
+        263806,
+        18
+      ],
+      [
+        263824,
+        30
+      ],
+      [
+        263854,
+        30
+      ]
+    ],
+    "RemovedTriangles": 230
+  },
+  "chara/human/c0801/obj/hair/h0107/model/c0801h0107_hir.mdl": {
+    "SourceHash": "d420d5776612bea6f27813898d344dea2df4f38c2f6e8719305fe9057a8cf08a",
+    "ResultHash": "78509d4d7e443e7addcddce8bb71ee4bba9268f37cfb73cc533c6b7eff493da4",
+    "EarlessHash": "5c775c6166a3806b344ee0479b194ce8f861e0b36bb597460c01578fd84495fb",
+    "HiddenEarRanges": [
+      [
+        107896,
+        1044
+      ],
+      [
+        189458,
+        432
+      ],
+      [
+        268648,
+        438
+      ]
+    ],
+    "RemovedTriangles": 319
+  },
+  "chara/human/c0801/obj/hair/h0108/model/c0801h0108_hir.mdl": {
+    "SourceHash": "154d1ffa9f04ba540d7ea7d897ce4b1e41d1e30c8143aa239a80c9068fe27710",
+    "ResultHash": "5ad3864b971a74355e5265f9f9fbc6095efbfd409f831dc0e83809993211080e",
+    "EarlessHash": "027523a9fccc572f8b55bb8ab01507188d8cfba567b5d84755dbb82d6ff0b8e7",
+    "HiddenEarRanges": [
+      [
+        133340,
+        1008
+      ],
+      [
+        212712,
+        18
+      ],
+      [
+        212730,
+        48
+      ],
+      [
+        212778,
+        60
+      ],
+      [
+        212838,
+        42
+      ],
+      [
+        212880,
+        24
+      ],
+      [
+        212904,
+        54
+      ],
+      [
+        212958,
+        60
+      ],
+      [
+        213018,
+        24
+      ],
+      [
+        213042,
+        42
+      ],
+      [
+        213084,
+        24
+      ],
+      [
+        213108,
+        18
+      ],
+      [
+        213126,
+        18
+      ],
+      [
+        270308,
+        30
+      ],
+      [
+        270338,
+        36
+      ],
+      [
+        270374,
+        30
+      ],
+      [
+        270404,
+        36
+      ],
+      [
+        270440,
+        24
+      ],
+      [
+        270464,
+        18
+      ],
+      [
+        270482,
+        24
+      ],
+      [
+        270506,
+        18
+      ]
+    ],
+    "RemovedTriangles": 276
+  },
+  "chara/human/c0801/obj/hair/h0110/model/c0801h0110_hir.mdl": {
+    "SourceHash": "c10775972e794dfb34fecd6adaaa7e1306d694d065d9384f3270b3933e6ec660",
+    "ResultHash": "8e63bfdcc6487907478d82b855d2bd1bc557ff18ac53a903fe596cfcc971ba91",
+    "EarlessHash": "bc9b5f2c6b9fbbcd482a3d53711b04bf98642c457b9bc061c5f1f9ece7e3c614",
+    "HiddenEarRanges": [
+      [
+        105390,
+        984
+      ],
+      [
+        106374,
+        348
+      ],
+      [
+        174430,
+        186
+      ],
+      [
+        174616,
+        12
+      ],
+      [
+        174628,
+        24
+      ],
+      [
+        174652,
+        156
+      ],
+      [
+        174808,
+        12
+      ],
+      [
+        174820,
+        42
+      ],
+      [
+        174862,
+        42
+      ],
+      [
+        174904,
+        18
+      ],
+      [
+        174922,
+        12
+      ],
+      [
+        174934,
+        18
+      ],
+      [
+        174952,
+        12
+      ],
+      [
+        253100,
+        540
+      ],
+      [
+        253640,
+        336
+      ]
+    ],
+    "RemovedTriangles": 457
+  },
+  "chara/human/c0801/obj/hair/h0111/model/c0801h0111_hir.mdl": {
+    "SourceHash": "f750d8a1d1e4b88048800571c719f0de63a3129b3ad07cb2a71cc1e245790173",
+    "ResultHash": "51d4e71c9c50b2a63e5caf9b0ce2e18387ca1acf6eb4f75b47c65e321ceaf506",
+    "EarlessHash": "8be32af92fc61a07b201fc8cd0915287cf4e552258e6ab7fbabbdbcf6a1eca52",
+    "HiddenEarRanges": [
+      [
+        136186,
+        1092
+      ],
+      [
+        214848,
+        30
+      ],
+      [
+        217104,
+        30
+      ],
+      [
+        217134,
+        30
+      ],
+      [
+        217164,
+        18
+      ],
+      [
+        217182,
+        30
+      ],
+      [
+        217212,
+        30
+      ],
+      [
+        217242,
+        30
+      ],
+      [
+        217272,
+        24
+      ],
+      [
+        217296,
+        12
+      ],
+      [
+        217308,
+        12
+      ],
+      [
+        217320,
+        24
+      ],
+      [
+        217344,
+        18
+      ],
+      [
+        321516,
+        486
+      ]
+    ],
+    "RemovedTriangles": 311
+  },
+  "chara/human/c0801/obj/hair/h0112/model/c0801h0112_hir.mdl": {
+    "SourceHash": "bd52295c16577b5b2e75c1925fd08f00262c37aee35a89f797875e5fc1d80a10",
+    "ResultHash": "4c55716b081c4290575c6d17e4cdfe13293c76e3b64e15c8dda8d917367020c0",
+    "EarlessHash": "5d05b91b28c894f77d9aaece4867adcd06791aa5bae5f1f7b22c473b85253f01",
+    "HiddenEarRanges": [
+      [
+        125520,
+        1092
+      ],
+      [
+        126612,
+        348
+      ],
+      [
+        211996,
+        876
+      ],
+      [
+        302886,
+        738
+      ],
+      [
+        303624,
+        330
+      ]
+    ],
+    "RemovedTriangles": 564
+  },
+  "chara/human/c0801/obj/hair/h0113/model/c0801h0113_hir.mdl": {
+    "SourceHash": "c57af1e4f647ae1f44d7be2c07e98a9b3d7fbf83e30f7f489a75b22240cf7342",
+    "ResultHash": "f27abcbf7fc9227067ae8198883975aafe46ef6b5937d598542f7308357e0113",
+    "EarlessHash": "4c41e90d0ae5d2daaf5759b95450af1bc8e774f557ad0dec6100970a1002d9b1",
+    "HiddenEarRanges": [
+      [
+        115426,
+        1104
+      ],
+      [
+        225506,
+        1104
+      ],
+      [
+        318710,
+        618
+      ]
+    ],
+    "RemovedTriangles": 471
+  },
+  "chara/human/c0801/obj/hair/h0115/model/c0801h0115_hir.mdl": {
+    "SourceHash": "60692908b10429ec54bc5dfed6f2ddc63ab1ffdca1669b9ac676b49a5f8a8b34",
+    "ResultHash": "c62b2d1780e6ccf8d92b0b2b4b86834ca96caed967f674decf42b974bca7c67a",
+    "EarlessHash": "aed70b8e68e9c5870b94b2963a09ff4140fa634c02afd36d58937ef8d869ab36",
+    "HiddenEarRanges": [
+      [
+        118574,
+        1080
+      ],
+      [
+        119654,
+        348
+      ],
+      [
+        202334,
+        30
+      ],
+      [
+        202364,
+        132
+      ],
+      [
+        202496,
+        30
+      ],
+      [
+        202526,
+        30
+      ],
+      [
+        202556,
+        18
+      ],
+      [
+        202574,
+        30
+      ],
+      [
+        202604,
+        30
+      ],
+      [
+        202634,
+        30
+      ],
+      [
+        202664,
+        24
+      ],
+      [
+        202736,
+        12
+      ],
+      [
+        202748,
+        12
+      ],
+      [
+        202760,
+        24
+      ],
+      [
+        202784,
+        18
+      ],
+      [
+        284938,
+        558
+      ],
+      [
+        285496,
+        282
+      ]
+    ],
+    "RemovedTriangles": 448
+  },
+  "chara/human/c0801/obj/hair/h0118/model/c0801h0118_hir.mdl": {
+    "SourceHash": "d07442d0b376d26c8229533e6c89e6a69635100798ce03c2a223b58a2bae821f",
+    "ResultHash": "c0c19411532e10a2dfd5b9495dec1777827a5bc355d77729df2c2c03d7fde40b",
+    "EarlessHash": "a07e14ec641622874d31519a4b113245b192b684135b13cb857e14b747e37ff7",
+    "HiddenEarRanges": [
+      [
+        124392,
+        1092
+      ],
+      [
+        125484,
+        348
+      ],
+      [
+        204274,
+        30
+      ],
+      [
+        204304,
+        12
+      ],
+      [
+        204316,
+        30
+      ],
+      [
+        204346,
+        30
+      ],
+      [
+        204376,
+        18
+      ],
+      [
+        204394,
+        30
+      ],
+      [
+        204424,
+        30
+      ],
+      [
+        204454,
+        30
+      ],
+      [
+        204484,
+        24
+      ],
+      [
+        204508,
+        12
+      ],
+      [
+        204520,
+        12
+      ],
+      [
+        204532,
+        24
+      ],
+      [
+        204556,
+        18
+      ],
+      [
+        288578,
+        558
+      ],
+      [
+        289136,
+        312
+      ]
+    ],
+    "RemovedTriangles": 435
+  },
+  "chara/human/c0801/obj/hair/h0119/model/c0801h0119_hir.mdl": {
+    "SourceHash": "93e659afdfec5b9b2649e93539fed7773d4aad76ed5ec8a71186486de041e048",
+    "ResultHash": "f9a83be5c42b54860c2e8f1c146e4b085587ae2e0e9a35842e3bcd5bcd3ead1a",
+    "EarlessHash": "96593f943b7f108624b46f31ec0463820ad3962750c48a991bcdd85bbcbe18b5",
+    "HiddenEarRanges": [
+      [
+        129982,
+        1092
+      ],
+      [
+        131074,
+        348
+      ],
+      [
+        208792,
+        30
+      ],
+      [
+        208822,
+        30
+      ],
+      [
+        208852,
+        30
+      ],
+      [
+        208882,
+        18
+      ],
+      [
+        208900,
+        30
+      ],
+      [
+        208930,
+        30
+      ],
+      [
+        208960,
+        30
+      ],
+      [
+        208990,
+        24
+      ],
+      [
+        209014,
+        12
+      ],
+      [
+        209026,
+        12
+      ],
+      [
+        209038,
+        24
+      ],
+      [
+        209062,
+        18
+      ],
+      [
+        294290,
+        588
+      ],
+      [
+        294878,
+        300
+      ]
+    ],
+    "RemovedTriangles": 436
+  },
+  "chara/human/c0801/obj/hair/h0120/model/c0801h0120_hir.mdl": {
+    "SourceHash": "1311e572377d5bf04a72d86c8c4b7bdd51e3dabd6a68e8f321479cf7bd3500a1",
+    "ResultHash": "a3662a2ea8fa19034e10ccd6b7f75e5d81a729c9055d017e2fea9ee35c10cd46",
+    "EarlessHash": "c9fa11724e47d9d71a8459e6bd346314f158b83e8649579b72b2eecfa9aeb689",
+    "HiddenEarRanges": [
+      [
+        94592,
+        1128
+      ],
+      [
+        165112,
+        30
+      ],
+      [
+        165142,
+        300
+      ],
+      [
+        165442,
+        30
+      ],
+      [
+        165472,
+        30
+      ],
+      [
+        165502,
+        18
+      ],
+      [
+        165520,
+        30
+      ],
+      [
+        165550,
+        30
+      ],
+      [
+        165580,
+        30
+      ],
+      [
+        165610,
+        24
+      ],
+      [
+        165634,
+        12
+      ],
+      [
+        165646,
+        12
+      ],
+      [
+        165658,
+        24
+      ],
+      [
+        165682,
+        18
+      ],
+      [
+        244668,
+        852
+      ]
+    ],
+    "RemovedTriangles": 428
+  },
+  "chara/human/c0801/obj/hair/h0121/model/c0801h0121_hir.mdl": {
+    "SourceHash": "a45c3f45bd8cb7147e09012f28c6d5992eda6c1b38583666bd842128268a3914",
+    "ResultHash": "33ff656873f6762fca027e67121e4c8d66b150cd9a60af952f909783168c3c61",
+    "EarlessHash": "e8455f0c49436e66a2ccc592e2bab1efa95dd05f96f88ee23ff0531bc3c878e5",
+    "HiddenEarRanges": [
+      [
+        97200,
+        1080
+      ],
+      [
+        172824,
+        288
+      ],
+      [
+        253248,
+        816
+      ]
+    ],
+    "RemovedTriangles": 364
+  },
+  "chara/human/c0801/obj/hair/h0122/model/c0801h0122_hir.mdl": {
+    "SourceHash": "5bc5c437ea859fd0cd31cceedc06ae05162b40b9335e85e63e3af9c226c2f47c",
+    "ResultHash": "5ca167174b704fabd1f263e17bc13e24d02e75e66d5103b24a0dd9ff02d7766d",
+    "EarlessHash": "39d890caf5fdb571e5cddfde5fcf1857ab0d8e210496239d9ecf8138c00463ce",
+    "HiddenEarRanges": [
+      [
+        127468,
+        1116
+      ],
+      [
+        128584,
+        348
+      ],
+      [
+        206714,
+        30
+      ],
+      [
+        206744,
+        30
+      ],
+      [
+        206774,
+        30
+      ],
+      [
+        206804,
+        18
+      ],
+      [
+        206822,
+        30
+      ],
+      [
+        206852,
+        30
+      ],
+      [
+        206882,
+        30
+      ],
+      [
+        206912,
+        24
+      ],
+      [
+        206936,
+        12
+      ],
+      [
+        206948,
+        12
+      ],
+      [
+        206960,
+        24
+      ],
+      [
+        206984,
+        18
+      ],
+      [
+        293072,
+        648
+      ],
+      [
+        293720,
+        306
+      ]
+    ],
+    "RemovedTriangles": 451
+  },
+  "chara/human/c0801/obj/hair/h0123/model/c0801h0123_hir.mdl": {
+    "SourceHash": "8e727fb93f7840d6dc61d18adf26c182ee4dffedf598ffc5ab1e21d67bcdaf0a",
+    "ResultHash": "f865a173becf652863ab8db2ce1588924408916c88665ed59479d325211a342b",
+    "EarlessHash": "3bc69c568e75f31597b808b13e7067090bd1358fd58f73af2421274ea9fccfb5",
+    "HiddenEarRanges": [
+      [
+        99488,
+        1338
+      ],
+      [
+        167668,
+        432
+      ],
+      [
+        246546,
+        912
+      ]
+    ],
+    "RemovedTriangles": 447
+  },
+  "chara/human/c0801/obj/hair/h0124/model/c0801h0124_hir.mdl": {
+    "SourceHash": "eae70abbffaa6ea0d67e8ccc3dc5fbd8c5a13aeff4ceb4f4db9f823e4c09ea6b",
+    "ResultHash": "e40381fcd6d738fbd4dd0172324d77c2dad96b5fd78df70c465c1df42b5d24e4",
+    "EarlessHash": "373d6b139466ace54b890f726476c48cf783db100e07ee52c10b6307c1998a07",
+    "HiddenEarRanges": [
+      [
+        106280,
+        1296
+      ],
+      [
+        180762,
+        330
+      ],
+      [
+        181092,
+        30
+      ],
+      [
+        181122,
+        30
+      ],
+      [
+        181152,
+        18
+      ],
+      [
+        181170,
+        30
+      ],
+      [
+        181200,
+        30
+      ],
+      [
+        181230,
+        30
+      ],
+      [
+        181260,
+        24
+      ],
+      [
+        181284,
+        12
+      ],
+      [
+        181296,
+        12
+      ],
+      [
+        181308,
+        24
+      ],
+      [
+        181332,
+        18
+      ],
+      [
+        265164,
+        876
+      ]
+    ],
+    "RemovedTriangles": 460
+  },
+  "chara/human/c0801/obj/hair/h0125/model/c0801h0125_hir.mdl": {
+    "SourceHash": "5d6f0c65a8140c66bf0ce7740b315fb007f9059aa03b11d559948d8d8998148d",
+    "ResultHash": "d014f1fef5993f430e81027f1f51d6f8051995ed2244d55fd38be39fda313c4f",
+    "EarlessHash": "323e060ae1368cc282242dc41705ae85bee10e042cfa38df44ffd9d9741fe1f0",
+    "HiddenEarRanges": [
+      [
+        127512,
+        1092
+      ],
+      [
+        253688,
+        1092
+      ],
+      [
+        356888,
+        474
+      ]
+    ],
+    "RemovedTriangles": 443
+  },
+  "chara/human/c0801/obj/hair/h0126/model/c0801h0126_hir.mdl": {
+    "SourceHash": "048e3b6cf571c6159b81ac4b8c4a3db826048eede3b42cd4c3ad1f90050ad81e",
+    "ResultHash": "cc02d221dc222b873ccbe622b9f5b4c9f7f7915911aa3bd3e110fbe1656cc28c",
+    "EarlessHash": "308c6cd8da880ef048bac1462aa7df6e7af47fe2cc59774bd16d4f8fe16bb0eb",
+    "HiddenEarRanges": [
+      [
+        124652,
+        1128
+      ],
+      [
+        209146,
+        288
+      ],
+      [
+        298804,
+        732
+      ]
+    ],
+    "RemovedTriangles": 358
+  },
+  "chara/human/c0801/obj/hair/h0127/model/c0801h0127_hir.mdl": {
+    "SourceHash": "7941ab68d789abbdd240fecebd5df58becb987382a391efe6c29c29e00c5c4b6",
+    "ResultHash": "0d586241010c842e406ee26853226db96dc434c2bf144066cebe887c69e313ce",
+    "EarlessHash": "62d7f515c64ea05372d1c54566aaa7ae38d0803c9b3dbfab37261abeaa714add",
+    "HiddenEarRanges": [
+      [
+        116868,
+        1152
+      ],
+      [
+        193494,
+        30
+      ],
+      [
+        193524,
+        30
+      ],
+      [
+        193554,
+        30
+      ],
+      [
+        193584,
+        18
+      ],
+      [
+        193602,
+        30
+      ],
+      [
+        193632,
+        30
+      ],
+      [
+        193662,
+        30
+      ],
+      [
+        193692,
+        24
+      ],
+      [
+        193716,
+        12
+      ],
+      [
+        193728,
+        12
+      ],
+      [
+        193740,
+        24
+      ],
+      [
+        193764,
+        18
+      ],
+      [
+        278718,
+        594
+      ]
+    ],
+    "RemovedTriangles": 339
+  },
+  "chara/human/c0801/obj/hair/h0128/model/c0801h0128_hir.mdl": {
+    "SourceHash": "766c1379655fc10356c8e3bd646595a605cf4bb34f1b5884529410f9d9d4d9d2",
+    "ResultHash": "bd6b78b124b00f4dfec165fa2c35f2e73934135737d6af8adfe0cc4f737e76ad",
+    "EarlessHash": "3384002334a5478a6af862f75bf1baf2422377a439ec550724ab942e8135069e",
+    "HiddenEarRanges": [
+      [
+        119520,
+        840
+      ],
+      [
+        120360,
+        240
+      ],
+      [
+        238208,
+        840
+      ],
+      [
+        239048,
+        240
+      ],
+      [
+        332128,
+        588
+      ],
+      [
+        332716,
+        228
+      ]
+    ],
+    "RemovedTriangles": 496
+  },
+  "chara/human/c0801/obj/hair/h0130/model/c0801h0130_hir.mdl": {
+    "SourceHash": "ea4b32149844853c7e548cb5e0b9734efd6bed2c122e23052bdd094f67a9cc1e",
+    "ResultHash": "b73745fe00f0e8d3faddd5667f2f9fd3e18ce17625d5ed17009f92301cae1a73",
+    "EarlessHash": "315911bd69862128dca3c889b6ba05fa4abfe781ce44706c566dbaade1c875fb",
+    "HiddenEarRanges": [
+      [
+        131482,
+        1092
+      ],
+      [
+        209430,
+        30
+      ],
+      [
+        209460,
+        30
+      ],
+      [
+        209490,
+        30
+      ],
+      [
+        209520,
+        18
+      ],
+      [
+        209538,
+        30
+      ],
+      [
+        209568,
+        30
+      ],
+      [
+        209598,
+        30
+      ],
+      [
+        209628,
+        24
+      ],
+      [
+        210378,
+        12
+      ],
+      [
+        210390,
+        12
+      ],
+      [
+        210402,
+        24
+      ],
+      [
+        210426,
+        18
+      ],
+      [
+        303622,
+        534
+      ]
+    ],
+    "RemovedTriangles": 319
+  },
+  "chara/human/c0801/obj/hair/h0131/model/c0801h0131_hir.mdl": {
+    "SourceHash": "745e7a6c5cc46130f8725de407775276d512b5e0bfd5319a82aee00596223d41",
+    "ResultHash": "0170b13d155e1885f84b3bc7546cec73ee8f3ed40591bbaf71ca7e13d0547c8c",
+    "EarlessHash": "7298a719c2ed826775f4b6e7f33230d35fb1447d0043f655c165759fdfe6c5df",
+    "HiddenEarRanges": [
+      [
+        98248,
+        1116
+      ],
+      [
+        262318,
+        756
+      ]
+    ],
+    "RemovedTriangles": 312
+  },
+  "chara/human/c0801/obj/hair/h0132/model/c0801h0132_hir.mdl": {
+    "SourceHash": "c89d70204479aa57bf80fc45f7323911d19f64cd7df41633f5ad21c029de99fc",
+    "ResultHash": "54b804e99febb92efd6463def525ff59df43c8e63f81c14ee4c89ebea723adef",
+    "EarlessHash": "8eeb9e6e868c35ae6757323dde0275ecaaeadeb83b2285b4e33f4c646c935ded",
+    "HiddenEarRanges": [
+      [
+        125832,
+        1152
+      ],
+      [
+        196486,
+        186
+      ],
+      [
+        196672,
+        30
+      ],
+      [
+        196702,
+        30
+      ],
+      [
+        196732,
+        18
+      ],
+      [
+        196750,
+        30
+      ],
+      [
+        196780,
+        30
+      ],
+      [
+        196810,
+        30
+      ],
+      [
+        196840,
+        24
+      ],
+      [
+        196864,
+        12
+      ],
+      [
+        196876,
+        12
+      ],
+      [
+        196888,
+        24
+      ],
+      [
+        196912,
+        18
+      ],
+      [
+        278996,
+        726
+      ]
+    ],
+    "RemovedTriangles": 387
+  },
+  "chara/human/c0801/obj/hair/h0133/model/c0801h0133_hir.mdl": {
+    "SourceHash": "7bf78ad310c556f9a99c63f1cf8536baa97faefc8ffb7c614f8f1f86d6f5f04b",
+    "ResultHash": "da0a53fce391755256763787b22721ea9a9bab997b912c7d2d8a70a82a7c1bb3",
+    "EarlessHash": "d842dc1ca01fa25b9c5f4745c3f9ed115513c28af3cf09963b26d64a0a9b85ba",
+    "HiddenEarRanges": [
+      [
+        124462,
+        1092
+      ],
+      [
+        130150,
+        276
+      ],
+      [
+        208814,
+        204
+      ],
+      [
+        209018,
+        96
+      ],
+      [
+        209114,
+        12
+      ],
+      [
+        209126,
+        60
+      ],
+      [
+        209186,
+        12
+      ],
+      [
+        209198,
+        24
+      ],
+      [
+        209222,
+        36
+      ],
+      [
+        209258,
+        96
+      ],
+      [
+        209354,
+        96
+      ],
+      [
+        209450,
+        48
+      ],
+      [
+        209498,
+        36
+      ],
+      [
+        292568,
+        504
+      ],
+      [
+        295118,
+        150
+      ]
+    ],
+    "RemovedTriangles": 457
+  },
+  "chara/human/c0801/obj/hair/h0135/model/c0801h0135_hir.mdl": {
+    "SourceHash": "a98ceac75b4af8d1c4ff5bdf79f88fbe4067dcf6ac73010a63f9619ae0a9e10e",
+    "ResultHash": "4c5f065cdbe4fa0856dac2eece06b6b6f6d34de4b17b1d98653eb65d4116a550",
+    "EarlessHash": "291580f0535d78afc1a11f27ed3a694be9b1732bd2f3949d0ee8da0129605ed2",
+    "HiddenEarRanges": [
+      [
+        109088,
+        1086
+      ],
+      [
+        216864,
+        1086
+      ],
+      [
+        302992,
+        636
+      ]
+    ],
+    "RemovedTriangles": 468
+  },
+  "chara/human/c0801/obj/hair/h0136/model/c0801h0136_hir.mdl": {
+    "SourceHash": "44babce282236236ae92c7c5580609045a4d6d4f55f2dacc3f101abf912c2c75",
+    "ResultHash": "4774e09e98b6e29b25a9fad162a4359c085ec81194a510073eee259d6370efa2",
+    "EarlessHash": "37c16628c19b08e1137b1898d5a8a1162a4a72313ddb3f6b1d20761732957e54",
+    "HiddenEarRanges": [
+      [
+        123790,
+        1056
+      ],
+      [
+        124846,
+        36
+      ],
+      [
+        201086,
+        24
+      ],
+      [
+        201110,
+        156
+      ],
+      [
+        201266,
+        120
+      ],
+      [
+        201386,
+        72
+      ],
+      [
+        201458,
+        24
+      ],
+      [
+        201482,
+        84
+      ],
+      [
+        201566,
+        108
+      ],
+      [
+        201674,
+        60
+      ],
+      [
+        201734,
+        36
+      ],
+      [
+        287240,
+        480
+      ],
+      [
+        287720,
+        24
+      ]
+    ],
+    "RemovedTriangles": 380
+  },
+  "chara/human/c0801/obj/hair/h0137/model/c0801h0137_hir.mdl": {
+    "SourceHash": "420d29733d8c100cd864e262bb44f5787fc2fc912a58305f44fca15b61316bcf",
+    "ResultHash": "446b8aade85dfa57b7980bed990b6e5897dd0b6476cc4279f288406926cfe235",
+    "EarlessHash": "7e0b048433bc9b48fc983a6b5ef88e1b6417f3580dfac036b6cad0eb03450a9c",
+    "HiddenEarRanges": [
+      [
+        123418,
+        1074
+      ],
+      [
+        124492,
+        18
+      ],
+      [
+        200360,
+        684
+      ],
+      [
+        290390,
+        624
+      ],
+      [
+        291014,
+        18
+      ]
+    ],
+    "RemovedTriangles": 403
+  },
+  "chara/human/c0801/obj/hair/h0138/model/c0801h0138_hir.mdl": {
+    "SourceHash": "743e4ff654d9de284620963ebf56bf1bece500d49e8e9ef6e7db41c702624076",
+    "ResultHash": "946f5c590d4f9c5f07ee159eb371055f3592ccf742b524fd7a77e5f97cc96abc",
+    "EarlessHash": "743cea3c50648bcee7b5bac4391251e87c04942cc1b034209c3817163e3f1162",
+    "HiddenEarRanges": [
+      [
+        110692,
+        1092
+      ],
+      [
+        221444,
+        1092
+      ],
+      [
+        307612,
+        630
+      ]
+    ],
+    "RemovedTriangles": 469
+  },
+  "chara/human/c0801/obj/hair/h0140/model/c0801h0140_hir.mdl": {
+    "SourceHash": "08edfe96f995ac9b34de828f36a9bd6ef44eddc1198146cecdbfefbab9dbd5c7",
+    "ResultHash": "24c2aaf3c33b68236d81fb3d50888160313813ef5c917ebe676592206e571c96",
+    "EarlessHash": "8d86070e49657b9b5eeb7542e54a3242e051accaaebb67b7936902ecbe0437d3",
+    "HiddenEarRanges": [
+      [
+        105896,
+        1080
+      ],
+      [
+        209704,
+        1080
+      ],
+      [
+        294496,
+        576
+      ]
+    ],
+    "RemovedTriangles": 456
+  },
+  "chara/human/c0801/obj/hair/h0141/model/c0801h0141_hir.mdl": {
+    "SourceHash": "687b258f4b99e9388703f3b664eb7c1d0b2aa4e58fa3a66112fdf65bb86b3d07",
+    "ResultHash": "e5ca4940c9b6db4b874bb43a695536b1519028769eaf27f11ff5bbd8253149ef",
+    "EarlessHash": "6985d7cfa01fd4ed4d17a1caee45d6bc345051bc1d5648cf2290eb4a45e11617",
+    "HiddenEarRanges": [
+      [
+        138676,
+        948
+      ],
+      [
+        139624,
+        18
+      ],
+      [
+        139642,
+        126
+      ],
+      [
+        264756,
+        948
+      ],
+      [
+        265704,
+        18
+      ],
+      [
+        265722,
+        126
+      ],
+      [
+        364924,
+        618
+      ],
+      [
+        365542,
+        18
+      ],
+      [
+        365560,
+        114
+      ]
+    ],
+    "RemovedTriangles": 489
+  },
+  "chara/human/c0801/obj/hair/h0142/model/c0801h0142_hir.mdl": {
+    "SourceHash": "e3f0effb375e61579c9c1dec38e8d32cef3abb976c6c6aa0a604a79fcadd8fee",
+    "ResultHash": "5d569fdfb6c37b4243c9e62aa5b548eec4ddc49623cdc0204a3dfb84aab5e4f9",
+    "EarlessHash": "1869db7c86141f49673cdccc4e1769798294acbc00a62063d5b8c509341e7253",
+    "HiddenEarRanges": [
+      [
+        106090,
+        1092
+      ],
+      [
+        192886,
+        702
+      ],
+      [
+        262762,
+        396
+      ]
+    ],
+    "RemovedTriangles": 365
+  },
+  "chara/human/c0801/obj/hair/h0144/model/c0801h0144_hir.mdl": {
+    "SourceHash": "10dc945a70a2fc8d250a94a1ed576263e6d2416a165d256f39719ad5b267baad",
+    "ResultHash": "f7daef1e6f97e2a35dde12ad296499fdbacdd1f052a5c3bbecbaf3f553327d55",
+    "EarlessHash": "d4b3125499d2f1b3c9d1b2088faf15cfbacec055b428cc66061a609717f71c8a",
+    "HiddenEarRanges": [
+      [
+        105392,
+        1140
+      ],
+      [
+        106532,
+        72
+      ],
+      [
+        201600,
+        1140
+      ],
+      [
+        202740,
+        72
+      ],
+      [
+        285258,
+        516
+      ],
+      [
+        285774,
+        60
+      ]
+    ],
+    "RemovedTriangles": 500
+  },
+  "chara/human/c0801/obj/hair/h0145/model/c0801h0145_hir.mdl": {
+    "SourceHash": "805bed1e45f775daaace012f37cb489b9fb7195073f4211590650342530309b7",
+    "ResultHash": "1e3ec55ddec3e81bfbbd318ce6bbd05921d52334b38159615b6b8580fdff1a57",
+    "EarlessHash": "96724c7f6eb323271f1dde658fbbb284386ffee0b2664615ac77697135408c78",
+    "HiddenEarRanges": [
+      [
+        117488,
+        1092
+      ],
+      [
+        229024,
+        1092
+      ],
+      [
+        320272,
+        660
+      ]
+    ],
+    "RemovedTriangles": 474
+  },
+  "chara/human/c0801/obj/hair/h0146/model/c0801h0146_hir.mdl": {
+    "SourceHash": "8a5f09e0f4288e49b69e4f98f4a5652c555760926f6e87645cd49c709c04921c",
+    "ResultHash": "58c030fd4a4c48655b55696efa217eddc81daccf237ccf16819761cda3392e2a",
+    "EarlessHash": "1b66960fcb4423fa75036918f8ff1a058e720aa875c3fcac8a1399ff7092b516",
+    "HiddenEarRanges": [
+      [
+        115128,
+        1116
+      ],
+      [
+        229272,
+        1116
+      ],
+      [
+        318120,
+        648
+      ]
+    ],
+    "RemovedTriangles": 480
+  },
+  "chara/human/c0801/obj/hair/h0147/model/c0801h0147_hir.mdl": {
+    "SourceHash": "366901baffa4e762fe21677ef48d01009de0350d3b0bc6fea376033a19da0f8f",
+    "ResultHash": "9dee99e997155d52b450beb60deb7c2ebb0d55bdd3820a2f2a2d92e9975b3b6b",
+    "EarlessHash": "01d4100d98bc3d66cfe8e11a7d93a5365aba907f0918c66a7240607c975b3610",
+    "HiddenEarRanges": [
+      [
+        118720,
+        1092
+      ],
+      [
+        212560,
+        528
+      ],
+      [
+        293776,
+        456
+      ]
+    ],
+    "RemovedTriangles": 346
+  },
+  "chara/human/c0801/obj/hair/h0148/model/c0801h0148_hir.mdl": {
+    "SourceHash": "c1442b2a0b2ad3a4876dbe9dc2a3bbe326ea56ebe8eead38c7d7c3112b66350c",
+    "ResultHash": "d747d71948ebbfe6024d20cb03eae39ae2a3a9841eaae7a13d53b5929c2b12fa",
+    "EarlessHash": "2f26bf0ad448c1e407477fbf1b9362fc5ff032c3926c5b06beeec4deae76cd93",
+    "HiddenEarRanges": [
+      [
+        149440,
+        1092
+      ],
+      [
+        286096,
+        1092
+      ],
+      [
+        388752,
+        510
+      ]
+    ],
+    "RemovedTriangles": 449
+  },
+  "chara/human/c0801/obj/hair/h0149/model/c0801h0149_hir.mdl": {
+    "SourceHash": "b3f57dea998a95990f8faea46cfb16eeacc9228fb59e0b9ba01a31c7d5f7f231",
+    "ResultHash": "79ba43ff63450fcb33655e89e163f16cdb976d7497952b862b1313c1ccd88736",
+    "EarlessHash": "e78d96147591231bff8c3b8e60acc213ed8ba27c2f07b3630d868582d1144aa4",
+    "HiddenEarRanges": [
+      [
+        111184,
+        1092
+      ],
+      [
+        219104,
+        1092
+      ],
+      [
+        307744,
+        666
+      ]
+    ],
+    "RemovedTriangles": 475
+  },
+  "chara/human/c0801/obj/hair/h0150/model/c0801h0150_hir.mdl": {
+    "SourceHash": "382e97252a15f77307051e8eb48099bd90af09de57b15d4c3024ada09fd62902",
+    "ResultHash": "ac2d6da8767df3861aa5d1689166bb800303568c8400ff314a19970aea9fd227",
+    "EarlessHash": "6895324ec53849992480d96e6516c600fa1baa61b30671eb9cbc4ae8a08ef2e6",
+    "HiddenEarRanges": [
+      [
+        182352,
+        828
+      ],
+      [
+        183180,
+        264
+      ],
+      [
+        345024,
+        828
+      ],
+      [
+        345852,
+        264
+      ],
+      [
+        478692,
+        660
+      ],
+      [
+        479352,
+        264
+      ]
+    ],
+    "RemovedTriangles": 518
+  },
+  "chara/human/c0801/obj/hair/h0151/model/c0801h0151_hir.mdl": {
+    "SourceHash": "38c3a0f5d35dce09d94d14ce28bae2c639e8e5b6c234218605c447361622fb63",
+    "ResultHash": "b9a8515d202609a926aa187a7d95f1d261dad4bb662667ad308e7435bdc15d83",
+    "EarlessHash": "5672d7d043959c621498e468a7052661b67e32043b451f0cdc2717741338a13d",
+    "HiddenEarRanges": [
+      [
+        120006,
+        1104
+      ],
+      [
+        232038,
+        1104
+      ],
+      [
+        317148,
+        636
+      ]
+    ],
+    "RemovedTriangles": 474
+  },
+  "chara/human/c0801/obj/hair/h0152/model/c0801h0152_hir.mdl": {
+    "SourceHash": "1b2a8272d83f1858e014c48fa913ef17aeb6b2c8a33076909993fd4880ec3936",
+    "ResultHash": "81892a6c6ad6deb31fc1859dd4d8b37c9248b335b5382f6aec5cb8578ffbc0fd",
+    "EarlessHash": "b575f9af23e62fdc916758305c6df4699d8ce4d5aeac2440169253999f0f4343",
+    "HiddenEarRanges": [
+      [
+        107526,
+        1092
+      ],
+      [
+        207558,
+        1092
+      ],
+      [
+        291412,
+        798
+      ]
+    ],
+    "RemovedTriangles": 497
+  },
+  "chara/human/c0801/obj/hair/h0153/model/c0801h0153_hir.mdl": {
+    "SourceHash": "e4df08fad8a78e76edf9ede2675361b8fab9e83190dbfa46d67205a6e28f116e",
+    "ResultHash": "b1f66ade88f7342b53c7e7d968c55d073a21631ee63dffe01b2970e33350bd25",
+    "EarlessHash": "1edab2bc4a981df985995cd925a0211e761c7d0376d2e4cd539ccbc9f7d4697a",
+    "HiddenEarRanges": [
+      [
+        119216,
+        1092
+      ],
+      [
+        233888,
+        1092
+      ],
+      [
+        324592,
+        666
+      ]
+    ],
+    "RemovedTriangles": 475
+  },
+  "chara/human/c0801/obj/hair/h0154/model/c0801h0154_hir.mdl": {
+    "SourceHash": "2b531b1fc074d5a10a489f12cb167b704de3c2c762b6f8fa46c7f7b9983b2aa3",
+    "ResultHash": "275ecee5cb0bb5d1f7c0a33f979a0d0be7875c10bba9729f5e6ff62e0998e4ea",
+    "EarlessHash": "fb1fbbe9faa8b484ca7d5aaf58409c44ccef9144eb1b4ea276a3927008a66fbc",
+    "HiddenEarRanges": [
+      [
+        123140,
+        1092
+      ],
+      [
+        238084,
+        1092
+      ],
+      [
+        323124,
+        510
+      ]
+    ],
+    "RemovedTriangles": 449
+  },
+  "chara/human/c0801/obj/hair/h0155/model/c0801h0155_hir.mdl": {
+    "SourceHash": "fe29af8fa25dc7d7af9a25b364c72d8eaa127e790d2db6d82e25f64e984afce7",
+    "ResultHash": "2aea6fd3323cd777cc015479a2b13e810a949ffd7d03cf632614ea29145bcd84",
+    "EarlessHash": "554ddffc86db492b55ffd79933b585f4aa946606cae11db1066c3874bad37fba",
+    "HiddenEarRanges": [
+      [
+        123178,
+        1092
+      ],
+      [
+        237018,
+        1092
+      ],
+      [
+        323868,
+        576
+      ]
+    ],
+    "RemovedTriangles": 460
+  },
+  "chara/human/c0801/obj/hair/h0156/model/c0801h0156_hir.mdl": {
+    "SourceHash": "1b2aa94138c94d4e67964c5076194ac8f096b23a2bd9d771edeae34e93a36e47",
+    "ResultHash": "cc8ebf59ae5ff4cbab19c576ed8d46005bcd28770359a05f77ab3dd820ffd718",
+    "EarlessHash": "b60f5656eed8b1abfb12266c100d88bbf0f1c9ea9fdd707195a5aa1fd49797b4",
+    "HiddenEarRanges": [
+      [
+        147242,
+        1092
+      ],
+      [
+        274618,
+        1092
+      ],
+      [
+        365304,
+        600
+      ]
+    ],
+    "RemovedTriangles": 464
+  },
+  "chara/human/c0801/obj/hair/h0157/model/c0801h0157_hir.mdl": {
+    "SourceHash": "d8caa580b32a17936a74b2c88cf51d852e71d601eb2beec852254f12f869b563",
+    "ResultHash": "f54bce16aeb5108cac4f0306db85b008bd26f5ec4256681533593b1fea7e2a9c",
+    "EarlessHash": "456edc8f043e6810ea63bf13d3aafa8b977e98a24815d3a75cf92bb88d42434d",
+    "HiddenEarRanges": [
+      [
+        133444,
+        1104
+      ],
+      [
+        256772,
+        1104
+      ],
+      [
+        347194,
+        504
+      ]
+    ],
+    "RemovedTriangles": 452
+  },
+  "chara/human/c0801/obj/hair/h0159/model/c0801h0159_hir.mdl": {
+    "SourceHash": "5983b6300398d4daa5f51780249dfafe0d30d19cab9d34464b861977447136ff",
+    "ResultHash": "f576774be8423f3a26ba930be06702d645f68686ec0316bd4e40d89f84595df9",
+    "EarlessHash": "8196105c2c41d82c892583daf8914c361f9eb5ed7eb74b26faf36df09f2c7300",
+    "HiddenEarRanges": [
+      [
+        134512,
+        1092
+      ],
+      [
+        257168,
+        1092
+      ],
+      [
+        345464,
+        654
+      ]
+    ],
+    "RemovedTriangles": 473
+  },
+  "chara/human/c0801/obj/hair/h0160/model/c0801h0160_hir.mdl": {
+    "SourceHash": "d8c8f7755b0277138a44e79ef4c7914a22e67f6f12bfd9e99db9cad919b48e11",
+    "ResultHash": "657c53622eb88d7578d780a57d46f9dc8ace8bbbb0f0dc75f0067eac08423959",
+    "EarlessHash": "c0127adf5b1f852287717c39caabed755fedf01bb6aa5a353d1cb6e764e5884c",
+    "HiddenEarRanges": [
+      [
+        112080,
+        1080
+      ],
+      [
+        221968,
+        1080
+      ],
+      [
+        310528,
+        636
+      ]
+    ],
+    "RemovedTriangles": 466
+  },
+  "chara/human/c0801/obj/hair/h0161/model/c0801h0161_hir.mdl": {
+    "SourceHash": "510b0d22ed836aa1b6337c7b2b9d5d87623907ac210459eb9e49141fb5493419",
+    "ResultHash": "f89d5cec71351bf93e904d1ceb65cd19fa4dee3ee215c9c7a6441048688c979e",
+    "EarlessHash": "d6d9d0ae21e971cf9fdf538fdf5eb42fb7f35181064a4159d893a14f73eb1995",
+    "HiddenEarRanges": [
+      [
+        129000,
+        1104
+      ],
+      [
+        252904,
+        1104
+      ],
+      [
+        348168,
+        582
+      ]
+    ],
+    "RemovedTriangles": 465
+  },
+  "chara/human/c0801/obj/hair/h0162/model/c0801h0162_hir.mdl": {
+    "SourceHash": "a8e5b4c5a1e7d1cb4e0f1e5eb67a0719550fa94b2b319f51876c9e3570f4a518",
+    "ResultHash": "7b7540642877dc1bffffc6f6f580a6cb51c79069e711880bdaf4bbde9464fc05",
+    "EarlessHash": "5375cdfcbbd1a02b1575a878397bf7067c9dd09d3790a0a429cdef682950920b",
+    "HiddenEarRanges": [
+      [
+        119040,
+        1080
+      ],
+      [
+        235200,
+        1080
+      ],
+      [
+        325088,
+        642
+      ]
+    ],
+    "RemovedTriangles": 467
+  },
+  "chara/human/c0801/obj/hair/h0163/model/c0801h0163_hir.mdl": {
+    "SourceHash": "4b198a93aed5a4f8854bc2d5017f5fa645955cd5d252be8a1ac4ca3289701a1e",
+    "ResultHash": "5dd5e4fb1a70b01b2119a747ffedd90e6336b2c6f4867a59bc56b126e58b54d0",
+    "EarlessHash": "182bfdce4b52f02683ca4b0e1d9eb0e228c529538214476b7771232013c8f23a",
+    "HiddenEarRanges": [
+      [
+        140440,
+        1080
+      ],
+      [
+        262664,
+        1080
+      ],
+      [
+        352512,
+        600
+      ]
+    ],
+    "RemovedTriangles": 460
+  },
+  "chara/human/c0801/obj/hair/h0164/model/c0801h0164_hir.mdl": {
+    "SourceHash": "8a3b8eaf86e99a25d0df8c8d2dcc7bd0791226ca9ad3a18d3891082456387745",
+    "ResultHash": "4c54ea8d77809a7ae50a5a88283a5ff5752e852a2926230c850f3e743f85d8de",
+    "EarlessHash": "ae5c2d62d5e3464472eef9d14691a430cad30509ddc4aa815e4e923e64c49e8d",
+    "HiddenEarRanges": [
+      [
+        119144,
+        1080
+      ],
+      [
+        230104,
+        1080
+      ],
+      [
+        316002,
+        672
+      ]
+    ],
+    "RemovedTriangles": 472
+  },
+  "chara/human/c0801/obj/hair/h0165/model/c0801h0165_hir.mdl": {
+    "SourceHash": "1ae91a7dce3bdd7a47eb79f409c1cea78d0ab0da06a3b6368fa5657afc799413",
+    "ResultHash": "d80604ba7c77020392d441a2c57570a210d3a2bc7f0d4155a0717f93de52707a",
+    "EarlessHash": "8d272a70c20e4736bba4701fb59f0dbe495e7ed0c469cf81cca532cf6615fab6",
+    "HiddenEarRanges": [
+      [
+        120982,
+        1092
+      ],
+      [
+        233606,
+        1092
+      ],
+      [
+        319320,
+        600
+      ]
+    ],
+    "RemovedTriangles": 464
+  },
+  "chara/human/c0801/obj/hair/h0166/model/c0801h0166_hir.mdl": {
+    "SourceHash": "472d55c6e5f3d21ee3469c22ef595e00b7c70fed238242f407ce0bba2fbac34f",
+    "ResultHash": "5078bcbaf6a8dcd6b9530cd12532e0f39fa26a9446fc28353f692ac8558b7638",
+    "EarlessHash": "879a5762ebb308ca0f954b20850f4ac88432302916afb8a5ddb50f6fac572751",
+    "HiddenEarRanges": [
+      [
+        116562,
+        1104
+      ],
+      [
+        226898,
+        1104
+      ],
+      [
+        310550,
+        660
+      ]
+    ],
+    "RemovedTriangles": 478
+  },
+  "chara/human/c0801/obj/hair/h0167/model/c0801h0167_hir.mdl": {
+    "SourceHash": "4f4398a82ffe42e393a4c1d876b1cda3dcb0f39ab856a9fa242d6ee674466247",
+    "ResultHash": "9d31f757292019139c56938bf618a10281bf7df641a75e61ba6b3ff8713c9711",
+    "EarlessHash": "45fa1b8c293a62716838bcf41a2a0eda805cccec558968ae21c6df344d479ed3",
+    "HiddenEarRanges": [
+      [
+        119382,
+        1092
+      ],
+      [
+        232262,
+        1092
+      ],
+      [
+        318718,
+        648
+      ]
+    ],
+    "RemovedTriangles": 472
+  },
+  "chara/human/c0801/obj/hair/h0168/model/c0801h0168_hir.mdl": {
+    "SourceHash": "40d514628139854e5b69b6a82d7788e9802012cb78909cfd915107170bac1c5a",
+    "ResultHash": "a904fd1f91b042181f2907abdce75531beedb69d16cb693ec7e94476a429b150",
+    "EarlessHash": "2db5f25500212efc28ff495a7334d8d88c31a949b505e2d62103954b1405a59d",
+    "HiddenEarRanges": [
+      [
+        153738,
+        1122
+      ],
+      [
+        286346,
+        1122
+      ],
+      [
+        381824,
+        636
+      ]
+    ],
+    "RemovedTriangles": 480
+  },
+  "chara/human/c0801/obj/hair/h0169/model/c0801h0169_hir.mdl": {
+    "SourceHash": "d051a973d1727e0e4232948b3f6a31f73dab58802d48ef6a4cc2742ee15d692d",
+    "ResultHash": "748cfd86287063addb1c873aae268708bc02600e228d0e517f00449ca1871eeb",
+    "EarlessHash": "3181352ede8b4cff29d7ac0cb0bace26af0b0a3e834e7dd73db773ae1290c97e",
+    "HiddenEarRanges": [
+      [
+        138880,
+        1086
+      ],
+      [
+        274480,
+        1086
+      ],
+      [
+        375568,
+        480
+      ]
+    ],
+    "RemovedTriangles": 442
+  },
+  "chara/human/c0801/obj/hair/h0170/model/c0801h0170_hir.mdl": {
+    "SourceHash": "e8fb58904d533d6fe6871569cd6c38ff6f134af40c0b0d59917e299ecb88ec97",
+    "ResultHash": "c84199cb52f27d0eca02f262e2e996e952566556a9baed50f287c9e7917adc79",
+    "EarlessHash": "c37a4ab2b8a299372dd6b34650d039b4afac66170e4858e106bf6e8b538c432c",
+    "HiddenEarRanges": [
+      [
+        118562,
+        1098
+      ],
+      [
+        230802,
+        1098
+      ],
+      [
+        313558,
+        666
+      ]
+    ],
+    "RemovedTriangles": 477
+  },
+  "chara/human/c0801/obj/hair/h0171/model/c0801h0171_hir.mdl": {
+    "SourceHash": "a280d97a6819ab25fab5c73e1be727cc3a56c73105a2581c7ae11694363b6633",
+    "ResultHash": "81abc4367ed309405f6ae0360da072670bbbe8827e3a8ae30956ea90efdc36fd",
+    "EarlessHash": "de6b375970e85f0a67f2690bcb64efc19b757785b6a0a70a36069ea82fc1a1c9",
+    "HiddenEarRanges": [
+      [
+        108262,
+        1086
+      ],
+      [
+        208758,
+        1086
+      ],
+      [
+        293532,
+        756
+      ]
+    ],
+    "RemovedTriangles": 488
+  },
+  "chara/human/c0801/obj/hair/h0172/model/c0801h0172_hir.mdl": {
+    "SourceHash": "0eea4fcb4778ceb32cbf3c3b713a7933e5e4a618c5a42097991932a9f85564bd",
+    "ResultHash": "6e092f497680592639ba222a29526115b33235b5a90cf96907a39e9736d36ab8",
+    "EarlessHash": "7c8c26aed10eceefbbefce032a5bafd28bdb74f6a7ce807d19f4d1e3ea77f172",
+    "HiddenEarRanges": [
+      [
+        143980,
+        1092
+      ],
+      [
+        273944,
+        1026
+      ],
+      [
+        366418,
+        456
+      ]
+    ],
+    "RemovedTriangles": 429
+  },
+  "chara/human/c0801/obj/hair/h0173/model/c0801h0173_hir.mdl": {
+    "SourceHash": "f6eefa2d986bab23bf1d41f93dcc2d5649469be1ea119401053469112a542cc4",
+    "ResultHash": "a485fdd056648d0f210f508828f20d5d2207a8be02c82db9d04d96fb1d0b6f21",
+    "EarlessHash": "88f976119c0f59643c92ea96d1f809bd3892fbc4fc2dfb824c841b3de3c4423e",
+    "HiddenEarRanges": [
+      [
+        118720,
+        1056
+      ],
+      [
+        119776,
+        36
+      ],
+      [
+        228912,
+        1056
+      ],
+      [
+        229968,
+        36
+      ],
+      [
+        320338,
+        630
+      ],
+      [
+        320968,
+        24
+      ]
+    ],
+    "RemovedTriangles": 473
+  },
+  "chara/human/c0801/obj/hair/h0174/model/c0801h0174_hir.mdl": {
+    "SourceHash": "980bb0763a54141f6fe8837728451532d2cfba0c2e7d95f5dcc8c366e9d4d1de",
+    "ResultHash": "f69475e5831367e0da9cafeebbc8f2dc0f71ab9078d204c2a28cb8ed80010c2c",
+    "EarlessHash": "677954e36918e1c6db5474b11d7d26a6eab9143b3302c176401d7011fdde698a",
+    "HiddenEarRanges": [
+      [
+        129088,
+        1086
+      ],
+      [
+        255696,
+        1086
+      ],
+      [
+        351376,
+        528
+      ]
+    ],
+    "RemovedTriangles": 450
+  },
+  "chara/human/c0801/obj/hair/h0175/model/c0801h0175_hir.mdl": {
+    "SourceHash": "bf8c13a85d82822f7cf13f3b70d0e7c33c0025cce8ce38cb3891f4f180dd9e52",
+    "ResultHash": "b597119554e15318d9fb9d64c51fdf9254a435fa39e1feab8d9d50dd3bdeafda",
+    "EarlessHash": "65f1025aa3e050e7b755fb33ca570540bf9e81ddee813f3f99ec8b06e6e9503f",
+    "HiddenEarRanges": [
+      [
+        104240,
+        1086
+      ],
+      [
+        209952,
+        1086
+      ],
+      [
+        298944,
+        690
+      ]
+    ],
+    "RemovedTriangles": 477
+  },
+  "chara/human/c0801/obj/hair/h0176/model/c0801h0176_hir.mdl": {
+    "SourceHash": "b21e603f4ac97ec702b47e57856025cd9efb05bf471dec87e4f2754978faaec9",
+    "ResultHash": "5b66e8b6cdc29d86f928bfb8e1abf98977b3af5a67f97d372064f2ef8f255115",
+    "EarlessHash": "5aa0026909adba8fe4f4947b7bf0e017c1abfd29d16c6429c7de5ea5257daa1b",
+    "HiddenEarRanges": [
+      [
+        158512,
+        1086
+      ],
+      [
+        298416,
+        1086
+      ],
+      [
+        397872,
+        498
+      ]
+    ],
+    "RemovedTriangles": 445
+  },
+  "chara/human/c0801/obj/hair/h0177/model/c0801h0177_hir.mdl": {
+    "SourceHash": "2f2db0ec3412b55324a82e8a371939c3c29a94e6b50fcca3e6e41b38305084da",
+    "ResultHash": "abadbbb8c44469318b605ae642b262a8f523520ffe07c55e61aec7c0904d5fcc",
+    "EarlessHash": "1e52bab2016304169f2dbf337f114676691ebe7c42e43cd1024553ee67c27e35",
+    "HiddenEarRanges": [
+      [
+        127904,
+        1092
+      ],
+      [
+        249040,
+        1092
+      ],
+      [
+        342288,
+        606
+      ]
+    ],
+    "RemovedTriangles": 465
+  },
+  "chara/human/c0801/obj/hair/h0178/model/c0801h0178_hir.mdl": {
+    "SourceHash": "d569493dce08dd607782c3ecba124b8cf2922fd28d4cad04011f258f6b7f2f40",
+    "ResultHash": "bda5a21323cb5018de678b0011f0cd35a67bf430f2d08d21dab75b8f73d61e63",
+    "EarlessHash": "1a658df223c5685724dcc9b6f097b9868d6bb293a2a77591667959595f774e28",
+    "HiddenEarRanges": [
+      [
+        194182,
+        1080
+      ],
+      [
+        327980,
+        882
+      ],
+      [
+        419958,
+        468
+      ]
+    ],
+    "RemovedTriangles": 405
+  },
+  "chara/human/c0801/obj/hair/h0179/model/c0801h0179_hir.mdl": {
+    "SourceHash": "d7242e8f535582ffb4911be734641e7c7b02363f9118b3e5cb45dd40bc6438df",
+    "ResultHash": "b1315cbe3d4f0194f983a740517151595967899e26ee971ee52576c42cdc3cdd",
+    "EarlessHash": "08c06cc4415225013bbd086eba9a7a3502d845acecf053f79828e9aac2fe45ad",
+    "HiddenEarRanges": [
+      [
+        144222,
+        1140
+      ],
+      [
+        273362,
+        1128
+      ],
+      [
+        362484,
+        612
+      ]
+    ],
+    "RemovedTriangles": 480
+  },
+  "chara/human/c0801/obj/hair/h0180/model/c0801h0180_hir.mdl": {
+    "SourceHash": "a539bccd73e2294790b081489a97a242c7bb9fa1841e6af29bf89ff22da3390c",
+    "ResultHash": "6184820026d0ea8528bc760063fcbf896d51745e91f4ae3692483df88c8c9680",
+    "EarlessHash": "da6edbfca7aa0926ee04640e23d6d1aa96338c4837398bea7dd63e16447dc479",
+    "HiddenEarRanges": [
+      [
+        259472,
+        1080
+      ],
+      [
+        407536,
+        810
+      ],
+      [
+        503024,
+        504
+      ]
+    ],
+    "RemovedTriangles": 399
+  },
+  "chara/human/c0801/obj/hair/h0181/model/c0801h0181_hir.mdl": {
+    "SourceHash": "88bc645686e9a2493d19d00804e7ad16074ec6a6675e95a6fa3308fe71ebd323",
+    "ResultHash": "075511fcee0f6723d5ff37f614dcbc84e0d9462a2d53e1de67670ec9f26d989d",
+    "EarlessHash": "2211823ed3cc98b15ec2a70a85cabce3e2aa747080a0ffdc083aaecf80e611b5",
+    "HiddenEarRanges": [
+      [
+        253426,
+        1080
+      ],
+      [
+        406894,
+        750
+      ],
+      [
+        517886,
+        468
+      ]
+    ],
+    "RemovedTriangles": 383
+  },
+  "chara/human/c0801/obj/hair/h0182/model/c0801h0182_hir.mdl": {
+    "SourceHash": "3cb16d338dfcf707a5364e1c1d7717e9fe4f6c18e17e667dce6221e0f4520142",
+    "ResultHash": "3a4747a281e0fa3d671a8f82aa9e66c5d68e6a00fea2266b40ac51bf80a818d1",
+    "EarlessHash": "4a17c031ef55f66f2c2b944d1af06a1a1be23b72cae0246de2e763f7b280ca18",
+    "HiddenEarRanges": [
+      [
+        144118,
+        1080
+      ],
+      [
+        273350,
+        1080
+      ],
+      [
+        365120,
+        702
+      ]
+    ],
+    "RemovedTriangles": 477
+  },
+  "chara/human/c0801/obj/hair/h0183/model/c0801h0183_hir.mdl": {
+    "SourceHash": "7bd549f4df5e44a60dc1b5d110bdfce62395a895aa82391486042521814083cd",
+    "ResultHash": "90ef83a7e4e092dea22eb0e9c9076d77d99197a3e4c38854f716ab28a1881350",
+    "EarlessHash": "51176199d0350bb6b03c061bdcbd4387ffa1ebe1ed2b03a47ea2886cd7578ebc",
+    "HiddenEarRanges": [
+      [
+        143930,
+        1092
+      ],
+      [
+        271354,
+        1092
+      ],
+      [
+        365056,
+        540
+      ]
+    ],
+    "RemovedTriangles": 454
+  },
+  "chara/human/c0801/obj/hair/h0184/model/c0801h0184_hir.mdl": {
+    "SourceHash": "a59aa1e9a9ee5f2326393ce1d4e1a21d7eded10d1820dcd634bfe9957426f30a",
+    "ResultHash": "e70b68cc951058f781c6eac53ee0556b529404482a4569bc45bf31d6caac49ca",
+    "EarlessHash": "73a14a5a831a38cf3c56c48c598f60102dca7a7ba8f4ac337ea1b3eff5485a65",
+    "HiddenEarRanges": [
+      [
+        133604,
+        288
+      ],
+      [
+        134258,
+        192
+      ],
+      [
+        135488,
+        600
+      ],
+      [
+        261684,
+        288
+      ],
+      [
+        262338,
+        192
+      ],
+      [
+        263568,
+        600
+      ],
+      [
+        351748,
+        168
+      ],
+      [
+        352000,
+        120
+      ],
+      [
+        352750,
+        282
+      ]
+    ],
+    "RemovedTriangles": 455
+  },
+  "chara/human/c0801/obj/hair/h0185/model/c0801h0185_hir.mdl": {
+    "SourceHash": "9b25728daf070d1cacd5826901a941740883dee9372742b5538c5f1d8d9f1b14",
+    "ResultHash": "7069f5c2d841811e83c1c5f09b7d2ddf3a910d851e45af8cda857bcefc736c4a",
+    "EarlessHash": "ca031f200f7aaf7b40cd71614be80a3e74e7d45c10b59212e0c5d99ee004115c",
+    "HiddenEarRanges": [
+      [
+        252042,
+        1080
+      ],
+      [
+        388474,
+        750
+      ],
+      [
+        478454,
+        474
+      ]
+    ],
+    "RemovedTriangles": 384
+  },
+  "chara/human/c0801/obj/hair/h0186/model/c0801h0186_hir.mdl": {
+    "SourceHash": "ecebd213c87d38509acd2103b21eb77fc5d164d51bd31bdf54ff293e91a9bb15",
+    "ResultHash": "a1d696669c1d541c95d01a56801f025f1b780594928feafcff6ab9c45144fb19",
+    "EarlessHash": "71afdc7ebaa109e5133925b85c06243b694743800b9d2c7adfde0a57f5756cf3",
+    "HiddenEarRanges": [
+      [
+        157472,
+        1092
+      ],
+      [
+        295728,
+        1032
+      ],
+      [
+        392560,
+        546
+      ]
+    ],
+    "RemovedTriangles": 445
+  },
+  "chara/human/c0801/obj/hair/h0187/model/c0801h0187_hir.mdl": {
+    "SourceHash": "22b7082085a7e35ee6a79ce89207d3dc2583f9bdaa30c5d8a25d892bae9368a0",
+    "ResultHash": "46e8ca13b7fd85a0ef39f63315e19248d22e256e30031c6b906ea24613468d63",
+    "EarlessHash": "5cc36b80c0467243f8433775f789d774028f233df0d38a0252305ab7c19ca230",
+    "HiddenEarRanges": [
+      [
+        199282,
+        1092
+      ],
+      [
+        341022,
+        1002
+      ],
+      [
+        435398,
+        474
+      ]
+    ],
+    "RemovedTriangles": 428
+  },
+  "chara/human/c0801/obj/hair/h0188/model/c0801h0188_hir.mdl": {
+    "SourceHash": "3f1a6108f6fba71f3ba568881bea169cccb61cc58f4e53616deb0a9a29f67209",
+    "ResultHash": "060f2ea83d4fce62ccd48f0790b8972d60a25d3ba87882263ec62940e4eb8a6a",
+    "EarlessHash": "1a9a4a7252605b782fbc317df24fa3e55155eb2c09750ffbd1d0cbea1d833a99",
+    "HiddenEarRanges": [
+      [
+        218732,
+        1080
+      ],
+      [
+        348186,
+        840
+      ],
+      [
+        434428,
+        480
+      ]
+    ],
+    "RemovedTriangles": 400
+  },
+  "chara/human/c0801/obj/hair/h0189/model/c0801h0189_hir.mdl": {
+    "SourceHash": "cd5e29cb6c9d4ae539587908209232e5de143b7c1c11cf777e050c41dbce08bc",
+    "ResultHash": "5166b510287a34c5709127dca94bf6cb2510a02b9e27f7ac1c20891a922ff4a3",
+    "EarlessHash": "0c0619a42130c8fdf60076c9028dbca2d0f8afcc9196488e8815ed227f523ccd",
+    "HiddenEarRanges": [
+      [
+        278654,
+        1080
+      ],
+      [
+        442776,
+        552
+      ],
+      [
+        572044,
+        456
+      ]
+    ],
+    "RemovedTriangles": 348
+  },
+  "chara/human/c0801/obj/hair/h0190/model/c0801h0190_hir.mdl": {
+    "SourceHash": "0db998d3d116f79396654852d85d1b69613b1de76957d9752f2f7a1c877a5602",
+    "ResultHash": "7e0733b6f24e30bfa947e768936a0f88dea5bf074837987af8dee411c306637c",
+    "EarlessHash": "ba376757dd3d71aa0b9d5137faab5c4e0322ce9c520a76ec5f2993397fb3a586",
+    "HiddenEarRanges": [
+      [
+        317006,
+        1080
+      ],
+      [
+        489662,
+        804
+      ],
+      [
+        606840,
+        456
+      ]
+    ],
+    "RemovedTriangles": 390
+  },
+  "chara/human/c0801/obj/hair/h0191/model/c0801h0191_hir.mdl": {
+    "SourceHash": "ac7b27f350e37926b73a20c4ee086a480329b4bae640d58215bad8f59147cd58",
+    "ResultHash": "1438fcd93e5687c85c48f103fd99e58ab5f93e8b34ed58519b5fcd3baf23cabe",
+    "EarlessHash": "3b080c72a3fe3d6f461265a4ac383e4355af9d2d2fffa6d59918bd81631065d6",
+    "HiddenEarRanges": [
+      [
+        273320,
+        1092
+      ],
+      [
+        427258,
+        774
+      ],
+      [
+        531398,
+        450
+      ]
+    ],
+    "RemovedTriangles": 386
+  },
+  "chara/human/c0801/obj/hair/h0192/model/c0801h0192_hir.mdl": {
+    "SourceHash": "3e2605a5d4580e2502eaa105bd1987351a0ebae30d96ffe6d8453036a5a0d931",
+    "ResultHash": "5962d95ce7ad8de8a297946f7e53bfb93bc8c0da3bd127469a6fa5173fd92a20",
+    "EarlessHash": "72a332809027b38520d4341d5dd812f9905589040250634f464e91ec8d194b51",
+    "HiddenEarRanges": [
+      [
+        288162,
+        1080
+      ],
+      [
+        445894,
+        792
+      ],
+      [
+        543156,
+        528
+      ]
+    ],
+    "RemovedTriangles": 400
+  },
+  "chara/human/c0801/obj/hair/h0193/model/c0801h0193_hir.mdl": {
+    "SourceHash": "21999608dac052a55e8729cc31a82996fa5df20c3bd0e804dc088ee48ad0b1b5",
+    "ResultHash": "3857040a4a63026d462283736c4191323c7092c4cefd497020b4ee7c523b4461",
+    "EarlessHash": "39814276fdbabec693a35c72b1947ade000787d84f51c60e4ea72a6545be2d19",
+    "HiddenEarRanges": [
+      [
+        137482,
+        1080
+      ],
+      [
+        263354,
+        1080
+      ],
+      [
+        353850,
+        624
+      ]
+    ],
+    "RemovedTriangles": 464
+  },
+  "chara/human/c0801/obj/hair/h0194/model/c0801h0194_hir.mdl": {
+    "SourceHash": "995b652866156122165112e75d730dc6308c6991849f91c43702b2f62d6a8d26",
+    "ResultHash": "9ddfeef72b3b496827be02743256894029eeba78791dbc563c552a78bf9f57fb",
+    "EarlessHash": "2daa45b2f972c3452cbc20649ca1ea85d3b473607c5a7cf5f4d28e58d20271fa",
+    "HiddenEarRanges": [
+      [
+        297990,
+        1080
+      ],
+      [
+        461256,
+        882
+      ],
+      [
+        568078,
+        522
+      ]
+    ],
+    "RemovedTriangles": 414
+  },
+  "chara/human/c0801/obj/hair/h0195/model/c0801h0195_hir.mdl": {
+    "SourceHash": "13e236904f54585e96d844c31c2315bc938f55d186152d3272446a6f740ae291",
+    "ResultHash": "c4b3a614f741f97958a269b1ebf48d82578e0ea5730ff0c693c1560d812568e7",
+    "EarlessHash": "0585b0ea1fe39b3d342e11977911b27a80e166531e8e7cb9a6841703af5e38ae",
+    "HiddenEarRanges": [
+      [
+        288438,
+        1080
+      ],
+      [
+        446806,
+        852
+      ],
+      [
+        553326,
+        540
+      ]
+    ],
+    "RemovedTriangles": 412
+  },
+  "chara/human/c0801/obj/hair/h0204/model/c0801h0204_hir.mdl": {
+    "SourceHash": "893e3474c40d2df215644453bdb2d272808c52aed0d92917c2ab05e94430383b",
+    "ResultHash": "dbd84131bc268950c7a0d470a74b5331e8f31b5930db697213ba576ce664ad1e",
+    "EarlessHash": "6879e693c4ecf63b9ac5e22f12b5b9301ff5f397823bd916342aa43c378917c0",
+    "HiddenEarRanges": [
+      [
+        113212,
+        1104
+      ],
+      [
+        225372,
+        1104
+      ],
+      [
+        312258,
+        648
+      ]
+    ],
+    "RemovedTriangles": 476
+  },
+  "chara/human/c0801/obj/face/f0001/model/c0801f0001_fac.mdl": {
+    "SourceHash": "b43b5b84c62c0f915eba46e75d7a009bc91b65a1c8f23406d754cacc59d0bd39",
+    "ResultHash": "adf7bf9e03e1990548fa63e1f6cbfb495b7f204e29b4514dd1c196b4cc28ce1f",
+    "EarlessHash": "3f507c24a0cd38155ccbfaddcaadd265b28f70cd23cf927490f1a593c8ef7918",
+    "HiddenEarRanges": [
+      [
+        644590,
+        204
+      ],
+      [
+        876726,
+        204
+      ],
+      [
+        889468,
+        48
+      ]
+    ],
+    "RemovedTriangles": 76
+  },
+  "chara/human/c0801/obj/face/f0002/model/c0801f0002_fac.mdl": {
+    "SourceHash": "04bb381133722ed12034f9fa062fbec50ce22b3e369aa8c7aa03085e054b6502",
+    "ResultHash": "f0ecb379780b28040744d07314117263eafa975b57a2f8683cb755f3281875ae",
+    "EarlessHash": "7be4122f2cff75e55d514f655e6aae4bee3981e4489ff3648cd435ea5938daca",
+    "HiddenEarRanges": [
+      [
+        709678,
+        204
+      ],
+      [
+        960984,
+        204
+      ],
+      [
+        973748,
+        48
+      ]
+    ],
+    "RemovedTriangles": 76
+  },
+  "chara/human/c0801/obj/face/f0003/model/c0801f0003_fac.mdl": {
+    "SourceHash": "11d90cc5f5ff4e2e80f6c1a9c364b50e43ecbd1c7381434a2a6412e78cf64234",
+    "ResultHash": "f294ec3f60c23f86e0163c714ac790ffaba6bdff43413cb2716541d5d309c43f",
+    "EarlessHash": "fa5fb07c701a6c300b5ff8708393049c79e46583786be71526c9a71faed72b5f",
+    "HiddenEarRanges": [
+      [
+        635628,
+        204
+      ],
+      [
+        862818,
+        204
+      ],
+      [
+        875548,
+        48
+      ]
+    ],
+    "RemovedTriangles": 76
+  },
+  "chara/human/c0801/obj/face/f0004/model/c0801f0004_fac.mdl": {
+    "SourceHash": "1b021326945ff78c21885c7cf621db56f2a49a4c22f685c5d5b26cc0730d91b2",
+    "ResultHash": "b167864148440ff2d9f7140a82bb763f37da83250ccc028bdbddd9758922d698",
+    "EarlessHash": "cd960d3c94f5973a2057b7d602ee337840fb4d4290ac2069b40d46f8142858f4",
+    "HiddenEarRanges": [
+      [
+        628336,
+        204
+      ],
+      [
+        853790,
+        204
+      ],
+      [
+        866520,
+        48
+      ]
+    ],
+    "RemovedTriangles": 76
+  },
+  "chara/human/c0801/obj/face/f0101/model/c0801f0101_fac.mdl": {
+    "SourceHash": "1407ec3169a139c8031a47b3079e62b71cbd46bf4dbe65d03775c80eebbef791",
+    "ResultHash": "d501dde450421aa9edeff663c9e17953d18280e3699bfbd017bc43f5e2e26a49",
+    "EarlessHash": "acd051cf944cc98119517b2719e7537cb747a8fd3531860ae4ceadee40adbfa6",
+    "HiddenEarRanges": [
+      [
+        626340,
+        204
+      ],
+      [
+        628552,
+        12
+      ],
+      [
+        628564,
+        12
+      ],
+      [
+        855062,
+        204
+      ],
+      [
+        856672,
+        6
+      ],
+      [
+        856678,
+        6
+      ],
+      [
+        867520,
+        48
+      ]
+    ],
+    "RemovedTriangles": 82
+  },
+  "chara/human/c0801/obj/face/f0102/model/c0801f0102_fac.mdl": {
+    "SourceHash": "b57de858514659d8e8db93da4f0cbfa3aee0f9b43cbc57e9c358439a14d51f7c",
+    "ResultHash": "b9fa5724b1fe819e43a5d0a04da47583a5cf286f22b4aa7d1a0c0fb9c675ef55",
+    "EarlessHash": "67b70c8e792f22c4242d25f60c650402f0fc8818fdece4940825ba45abb11f6e",
+    "HiddenEarRanges": [
+      [
+        692214,
+        204
+      ],
+      [
+        694420,
+        12
+      ],
+      [
+        694432,
+        12
+      ],
+      [
+        940938,
+        204
+      ],
+      [
+        942540,
+        6
+      ],
+      [
+        942546,
+        6
+      ],
+      [
+        953372,
+        48
+      ]
+    ],
+    "RemovedTriangles": 82
+  },
+  "chara/human/c0801/obj/face/f0103/model/c0801f0103_fac.mdl": {
+    "SourceHash": "9cd461e31516edcba1f52d6b60fbf91fc2a3de30243b193c7690f6db5d1d0878",
+    "ResultHash": "a05c9e9780b2ecf8679dafce42885de6478a63e30beab4816149fd267e514d6c",
+    "EarlessHash": "506b17f0a88d3e8734cd332fca740d7f28ff69200dddb44125c33eb14c4afdbf",
+    "HiddenEarRanges": [
+      [
+        618718,
+        204
+      ],
+      [
+        620928,
+        12
+      ],
+      [
+        620940,
+        12
+      ],
+      [
+        841720,
+        204
+      ],
+      [
+        843320,
+        6
+      ],
+      [
+        843326,
+        6
+      ],
+      [
+        854168,
+        48
+      ]
+    ],
+    "RemovedTriangles": 82
+  },
+  "chara/human/c0801/obj/face/f0104/model/c0801f0104_fac.mdl": {
+    "SourceHash": "7503d2373d7b1a64e7f886df155640743087639472fbb3433061104619d1eb79",
+    "ResultHash": "18d464fe1d6d59080c347ed644d007c9ad2df29e2b6c91cc86845c8fbcd702f2",
+    "EarlessHash": "022c04f589ed8327ed7f5277aa51d7f4769452ede465fa7043fc71457f353a6c",
+    "HiddenEarRanges": [
+      [
+        609484,
+        204
+      ],
+      [
+        611696,
+        12
+      ],
+      [
+        611708,
+        12
+      ],
+      [
+        830136,
+        204
+      ],
+      [
+        831736,
+        6
+      ],
+      [
+        831742,
+        6
+      ],
+      [
+        842552,
+        48
+      ]
+    ],
+    "RemovedTriangles": 82
+  },
+  "chara/human/c0801/obj/face/f0201/model/c0801f0201_fac.mdl": {
+    "SourceHash": "28756e186e362e3741572661f6ed9f514ba7a9f2df131cef61cda3dabf8fd76a",
+    "ResultHash": "1a6a1d028ce29437186a3d95986f220f98dea934f3e694c4c097cb5c32948063",
+    "EarlessHash": "4f77856418d9bfa95699e3e647d47e84be52a9fdf4bf32077d17b7250b8eceb0",
+    "HiddenEarRanges": [
+      [
+        434064,
+        204
+      ],
+      [
+        645522,
+        204
+      ],
+      [
+        732712,
+        126
+      ]
+    ],
+    "RemovedTriangles": 89
+  },
+  "chara/human/c0801/obj/face/f0202/model/c0801f0202_fac.mdl": {
+    "SourceHash": "c305a56027df30006a3dbd702e0535780705cb04d5974f21d3e04ac37592e1c7",
+    "ResultHash": "0e2af74bc82e4407fae3c5b957ca5e984137167da63e85992e6eca7054dad2ae",
+    "EarlessHash": "ae5eda0387f4191ee1861a29ca6c09391dd6c894fb9b9b65711579123504ebf0",
+    "HiddenEarRanges": [
+      [
+        441166,
+        204
+      ],
+      [
+        443376,
+        12
+      ],
+      [
+        443388,
+        12
+      ],
+      [
+        659896,
+        204
+      ],
+      [
+        661496,
+        6
+      ],
+      [
+        661502,
+        6
+      ],
+      [
+        672344,
+        48
+      ]
+    ],
+    "RemovedTriangles": 82
+  },
+  "chara/human/c0801/obj/face/f0204/model/c0801f0204_fac.mdl": {
+    "SourceHash": "bc23bb71933cf01202fdea119c622ec7ab91917a0797cd92b027a7c34125f19a",
+    "ResultHash": "13903ec572e70ae292e2222d4795e59f82b6776caa913b7f53f793a5b40a9650",
+    "EarlessHash": "33e72fa17cd9ef2511a45e90f89882e4cf1fcb27846afa5b0c5897c7a7b961a2",
+    "HiddenEarRanges": [
+      [
+        420720,
+        204
+      ],
+      [
+        632178,
+        204
+      ],
+      [
+        644732,
+        48
+      ]
+    ],
+    "RemovedTriangles": 76
+  },
+  "chara/human/c0701/obj/hair/h0204/model/c0701h0204_hir.mdl": {
+    "SourceHash": "7815e5fae51ca51be66c438dbc1afc4e847dcde00473845ef9336650a595ec12",
+    "ResultHash": "cc1fe8ea64c62c13ba4c6af98ffb399718ca8f7e3101b7b4ef15928c9b41ccfc",
+    "EarlessHash": "cc1fe8ea64c62c13ba4c6af98ffb399718ca8f7e3101b7b4ef15928c9b41ccfc",
+    "HiddenEarRanges": [],
+    "RemovedTriangles": 0
+  },
+  "chara/human/c0801/obj/hair/h0201/model/c0801h0201_hir.mdl": {
+    "SourceHash": "74134e57abaed6beac67496aa2a7e0032fa98a6a3a45b9a833428c5070252b48",
+    "ResultHash": "06b6dbe78beb9c36d46e212d0436a5a0692b9dc2626417c93011c3e5dd1cb506",
+    "EarlessHash": "06b6dbe78beb9c36d46e212d0436a5a0692b9dc2626417c93011c3e5dd1cb506",
+    "HiddenEarRanges": [],
+    "RemovedTriangles": 0
+  },
+  "chara/human/c0801/obj/hair/h0202/model/c0801h0202_hir.mdl": {
+    "SourceHash": "709a0c8c3413997e3b062219a5a78433cf4546e18777214b6a60b17bc1d4dbff",
+    "ResultHash": "d6a95cf89cdfab5f28923e87c0e9eaaa2c20403a38b1043e3fe790dd1b76bbb8",
+    "EarlessHash": "d6a95cf89cdfab5f28923e87c0e9eaaa2c20403a38b1043e3fe790dd1b76bbb8",
+    "HiddenEarRanges": [],
+    "RemovedTriangles": 0
+  },
+  "chara/human/c0801/obj/hair/h0203/model/c0801h0203_hir.mdl": {
+    "SourceHash": "f199a7e8b160dacaabf06428b07e03a546e659cb874bcc29adb4c74796420a75",
+    "ResultHash": "6a99d4cd2c7bfa9e99b945762ee6c50b0d72a7a21ce8e140870457b468747724",
+    "EarlessHash": "6a99d4cd2c7bfa9e99b945762ee6c50b0d72a7a21ce8e140870457b468747724",
+    "HiddenEarRanges": [],
+    "RemovedTriangles": 0
+  },
+  "chara/human/c0801/obj/hair/h0205/model/c0801h0205_hir.mdl": {
+    "SourceHash": "b13332bd20d5d1a2ecd76825a0fe6d111f806ae0fb2180523f3cf284953aa11f",
+    "ResultHash": "857c345bd05ffbe01f6ec323c42e2e966e55e3768de4867136e08a13cb6c6450",
+    "EarlessHash": "857c345bd05ffbe01f6ec323c42e2e966e55e3768de4867136e08a13cb6c6450",
+    "HiddenEarRanges": [],
+    "RemovedTriangles": 0
+  },
+  "chara/human/c0801/obj/hair/h0206/model/c0801h0206_hir.mdl": {
+    "SourceHash": "ad315734fcc56eef4591bc1015deb2b66cdf7b73b7b7bb04e3b351816605078d",
+    "ResultHash": "488b16a826953faa22942731d722f727cefea1e9d01c376d50c3c180b712ef6e",
+    "EarlessHash": "488b16a826953faa22942731d722f727cefea1e9d01c376d50c3c180b712ef6e",
+    "HiddenEarRanges": [],
+    "RemovedTriangles": 0
+  },
+  "chara/human/c0804/obj/hair/h0001/model/c0804h0001_hir.mdl": {
+    "SourceHash": "4d57895e19b4a2058ee20046d34ba4ce836e63e854d648af24aa4e47096e6f08",
+    "ResultHash": "c7a5ac9803092cce3084219786cc47f6106dab8c3843eea0e011d8a3d8d8874c",
+    "EarlessHash": "e0a0815328d7e84c84d3e580ed977c2d345f2e4f848825f3790837098cd58777",
+    "HiddenEarRanges": [
+      [
+        95560,
+        1212
+      ],
+      [
+        96772,
+        36
+      ],
+      [
+        177960,
+        690
+      ],
+      [
+        178650,
+        36
+      ],
+      [
+        242632,
+        498
+      ],
+      [
+        243130,
+        24
+      ]
+    ],
+    "RemovedTriangles": 416
+  },
+  "chara/human/c0804/obj/hair/h0002/model/c0804h0002_hir.mdl": {
+    "SourceHash": "3e767e7118af137cb695a15e4ef62395912a782914c7f2e660e8c30f824d219a",
+    "ResultHash": "b45c4d9e39ff8e3237eed4fac649c1cd3de940d88459811db89af23877d15c38",
+    "EarlessHash": "f1f13ea250e8116e02df3fbaf24f2e60006d0f6700a095003fe7b4580b7e41f7",
+    "HiddenEarRanges": [
+      [
+        114684,
+        1248
+      ],
+      [
+        209466,
+        648
+      ],
+      [
+        286880,
+        438
+      ]
+    ],
+    "RemovedTriangles": 389
+  },
+  "chara/human/c0804/obj/hair/h0003/model/c0804h0003_hir.mdl": {
+    "SourceHash": "6ff5bf9b2029dfb48cfed20e7f746a3d18828cca8980cff96d81f834a39b5a51",
+    "ResultHash": "fbf54c35a525265a5a0b58c6fcb96fab382cbf3ef4ddd9df8edc86476ecfab1b",
+    "EarlessHash": "9559c6267ce757767cd16bff61dc966b8897da395d76a71cd0d4b931357bb2fb",
+    "HiddenEarRanges": [
+      [
+        125054,
+        1176
+      ],
+      [
+        126230,
+        234
+      ],
+      [
+        240414,
+        1176
+      ],
+      [
+        241590,
+        234
+      ],
+      [
+        331052,
+        648
+      ],
+      [
+        331700,
+        228
+      ]
+    ],
+    "RemovedTriangles": 616
+  },
+  "chara/human/c0804/obj/hair/h0004/model/c0804h0004_hir.mdl": {
+    "SourceHash": "435b1fa9760d9330e22f56579ef628f4f4364b9028de6f32211ca99ffde7c33a",
+    "ResultHash": "cc2a3e15a68b8e40a58371cf53060d249a3ebdb56d638e86252dc72e53a00482",
+    "EarlessHash": "1170acc83bc30fabc065d6ad32163438137ed754742d278182f819e01be08f07",
+    "HiddenEarRanges": [
+      [
+        134604,
+        1056
+      ],
+      [
+        252700,
+        1056
+      ],
+      [
+        345076,
+        684
+      ]
+    ],
+    "RemovedTriangles": 466
+  },
+  "chara/human/c0804/obj/hair/h0005/model/c0804h0005_hir.mdl": {
+    "SourceHash": "8cc922e3530713ffda04f73481ec7e865635564e986d8ade1a7fd38551adf50e",
+    "ResultHash": "56eeb680d7e2eb270896d76d2282f61d6d5fdabeecef0889ff01b06f7fafd076",
+    "EarlessHash": "7d20c50a6244e73fcb7327544e846ea77284b7724092a2b6bd31c10616eab02d",
+    "HiddenEarRanges": [
+      [
+        139588,
+        12
+      ],
+      [
+        139600,
+        1128
+      ],
+      [
+        259924,
+        12
+      ],
+      [
+        259936,
+        1128
+      ],
+      [
+        350318,
+        12
+      ],
+      [
+        350330,
+        450
+      ]
+    ],
+    "RemovedTriangles": 457
+  },
+  "chara/human/c0804/obj/hair/h0006/model/c0804h0006_hir.mdl": {
+    "SourceHash": "0a81a964627d756cdad6ecbd67e651b7d931b5dbdbde1258443c1a65022d6cee",
+    "ResultHash": "e720339e5482c9eadfcc5b603861ff6f05ac889d28bc1ebc965c7a3e59d4099c",
+    "EarlessHash": "38d89db0c87300139e54b16d4e4001cc70c0c0f50bb6c6a6e573eae09412ddb6",
+    "HiddenEarRanges": [
+      [
+        111276,
+        960
+      ],
+      [
+        220028,
+        960
+      ],
+      [
+        300686,
+        378
+      ]
+    ],
+    "RemovedTriangles": 383
+  },
+  "chara/human/c0804/obj/hair/h0007/model/c0804h0007_hir.mdl": {
+    "SourceHash": "cc380901ec990aaccc872be0d57af0c8708f6a6d92b319707c40806e0ef2ab5c",
+    "ResultHash": "19e720741b328727eda005a4cec42931c95d33a0c78a03a8792818f1bd196332",
+    "EarlessHash": "f71f7fbc366fab248299058b48e7094be71505f3edd058f3730f203deb543271",
+    "HiddenEarRanges": [
+      [
+        112422,
+        804
+      ],
+      [
+        113262,
+        228
+      ],
+      [
+        226678,
+        804
+      ],
+      [
+        227518,
+        228
+      ],
+      [
+        317580,
+        618
+      ],
+      [
+        318234,
+        216
+      ]
+    ],
+    "RemovedTriangles": 483
+  },
+  "chara/human/c0804/obj/hair/h0008/model/c0804h0008_hir.mdl": {
+    "SourceHash": "2c7ab95b29f5161a442d59c093045972a1a5034e7635251db37bc4b10b17b0ca",
+    "ResultHash": "8cae4d87485faa508e187baa2ead3fff82446a0ed351de9ffb90223dcd808cfb",
+    "EarlessHash": "4e79c970755ec714f4a6d645186d7fc007fd69d5e24ce71aa0f53e9cfc030a10",
+    "HiddenEarRanges": [
+      [
+        143778,
+        966
+      ],
+      [
+        144744,
+        126
+      ],
+      [
+        274098,
+        966
+      ],
+      [
+        275064,
+        126
+      ],
+      [
+        376876,
+        612
+      ],
+      [
+        377488,
+        114
+      ]
+    ],
+    "RemovedTriangles": 485
+  },
+  "chara/human/c0804/obj/hair/h0201/model/c0804h0201_hir.mdl": {
+    "SourceHash": "e188e54d959dcac2b6f699f7b8da599a917b6f093589bd4cbce164d4a4d8730a",
+    "ResultHash": "02f1be1d316daf21887f8f98737fc894d6679adf7d88d083b9f2a26a7ec4789d",
+    "EarlessHash": "d23cc75346cd0329bff3fcb2c176acaefcdcdb7bc8c86694ed803f088c7c959f",
+    "HiddenEarRanges": [
+      [
+        96666,
+        1206
+      ],
+      [
+        97872,
+        12
+      ],
+      [
+        178082,
+        684
+      ],
+      [
+        178766,
+        12
+      ],
+      [
+        241212,
+        414
+      ]
+    ],
+    "RemovedTriangles": 388
+  },
+  "chara/human/c0804/obj/face/f0001/model/c0804f0001_fac.mdl": {
+    "SourceHash": "232e967fa1be1b8d296b84c84af4ae867f60759a59de1137e86daa6b5f377217",
+    "ResultHash": "1aa34f6f0f00fa2c4c1009243484eaa74e5fafb6d9caf283ca106a27cc4bb61f",
+    "EarlessHash": "8491fbd9f8fd4c735478f60629b7835e9e83b12a78fc90baec5fcf8a68214543",
+    "HiddenEarRanges": [
+      [
+        194324,
+        192
+      ],
+      [
+        269288,
+        126
+      ],
+      [
+        303094,
+        30
+      ]
+    ],
+    "RemovedTriangles": 58
+  },
+  "chara/human/c0804/obj/face/f0201/model/c0804f0201_fac.mdl": {
+    "SourceHash": "3ead9900c856043ef155a0163e91138bd723562d03566f37a53cfc8d0ebd4eff",
+    "ResultHash": "36adaebbbb8d6c2a9f491c27d733e5c768ea0a4664e4ff3cace18c993e4c0b2c",
+    "EarlessHash": "53c851cee831195e15e512a71c412b53dbf305690394ee49a4d3afb11f957773",
+    "HiddenEarRanges": [
+      [
+        66288,
+        192
+      ],
+      [
+        103392,
+        126
+      ],
+      [
+        121058,
+        30
+      ]
+    ],
+    "RemovedTriangles": 58
+  },
+  "chara/human/c0701/obj/face/f0205/model/c0701f0205_fac.mdl": {
+    "SourceHash": "1eaab866f7ecd99262c145fd3bab59b7b536cb48d9d5ed411b3caf94cc2f7037",
+    "ResultHash": "7ce62cbcde4419eb067f71ee4a2cbc0476e8735311844d8d99ae046a278ced0f",
+    "EarlessHash": "71f63e513cccedf53487b903844235a14350f90e63b177725fc040dfc5136eea",
+    "HiddenEarRanges": [
+      [
+        134120,
+        204
+      ],
+      [
+        227820,
+        204
+      ],
+      [
+        240720,
+        168
+      ]
+    ],
+    "RemovedTriangles": 96
+  },
+  "chara/human/c0701/obj/face/f0206/model/c0701f0206_fac.mdl": {
+    "SourceHash": "62a6465b4b893d903bd0355d8c0d00257a685fa8214bb860fd96c3ac449abae2",
+    "ResultHash": "ed20ad4b0f2437fdaa7b92bd76d9879bafaf9cf3d24f3d0074f80a9b814d0d5f",
+    "EarlessHash": "464027891a68695225ab30f514205bead60b51899f42657001931e7ae185b278",
+    "HiddenEarRanges": [
+      [
+        384416,
+        204
+      ],
+      [
+        587780,
+        204
+      ],
+      [
+        676514,
+        132
+      ]
+    ],
+    "RemovedTriangles": 90
+  },
+  "chara/human/c0701/obj/face/f0207/model/c0701f0207_fac.mdl": {
+    "SourceHash": "9454d54586e715c4f784d93738ad9d64780e9c6944937a71f46b7ad30270bf36",
+    "ResultHash": "f19a2b5df5fb643333c8d5f27bb7ec60d05bb3a41eb4cd2345f2cc118a24f06c",
+    "EarlessHash": "5413fffeac914b66f28cc6850df99130d3c5628bca7ce8e7ca43cac12dd3e4d0",
+    "HiddenEarRanges": [
+      [
+        235760,
+        168
+      ],
+      [
+        317638,
+        108
+      ],
+      [
+        329520,
+        168
+      ]
+    ],
+    "RemovedTriangles": 74
+  },
+  "chara/human/c0701/obj/face/f0208/model/c0701f0208_fac.mdl": {
+    "SourceHash": "16991469582348898ec9822c5372c3b592f99c2c06fd7cdcbb1760ccba7177c0",
+    "ResultHash": "a0348d68c07b6805225d4c2e26e8a4fe67110c0162b1332b86da2cc826cdcf9d",
+    "EarlessHash": "2b9f34d1cf780eae1cbd68105af9c698c5ccd6ce370659eea75b9586decf8c4d",
+    "HiddenEarRanges": [
+      [
+        135816,
+        204
+      ],
+      [
+        230168,
+        204
+      ],
+      [
+        243240,
+        168
+      ]
+    ],
+    "RemovedTriangles": 96
+  },
+  "chara/human/c0701/obj/face/f0249/model/c0701f0249_fac.mdl": {
+    "SourceHash": "d4db92b64f7f677e53475f588076e2e5f97876c6b52ba472c677ea6d71c24ab0",
+    "ResultHash": "39af0c0be8820f6a3e22645e7a42b99a42d84b2a382ec48f0506702bba9844f1",
+    "EarlessHash": "04d06e83e281d94bd6ab4f7d137645da7d9a1e64f238d297bfca1e44a572d8ac",
+    "HiddenEarRanges": [
+      [
+        16624,
+        168
+      ],
+      [
+        30528,
+        168
+      ],
+      [
+        41084,
+        144
+      ]
+    ],
+    "RemovedTriangles": 80
+  },
+  "chara/human/c0801/obj/face/f0205/model/c0801f0205_fac.mdl": {
+    "SourceHash": "68698373fb93b59ceb54cd9dd7400d6952a2bbc9b5fec38c4922de011c7d775d",
+    "ResultHash": "c93fc269876e0ec21df6c711d91cc3c6ba101d5e0afadaeca1d8ead2781b7343",
+    "EarlessHash": "25ae91cc9f34fa63e4b1a445526ec239e4f5cdec6e058687273480194720948f",
+    "HiddenEarRanges": [
+      [
+        476982,
+        204
+      ],
+      [
+        706862,
+        204
+      ],
+      [
+        803924,
+        102
+      ]
+    ],
+    "RemovedTriangles": 85
+  },
+  "chara/human/c0801/obj/face/f0206/model/c0801f0206_fac.mdl": {
+    "SourceHash": "38cbdf503446d30b09cc400aefbdf2f56d39897eb25b6fb9bb54be804f3994f7",
+    "ResultHash": "d3442d26eefe67e09e42b4194679ce37de8d276b9d01baa36a98ea611ebd1280",
+    "EarlessHash": "13e083943333100c94575df793c3cc2a803a1fd601346006527c085b2d292a3a",
+    "HiddenEarRanges": [
+      [
+        364128,
+        204
+      ],
+      [
+        551266,
+        204
+      ],
+      [
+        625700,
+        132
+      ]
+    ],
+    "RemovedTriangles": 90
+  },
+  "chara/human/c0801/obj/face/f0207/model/c0801f0207_fac.mdl": {
+    "SourceHash": "f94bc05fa3450a98bbf69be82abb3c9dfe522b8043ce955e1fdcb74e1f32fb68",
+    "ResultHash": "dc44c3fb0a6506bdb345d6677daaf7dfe0ec433193600ccb9b1a2f60ff73a1e7",
+    "EarlessHash": "38382d787b4dda66db4856d21a34cca9fd0471deec1c97f8daaa6cc093313ff9",
+    "HiddenEarRanges": [
+      [
+        419708,
+        204
+      ],
+      [
+        421920,
+        12
+      ],
+      [
+        421932,
+        12
+      ],
+      [
+        509464,
+        102
+      ],
+      [
+        510112,
+        6
+      ],
+      [
+        510118,
+        6
+      ],
+      [
+        551050,
+        54
+      ],
+      [
+        551336,
+        6
+      ],
+      [
+        551342,
+        6
+      ]
+    ],
+    "RemovedTriangles": 68
+  },
+  "chara/human/c0801/obj/face/f0208/model/c0801f0208_fac.mdl": {
+    "SourceHash": "6da46e9671a3105aa6867bd8f4ec9ac730d690cab40265dcff850faf99979881",
+    "ResultHash": "f2c0faf0cd98255dac7e24db47e60672ff64d5dfd4b6b122f92a66f4f2ae12fa",
+    "EarlessHash": "e021c2e45864f2bfb5c656f906d6507bdc9c631d63a954ab4f0c76cdb1594441",
+    "HiddenEarRanges": [
+      [
+        144328,
+        204
+      ],
+      [
+        242134,
+        204
+      ],
+      [
+        255356,
+        48
+      ]
+    ],
+    "RemovedTriangles": 76
+  },
+  "chara/human/c0801/obj/face/f0209/model/c0801f0209_fac.mdl": {
+    "SourceHash": "11360876f74f0aa08b949ca5ab982fe4395b9ff72db61d7a9653c95b2f00528c",
+    "ResultHash": "49a05e2da6da57370cef4c85157cd6031b4cd092342cec9a860e895c216bfce9",
+    "EarlessHash": "12a1b9269389a03fa83c87b5b9923a1573c53e371e8a59c36c24754e768dd4ce",
+    "HiddenEarRanges": [
+      [
+        331508,
+        204
+      ],
+      [
+        447908,
+        198
+      ],
+      [
+        500856,
+        102
+      ]
+    ],
+    "RemovedTriangles": 84
+  },
+  "chara/human/c0801/obj/face/f0249/model/c0801f0249_fac.mdl": {
+    "SourceHash": "d5372e9cfafea9f094032ccc84d5c5b1172a7cc1106c241e10728ab26bc27895",
+    "ResultHash": "62ae7d7835f846091c0f9060371f8be254ddedd3ce9b3ec43f65988fb4b37acd",
+    "EarlessHash": "f95c8778182299213124f74ab732ed91317bb68d1ef753b9bb0393f916dd7429",
+    "HiddenEarRanges": [
+      [
+        17660,
+        204
+      ],
+      [
+        32604,
+        204
+      ],
+      [
+        43252,
+        168
+      ]
+    ],
+    "RemovedTriangles": 96
+  }
+}

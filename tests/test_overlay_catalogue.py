@@ -55,6 +55,25 @@ class OverlayCatalogueTests(unittest.TestCase):
     def test_kitty_display_name_is_unambiguous(self):
         self.assertEqual(self.designs['clan-marks']['Name'],'Kitty Clan Mark')
 
+    def test_replacement_ears_remove_native_full_mesh_triangles(self):
+        report=json.loads((ROOT/'docs/ear-geometry-validation.json').read_text(encoding='utf8'))
+        self.assertEqual(set(report),set(self.catalogue['Models']))
+        for game,recipe in self.catalogue['Models'].items():
+            with self.subTest(model=game):
+                row=report[game]
+                for key in ['SourceHash','ResultHash','EarlessHash','HiddenEarRanges']:
+                    self.assertEqual(recipe[key],row[key])
+                self.assertRegex(recipe['EarlessHash'],r'^[0-9a-f]{64}$')
+                ranges=recipe['HiddenEarRanges'];end=0
+                for offset,size in ranges:
+                    self.assertGreaterEqual(offset,end);self.assertEqual(offset%2,0)
+                    self.assertGreater(size,0);self.assertEqual(size%6,0);end=offset+size
+                self.assertEqual(row['RemovedTriangles'],sum(size//6 for _,size in ranges))
+                if ranges:self.assertNotEqual(recipe['EarlessHash'],recipe['ResultHash'])
+        hair=report['chara/human/c0801/obj/hair/h0115/model/c0801h0115_hir.mdl']
+        self.assertEqual(hair['RemovedTriangles'],448)
+        self.assertEqual(sum(size//6 for _,size in hair['HiddenEarRanges'][:2]),238)
+
     def test_wolfy_uses_the_same_palette_as_kitty(self):
         clan=self.designs['clan-marks']
         self.assertEqual(list(clan['Colors']),['Hair','Highlights','Sun Light','Sun Dark','Moon Two-tone','Moon Muted','Moon Light'])

@@ -43,6 +43,10 @@ Artifact and regression checks are separate from in-game visual QA.
   files using copy/literal recipes. No complete original hair or face models are
   packaged. Custom model overrides are skipped; changed game originals reject the
   build. Generated models are content-addressed and hash-verified.
+  Native ear sections also have their index-buffer triangles degenerated using
+  source-verified ranges across every LOD. Zero submesh draw counts alone leave
+  native fur drawable when the renderer draws the whole mesh. Only those hidden
+  native-ear index bytes change; hair, added ears, rigging and hat attributes stay intact.
 
 Standalone Aethertuft/Aetherstripe linking and management are retired. Native
 appearance settings remain on Body detail and Overlays. Applying a preset or
@@ -100,6 +104,16 @@ Models use `AFP1`, a signed little-endian output length, and commands:
 0 + int length + int source offset copies bytes; 1 + int length + literal bytes
 inserts custom data. Both source and reconstructed model hashes are recorded.
 Recipes are specific to supported source content, not arbitrary custom hair.
+`HiddenEarRanges` contains verified byte ranges in the reconstructed model index
+buffers, and `EarlessHash` identifies the final output after clearing those ranges.
+The original reconstruction still matches the accepted Aethertuft model exactly
+before this correction. `docs/ear-geometry-validation.json` records every source,
+original result and corrected result hash. Regenerate it after rebuilding recipes
+with `tools/appearance-models --hidden-ear-ranges`, register the report with
+`tools/appearance/harden_ear_geometry.py`, then split the catalogue again. Run
+`tools/appearance-check --models assets/appearance.zip RAW_DIRECTORY` to verify
+actual generation of all models against the original game files, including exact
+preservation of every byte outside the hidden native-ear ranges.
 
 Rebuild with Python/Pillow, .NET 10, Windows D3DCompiler and the accepted local
 asset inputs. The raw directory may be a scratch directory; preparation validates
