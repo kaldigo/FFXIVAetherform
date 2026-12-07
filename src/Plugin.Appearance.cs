@@ -7,7 +7,8 @@ public sealed partial class Plugin
 {
     private AppearanceAssets? appearance;
     private Task<AppearanceAssets>? appearanceLoad;
-    private const int AppearancePriority = int.MaxValue - 2048;
+    // Native materials must win over wardrobe body redirects and captured morphs.
+    private const int AppearancePriority = int.MaxValue - 256;
     private const string AppearanceTag = "Aetherform appearance";
     private string appearanceRevision = "", appearancePending = "";
     private string appearanceStatus = "";
@@ -90,6 +91,7 @@ public sealed partial class Plugin
         if (appearanceJob is { IsCompleted: true } completed)
         {
             appearanceJob = null;
+            appearancePending = "";
             try
             {
                 var result = completed.GetAwaiter().GetResult();

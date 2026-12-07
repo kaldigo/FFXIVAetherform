@@ -4,12 +4,13 @@ namespace Aetherform;
 
 public sealed partial class Plugin
 {
+    private string wardrobeSession=Guid.NewGuid().ToString("N");
     private Dictionary<string,string>? wardrobeNativeState;
     private Dictionary<string,string> wardrobeNativeFiles=[];
     private Dictionary<string,string> wardrobeNativeBody=[];
     private string wardrobeNativeGlobals="";
-    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
-    private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Ready=appearance!=null,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
+    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
+    private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Session=wardrobeSession,Revision=NativeWardrobeRevision,Ready=appearance!=null,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
     private string WardrobeOverlayCatalogue(string json)
     {
         var definitions=appearance?.Manifest.Overlays.Select(d=>new{d.Id,d.Name,Colors=d.ColorChoices,Channels=d.ColorChannels,Defaults=d.CustomDefaults,SupportsCustom=d.Method==OverlayMethod.Shader,d.Author,d.Website}).ToArray();

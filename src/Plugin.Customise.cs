@@ -35,6 +35,8 @@ public sealed partial class Plugin
     }
     private void DrawCustomiseControls()
     {
+        if(wardrobeLivePreset is {} live)
+            ImGui.TextWrapped("Active Aetherloom shape: "+(live.Customise?.Name??"None")+". The controls below edit the saved Aetherform preset.");
         ImGui.TextWrapped("Use a Customise+ preset to shape the AF body and its refit target. The selected values are saved with this AF preset.");
         string current=Editing.Customise?.SourceId??"none";
         var choices=customiseChoices.Select(c=>new ChoiceOption(c.Id,c.Name)).Prepend(new("none","None")).ToList();

@@ -30,6 +30,15 @@ Testing .65 fixes an observed collision between Aetherform's body material and A
 
 ## Customise+ geometry morph
 
+Testing .79 adds `Session` and `Revision` to the appearance capabilities response.
+`Session` changes when Aetherform loads or Penumbra initializes. `Revision` changes
+with saved body, nail, overlay and morph selections. A consumer should replay its
+last successful live context when either changes, retry unsuccessful application,
+and leave an unchanged context alone. Live wardrobe choices override the character's
+effective appearance; they do not overwrite Aetherform's saved preset library.
+Item ID 0 requests appearance controls, so an empty gear selection must not invoke
+the gear-options path with 0 or an unequipped-item sentinel.
+
 `customise:preset` is an additive appearance choice. `none` selects the unchanged
 AF body; other opaque identities select saved Customise+ profiles or templates.
 The setting's optional `ChoiceLabels` dictionary supplies display names. Older

@@ -32,7 +32,7 @@ public sealed partial class Plugin
                 if(!open)return;
                 shell.Dock=DrawPresetFooter;shell.DockHeight=PresetFooter.Height(ImGui.GetWindowWidth()/(ImGui.GetTextLineHeight()/16f)-32);
                 shell.BackdropSampler=shell.Selected=="overlays"?OverlayBackdrop:null;
-                shell.Draw("Aetherform","",[
+                shell.Draw("Aetherform",wardrobeLivePreset!=null||wardrobeNativeState!=null?"Aetherloom appearance active":"",[
                     new Destination("body","Body","",DrawBody){DrawIcon=PageIcons.For(PageIcon.Body)},
                     new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
                     new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=DrawOverlayIcon},

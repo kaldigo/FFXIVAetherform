@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Adds the Customise+ geometry-morph integration: select a saved profile or template to shape both the displayed AF body and refit target, save its values per preset, and expose the selection to Aetherloom. Preserves topology, UVs, weights, the existing skeleton and all published native appearance/wardrobe features. Disable the same profile in Customise+ to avoid applying it twice. Experimental combined refit rules remain separate from this release.')
+                Changelog='Fixes native overlays being hidden by Aetherloom body overrides and generated morph snapshots. Retry failed appearance generation instead of leaving it stuck. Exposes session and saved body/morph revisions so Aetherloom restores applied settings after updates and Penumbra reloads and refreshes stale live overrides. Pair with Aetherloom testing 0.1.0.86. Preserves stable releases and the existing Customise+ geometry integration; native visual acceptance remains pending.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

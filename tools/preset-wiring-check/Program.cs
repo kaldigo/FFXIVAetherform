@@ -154,7 +154,40 @@ try
     catch(TargetInvocationException ex)when(ex.InnerException is IOException){}
     Check(sawClean&&appearanceCollections.Contains(a)&&state.Overrides[(a,"Aetherform appearance")]["chara/test.mtrl"]=="native-overlay.mtrl","Failed preview did not restore suspended native resources.");
     Check(Count("redraw")==0&&(string)Call(plugin,"AppearanceGlobals")! == savedGlobals,"Preview preparation changed live scopes or redrew the real character while inputs were suspended.");
-    Console.WriteLine("Native global IPC Apply/Discard, stale-write protection, independent scopes and failed-preview source restoration passed.");
+    int appearancePriority=(int)T("Plugin").GetField("AppearancePriority",flags)!.GetRawConstantValue()!;
+    var layers=New("WardrobePreviewMap");
+    Call(layers,"Add","chara/test.mtrl","wardrobe-body.mtrl",int.MaxValue-512,"wardrobe");
+    Call(layers,"Add","chara/test.mdl","morphed-body.mdl",int.MaxValue-1024,"snapshot");
+    Call(layers,"Add","chara/test.mtrl","native-overlay.mtrl",appearancePriority,"appearance");
+    var winners=(IDictionary)Call(layers,"Resolve")!;
+    Check((string)Get(winners["chara/test.mtrl"]!,"Path")=="native-overlay.mtrl"&&(string)Get(winners["chara/test.mdl"]!,"Path")=="morphed-body.mdl","Wardrobe body resources hide native overlays or discard the morphed model.");
+    Check(appearancePriority+1>int.MaxValue-1024,"Self appearance loses to captured generated morph resources.");
+    Field(plugin,"wardrobeSession","test-session");
+    var capabilities=JsonNode.Parse((string)Call(plugin,"AppearanceCapabilities")!)!;
+    var baselineRevision=capabilities["Revision"]!.GetValue<string>();
+    var savedPreset=((IDictionary)Get(Get(profiles,"Presets"),"Items")).Values.Cast<object>().First();
+    Prop(Get(savedPreset,"Nails"),"Finger1","#012345");
+    var changedCapabilities=JsonNode.Parse((string)Call(plugin,"AppearanceCapabilities")!)!;
+    Check(changedCapabilities["Session"]!.GetValue<string>()=="test-session"&&changedCapabilities["Revision"]!.GetValue<string>()!=baselineRevision,"AF preset changes are invisible to the live wardrobe refresh.");
+    // A failed generation must be retried even when its requested revision stays identical.
+    var miqote=Get(Get(profiles,"Presets"),"Miqote");
+    foreach(string scope in new[]{"Tails","Ears"})Prop(miqote,scope,Enum.Parse(T("AppearanceScope"),"Off"));
+    Field(plugin,"collections",new Dictionary<Guid,string>());
+    Field(plugin,"appearanceCollections",new HashSet<Guid>());Field(plugin,"appearancePublished",new Dictionary<Guid,Dictionary<string,string>>());
+    Field(plugin,"wardrobeCatalogueAt",long.MaxValue);Field(plugin,"wardrobeRevision","test");
+    Field(plugin,"appearanceRevision","");Field(plugin,"appearancePending","");Field(plugin,"wardrobeNativeFiles",new Dictionary<string,string>());
+    Field(plugin,"downloadLifetime",new CancellationTokenSource());
+    Field(plugin,"log",DispatchProxy.Create(T("Plugin").GetField("log",flags)!.FieldType,typeof(SilentLog)));
+    Call(plugin,"PollAppearance",root);
+    var jobField=T("Plugin").GetField("appearanceJob",flags)!;
+    ((Task)jobField.GetValue(plugin)!).GetAwaiter().GetResult();
+    var resultType=jobField.FieldType.GetGenericArguments()[0];
+    var failedJob=typeof(Task).GetMethods().Single(m=>m.Name=="FromException"&&m.IsGenericMethod).MakeGenericMethod(resultType).Invoke(null,[new IOException("Transient appearance generation failure")])!;
+    jobField.SetValue(plugin,failedJob);Call(plugin,"PollAppearance",root);
+    Check(jobField.GetValue(plugin) is Task retry&&!ReferenceEquals(retry,failedJob),"Failed appearance generation remained stuck on the pending revision.");
+    ((Task)jobField.GetValue(plugin)!).GetAwaiter().GetResult();
+    Console.WriteLine("Identical-revision appearance generation retries after failure.");
+    Console.WriteLine("Native global IPC Apply/Discard, stale-write protection, independent scopes, overlay/body priorities and failed-preview source restoration passed.");
     ((IDisposable)bank).Dispose();
     Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, retired integration isolation, inheritance, rejected-write rollback and independent collection disable.");
 }
@@ -178,11 +211,16 @@ public class TestActor:DispatchProxy
 {
     protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name=="get_ObjectIndex"?(ushort)0:throw new NotSupportedException(method.Name);
 }
+public class SilentLog:DispatchProxy
+{
+    protected override object? Invoke(MethodInfo? method,object?[]? args)=>null;
+}
 public class TestObjects:DispatchProxy
 {
     public object Actor=null!;
     protected override object? Invoke(MethodInfo? method,object?[]? args)
     {
+        if(method!.Name=="get_LocalPlayer")return null;
         if(method!.Name=="GetEnumerator")
         {
             var element=method.ReturnType.GetGenericArguments().FirstOrDefault();
