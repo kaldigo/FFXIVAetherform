@@ -20,20 +20,39 @@ internal sealed class OverlayChoice
     public bool Enabled { get; set; }
     public string Color { get; set; } = "Hair";
     public string Custom { get; set; } = "#956556";
+    // Additional ink colours; Custom remains the first colour for old presets/IPC.
+    public List<string> CustomColors { get; set; } = [];
 }
 
 internal sealed class OverlayDefinition
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
+    public string SharedPalette { get; set; } = "";
     public OverlayMethod Method { get; set; }
     public Dictionary<string, string> Colors { get; set; } = [];
     // Material path -> one-channel AF mask. Coverage is asset data, not a UI setting.
     public Dictionary<string, string> Masks { get; set; } = [];
+    public Dictionary<string, string> DiffuseMasks { get; set; } = [];
+    public Dictionary<string, Dictionary<string,string>> PaletteImages { get; set; } = [];
+    public Dictionary<string,string> CustomMasks { get; set; } = [];
+    public Dictionary<string,Dictionary<string,string>> PresetMasks { get; set; } = [];
+    public string[] ColorChannels { get; set; } = ["Colour"];
+    public string[] CustomDefaults { get; set; } = [];
+    public string Author { get; set; } = "";
+    public string Website { get; set; } = "";
     public Dictionary<string, Dictionary<string, string>> TextureOptions { get; set; } = [];
 
     internal string[] ColorChoices => Colors.Keys.Concat(TextureOptions.Keys).Distinct().Concat(Method == OverlayMethod.Shader ? new[] { "Custom" } : []).ToArray();
     internal bool UsesShader(OverlayChoice choice) => Method == OverlayMethod.Shader && !TextureOptions.ContainsKey(choice.Color);
+    internal OverlayChoice NewChoice()=>new(){Color=ColorChoices.First(),Custom=CustomDefaults.FirstOrDefault()??"#956556",CustomColors=CustomDefaults.Skip(1).ToList()};
+    internal string CustomColor(OverlayChoice choice,int index) => index==0?choice.Custom:choice.CustomColors.ElementAtOrDefault(index-1)??choice.Custom;
+    internal void SetCustomColor(OverlayChoice choice,int index,string value)
+    {
+        if(index==0){choice.Custom=value;return;}
+        while(choice.CustomColors.Count<index)choice.CustomColors.Add(choice.Custom);
+        choice.CustomColors[index-1]=value;
+    }
     internal Vector4 ResolveColor(OverlayChoice choice)
     {
         if (Method != OverlayMethod.Shader && choice.Color == "Custom")

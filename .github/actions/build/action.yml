@@ -35,6 +35,8 @@ runs:
       env:
         RELEASE_VERSION: ${{ inputs.release-version }}
       run: |
+        python tools/appearance/catalogue_parts.py
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet build src/Aetherform.csproj -c Release -p:Version=$env:RELEASE_VERSION
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tests/GeometryCheck.csproj -c Release -- --editable src/bin/Release/net10.0-windows
@@ -56,6 +58,8 @@ runs:
         dotnet run --project tools/appearance-check/Check.csproj -c Release
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         python tools/appearance/check_catalogue.py assets/appearance.zip
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -m unittest discover -s tests -p 'test_overlay_catalogue.py' -v
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         python tools/test_custom_fits.py
         if ($LASTEXITCODE) { exit $LASTEXITCODE }

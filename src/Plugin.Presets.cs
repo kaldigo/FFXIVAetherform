@@ -78,6 +78,7 @@ public sealed partial class Plugin
         var affected=PresetPlan.Affected(before,after,collections.Keys);
         foreach(var preset in after.Items.Values)
         {
+            OverlayList.Validate(preset);
             appearance?.Validate(preset.Overlays);
             if(!bank.Valid(preset.Physics))throw new InvalidDataException("Invalid physics choices in "+preset.Name);
             preset.Body=bodyCatalog.Migrate(preset.Body).Choices;

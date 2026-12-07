@@ -1,0 +1,21 @@
+{
+  "sha256": "c2619af9dbffcf67f4a629b45d9626536d157996d710dea8abcad901701ea182",
+  "size": 142796984,
+  "parts": [
+    {
+      "name": "appearance.000.afpart",
+      "size": 67108864,
+      "sha256": "e34e919b4bc605485f145cba8f7a3186c2a3658b03e20a1f9772281b82c33ef6"
+    },
+    {
+      "name": "appearance.001.afpart",
+      "size": 67108864,
+      "sha256": "c7f062b220307309e8d3b2a137dd2f0d2ee79e62a326cd96951e9435aa5fcbb3"
+    },
+    {
+      "name": "appearance.002.afpart",
+      "size": 8579256,
+      "sha256": "6508c80694c68f9e49d71f7c8c1650321c0a69f491c4f67735aafbda36e0a068"
+    }
+  ]
+}

@@ -80,4 +80,16 @@ internal static class AppearanceMaterial
         W(b, h, values + 64); W(b, h + 4, constants + 4); W(b, h + 6, samplers + 1);
         return b;
     }
+
+    internal static byte[] AddTexture(byte[] original,string path,uint sampler)
+    {
+        byte[] b=original;int nt=b[12],count=nt+b[13]+b[14],start=16+count*4,strings=U(b,8);
+        int h=start+strings+b[15]+U(b,6),ns=U(b,h+6),sb=h+12+U(b,h+2)*8+U(b,h+4)*8;
+        if(nt==255||sb+ns*12>b.Length)throw new InvalidDataException("Invalid overlay texture table.");
+        byte[] text=Encoding.UTF8.GetBytes(path+'\0');using var output=new MemoryStream();
+        output.Write(b.AsSpan(0,16+nt*4));output.Write(BitConverter.GetBytes(checked((ushort)strings)));output.Write(new byte[2]);
+        output.Write(b.AsSpan(16+nt*4,(count-nt)*4));output.Write(b.AsSpan(start,strings));output.Write(text);
+        output.Write(b.AsSpan(start+strings,sb+ns*12-start-strings));output.Write(BitConverter.GetBytes(sampler));output.Write(BitConverter.GetBytes(0u));output.WriteByte((byte)nt);output.Write(new byte[3]);
+        output.Write(b.AsSpan(sb+ns*12));b=output.ToArray();b[12]++;W(b,8,strings+text.Length);W(b,4,b.Length);W(b,h+4+text.Length+6,ns+1);return b;
+    }
 }

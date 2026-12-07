@@ -36,6 +36,7 @@ public sealed partial class Plugin
                 shell.Draw("Aetherform","",[
                     new Destination("body","Body","",DrawBody){DrawIcon=PageIcons.For(PageIcon.Body)},
                     new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
+                    new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=PageIcons.For(PageIcon.Details)},
                     new Destination("physics","Physics","",DrawPhysics){DrawIcon=PageIcons.For(PageIcon.Physics)},
                     new Destination("refits","Installation & refits","",DrawInstallation){DrawIcon=PageIcons.For(PageIcon.Refits)},
                     new Destination("integrations","Integrations","",DrawIntegrations){DrawIcon=PageIcons.For(PageIcon.Integrations)}

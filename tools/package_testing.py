@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Adds native clan marks and reusable traditional/shader overlays with preset colours and shader custom colours. Adds Off/Self/Everyone Miqote tails and existing replacement ears, with Off/Highlights ear tips. Reconstructs supported hair/face replacements from verified game files. Everyone includes supported NPC assets. Vanilla-ear tufts/tips and replacement-ear earring fitting are not included yet. Live visual, character targeting and collection-switching QA remains pending. Retains current stable refit/runtime fixes.')
+                Changelog='Adds all fifteen supplied JxT packs as nineteen shader overlay designs/variants alongside Kitty marks, with colour presets and independent custom ink colours. Adds an Overlays page to add, select, reorder and remove layers. Wolfy shares Kitty colour options. Corrects overlay texture binding that could tint the whole skin and vary with viewing angle; supports mixed-resolution masks. Preserves native Aetherloom controls, tails/ears and stable refit/runtime fixes. Credits Juliet / Juliext (JxT). In-game visual confirmation remains pending; vanilla-ear tufts/tips and replacement-ear earring fitting are not included yet.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

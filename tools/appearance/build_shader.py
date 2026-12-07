@@ -11,13 +11,16 @@ from patch_helpers import binding, relocate
 def crc(name): return zlib.crc32(name.encode()) ^ 0xffffffff
 PARAMETERS = [crc(f'g_AetherformOverlayColor{i}') for i in range(4)]
 SAMPLER = crc('g_SamplerAetherformOverlay')
+PALETTES = [crc(f'g_SamplerAetherformPalette{i}') for i in range(4)]
 
 def helper(mat, custom, frame, diffuse, sampler, texture):
+    palette_declarations='\n'.join(f'Texture2D<float4> palette{i}:register(t{texture+1+i});' for i in range(4))
     source = f'''cbuffer Material:register(b{mat}) {{ float4 material[30]; }};
 cbuffer Customize:register(b{custom}) {{ float4 customize[7]; }};
 cbuffer Frame:register(b{frame}) {{ float4 frame[1]; }};
 Texture2D<float4> diffuseMap:register(t{diffuse});
 Texture2D<float4> overlayMap:register(t{texture});
+{palette_declarations}
 SamplerState normalSampler:register(s{sampler});
 float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0 {{
  float bias=material[16].x+frame[0].w;
@@ -30,13 +33,17 @@ float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0 {{
         source += f'''float4 layer{i}=material[{26+i}];
  float3 ink{i}=lerp(layer{i}.rgb,customize[2].rgb,(float)(layer{i}.w>=0.5));
  ink{i}=lerp(ink{i},customize[3].rgb,(float)(layer{i}.w>=1.5));
+ float3 art{i}=palette{i}.SampleBias(normalSampler,uv,bias).rgb;
+ art{i}=lerp(art{i}/12.92,pow(max((art{i}+.055)/1.055,0),2.4),step(.04045,art{i}));
+ ink{i}=lerp(ink{i},art{i},(float)(layer{i}.w>=2.5));
  result=lerp(result,ink{i}*shading,masks.{channel}*(float)(layer{i}.w>=0));
 '''
     source += 'return result; }'
     blob=compile_hlsl(source); t=disassemble(blob); parts=dict(chunks(blob)); _, code=instructions(parts.get(b'SHEX',parts.get(b'SHDR'))); lines=asm_lines(t)
     body=[ins for line,ins in zip(lines,code) if not line.startswith('dcl_') and line!='ret']
     assert not any(line.startswith(('if','loop','call','discard','retc')) for line in lines)
-    declaration=next(ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and f't{texture}' in line)
+    declaration=[ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and any(re.search(r'\bt'+str(slot)+r'\b',line) for slot in range(texture,texture+5))]
+    assert len(declaration)==5
     return body,int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]),declaration,source
 
 def reflection(body):
@@ -78,7 +85,7 @@ def patch(blob):
         if not line.startswith(('dcl_temps ',f'dcl_constantbuffer CB{mat}[')):assert a==b
     code[point+1:point+1]=[first]+relocate(body,base,result,old_temps+2)+[last]
     at=next(i for i,line in enumerate(lines) if line.startswith('dcl_resource_'))
-    code.insert(at,decl)
+    code[at:at]=decl
     words=[version,0]+[word for ins in code for word in ins];words[1]=len(words)
     replacement=struct.pack('<'+'I'*len(words),*words)
     rebuilt=container([(n,replacement if n in (b'SHEX',b'SHDR') else reflection(b) if n==b'RDEF' else b) for n,b in parts if n!=b'STAT'])
@@ -86,10 +93,12 @@ def patch(blob):
 
 def build(original):
     native=Shpk(original);assert native.param_size==416 and native.has_defaults
-    name=b'g_SamplerAetherformOverlay\0';name_offset=len(original)-native.strings_offset
+    names=[b'g_SamplerAetherformOverlay\0']+[f'g_SamplerAetherformPalette{i}\0'.encode() for i in range(4)]
+    name_offsets=[len(original)-native.strings_offset+sum(map(len,names[:i])) for i in range(5)]
+    resource_ids=[SAMPLER]+PALETTES
     metadata=bytearray(original[:88]);payload=bytearray();patched=[];sources={}
     for s in native.shaders:
-        result=patch(s['blob']) if s['stage']=='ps' and s['index'] not in native.hro_indices else None
+        result=patch(s['blob']) if s['stage']=='ps' else None
         blob=s['blob'] if result is None else result[0]
         if result is not None:patched.append((s['index'],blob));sources[str(s['index'])]=result[2]
         resources=[]
@@ -97,7 +106,8 @@ def build(original):
             values=list(values)
             if kind=='cb' and values[0]==0x64d12851:values[-1]=30
             resources.append((kind,values))
-        if result is not None:resources.append(('texture',[SAMPLER,name_offset,len(name)-1,1,result[1],0]))
+        if result is not None:
+            for i in range(5):resources.append(('texture',[resource_ids[i],name_offsets[i],len(names[i])-1,1,result[1]+i,0]))
         # Resource entries are grouped in the order declared by ShPk.
         resources.sort(key=lambda r:['cb','sampler','uav','texture'].index(r[0]))
         while len(payload)%4:payload.append(0)
@@ -116,17 +126,22 @@ def build(original):
             values=list(values)
             if k=='cb' and values[0]==0x64d12851:values[-1]=30
             metadata.extend(struct.pack('<II4H',*values));globals_end=max(globals_end,pos+16)
-        if kind=='texture':metadata.extend(struct.pack('<II4H',SAMPLER,name_offset,len(name)-1,1,65535,0))
+        if kind=='texture':
+            # Global resource slots classify ownership, rather than a DXBC t-register.
+            # Like native diffuse/normal/mask, these are material textures (2).
+            # 65535 leaves them outside the material binding set in the game.
+            for i in range(5):metadata.extend(struct.pack('<II4H',resource_ids[i],name_offsets[i],len(names[i])-1,1,2,0))
     metadata.extend(original[globals_end:native.blobs_offset])
     struct.pack_into('<I',metadata,32,480);struct.pack_into('<H',metadata,36,native.param_count+4)
-    struct.pack_into('<H',metadata,46,struct.unpack_from('<H',original,46)[0]+1)
+    struct.pack_into('<H',metadata,46,struct.unpack_from('<H',original,46)[0]+5)
     struct.pack_into('<II',metadata,16,len(metadata),len(metadata)+len(payload))
-    out=metadata+payload+original[native.strings_offset:]+name;struct.pack_into('<I',out,12,len(out))
+    out=metadata+payload+original[native.strings_offset:]+b''.join(names);struct.pack_into('<I',out,12,len(out))
     check=Shpk(out);assert check.param_size==480 and check.param_count==native.param_count+4
+    assert all(next(v for k,p,v in check.global_resources if k=='texture' and v[0]==id)[4]==2 for id in resource_ids)
     for a,b in zip(native.shaders,check.shaders):
         if a['stage']!='ps' or a['index'] not in {i for i,_ in patched}:assert a['blob']==b['blob']
     gpu_validate_pixel_shaders(patched)
-    return bytes(out),{'Parameters':PARAMETERS,'Sampler':SAMPLER,'PatchedVariants':len(patched),'NativeInstructionsPreserved':True,'GameRendered':False},sources
+    return bytes(out),{'Parameters':PARAMETERS,'Sampler':SAMPLER,'PaletteSamplers':PALETTES,'PatchedVariants':len(patched),'NativeInstructionsPreserved':True,'GameRendered':False},sources
 
 if __name__=='__main__':
     import argparse

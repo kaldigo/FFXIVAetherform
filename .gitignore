@@ -4,6 +4,5 @@ out/
 payload/
 *.pmp
 *.zip
-!/assets/appearance.zip
 __pycache__/
 /artifacts/

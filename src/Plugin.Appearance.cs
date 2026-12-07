@@ -65,8 +65,13 @@ public sealed partial class Plugin
         if (wardrobeRevision.Length == 0) return;
         var local = pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
         Guid source = local.Item1 ? AppearanceSource(local.Item3.Item1) : Guid.Empty;
+        if(wardrobeNativeState!=null&&source!=Guid.Empty&&wardrobeNativeGlobals!=source+"|"+NativeWardrobeRevision)
+        {
+            wardrobeNativeFiles=NativeWardrobeFiles(source,NativeWardrobePreset(source,wardrobeNativeState),wardrobeNativeBody);
+            wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;
+        }
         var options = profiles.Presets.Miqote;
-        bool self = objects.LocalPlayer?.Customize[0] == 4 && (options.Tails == AppearanceScope.Self || options.Ears == AppearanceScope.Self);
+        bool self = wardrobeNativeState!=null || objects.LocalPlayer?.Customize[0] == 4 && (options.Tails == AppearanceScope.Self || options.Ears == AppearanceScope.Self);
         // Read settings from underlying collections, never from our self snapshot.
         var snapshots = new Dictionary<Guid, string>();
         var currentSettings = new Dictionary<Guid, Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>>();
@@ -78,7 +83,7 @@ public sealed partial class Plugin
             snapshots[id] = JsonSerializer.Serialize(settings.OrderBy(p => p.Key).Select(p => new { Mod=p.Key,p.Value.Enabled,p.Value.Priority,p.Value.Options }));
         }
         string revision = AppearanceAssets.Hash(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new {
-            options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => p.Value.Overlays),
+            options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => new{p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips}), wardrobeNativeState, wardrobeNativeFiles,
             snapshots, wardrobeRevision, Source = source, Self = self,
             Body = bodyActive.Select(p => new { Collection=p.Key, Revision=p.Value.Key, p.Value.Priority }).ToArray()
         })));
@@ -90,6 +95,7 @@ public sealed partial class Plugin
                 var result = completed.GetAwaiter().GetResult();
                 if (result.Revision == revision)
                 {
+                    foreach(var pair in wardrobeNativeFiles)result.Self[pair.Key]=pair.Value;
                     var redraw=appearanceCollections.Union(result.Collections.Keys).ToArray();
                     // Restore the real actor binding before copying its current metadata.
                     ReleaseAppearanceSelf();
@@ -118,7 +124,7 @@ public sealed partial class Plugin
         var captures = new Dictionary<Guid, Dictionary<string,byte[]?>>();
         var allowed = new Dictionary<Guid, HashSet<string>>();
         string[] modelPaths = appearance.Manifest.Models.Keys.ToArray();
-        string[] materialPaths = appearance.Manifest.Overlays.SelectMany(d => d.Masks.Keys).Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
+        string[] materialPaths = appearance.Manifest.OverlayMaterials.Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
         try
         {
         foreach (Guid id in currentSettings.Keys)
@@ -129,7 +135,9 @@ public sealed partial class Plugin
                 var inputs = new Dictionary<string,byte[]?>();
                 var (code, paths, _) = pi.GetIpcSubscriber<Guid,string[],string[],(int,string[],string[][])>("Penumbra.ResolvePaths").InvokeFunc(id,materialPaths,[]);
                 Check(code); if (paths.Length != materialPaths.Length) throw new InvalidDataException("Incomplete overlay source resolution.");
-                for (int i = 0; i < paths.Length; i++) inputs[materialPaths[i]] = Path.IsPathFullyQualified(paths[i]) ? File.ReadAllBytes(paths[i]) : gameData.GetFile(paths[i])?.Data;
+                for (int i = 0; i < paths.Length; i++) inputs[materialPaths[i]] = materialPaths[i]=="shader/sm5/shpk/skin.shpk"
+                    ?gameData.GetFile(materialPaths[i])?.Data
+                    :Path.IsPathFullyQualified(paths[i]) ? File.ReadAllBytes(paths[i]) : gameData.GetFile(paths[i])?.Data;
                 captures[id] = inputs;
             }
             if (options.Ears != AppearanceScope.Off && options.ReplacementEars)
@@ -174,7 +182,6 @@ public sealed partial class Plugin
         if (options.Ears != AppearanceScope.Off && options.ReplacementEars)
         {
             ears = assets.Files(assets.Manifest.ReplacementEars);
-            if (options.HighlightTips) foreach (var (game,path) in assets.Files(assets.Manifest.HighlightTips)) ears[game] = path;
             foreach (var (game,recipe) in assets.Manifest.Models)
             {
                 downloadLifetime.Token.ThrowIfCancellationRequested();
@@ -183,7 +190,13 @@ public sealed partial class Plugin
                 ears[game] = assets.Generate(recipe,bytes);
             }
         }
-        Dictionary<string,string> Ears(Guid collection) => ears.Where(p => !assets.Manifest.Models.ContainsKey(p.Key) || allowed.GetValueOrDefault(collection)?.Contains(p.Key) == true).ToDictionary(p => p.Key,p => p.Value);
+        Dictionary<string,string> Ears(Guid collection)
+        {
+            var paths=ears.Where(p => !assets.Manifest.Models.ContainsKey(p.Key) || allowed.GetValueOrDefault(collection)?.Contains(p.Key) == true).ToDictionary(p => p.Key,p => p.Value);
+            bool highlights=book.Assignments.GetValueOrDefault(collection) is {} id&&book.Items.TryGetValue(id,out var p)?p.HighlightTips??options.HighlightTips:options.HighlightTips;
+            if(options.ReplacementEars&&highlights)foreach(var pair in assets.Files(assets.Manifest.HighlightTips))paths[pair.Key]=pair.Value;
+            return paths;
+        }
         var result = new Dictionary<Guid,Dictionary<string,string>>();
         foreach (Guid id in known)
         {
@@ -191,7 +204,7 @@ public sealed partial class Plugin
             if (AppearanceTarget.Includes(options.Tails,false,true)) foreach (var pair in tails) paths[pair.Key] = pair.Value;
             if (AppearanceTarget.Includes(options.Ears,false,true)) foreach (var pair in Ears(id)) paths[pair.Key] = pair.Value;
             if (book.Assignments.GetValueOrDefault(id) is {} assigned && book.Items.TryGetValue(assigned,out var preset) && inputs.TryGetValue(id,out var captured))
-                foreach (var pair in assets.Overlays(preset.Overlays,path => captured.GetValueOrDefault(path))) paths[pair.Key] = pair.Value;
+                foreach (var pair in assets.Overlays(preset.Overlays,path => captured.GetValueOrDefault(path),OverlayList.Rows(preset))) paths[pair.Key] = pair.Value;
             if (paths.Count > 0) result[id] = paths;
         }
         var personal = new Dictionary<string,string>();

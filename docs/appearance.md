@@ -6,7 +6,7 @@ release. Native rendering and collection switching still need in-game QA.
 
 ## Implemented
 
-- Body detail offers Clan marks with the existing colour presets and Custom.
+- Overlays offers an add/select layer list with colour presets and custom ink controls. Clan marks and tattoos share this reusable system.
   Coverage comes from the assets; there are no face/body selection controls.
 - Four independent shader mask channels allow marks and tattoos to coexist
   with separate colours. The catalogue can add another design without adding
@@ -61,6 +61,21 @@ marks there; its shared shader replacement is a conflicting source.
   marks on body variants. D3D11 shader creation is an artifact check, not visual QA.
 
 ## Catalogue authoring
+
+### Aetherloom wardrobe contract
+
+The additive native wardrobe integration is documented in the sibling
+`Aetherloom/docs/wardrobe/native-aetherform.md`. Wardrobe V1 signatures are
+unchanged. Capability detection and separate global read/apply endpoints keep
+plugin-wide tail/ear scopes out of presets and preview requests. Overlays and
+Off/Highlights ear-tip colour are per preset. Older saved presets retain the old
+global HighlightTips value as a fallback until an explicit preset choice is made.
+
+Native wardrobe previews compose generated resources in the existing owned
+temporary collection, using clean source inputs and resolved preview refits.
+Live native choices are projected through the owned Self appearance layer.
+Neither path changes the saved global scope settings. Unsupported vanilla-ear
+features and missing tattoo artwork are not advertised as working options.
 
 `appearance.json` schema 1 contains `Overlays`, native shader parameters,
 generated assets, model recipes, and SHA-256 hashes for all referenced files.

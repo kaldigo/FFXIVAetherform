@@ -41,7 +41,7 @@ def prepare(a):
             name='data/'+digest(data)+suffix;assets[name]=data;return name
         def take(z,path):return add(z.read(path.replace('\\','/')),Path(path.replace('\\','/')).suffix)
         native=(a.raw/'shader/sm5/shpk/skin.shpk').read_bytes();shader,report,_=build(native)
-        manifest.update(Shader=add(shader,'.shpk'),ShaderSourceHash=digest(native),Sampler=report['Sampler'],Parameters=report['Parameters'])
+        manifest.update(Shader=add(shader,'.shpk'),ShaderSourceHash=digest(native),Sampler=report['Sampler'],Parameters=report['Parameters'],PaletteSamplers=report['PaletteSamplers'],PatchedVariants=report['PatchedVariants'])
         for game,local in tf.items():
             if game in models:
                 source=(a.raw/game).read_bytes();result=tuft.read(local.replace('\\','/'));patch=recipe(source,result)

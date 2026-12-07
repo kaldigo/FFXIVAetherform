@@ -27,6 +27,9 @@ public sealed partial class Plugin
         pi.GetIpcProvider<string,uint,string>("Aetherform.GetWardrobeOptions.V1").RegisterFunc(WardrobeOptions);
         pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").RegisterFunc(ApplyWardrobe);
         pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").RegisterAction(ReleaseWardrobe);
+        pi.GetIpcProvider<string>("Aetherform.GetAppearanceCapabilities.V1").RegisterFunc(AppearanceCapabilities);
+        pi.GetIpcProvider<string>("Aetherform.GetAppearanceGlobals.V1").RegisterFunc(AppearanceGlobals);
+        pi.GetIpcProvider<string,string,string>("Aetherform.ApplyAppearanceGlobals.V1").RegisterFunc(ApplyAppearanceGlobals);
     }
     private void DisposeWardrobe()
     {
@@ -35,6 +38,9 @@ public sealed partial class Plugin
         pi.GetIpcProvider<string,uint,string>("Aetherform.GetWardrobeOptions.V1").UnregisterFunc();
         pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").UnregisterFunc();
         pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").UnregisterAction();
+        pi.GetIpcProvider<string>("Aetherform.GetAppearanceCapabilities.V1").UnregisterFunc();
+        pi.GetIpcProvider<string>("Aetherform.GetAppearanceGlobals.V1").UnregisterFunc();
+        pi.GetIpcProvider<string,string,string>("Aetherform.ApplyAppearanceGlobals.V1").UnregisterFunc();
     }
     private void CleanupWardrobePreviews()
     {
@@ -92,6 +98,8 @@ public sealed partial class Plugin
                 if(mod==null)throw new InvalidDataException("Link "+IntegrationIds.Name(integration)+" in Aetherform first.");
                 setting.Managed=true;setting.Enabled=choice!="Off";setting.Choice=choice;setting.ModIdentity=mod.Identity;ValidateIntegration(integration,setting);
             }
+        if(appearance==null&&WardrobeAppearance.HasChoices(state))throw new InvalidDataException("Aetherform appearance assets are still loading.");
+        WardrobeAppearance.Apply(preset,state,appearance?.Manifest.Overlays??[]);
         return preset;
     }
     private void ScanWardrobeMods()
@@ -170,7 +178,13 @@ public sealed partial class Plugin
                 string status=ready?"Existing refit ready.":controls.Count>0?"Refit pending - settings can be saved.":wardrobeMods.Count==0&&wardrobeScan!=null?"Discovering refit settings...":"No additional settings for this item.";
                 return JsonSerializer.Serialize(new{Revision=wardrobeRevision,Status=status,RefitReady=ready,Settings=controls.DistinctBy(c=>c.Key)});
             }
-            Guid collection=WardrobeSource();var preset=WardrobePreset(collection,state);
+            Guid collection=WardrobeSource();
+            if(bodyCatalog==null||body==null)
+            {
+                NativeWardrobeControls(controls,NativeWardrobePreset(collection,state));
+                return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision,Status=appearance!=null?"Native appearance settings supplied by Aetherform. Body settings are not ready.":"Aetherform appearance assets are still loading.",Settings=controls});
+            }
+            var preset=WardrobePreset(collection,state);
             foreach(string part in new[]{"Chest","Legs"})
             {
                 var choices=BodySelection.Options(bodyCatalog!,part);if(choices.Length>0)controls.Add(new("part:"+part,part=="Chest"?"Chest shape":"Leg shape","Body shape","Choice",BodySelection.Pick(preset.Body,part),choices));
@@ -197,10 +211,14 @@ public sealed partial class Plugin
             foreach(var (key,label,value) in new[]{("Finger1","Fingernails · Colour 1",preset.Nails.Finger1),("Finger2","Fingernails · Colour 2",preset.Nails.Finger2),("Toe1","Toenails · Colour 1",preset.Nails.Toe1),("Toe2","Toenails · Colour 2",preset.Nails.Toe2)})controls.Add(new("nail:"+key,label,"Nails","Color",value,[]));
             foreach(string id in IntegrationIds.All)
             {
+                // Keep explicit legacy saved choices editable without presenting
+                // standalone mods as the only path on native-capable versions.
+                if(appearance!=null&&!state.ContainsKey("integration:"+id))continue;
                 var choice=preset.Integration(id);var mod=LinkedMod(id,choice)??integrationMods.FirstOrDefault(m=>m.Family==id);
                 controls.Add(new("integration:"+id,id==IntegrationIds.Stripe?"Aetherstripe":"Aethertuft tips","Miqo'te","Choice",choice.Enabled?choice.Choice:"Off",(mod?.Groups.GetValueOrDefault(IntegrationGroup(id))??[]).Prepend("Off").ToArray(),mod!=null,4));
             }
-            return JsonSerializer.Serialize(new{Revision=wardrobeRevision,Status="Settings supplied by Aetherform",Settings=controls});
+            NativeWardrobeControls(controls,preset);
+            return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision,Status="Settings supplied by Aetherform",Settings=controls});
         }
         catch(Exception ex){return JsonSerializer.Serialize(new{Status=ex.Message,Settings=Array.Empty<WardrobeControl>()});}
     }
@@ -214,12 +232,13 @@ public sealed partial class Plugin
                 throw new InvalidDataException("Refusing a preview context for a character not owned by Aetherloom.");
             var state=JsonSerializer.Deserialize<Dictionary<string,string>>(json)??[];
             var gear=JsonSerializer.Deserialize<Dictionary<uint,Dictionary<string,string>>>(gearJson)??[];
+            if(WardrobeAppearance.HasChoices(state)&&appearance==null)throw new InvalidDataException("Aetherform appearance assets are still loading.");
             if(state.Count==0 && gear.Count==0 && context.EndsWith("Live",StringComparison.Ordinal)){ReleaseWardrobe(context);return "";}
             Guid source=WardrobeSource();ScanWardrobeMods();
             var (code,sourceSettings)=WardrobeContract.EffectiveSettings(source,pi.GetIpcSubscriber<Guid,bool,bool,int,(int,Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>?)>("Penumbra.GetAllModSettings").InvokeFunc);
             Check(code);if(sourceSettings==null)throw new InvalidDataException("Penumbra settings are unavailable.");
             string snapshot=JsonSerializer.Serialize(sourceSettings.Where(p=>p.Value.Enabled).OrderBy(p=>p.Key).Select(p=>new{Mod=p.Key,p.Value.Priority,p.Value.Options}));
-            string revision=source+"|"+json+"|"+gearJson+"|"+bodyDataRevision+"|"+wardrobeRevision+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
+            string revision=source+"|"+json+"|"+gearJson+"|"+bodyDataRevision+"|"+wardrobeRevision+"|"+NativeWardrobeRevision+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
             if(wardrobeContexts.TryGetValue(context,out var existing)&&existing.Revision==revision)
             {
                 if(existing.Preview)AssignPreviewCollection(existing.Collection,actor);
@@ -229,7 +248,7 @@ public sealed partial class Plugin
             }
             if(wardrobeContexts.TryGetValue(context,out var oldLive)&&!oldLive.Preview&&oldLive.Collection!=source)ReleaseWardrobe(context);
             string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
-            bool overrides=state.Keys.Any(k=>k!="$race")||gear.Count>0;
+            bool overrides=WardrobeAppearance.RequiresBody(state)||gear.Count>0;
             AetherPreset? preset=null;ManagedBody.Resolved? bodyResources=null;var nailFiles=new Dictionary<string,string>();var files=new Dictionary<string,string>();string manipulations="";
             if(bodyCatalog!=null && body!=null && (overrides || sourceSettings.TryGetValue(body,out var enabledBody)&&enabledBody.Enabled))
             {
@@ -253,9 +272,9 @@ public sealed partial class Plugin
             try
             {
                 if(preview)AssignPreviewCollection(target,actor);
-                var previewMods=preview?new WardrobePreviewMods(pi,source,target,root,
+                var previewMods=preview?WithoutNativeAppearance(source,()=>new WardrobePreviewMods(pi,source,target,root,
                     sourceSettings.Where(p=>p.Value.Enabled).SelectMany(p=>wardrobePaths.GetValueOrDefault(p.Key)??[]),
-                    sourceSettings.ToDictionary(p=>p.Key,p=>p.Value.Priority),tag):null;
+                    sourceSettings.ToDictionary(p=>p.Key,p=>p.Value.Priority),tag)):null;
                 // Resolve only finished fits compatible with the requested body; no generation or permanent activation here.
                 if(preset!=null && body!=null)
                 {
@@ -284,10 +303,14 @@ public sealed partial class Plugin
                 }
                 }
                 previewMods?.Publish();
+                var native=appearance!=null&&(preview||WardrobeAppearance.HasChoices(state))
+                    ?NativeWardrobeFiles(source,NativeWardrobePreset(source,state),previewMods?.ResolvedRedirects??files):new Dictionary<string,string>();
                 const int priority=int.MaxValue-512;
-                var overridesFiles=preview?nailFiles:files;
+                var overridesFiles=preview?new Dictionary<string,string>(nailFiles):files;
+                if(preview)foreach(var pair in native)overridesFiles[pair.Key]=pair.Value;
                 if(overridesFiles.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,overridesFiles,preview?"":manipulations,priority));
                 if(preview)AssignPreviewCollection(target,actor);
+                else {wardrobeNativeState=WardrobeAppearance.HasChoices(state)?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;}
                 wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);
                 CleanupWardrobePreviews();
                 log.Information("Configured wardrobe {Context}: actor {Actor}, source {Source}, target {Target}, enabled source mods {Mods}, snapshot redirects {Snapshot}, body redirects {Files}",context,actor,source,target,sourceSettings.Count(p=>p.Value.Enabled),previewMods?.RedirectCount??0,files.Count);
@@ -361,6 +384,7 @@ public sealed partial class Plugin
     });
     private void ReleaseWardrobe(string context)
     {
+        if(context=="Aetherloom.Live"){wardrobeNativeState=null;wardrobeNativeFiles.Clear();wardrobeNativeBody.Clear();wardrobeNativeGlobals="";}
         wardrobeErrors.Remove(context);
         if(!wardrobeContexts.Remove(context,out var value))return;
         try
