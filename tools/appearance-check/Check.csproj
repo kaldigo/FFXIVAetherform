@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><Compile Include="../../src/AppearanceOptions.cs" Link="AppearanceOptions.cs" /><Compile Include="../../src/AppearanceMaterial.cs" Link="AppearanceMaterial.cs" /><Compile Include="../../src/AppearanceAssets.cs" Link="AppearanceAssets.cs" /><Compile Include="../../src/PresetBook.cs" Link="PresetBook.cs" /><Compile Include="../../src/PresetPlan.cs" Link="PresetPlan.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/WardrobeAppearance.cs" Link="WardrobeAppearance.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/OverlayPalette.cs" Link="OverlayPalette.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/OverlayList.cs" Link="OverlayList.cs" /></ItemGroup>
+</Project>

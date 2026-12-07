@@ -1,0 +1,168 @@
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using Aetherform;
+
+void Check(bool value,string message) { if (!value) throw new Exception(message); }
+void Reject(Action action,string message) { try { action(); } catch (InvalidDataException) { return; } throw new Exception(message); }
+byte[] MaterialFixture(string shaderName,bool diffuse)
+{
+    byte[] path=Encoding.ASCII.GetBytes("chara/test.tex\0"),name=Encoding.ASCII.GetBytes(shaderName+'\0');
+    using var stream=new MemoryStream();using var writer=new BinaryWriter(stream,Encoding.UTF8,true);
+    writer.Write(0x01000003u);writer.Write((ushort)0);writer.Write((ushort)0);writer.Write((ushort)(path.Length+name.Length));writer.Write((ushort)path.Length);
+    writer.Write(new byte[]{1,0,0,0});writer.Write(0u);writer.Write(path);writer.Write(name);
+    writer.Write((ushort)0);writer.Write((ushort)0);writer.Write((ushort)0);writer.Write((ushort)1);writer.Write(0u);
+    writer.Write(diffuse?0x115306beu:0x0c5ec1f1u);writer.Write(0u);writer.Write(0u);
+    byte[] bytes=stream.ToArray();BitConverter.GetBytes((ushort)bytes.Length).CopyTo(bytes,4);return bytes;
+}
+var shader=new OverlayDefinition{Id="marks",Name="Marks",Method=OverlayMethod.Shader,Colors=new(){["Hair"]="Hair",["Highlights"]="Highlights",["Sun"]="#956556"}};
+Check(shader.ResolveColor(new(){Color="Hair"}).W==1,"Hair binding lost");
+Check(shader.ResolveColor(new(){Color="Highlights"}).W==2,"Highlight binding lost");
+Check(shader.ResolveColor(new(){Color="Custom",Custom="#FFFFFF"})==new Vector4(1,1,1,0),"Custom color is not independent");
+Reject(()=>shader.ResolveColor(new(){Color="Custom",Custom="invalid"}),"Invalid custom colour accepted");
+var classic=new OverlayDefinition{Method=OverlayMethod.Texture,Name="Classic",Colors=new(){["Preset"]="#956556"}};
+var multi=new OverlayDefinition{Id="multi",Name="Two inks",Method=OverlayMethod.Shader,Colors=new(){["Original"]="#FF0000"},ColorChannels=["Primary","Secondary"],CustomDefaults=["#FF0000","#00FF00"]};
+var multiChoice=new OverlayChoice{Enabled=true,Color="Custom",Custom="#FF0000",CustomColors=["#00FF00"]};
+byte[] region=Encoding.ASCII.GetBytes("AFR1").Concat(BitConverter.GetBytes((ushort)2)).Concat(BitConverter.GetBytes((ushort)1)).Concat(new byte[]{255,0,0,0,0,255,0,0}).ToArray();
+byte[] twoInk=OverlayPalette.Custom(region,multi,multiChoice);
+byte[] edgePalette=Encoding.ASCII.GetBytes("AFI1").Concat(BitConverter.GetBytes((ushort)2)).Concat(BitConverter.GetBytes((ushort)1)).Concat(new byte[]{255,255,255,255,0,0,0,0}).ToArray();
+byte[] edgeTex=OverlayPalette.Preset(edgePalette);int edgeMip=BitConverter.ToInt32(edgeTex,32);
+Check(edgeTex[edgeMip]==255&&edgeTex[edgeMip+1]==255&&edgeTex[edgeMip+2]==255,"Palette mipmaps darken ink against transparent background");
+Check(twoInk[82]==255&&twoInk[81]==0&&twoInk[86]==0&&twoInk[85]==255,"Custom ink regions collapsed to one colour");
+multi.SetCustomColor(multiChoice,1,"#0000FF");byte[] changedInk=OverlayPalette.Custom(region,multi,multiChoice);
+Check(changedInk[82]==255&&changedInk[84]==255&&changedInk[85]==0,"Secondary custom colour changed the primary region");
+var legacyMulti=new OverlayChoice{Color="Custom",Custom="#123456"};Check(multi.CustomColor(legacyMulti,1)=="#123456","Old single-colour saved presets changed appearance");
+Check(multi.NewChoice().CustomColors.SequenceEqual(new[]{"#00FF00"}),"New designs did not initialize their original secondary colours");
+var multiIpc=new AetherPreset();WardrobeAppearance.Apply(multiIpc,new Dictionary<string,string>{{"appearance:overlay:multi:enabled","true"},{"appearance:overlay:multi:color","Custom"},{"appearance:overlay:multi:custom","#112233"},{"appearance:overlay:multi:custom:1","#445566"}},[multi]);
+Check(multiIpc.Overlays["multi"].Custom=="#112233"&&multiIpc.Overlays["multi"].CustomColors.SequenceEqual(new[]{"#445566"}),"Wardrobe IPC lost an independently selected secondary ink colour");
+var multiCopy=multiIpc.Copy();multiCopy.Overlays["multi"].CustomColors[0]="#ABCDEF";Check(multiIpc.Overlays["multi"].CustomColors[0]=="#445566","Preset copies share secondary colour storage");
+Check(!classic.ColorChoices.Contains("Custom"),"Classic overlays offer custom colours");
+Reject(()=>classic.ResolveColor(new(){Color="Custom"}),"Classic custom colour accepted");
+Check(!AppearanceTarget.Includes(AppearanceScope.Off,true,true),"Off includes self");
+Check(AppearanceTarget.Includes(AppearanceScope.Self,true,true)&&!AppearanceTarget.Includes(AppearanceScope.Self,false,true),"Self leaks to others");
+Check(AppearanceTarget.Includes(AppearanceScope.Everyone,false,true),"Everyone excludes NPCs");
+Check(!AppearanceTarget.Includes(AppearanceScope.Everyone,false,false),"Non-Miqote targeted");
+var old=JsonSerializer.Deserialize<PresetBook>("{\"Items\":{},\"Assignments\":{}}")!;
+Check(old.Miqote.Tails==AppearanceScope.Off&&old.Miqote.Ears==AppearanceScope.Off,"Old configuration enables appearance changes");
+var preset=new AetherPreset{Overlays=new(){["marks"]=new(){Enabled=true,Color="Custom",Custom="#123456"}}};
+Check(OverlayList.Rows(preset).SequenceEqual(new[]{"marks"})&&preset.OverlayOrder.Count==0,"Old enabled overlays were not migrated without mutating the preset");
+var listDraft=preset.Copy();OverlayList.Add(listDraft);string pending=OverlayList.Rows(listDraft).Last();
+Reject(()=>OverlayList.Validate(listDraft),"An empty overlay row can be applied");
+OverlayList.Select(listDraft,pending,multi);OverlayList.Validate(listDraft);
+Check(OverlayList.Rows(listDraft).SequenceEqual(new[]{"marks","multi"})&&listDraft.Overlays["multi"].Enabled,"Add/select overlay did not retain existing layers");
+Reject(()=>OverlayList.Select(listDraft,"multi",shader),"Duplicate overlay selection accepted");
+OverlayList.Move(listDraft,"multi",-1);Check(OverlayList.Rows(listDraft).SequenceEqual(new[]{"multi","marks"}),"Layer order was lost");
+OverlayList.Remove(listDraft,"marks");Check(!listDraft.Overlays["marks"].Enabled&&listDraft.Overlays["marks"].Custom=="#123456","Removing a layer lost its saved colour");
+Check(preset.OverlayOrder.Count==0&&preset.Overlays.Count==1&&preset.Overlays["marks"].Enabled,"Editing/discarding the layer list changed the original preset");
+var copied=preset.Copy();copied.Overlays["marks"].Custom="#FFFFFF";Check(preset.Overlays["marks"].Custom=="#123456","Copy shares overlay colours");
+var ipcTattoo=new OverlayDefinition{Id="ipcTattoo",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#010203"}};
+var ipcPreset=preset.Copy();var globals=new MiqoteOptions{Tails=AppearanceScope.Everyone,Ears=AppearanceScope.Self,HighlightTips=true};
+Check(!WardrobeAppearance.RequiresBody(new Dictionary<string,string>{{WardrobeAppearance.Tips,"Off"},{"appearance:overlay:marks:enabled","true"},{"$race","4"}}),"Native overlays unnecessarily require the managed body");
+Check(WardrobeAppearance.RequiresBody(new Dictionary<string,string>{{"part:Chest","Medium"}}),"Body overrides lost body readiness validation");
+string globalBefore=JsonSerializer.Serialize(globals),originalBefore=preset.Revision;
+WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:overlay:marks:enabled"]="true",["appearance:overlay:marks:color"]="Custom",["appearance:overlay:marks:custom"]="#AABBCC",["appearance:overlay:ipcTattoo:enabled"]="true",["appearance:overlay:ipcTattoo:color"]="Ink",[WardrobeAppearance.Tips]="Off"},[shader,ipcTattoo]);
+Check(ipcPreset.Overlays["marks"].Custom=="#AABBCC"&&ipcPreset.Overlays["ipcTattoo"].Color=="Ink","Independent overlay choices lost over wardrobe contract");
+Check(ipcPreset.HighlightTips==false&&preset.HighlightTips==null,"Ear-tip choice leaked into original preset");
+Check(preset.Revision==originalBefore&&JsonSerializer.Serialize(globals)==globalBefore,"Preview staging changed live appearance or global scope");
+var globalValues=new Dictionary<string,string>{{"Tails","Self"},{"Ears","Everyone"},{"ReplacementEars","false"}};
+var globalUpdate=WardrobeAppearance.GlobalUpdate(globals,globalBefore,globalValues);
+Check(globalUpdate.Tails==AppearanceScope.Self&&globalUpdate.Ears==AppearanceScope.Everyone&&!globalUpdate.ReplacementEars&&globalUpdate.HighlightTips,"Global update lost scope independence or legacy tip fallback");
+Check(JsonSerializer.Serialize(globals)==globalBefore,"Preparing global update changed live settings before Apply");
+Reject(()=>WardrobeAppearance.GlobalUpdate(globals,"stale revision",globalValues),"Stale global draft overwrote newer settings");
+globalValues["Tails"]="Unknown";Reject(()=>WardrobeAppearance.GlobalUpdate(globals,globalBefore,globalValues),"Unknown global scope accepted");
+globalValues["Tails"]="Self";globalValues[WardrobeAppearance.Tips]="Highlights";Reject(()=>WardrobeAppearance.GlobalUpdate(globals,globalBefore,globalValues),"Global contract accepted per-preset tips");
+var roundtrip=JsonSerializer.Deserialize<AetherPreset>(JsonSerializer.Serialize(ipcPreset))!;
+Check(roundtrip.HighlightTips==false&&roundtrip.Overlays["ipcTattoo"].Enabled,"Preset ear tips or tattoos did not survive restart");
+WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:overlay:marks:enabled"]="false"},[shader,ipcTattoo]);
+Check(!ipcPreset.Overlays["marks"].Enabled&&ipcPreset.Overlays["ipcTattoo"].Enabled,"Disabling marks also disabled tattoos");
+Reject(()=>WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{[WardrobeAppearance.Tips]="Red"},[shader,ipcTattoo]),"Extra ear-tip colours accepted");
+Reject(()=>WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:Tails"]="Everyone"},[shader,ipcTattoo]),"Preset contract accepted a global scope");
+Reject(()=>WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:overlay:unknown:enabled"]="true"},[shader,ipcTattoo]),"Unknown saved overlay silently applied");
+Reject(()=>WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:overlay:classic:color"]="Custom"},[new(){Id="classic",Name="Classic",Method=OverlayMethod.Texture,TextureOptions=new(){["Original"]=[]}}]),"Traditional overlay accepted custom through IPC");
+Guid first=Guid.NewGuid(),second=Guid.NewGuid();
+var listPreset=new AetherPreset{Overlays=new(){["marks"]=new(){Enabled=true,Color="Hair"}},OverlayOrder=["marks"]};
+WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[\"ipcTattoo\",\"marks\"]"},{"appearance:overlay:marks:enabled","false"}},[shader,ipcTattoo]);
+Check(listPreset.OverlayOrder.SequenceEqual(new[]{"ipcTattoo","marks"})&&listPreset.Overlays["ipcTattoo"].Enabled&&!listPreset.Overlays["marks"].Enabled,"Wardrobe order or disabled selected layer lost");
+WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[]"},{"appearance:overlay:retired:custom","#ABCDEF"}},[shader,ipcTattoo]);
+Check(listPreset.OverlayOrder.Count==0&&listPreset.Overlays.Values.All(c=>!c.Enabled),"Empty wardrobe list retained inherited overlays");
+Reject(()=>WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[\"marks\",\"marks\"]"}},[shader,ipcTattoo]),"Duplicate wardrobe layers accepted");
+Reject(()=>WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[\"unavailable\"]"}},[shader,ipcTattoo]),"Unavailable selected layer accepted");
+Reject(()=>WardrobeAppearance.Apply(listPreset,new Dictionary<string,string>{{WardrobeAppearance.Order,"[bad"}},[shader,ipcTattoo]),"Malformed layer list accepted");
+var before=new PresetBook{Items=new(){[preset.Id]=preset},Assignments=new(){[first]=preset.Id,[second]=preset.Id}};
+var after=JsonSerializer.Deserialize<PresetBook>(JsonSerializer.Serialize(before))!;after.Items[preset.Id].Overlays["marks"].Custom="#FFFFFF";
+Check(PresetPlan.Affected(before,after,[first,second]).Length==2,"Shared preset overlay change misses a collection");
+Check(!PresetPlan.BodyChanged(before,after),"Overlay edit unnecessarily rebuilds body/refits");
+after.Miqote.Tails=AppearanceScope.Everyone;Check(before.Miqote.Tails==AppearanceScope.Off,"Global scope staging changes applied settings");
+byte[] Mask(params byte[] data) => Encoding.ASCII.GetBytes("AFM1").Concat(BitConverter.GetBytes((ushort)2)).Concat(BitConverter.GetBytes((ushort)2)).Concat(data).ToArray();
+byte[] texture=AppearanceAssets.MaskTexture([Mask(255,255,255,255),Mask(0,64,128,255)]);
+Check(texture[80]==0&&texture[81]==0&&texture[82]==255&&texture[83]==0,"Mask channels were reordered incorrectly");
+int mip=BitConverter.ToInt32(texture,32);Check(texture[mip+2]==255&&texture[mip+1]==112&&texture[mip+3]==0,"Mip generation premultiplies mask channels by alpha");
+Reject(()=>AppearanceAssets.MaskTexture([Mask(1,2,3,4),new byte[12]]),"Invalid mask accepted");
+Reject(()=>AppearanceAssets.MaskTexture([new byte[3]]),"Truncated mask accepted");
+byte[] narrow=Encoding.ASCII.GetBytes("AFM1").Concat(BitConverter.GetBytes((ushort)1)).Concat(BitConverter.GetBytes((ushort)2)).Concat(new byte[]{0,200}).ToArray();
+byte[] resized=AppearanceAssets.MaskTexture([Mask(0,64,128,255),narrow]);
+Check(resized[81]==0&&resized[85]==0&&resized[89]==200&&resized[93]==200,"Mixed-resolution mask coverage lost its normalized UV placement");
+byte[] source=Encoding.ASCII.GetBytes("abcdef");
+using var patch=new MemoryStream();using(var writer=new BinaryWriter(patch,Encoding.UTF8,true)){writer.Write(0x31504641u);writer.Write(7);writer.Write((byte)0);writer.Write(3);writer.Write(1);writer.Write((byte)1);writer.Write(4);writer.Write(Encoding.ASCII.GetBytes("WXYZ"));}
+Check(Encoding.ASCII.GetString(AppearanceAssets.ApplyRecipe(source,patch.ToArray()))=="bcdWXYZ","Recipe reconstruction differs");
+byte[] invalid=patch.ToArray();BitConverter.GetBytes(100).CopyTo(invalid,13);Reject(()=>AppearanceAssets.ApplyRecipe(source,invalid),"Out-of-bounds recipe accepted");
+Console.WriteLine("Passed colour isolation, legacy/custom rules, scope targeting, old-config defaults, preset copy, mask mip integrity and recipe bounds checks.");
+
+if(args.Length==0)return;
+string root=Path.Combine(Path.GetTempPath(),"aetherform-appearance-check-"+Guid.NewGuid().ToString("N"));
+try
+{
+    var assets=new AppearanceAssets(args[0],root);
+    byte[] native=args.Length==1?MaterialFixture("skin.shpk",true):File.ReadAllBytes(args[1]);
+    byte[] nativeShader=args.Length==1?Encoding.ASCII.GetBytes("Routing test shader fixture"):File.ReadAllBytes(args[2]);
+    if(args.Length==1)assets.Manifest.ShaderSourceHash=AppearanceAssets.Hash(nativeShader);
+    uint[] ids=assets.Manifest.Parameters;
+    byte[] modified=AppearanceMaterial.Overlay(native,"chara/aetherform/test.tex",assets.Manifest.Sampler,ids,[new(1,0,0,0),new(0,1,0,0),new(0,0,0,-1),new(0,0,0,-1)]);
+    int U(byte[] b,int p)=>BitConverter.ToUInt16(b,p);
+    int Header(byte[] b)=>16+4*(b[12]+b[13]+b[14])+U(b,8)+b[15]+U(b,6);
+    int a=Header(native),b=Header(modified);
+    Check(modified[12]==native[12]+1&&U(modified,4)==modified.Length,"Material texture/header counts corrupted");
+    Check(U(modified,b)==U(native,a)+64&&U(modified,b+4)==U(native,a+4)+4&&U(modified,b+6)==U(native,a+6)+1,"Material constant or sampler counts corrupted");
+    Check(native.AsSpan(a+12,U(native,a+2)*8).SequenceEqual(modified.AsSpan(b+12,U(modified,b+2)*8)),"Native shading keys changed");
+    Reject(()=>AppearanceMaterial.Overlay(modified,"chara/test.tex",assets.Manifest.Sampler,ids,new Vector4[4]),"Repeated shader application accepted");
+    var clan=new Dictionary<string,OverlayChoice>{{"clan-marks",new(){Enabled=true,Color="Custom",Custom="#123456"}}};
+    byte[]? Read(string game)=>game=="shader/sm5/shpk/skin.shpk"?nativeShader:native;
+    var rendered=assets.Overlays(clan,Read);
+    // A real Bibo body-hair material is an optional local regression fixture.
+    // CI uses a skin fixture with the shader name changed to hair.shpk and its
+    // diffuse sampler removed, reproducing the catalogue's unrelated target.
+    byte[] hair=AppearanceMaterial.Shader(native,"hair.shpk");int hh=Header(hair),ss=hh+12+U(hair,hh+2)*8+U(hair,hh+4)*8;
+    int diffuseIndex=Enumerable.Range(0,U(hair,hh+6)).Single(i=>BitConverter.ToUInt32(hair,ss+i*12)==0x115306be);
+    int remove=ss+diffuseIndex*12;
+    hair=hair.Take(remove).Concat(hair.Skip(remove+12)).ToArray();BitConverter.GetBytes((ushort)hair.Length).CopyTo(hair,4);BitConverter.GetBytes((ushort)(U(hair,hh+6)-1)).CopyTo(hair,hh+6);
+    if(args.Length>3)hair=File.ReadAllBytes(args[3]);
+    Check(!AppearanceMaterial.IsSkin(hair),"Body hair was classified as skin");
+    Reject(()=>AppearanceMaterial.DiffusePath(hair),"Body-hair fixture unexpectedly has a diffuse sampler");
+    const string hairRoute="chara/aetherform/test-body-hair.mtrl";
+    assets.Manifest.MaterialCandidates=[..assets.Manifest.MaterialCandidates,hairRoute];
+    var withHair=assets.Overlays(clan,game=>game==hairRoute?hair:Read(game));
+    Check(!withHair.ContainsKey(hairRoute)&&withHair.Count==rendered.Count&&rendered.All(p=>withHair.GetValueOrDefault(p.Key)==p.Value),"Unrelated body hair aborted or changed valid skin overlays");
+    Console.WriteLine("Passed mixed skin/body-hair candidate regression; body hair without a diffuse sampler is left untouched.");
+    Check(rendered.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&!rendered.ContainsKey("shader/sm5/shpk/skin.shpk")&&rendered.Keys.Any(k=>k.EndsWith(".mtrl")),"Clan marks did not generate isolated shader resources");
+    var tattoo=new OverlayDefinition{Id="tattoo-test",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#102030"},Masks=new(assets.Manifest.Overlays[0].Masks)};
+    assets.Manifest.Overlays.Add(tattoo);clan[tattoo.Id]=new(){Enabled=true,Color="Ink"};
+    var combined=assets.Overlays(clan,Read);
+    Check(combined.Count==rendered.Count,"Second overlay replaced or duplicated material bindings");
+    Check(combined.Any(p=>p.Key.EndsWith(".mtrl")&&rendered[p.Key]!=p.Value),"Tattoo did not get independent shader constants");
+    Check(clan["clan-marks"].Custom=="#123456","Tattoo changed clan-mark colour");
+    var reordered=assets.Overlays(clan,Read,[tattoo.Id,"clan-marks"]);
+    Check(reordered.Any(p=>p.Key.EndsWith(".mtrl")&&combined[p.Key]!=p.Value),"Reordering overlays did not change shader layer bindings");
+    Reject(()=>assets.Overlays(clan,_=>new byte[20]),"Unsupported game shader accepted");
+    var fixedChoice=new Dictionary<string,OverlayChoice>{{"clan-marks",new(){Enabled=true,Color="Moon Two-tone"}}};
+    var legacy=assets.Overlays(fixedChoice,Read);
+    Check(legacy.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&!legacy.ContainsKey("shader/sm5/shpk/skin.shpk"),"Moon palette was not converted to an isolated shader");
+    var traditional=new OverlayDefinition{Id="legacy-test",Name="Traditional",Method=OverlayMethod.Texture,TextureOptions=new(){["Preset"]=new(){["chara/aetherform/test-legacy.tex"]=assets.Manifest.Tails.First(p=>p.Key.EndsWith(".tex")).Value}}};
+    assets.Manifest.Overlays.Add(traditional);clan[traditional.Id]=new(){Enabled=true,Color="Preset"};
+    var mixed=assets.Overlays(clan,Read);Check(mixed.ContainsKey("chara/aetherform/test-legacy.tex")&&mixed.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk"),"Traditional and shader overlays cannot coexist");
+    Console.WriteLine("Passed real catalogue extraction/hashes, native material preservation, custom clan marks, simultaneous independently coloured tattoo layer, shader-version rejection and shader Moon palette rendering.");
+}
+finally
+{
+    if(!Path.GetFullPath(root).StartsWith(Path.GetFullPath(Path.GetTempPath())+"aetherform-appearance-check-",StringComparison.OrdinalIgnoreCase))throw new Exception("Unexpected test directory");
+    if(Directory.Exists(root))Directory.Delete(root,true);
+}

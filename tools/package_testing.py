@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fixes preview body materials masking Aetherstripe. Body resources now use the assigned mod priority, integration layers retain their underlying body fallback, and only generated nail colours receive the high-priority material override in preview collections. Adds collision, fallback and shape-change regression checks plus integration resource diagnostics. Live collection behaviour is unchanged. Retains prior actor binding, typed IPC, cleanup and folder-placement fixes.')
+                Changelog='Adds the complete native appearance overlay catalogue with twenty designs/layouts, retained colour presets, independent custom inks and shared Kitty/Wolfy palettes. Exposes selected overlay lists and ordering to Aetherloom, preserves disabled selected rows and remembered colours, and keeps preview contexts isolated from global tail/ear scopes. Includes the skin/body-hair material routing fix and compact overlay cards. Retains standalone integrations in Aetherform. Vanilla-ear tufts/tips and replacement-ear earring fitting remain unfinished; in-game visual acceptance is still pending.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

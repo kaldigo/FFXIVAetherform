@@ -110,6 +110,51 @@ try
     var editedBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;ResetCalls();Apply();
     Check(!state.Mods[(a,"AF")].Enabled&&state.Mods[(b,"AF")].Enabled&&Count("physics-remove")==1&&((HashSet<Guid>)Get(profiles,"RefitDisabled")).Contains(a),"Disabled collection did not stop its body, physics and refits independently.");
     Check(File.ReadAllBytes(Path.Combine(directory,"finger.mtrl")).SequenceEqual(material),"Apply changed a source material.");
+    // Exercise the real global contract and source suspension used by native
+    // wardrobe previews. No renderer or game assets are needed at this boundary.
+    Field(plugin,"appearance",RuntimeHelpers.GetUninitializedObject(T("AppearanceAssets")));
+    string globalsJson=(string)Call(plugin,"AppearanceGlobals")!;
+    var globalSnapshot=JsonNode.Parse(globalsJson)!;string globalRevision=globalSnapshot["Revision"]!.GetValue<string>();
+    string globalValues="""{"Tails":"Self","Ears":"Everyone","ReplacementEars":"true"}""";
+    ResetCalls();
+    Check(((string)Call(plugin,"ApplyAppearanceGlobals","stale",globalValues)!).Length>0&&(string)Call(plugin,"AppearanceGlobals")! == globalsJson,"Stale global settings changed native state.");
+    Check((string)Call(plugin,"ApplyAppearanceGlobals",globalRevision,globalValues)! == ""&&state.Calls.Count==0,"Global Apply edited source mods instead of leaving rendering to the appearance service.");
+    var updatedGlobals=JsonNode.Parse((string)Call(plugin,"AppearanceGlobals")!)!;
+    Check(updatedGlobals["Tails"]!.GetValue<string>()=="Self"&&updatedGlobals["Ears"]!.GetValue<string>()=="Everyone","Global scopes were not independent.");
+    Prop(Get(Editing(),"Nails"),"Finger1","#000001");
+    Check(((string)Call(plugin,"ApplyAppearanceGlobals",updatedGlobals["Revision"]!.GetValue<string>(),globalValues)!).Contains("pending"),"Global IPC overwrote an Aetherform draft.");
+    Call(plugin,"DiscardPreset");
+    string savedGlobals=(string)Call(plugin,"AppearanceGlobals")!;
+    var catalogueManifest=New("AppearanceManifest");var catalogueDefinition=New("OverlayDefinition");
+    Prop(catalogueDefinition,"Id","contract-marks");Prop(catalogueDefinition,"Name","Contract marks");Prop(catalogueDefinition,"Method",Enum.Parse(T("OverlayMethod"),"Shader"));
+    Prop(catalogueDefinition,"Colors",new Dictionary<string,string>{{"Hair","Hair"}});Prop(catalogueDefinition,"ColorChannels",new[]{"Primary","Secondary"});Prop(catalogueDefinition,"CustomDefaults",new[]{"#010203","#040506"});
+    ((IList)Get(catalogueManifest,"Overlays")).Add(catalogueDefinition);
+    var catalogueAssets=RuntimeHelpers.GetUninitializedObject(T("AppearanceAssets"));Field(catalogueAssets,"<Manifest>k__BackingField",catalogueManifest);Field(plugin,"appearance",catalogueAssets);
+    string catalogueState="""{"appearance:overlay-order":"[\"contract-marks\"]","appearance:overlay:contract-marks:enabled":"false"}""";
+    var catalogueReply=JsonNode.Parse((string)Call(plugin,"WardrobeOverlayCatalogue",catalogueState)!)!;
+    Check(catalogueReply["Definitions"]!.AsArray().Single()!["Channels"]!.AsArray().Count==2&&catalogueReply["Rows"]!.AsArray().Single()!["Enabled"]!.GetValue<bool>()==false,"Native catalogue lost ink metadata or disabled selected rows.");
+    var returnedLayer=catalogueReply["Rows"]!.AsArray().Single()!;
+    Check(returnedLayer["Id"]!.GetValue<string>()=="contract-marks"&&returnedLayer["CustomColors"]!.AsArray().Select(c=>c!.GetValue<string>()).SequenceEqual(new[]{"#010203","#040506"}),"Disabled selected layer lost its saved position or secondary ink.");
+    var emptyCatalogue=JsonNode.Parse((string)Call(plugin,"WardrobeOverlayCatalogue","""{"appearance:overlay-order":"[]","appearance:overlay:contract-marks:enabled":"false","appearance:overlay:contract-marks:custom":"#ABCDEF"}""")!)!;
+    Check(emptyCatalogue["Rows"]!.AsArray().Count==0,"Removed colour history reappeared as a selected layer.");
+    Check((string)Call(plugin,"AppearanceGlobals")! == savedGlobals,"Reading the wardrobe catalogue changed global scopes.");
+    var invalidReply=JsonNode.Parse((string)Call(plugin,"WardrobeOverlayCatalogue","""{"appearance:overlay-order":"[\"missing\"]"}""")!)!;
+    Check(invalidReply["Definitions"]!.AsArray().Count==1&&!string.IsNullOrEmpty(invalidReply["Status"]!.GetValue<string>()),"Invalid selection hid the catalogue or escaped the IPC boundary.");
+    string previewRevision=(string)Get(plugin,"NativeWardrobeRevision");
+    Field(plugin,"appearanceStatus","Preparing appearance resources…");
+    Check((string)Get(plugin,"NativeWardrobeRevision")==previewRevision,"Progress text invalidated an unchanged character preview.");
+    Field(plugin,"appearanceStatus",null);
+    var published=new Dictionary<string,string>{{"chara/test.mtrl","native-overlay.mtrl"}};
+    var appearanceCollections=new HashSet<Guid>{a};Field(plugin,"appearanceCollections",appearanceCollections);
+    Field(plugin,"appearancePublished",new Dictionary<Guid,Dictionary<string,string>>{{a,published}});
+    state.Overrides[(a,"Aetherform appearance")]=new(published);
+    var suspend=T("Plugin").GetMethod("WithoutNativeAppearance",flags)!.MakeGenericMethod(typeof(int));
+    ResetCalls();bool sawClean=false;
+    try{suspend.Invoke(plugin,[a,(Func<int>)(()=>{sawClean=!state.Overrides.ContainsKey((a,"Aetherform appearance"));throw new IOException("Simulated preview preparation failure");})]);}
+    catch(TargetInvocationException ex)when(ex.InnerException is IOException){}
+    Check(sawClean&&appearanceCollections.Contains(a)&&state.Overrides[(a,"Aetherform appearance")]["chara/test.mtrl"]=="native-overlay.mtrl","Failed preview did not restore suspended native resources.");
+    Check(Count("redraw")==0&&(string)Call(plugin,"AppearanceGlobals")! == savedGlobals,"Preview preparation changed live scopes or redrew the real character while inputs were suspended.");
+    Console.WriteLine("Native global IPC Apply/Discard, stale-write protection, independent scopes and failed-preview source restoration passed.");
     ((IDisposable)bank).Dispose();
     Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, integration takeover/disable/release, inheritance, rejected-write rollback and independent collection disable.");
 }

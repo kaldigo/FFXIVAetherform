@@ -15,4 +15,5 @@
   </ItemGroup>
   <ItemGroup><EmbeddedResource Include="../assets/nail-options.zip" LogicalName="Aetherform.nail-options.zip" /></ItemGroup>
   <ItemGroup><Compile Include="../src/WardrobeContract.cs" /><Compile Include="../src/WardrobePreviewMap.cs" /><Compile Include="../src/WardrobePreviewLedger.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../src/AppearanceOptions.cs" Link="AppearanceOptions.cs" /></ItemGroup>
 </Project>

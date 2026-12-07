@@ -69,7 +69,8 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, id=>profiles.Body.TryGetValue(id,out var choices)?BodyConfiguration.Copy(choices):null);
+        fits = new(pi, data, objects, log, config, id=>profiles.Body.TryGetValue(id,out var choices)?BodyConfiguration.Copy(choices):null,AppearanceSource);
+        InitializeAppearance(config);
         draft = [];
         shell.Close = () => visible = false;
         installationPage.SetCollapsed("advanced",true);
@@ -85,7 +86,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
 
     private void Open() { visible = true; nextPoll = 0; }
-    private void Reset() { active.Clear();bodyActive.Clear(); fits.Reset(); nextPoll = 0; }
+    private void Reset() { active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceSelf=appearanceSource=Guid.Empty;appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
     private void Save()
     {
         File.WriteAllText(settings + ".tmp", JsonSerializer.Serialize(profiles));
@@ -116,7 +117,7 @@ public sealed partial class Plugin : IDalamudPlugin
             if (!collections.ContainsKey(selected))
             {
                 var player = pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
-                Select(player.Item1 ? player.Item3.Item1 : Guid.Empty);
+                Select(player.Item1 ? AppearanceSource(player.Item3.Item1) : Guid.Empty);
             }
             var root = pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
             bool EnabledBody(string directory)
@@ -178,6 +179,7 @@ public sealed partial class Plugin : IDalamudPlugin
                 else Remove(id);
             }
             if(redraw.Count>0)RedrawCollections(redraw);
+            PollAppearance(root);
         }
         catch (Exception ex) { Report(ex); nextPoll += 8000; }
     }
@@ -314,6 +316,7 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         DisposeWardrobe();
         downloadLifetime.Cancel();
+        DisposeAppearance();
         framework.Update -= Tick;
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Unsubscribe(Reset);
         pi.UiBuilder.Draw -= Draw;

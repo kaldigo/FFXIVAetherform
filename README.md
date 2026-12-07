@@ -1,6 +1,24 @@
 # Aetherform
 
+The local appearance integration adds native clan marks, traditional/shader
+overlay infrastructure and scoped Miqo’te tails/replacement ears. See
+[implementation status and validation](docs/appearance.md) for current support,
+the remaining vanilla-ear work, and in-game QA requirements.
+
 A Dalamud plugin for installing the Aetherform body and building physics presets in Penumbra. Open **/aetherform**. The installer and preset builder use the AetherglassUI window shell and controls.
+
+## Overlay artwork credits
+
+Tattoo and clan-mark artwork is by **Juliet / Juliext (JxT)**:
+[ko-fi.com/juliext](https://ko-fi.com/juliext). Aetherform adapts the supplied
+Dainty Blossom, Yucca Clanmarks, Lóng, Hocus, Rosebud, X-Bound, Tarot, Wolfy Clan
+Marks, Candy Kitsune, Magnolia, Sun Tribe (including Hrothgals), Starchild,
+Old World and Astro designs, alongside the original Kitty Clan Marks used by
+Aetherstripe. Original artwork and designs remain credited to their creator;
+Aetherform provides the overlay conversion and integration.
+
+See [the shader overlay catalogue](docs/overlay-catalogue.md) for supported
+designs, preserved colour presets and independent custom ink colours.
 
 ## Install through Dalamud
 
@@ -15,7 +33,7 @@ On the testing branch, body 0.3.1 uses YAS only and transfers YAS Tre breast wei
 Extract the entire plugin ZIP to a dedicated folder. In Dalamud settings, open **Experimental**, add the extracted folder to **Dev Plugin Locations**, then load **Aetherform** under **Dev Tools → Installed Dev Plugins**. Load Penumbra.
 
 1. Open **/aetherform**, go to **Installation & refits**, choose the initial collection and **Install body**. Complete any import prompt in Penumbra. Older installed bodies update in place automatically.
-2. Configure **Body**, **Body detail** and **Physics**. The footer preset selector and **Apply / Discard** are available from every page.
+2. Configure **Body**, **Body detail**, **Overlays** and **Physics**. On **Overlays**, add a layer, select its design and choose a colour preset or custom ink colours. The footer preset selector and **Apply / Discard** are available from every page.
 3. Add, copy or remove presets on **Installation & refits**. Assign a preset or **Disabled** to each collection; multiple collections can share one preset. Apply updates the assigned collections and redraws their characters.
 4. Link compatible Aetherstripe/Aethertuft mods on **Integrations** to manage them per preset. Their actual enabled state and appearance choices are on **Body detail**.
 

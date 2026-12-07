@@ -1,0 +1,150 @@
+"""Extend native skin shading with four independent opt-in mask/colour layers.
+
+Adapted from Aetherstripe's lipstick-preserving shader extension. Original
+instructions remain intact; overlays blend before native finish/lipstick work.
+"""
+import json, re, struct, zlib
+from pathlib import Path
+from shader_tools import Shpk, compile_hlsl, disassemble, chunks, container, instructions, asm_lines, operands, register_operand, move, gpu_validate_pixel_shaders
+from patch_helpers import binding, relocate
+
+def crc(name): return zlib.crc32(name.encode()) ^ 0xffffffff
+PARAMETERS = [crc(f'g_AetherformOverlayColor{i}') for i in range(4)]
+SAMPLER = crc('g_SamplerAetherformOverlay')
+PALETTES = [crc(f'g_SamplerAetherformPalette{i}') for i in range(4)]
+
+def helper(mat, custom, frame, diffuse, sampler, texture):
+    palette_declarations='\n'.join(f'Texture2D<float4> palette{i}:register(t{texture+1+i});' for i in range(4))
+    source = f'''cbuffer Material:register(b{mat}) {{ float4 material[30]; }};
+cbuffer Customize:register(b{custom}) {{ float4 customize[7]; }};
+cbuffer Frame:register(b{frame}) {{ float4 frame[1]; }};
+Texture2D<float4> diffuseMap:register(t{diffuse});
+Texture2D<float4> overlayMap:register(t{texture});
+{palette_declarations}
+SamplerState normalSampler:register(s{sampler});
+float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0 {{
+ float bias=material[16].x+frame[0].w;
+ float4 masks=overlayMap.SampleBias(normalSampler,uv,bias);
+ float3 base=diffuseMap.SampleBias(normalSampler,uv,bias).rgb;
+ float3 shading=base*base*material[0].rgb*material[0].rgb;
+ float3 result=nativeColor;
+'''
+    for i, channel in enumerate('rgba'):
+        source += f'''float4 layer{i}=material[{26+i}];
+ float3 ink{i}=lerp(layer{i}.rgb,customize[2].rgb,(float)(layer{i}.w>=0.5));
+ ink{i}=lerp(ink{i},customize[3].rgb,(float)(layer{i}.w>=1.5));
+ float3 art{i}=palette{i}.SampleBias(normalSampler,uv,bias).rgb;
+ art{i}=lerp(art{i}/12.92,pow(max((art{i}+.055)/1.055,0),2.4),step(.04045,art{i}));
+ ink{i}=lerp(ink{i},art{i},(float)(layer{i}.w>=2.5));
+ result=lerp(result,ink{i}*shading,masks.{channel}*(float)(layer{i}.w>=0));
+'''
+    source += 'return result; }'
+    blob=compile_hlsl(source); t=disassemble(blob); parts=dict(chunks(blob)); _, code=instructions(parts.get(b'SHEX',parts.get(b'SHDR'))); lines=asm_lines(t)
+    body=[ins for line,ins in zip(lines,code) if not line.startswith('dcl_') and line!='ret']
+    assert not any(line.startswith(('if','loop','call','discard','retc')) for line in lines)
+    declaration=[ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and any(re.search(r'\bt'+str(slot)+r'\b',line) for slot in range(texture,texture+5))]
+    assert len(declaration)==5
+    return body,int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]),declaration,source
+
+def reflection(body):
+    b=bytearray(body); count,offset=struct.unpack_from('<II',b)
+    for i in range(count):
+        p=offset+24*i; name,nvars,varoff,size,flags,kind=struct.unpack_from('<6I',b,p)
+        if bytes(b[name:]).split(b'\0')[0]!=b'g_MaterialParameter':continue
+        assert size==416
+        struct.pack_into('<I',b,p+12,480);struct.pack_into('<I',b,varoff+8,480)
+        typ=struct.unpack_from('<I',b,varoff+16)[0];assert struct.unpack_from('<H',b,typ+8)[0]==26;struct.pack_into('<H',b,typ+8,30)
+    return bytes(b)
+
+def patch(blob):
+    t=disassemble(blob)
+    if not re.search(r'^// g_CustomizeParameter\s+cbuffer',t,re.M):return None
+    mat=binding(t,'g_MaterialParameter','cb');custom=binding(t,'g_CustomizeParameter','cb');frame=binding(t,'g_PbrParameterCommon','cb')
+    diffuse=binding(t,'g_SamplerDiffuse.T','t');sampler=binding(t,'g_SamplerNormal.S','s')
+    texture=max(map(int,re.findall(r'\bt(\d+)\b',t)))+1
+    body,temps,decl,source=helper(mat,custom,frame,diffuse,sampler,texture)
+    parts=chunks(blob); shex=next(b for n,b in parts if n in (b'SHEX',b'SHDR')); version,code=instructions(shex); lines=asm_lines(t)
+    matches=[i for i,s in enumerate(lines) if re.fullmatch(r'mul r\d+\.[xyzw]{3}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}',s)]
+    assert len(matches)==1
+    point=matches[0]+1; assert lines[point].startswith('mul r')
+    # Current native skin variants use v2.xy for the primary diffuse UV.
+    assert re.search(r'sample[^\n]*v2\.[xyzw]+, t'+str(diffuse)+r'\.',t)
+    target=code[point];start,end=operands(target)[0];dest=target[start:end]
+    assert ((dest[0]>>12)&255)==0
+    components=[i for i in range(4) if (dest[0]>>(4+i))&1];assert len(components)==3
+    old_temps=int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]);base=old_temps;result=base+1
+    first=move(register_operand(base,7),register_operand(dest[1],swizzle=tuple(components+[components[0]])))
+    swizzle=[0]*4
+    for channel,position in enumerate(components):swizzle[position]=channel
+    last=move(dest,register_operand(result,swizzle=tuple(swizzle)))
+    before=[x.copy() for x in code]
+    for i,line in enumerate(lines):
+        if line.startswith('dcl_temps '):code[i][1]=old_temps+2+temps
+        if line.startswith(f'dcl_constantbuffer CB{mat}['):code[i][operands(code[i])[0][0]+2]=30
+    for line,a,b in zip(lines,before,code):
+        if not line.startswith(('dcl_temps ',f'dcl_constantbuffer CB{mat}[')):assert a==b
+    code[point+1:point+1]=[first]+relocate(body,base,result,old_temps+2)+[last]
+    at=next(i for i,line in enumerate(lines) if line.startswith('dcl_resource_'))
+    code[at:at]=decl
+    words=[version,0]+[word for ins in code for word in ins];words[1]=len(words)
+    replacement=struct.pack('<'+'I'*len(words),*words)
+    rebuilt=container([(n,replacement if n in (b'SHEX',b'SHDR') else reflection(b) if n==b'RDEF' else b) for n,b in parts if n!=b'STAT'])
+    return rebuilt,texture,source
+
+def build(original):
+    native=Shpk(original);assert native.param_size==416 and native.has_defaults
+    names=[b'g_SamplerAetherformOverlay\0']+[f'g_SamplerAetherformPalette{i}\0'.encode() for i in range(4)]
+    name_offsets=[len(original)-native.strings_offset+sum(map(len,names[:i])) for i in range(5)]
+    resource_ids=[SAMPLER]+PALETTES
+    metadata=bytearray(original[:88]);payload=bytearray();patched=[];sources={}
+    for s in native.shaders:
+        result=patch(s['blob']) if s['stage']=='ps' else None
+        blob=s['blob'] if result is None else result[0]
+        if result is not None:patched.append((s['index'],blob));sources[str(s['index'])]=result[2]
+        resources=[]
+        for kind,pos,values in s['resources']:
+            values=list(values)
+            if kind=='cb' and values[0]==0x64d12851:values[-1]=30
+            resources.append((kind,values))
+        if result is not None:
+            for i in range(5):resources.append(('texture',[resource_ids[i],name_offsets[i],len(names[i])-1,1,result[1]+i,0]))
+        # Resource entries are grouped in the order declared by ShPk.
+        resources.sort(key=lambda r:['cb','sampler','uav','texture'].index(r[0]))
+        while len(payload)%4:payload.append(0)
+        offset=len(payload);extra=original[native.blobs_offset+s['offset']:native.blobs_offset+s['offset']+s['extra']];out=extra+blob;payload.extend(out)
+        descriptor=bytearray(original[s['descriptor']:s['descriptor']+20]);struct.pack_into('<II',descriptor,0,offset,len(out))
+        struct.pack_into('<4H',descriptor,8,*[sum(kind==k for kind,_ in resources) for k in ('cb','sampler','uav','texture')]);metadata.extend(descriptor)
+        for _,values in resources:metadata.extend(struct.pack('<II4H',*values))
+    metadata.extend(original[native.params_offset:native.defaults_offset])
+    for i,p in enumerate(PARAMETERS):metadata.extend(struct.pack('<IHH',p,416+i*16,16))
+    metadata.extend(original[native.defaults_offset:native.defaults_offset+416])
+    for _ in range(4):metadata.extend(struct.pack('<4f',0,0,0,-1))
+    globals_end=native.defaults_offset+416
+    for kind in ('cb','sampler','texture','uav'):
+        for k,pos,values in native.global_resources:
+            if k!=kind:continue
+            values=list(values)
+            if k=='cb' and values[0]==0x64d12851:values[-1]=30
+            metadata.extend(struct.pack('<II4H',*values));globals_end=max(globals_end,pos+16)
+        if kind=='texture':
+            # Global resource slots classify ownership, rather than a DXBC t-register.
+            # Like native diffuse/normal/mask, these are material textures (2).
+            # 65535 leaves them outside the material binding set in the game.
+            for i in range(5):metadata.extend(struct.pack('<II4H',resource_ids[i],name_offsets[i],len(names[i])-1,1,2,0))
+    metadata.extend(original[globals_end:native.blobs_offset])
+    struct.pack_into('<I',metadata,32,480);struct.pack_into('<H',metadata,36,native.param_count+4)
+    struct.pack_into('<H',metadata,46,struct.unpack_from('<H',original,46)[0]+5)
+    struct.pack_into('<II',metadata,16,len(metadata),len(metadata)+len(payload))
+    out=metadata+payload+original[native.strings_offset:]+b''.join(names);struct.pack_into('<I',out,12,len(out))
+    check=Shpk(out);assert check.param_size==480 and check.param_count==native.param_count+4
+    assert all(next(v for k,p,v in check.global_resources if k=='texture' and v[0]==id)[4]==2 for id in resource_ids)
+    for a,b in zip(native.shaders,check.shaders):
+        if a['stage']!='ps' or a['index'] not in {i for i,_ in patched}:assert a['blob']==b['blob']
+    gpu_validate_pixel_shaders(patched)
+    return bytes(out),{'Parameters':PARAMETERS,'Sampler':SAMPLER,'PaletteSamplers':PALETTES,'PatchedVariants':len(patched),'NativeInstructionsPreserved':True,'GameRendered':False},sources
+
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('output',type=Path);a=p.parse_args()
+    blob,report,sources=build(a.source.read_bytes());a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(blob)
+    a.output.with_suffix('.json').write_text(json.dumps(report,indent=2));print(json.dumps(report))

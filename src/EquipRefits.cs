@@ -77,11 +77,13 @@ internal sealed class EquipRefits : IDisposable
     }
 
     private readonly Func<Guid,Dictionary<string,List<string>>?> configuredBody;
-    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody)
+    private readonly Func<Guid,Guid> sourceCollection;
+    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody,Func<Guid,Guid>? sourceCollection=null)
     {
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
         this.configuredBody=configuredBody;
+        this.sourceCollection=sourceCollection??(id=>id);
         runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!,NativeVisibilityStates);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
@@ -169,6 +171,7 @@ internal sealed class EquipRefits : IDisposable
         if (player == null) return null;
         var (valid, _, (id, _)) = pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
         if (!valid || id == Guid.Empty) return null;
+        id=sourceCollection(id);
         Snapshot? Inactive() { SyncOptions(root,id,null,null); return null; }
         if(body==null || disabled.Contains(id) || player.Customize[1]!=1) return Inactive();
         ushort wearerRace = VanillaToAetherform.Race(player.Customize[0], player.Customize[4]);

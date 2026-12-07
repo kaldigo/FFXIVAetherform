@@ -12,6 +12,7 @@ internal sealed class WardrobePreviewMods
     private readonly WardrobePreviewMap files=new();
     private readonly List<(string Tag,string Meta,int Priority)> metadata=[];
     internal int RedirectCount=>files.Resolve().Count;
+    internal IReadOnlyDictionary<string,string> ResolvedRedirects=>files.Resolve().ToDictionary(p=>p.Key,p=>p.Value.Path,StringComparer.OrdinalIgnoreCase);
     internal int WinningRedirects(string owner)=>files.Resolve().Count(p=>p.Value.Owner.Equals(owner,StringComparison.OrdinalIgnoreCase));
     internal WardrobePreviewMods(IDalamudPluginInterface plugin,Guid source,Guid owned,string modRoot,IEnumerable<string> candidates,
         IReadOnlyDictionary<string,int> priorities,string prefix)

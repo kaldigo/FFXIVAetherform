@@ -33,9 +33,11 @@ public sealed partial class Plugin
             {
                 if(!open)return;
                 shell.Dock=DrawPresetFooter;shell.DockHeight=PresetFooter.Height(ImGui.GetWindowWidth()/(ImGui.GetTextLineHeight()/16f)-32);
+                shell.BackdropSampler=shell.Selected=="overlays"?OverlayBackdrop:null;
                 shell.Draw("Aetherform","",[
                     new Destination("body","Body","",DrawBody){DrawIcon=PageIcons.For(PageIcon.Body)},
                     new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
+                    new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=DrawOverlayIcon},
                     new Destination("physics","Physics","",DrawPhysics){DrawIcon=PageIcons.For(PageIcon.Physics)},
                     new Destination("refits","Installation & refits","",DrawInstallation){DrawIcon=PageIcons.For(PageIcon.Refits)},
                     new Destination("integrations","Integrations","",DrawIntegrations){DrawIcon=PageIcons.For(PageIcon.Integrations)}
@@ -152,6 +154,7 @@ public sealed partial class Plugin
             }));
         }
         if(nails.Count>0)groups.Add(new("nails","Nails",new Topic("Nails",nails.ToArray())));
+        AppearanceGroups(groups);
         foreach(string id in IntegrationIds.All)
         {
             var integration=Editing.Integration(id);if(!integration.Managed)continue;

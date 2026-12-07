@@ -15,7 +15,7 @@ public sealed partial class Plugin
     private static int BookChanges(PresetBook saved,PresetBook draftBook)
     {
         int changes=saved.Items.Keys.Union(draftBook.Items.Keys).Count(id=>!saved.Items.TryGetValue(id,out var before)||!draftBook.Items.TryGetValue(id,out var after)||before.Revision!=after.Revision);
-        return changes+(saved.RefitPriority!=draftBook.RefitPriority?1:0)+saved.Assignments.Keys.Union(draftBook.Assignments.Keys).Count(id=>saved.Assignments.GetValueOrDefault(id)!=draftBook.Assignments.GetValueOrDefault(id));
+        return changes+(saved.RefitPriority!=draftBook.RefitPriority?1:0)+(JsonSerializer.Serialize(saved.Miqote)!=JsonSerializer.Serialize(draftBook.Miqote)?1:0)+saved.Assignments.Keys.Union(draftBook.Assignments.Keys).Count(id=>saved.Assignments.GetValueOrDefault(id)!=draftBook.Assignments.GetValueOrDefault(id));
     }
     private void InitializePresets()
     {
@@ -78,6 +78,8 @@ public sealed partial class Plugin
         var affected=PresetPlan.Affected(before,after,collections.Keys);
         foreach(var preset in after.Items.Values)
         {
+            OverlayList.Validate(preset);
+            appearance?.Validate(preset.Overlays);
             if(!bank.Valid(preset.Physics))throw new InvalidDataException("Invalid physics choices in "+preset.Name);
             preset.Body=bodyCatalog.Migrate(preset.Body).Choices;
             if(affected.Any(id=>after.Assignments.GetValueOrDefault(id)==preset.Id))
