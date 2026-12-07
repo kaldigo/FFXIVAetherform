@@ -35,6 +35,8 @@ internal sealed class ModelRecipe
     public string Patch { get; set; } = "";
     public string EarlessHash { get; set; } = "";
     public int[][] HiddenEarRanges { get; set; } = [];
+    public string ScalpPatch { get; set; } = "";
+    public string ScalpHash { get; set; } = "";
 }
 
 internal sealed class AppearanceAssets
@@ -156,13 +158,16 @@ internal sealed class AppearanceAssets
     internal string Generate(ModelRecipe recipe, byte[] original)
     {
         if (Hash(original) != recipe.SourceHash) throw new InvalidDataException("The game model changed; its Aetherform ear recipe needs updating.");
-        string expected=recipe.EarlessHash.Length>0?recipe.EarlessHash:recipe.ResultHash;
+        string expected=recipe.ScalpHash.Length>0?recipe.ScalpHash:recipe.EarlessHash.Length>0?recipe.EarlessHash:recipe.ResultHash;
         string ready = Path.Combine(cache, expected + ".mdl");
         EnsureFile(ready, () =>
         {
             byte[] result=ApplyRecipe(original,File.ReadAllBytes(Asset(recipe.Patch)));
             if(Hash(result)!=recipe.ResultHash)throw new InvalidDataException("Ear recipe result failed verification.");
-            return HideEarTriangles(result,recipe.HiddenEarRanges);
+            result=HideEarTriangles(result,recipe.HiddenEarRanges);
+            if(recipe.ScalpPatch.Length==0)return result;
+            if(Hash(result)!=recipe.EarlessHash)throw new InvalidDataException("Scalp coverage source failed verification.");
+            return ApplyRecipe(result,File.ReadAllBytes(Asset(recipe.ScalpPatch)));
         }, expected);
         return ready;
     }

@@ -57,7 +57,7 @@ internal static class HiddenEarRanges
         Console.WriteLine($"Verified hidden native ear index ranges across all {rows.Count} source-verified hair/face recipes.");
     }
     private static string Hash(byte[] bytes)=>Convert.ToHexStringLower(SHA256.HashData(bytes));
-    private static byte[] Apply(byte[] source,Stream stream)
+    internal static byte[] Apply(byte[] source,Stream stream)
     {
         using var input=new BinaryReader(stream);
         if(input.ReadUInt32()!=0x31504641)throw new InvalidDataException("Invalid recipe");

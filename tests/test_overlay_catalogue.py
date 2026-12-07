@@ -82,6 +82,27 @@ class OverlayCatalogueTests(unittest.TestCase):
             self.assertEqual(d['SharedPalette'],'clan-marks');self.assertEqual(d['Colors'],clan['Colors'])
             self.assertEqual(d['ColorChannels'],clan['ColorChannels']);self.assertEqual(d['CustomDefaults'],clan['CustomDefaults'])
             self.assertTrue(d['PaletteImages']['Moon Two-tone']);self.assertTrue(d['CustomMasks'])
+
+    def test_hair_115_scalp_patches_close_roots_without_native_ears(self):
+        import numpy as np
+        from collections import Counter
+        report=json.loads((ROOT/'docs/hair-coverage-validation.json').read_text(encoding='utf8'))
+        recipe=self.catalogue['Models'][report['Model']]
+        for key in ['SourceHash','ResultHash','EarlessHash','ScalpHash','ScalpPatch']:
+            self.assertEqual(recipe[key],report[key])
+        self.assertEqual(report['MinimumAlpha'],255);self.assertEqual(report['OpaqueSamples'],13750)
+        checks=report['Checks'];self.assertEqual(Counter(c['Lod'] for c in checks),{0:2,1:2,2:2})
+        for check in checks:
+            self.assertTrue(check['BoundarySkinningVerified'] and check['BoundaryUvVerified'] and check['HatMorphVerified'])
+            points=np.array(check['Positions']);normals=np.array(check['Normals']);tri=np.array(check['Triangles'])
+            self.assertEqual(len(tri),len(points)-2);self.assertEqual(check['VisibilityMask'],3)
+            cross=np.cross(points[tri[:,1]]-points[tri[:,0]],points[tri[:,2]]-points[tri[:,0]])
+            self.assertTrue(np.all(np.sum(cross*normals[tri].mean(1),axis=1)>0))
+            edges=Counter(tuple(sorted((int(t[i]),int(t[(i+1)%3])))) for t in tri for i in range(3))
+            self.assertTrue(all(n in [1,2] for n in edges.values()))
+            self.assertEqual({e for e,n in edges.items() if n==1},{tuple(sorted((i,(i+1)%len(points)))) for i in range(len(points))})
+        with zipfile.ZipFile(ROOT/'assets/appearance.zip') as pack:
+            self.assertEqual(hashlib.sha256(pack.read(recipe['ScalpPatch'])).hexdigest(),self.catalogue['Hashes'][recipe['ScalpPatch']])
     def test_all_converted_options_use_shaders_and_remain_credited(self):
         for d in self.designs.values():
             with self.subTest(design=d['Name']):

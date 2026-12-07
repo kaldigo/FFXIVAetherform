@@ -11,6 +11,11 @@ if(args[0]=="--hidden-ear-ranges")
     HiddenEarRanges.Check(args[1],args[2],args[3]);
     return;
 }
+if(args[0]=="--scalp-inputs")
+{
+    ScalpCoverage.Export(args[1],args[2],args[3]);
+    return;
+}
 
 string root=Path.GetFullPath(args[0]);
 var rows=new List<object>();

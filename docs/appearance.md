@@ -115,6 +115,17 @@ with `tools/appearance-models --hidden-ear-ranges`, register the report with
 actual generation of all models against the original game files, including exact
 preservation of every byte outside the hidden native-ear ranges.
 
+Female hairstyle 115 also needs coverage over the openings at its native ear
+roots. Its optional `ScalpPatch` runs after ear removal, and `ScalpHash` identifies
+the final model. This patch reuses the surviving hair boundary vertices, UVs,
+normals and weights at all three LODs, with the adjacent hair's hat attributes.
+`docs/hair-coverage-validation.json` records boundary closure, outward winding,
+allowed index/visibility byte changes and 13,750 opaque native-texture samples.
+Other hairstyles do not receive this hairstyle-specific patch. To reproduce,
+export verified inputs with `tools/appearance-models --scalp-inputs`, then use
+`tools/appearance/restore_hair_coverage.py` with those inputs and the original
+hair-115 normal texture and TEX converter. No full original model is packaged.
+
 Rebuild with Python/Pillow, .NET 10, Windows D3DCompiler and the accepted local
 asset inputs. The raw directory may be a scratch directory; preparation validates
 all recipes in the same process before reporting success:

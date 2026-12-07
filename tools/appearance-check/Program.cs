@@ -17,18 +17,21 @@ if(args.Length==3&&args[0]=="--models")
             byte[] nativeModel=File.ReadAllBytes(Path.Combine(args[2],game));
             byte[] original=AppearanceAssets.ApplyRecipe(nativeModel,File.ReadAllBytes(assets.Asset(recipe.Patch)));
             byte[] actual=File.ReadAllBytes(assets.Generate(recipe,nativeModel));
-            Check(AppearanceAssets.Hash(actual)==recipe.EarlessHash,"Corrected ear model hash differs: "+game);
+            byte[] earless=AppearanceAssets.HideEarTriangles((byte[])original.Clone(),recipe.HiddenEarRanges);
+            Check(AppearanceAssets.Hash(earless)==recipe.EarlessHash,"Corrected ear model hash differs: "+game);
+            byte[] expected=recipe.ScalpPatch.Length>0?AppearanceAssets.ApplyRecipe(earless,File.ReadAllBytes(assets.Asset(recipe.ScalpPatch))):earless;
+            Check(actual.SequenceEqual(expected)&&AppearanceAssets.Hash(actual)==(recipe.ScalpHash.Length>0?recipe.ScalpHash:recipe.EarlessHash),"Final scalp/ear model differs: "+game);
             int cursor=0;
             foreach(var range in recipe.HiddenEarRanges)
             {
-                Check(original.AsSpan(cursor,range[0]-cursor).SequenceEqual(actual.AsSpan(cursor,range[0]-cursor)),"Unrelated model data changed: "+game);
-                Check(actual.AsSpan(range[0],range[1]).IndexOfAnyExcept((byte)0)<0,"Native ear indices remain drawable: "+game);
+                Check(original.AsSpan(cursor,range[0]-cursor).SequenceEqual(earless.AsSpan(cursor,range[0]-cursor)),"Unrelated model data changed: "+game);
+                Check(earless.AsSpan(range[0],range[1]).IndexOfAnyExcept((byte)0)<0,"Native ear indices remain drawable: "+game);
                 cursor=range[0]+range[1];
             }
-            Check(original.AsSpan(cursor).SequenceEqual(actual.AsSpan(cursor)),"Replacement ears or trailing data changed: "+game);
+            Check(original.AsSpan(cursor).SequenceEqual(earless.AsSpan(cursor)),"Replacement ears or trailing data changed: "+game);
             checkedModels++;
         }
-        Console.WriteLine($"Verified actual generation of {checkedModels} hair/face models: native ear triangles degenerate; every other byte preserved.");
+        Console.WriteLine($"Verified actual generation of {checkedModels} hair/face models: native ear removal, preserved source data and final scalp-coverage hashes.");
     }
     finally { if(Directory.Exists(modelRoot))Directory.Delete(modelRoot,true); }
     return;
