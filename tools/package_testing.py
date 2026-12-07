@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Replace Off/Self/Everyone scopes with independent multi-collection selections for tails and replacement ears; no selection means Off. Saved collection IDs survive renames. Migrate old Self to the current player collection and Everyone to existing collections. Keep the player on the persistent Penumbra collection so unmodified Proteus can read and configure its output; only owned previews use temporary collections. Stop timestamp-only managed-output rewrites from causing appearance/redraw loops. Includes the testing 0.4.0.79 fixes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
+                Changelog='Fix refitting silently stopping when a Customise+ profile or template is selected in Aetherform or Aetherloom. Recognize the exact morphed body files published to Penumbra before accepting refit targets, while still rejecting unrelated shared-body and race-specific overrides. Includes the testing 0.4.0.80 multiple-collection appearance selections and Proteus compatibility changes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

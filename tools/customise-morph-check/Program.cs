@@ -40,6 +40,15 @@ var displayed=CustomiseMorphStore.Apply(Path.Combine(output,"cache"),files,selec
 var fitted=CustomiseMorphStore.Apply(Path.Combine(output,"cache"),files,selectedSnapshot);
 Check(displayed["_top"]==fitted["_top"],"Displayed and fitting body diverged");
 byte[] changed=File.ReadAllBytes(displayed["_top"]);Check(!changed.AsSpan().SequenceEqual(original),"Real preset did not morph the body");
+var bodyInputs=new Dictionary<string,string>{{"_top",sourcePath},{"_dwn",args.Length>3?Path.GetFullPath(args[3]):sourcePath}};
+var morphTargets=CustomiseMorphStore.Apply(Path.Combine(output,"cache"),bodyInputs,selected.Morph);
+string Resolved(IReadOnlyDictionary<string,string> targets,string game)=>targets.FirstOrDefault(p=>game==VanillaToAetherform.Bare(p.Key)).Value??game;
+Check(!VanillaToAetherform.Supplies("_top",801,bodyInputs,game=>Resolved(morphTargets,game)),"Regression setup did not reproduce original-path rejection of a morphed body");
+var refitTargets=CustomiseMorphStore.RefitTargets(Path.Combine(output,"cache"),bodyInputs,selected.Morph,801,game=>Resolved(morphTargets,game));
+Check(refitTargets!=null&&refitTargets["_top"]==displayed["_top"]&&refitTargets["_dwn"]==morphTargets["_dwn"],"Active Customise+ body was rejected before refit capture or the solver target differs from display");
+Check(CustomiseMorphStore.RefitTargets(Path.Combine(output,"cache"),bodyInputs,null,801,game=>Resolved(bodyInputs,game))!=null,"Unmorphed AF body stopped being recognized");
+Check(CustomiseMorphStore.RefitTargets(Path.Combine(output,"cache"),bodyInputs,selected.Morph,801,game=>game==VanillaToAetherform.Bare("_top")?Path.Combine(output,"cache","unrelated-body.mdl"):Resolved(morphTargets,game))==null,"An unrelated body override was accepted as the active AF morph");
+Check(CustomiseMorphStore.RefitTargets(Path.Combine(output,"cache"),bodyInputs,selected.Morph,801,game=>game==VanillaToAetherform.Bare("_top",801)?Path.Combine(output,"racial-body-override.mdl"):Resolved(morphTargets,game))==null,"A race-specific body override bypassed target protection");
 Check(sourceHash==Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(sourcePath))),"Original AF model was changed");
 RuntimeSource.Inspect(sourcePath,Path.Combine(output,"original"));RuntimeSource.Inspect(displayed["_top"],Path.Combine(output,"morphed"));
 using var before=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(output,"original/snapshot.json")));

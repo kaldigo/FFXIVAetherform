@@ -57,4 +57,14 @@ internal static class CustomiseMorphStore
         }
         return result;
     }
+    internal static Dictionary<string,string>? RefitTargets(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,ushort race,Func<string,string> resolve)
+    {
+        // SyncBody publishes the morphed files. Compare those exact outputs with
+        // Penumbra's winners, retaining the gate against an unrelated body mod.
+        var targets=Apply(cache,files,morph);
+        if(!VanillaToAetherform.Supplies("_top",race,targets,resolve)||!VanillaToAetherform.Supplies("_dwn",race,targets,resolve))return null;
+        foreach(string part in new[]{"_glv","_sho"})
+            if(!VanillaToAetherform.Supplies(part,race,targets,resolve))targets.Remove(part);
+        return targets;
+    }
 }

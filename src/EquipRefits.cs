@@ -192,13 +192,11 @@ internal sealed class EquipRefits : IDisposable
             if (choices[slot].TryGetValue(selected, out var path)) targets[slot] = path;
             if (slot is "_top" or "_dwn") labels[slot] = selected;
         }
-        bool Supplied(string slot) => VanillaToAetherform.Supplies(slot, wearerRace, targets, path => Resolved(id,path));
-        if (!Supplied("_top") || !Supplied("_dwn")) return Inactive();
-        foreach (string end in new[] { "_glv", "_sho" })
-            if (!Supplied(end)) targets.Remove(end);
-        var legs = bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
         var morph=configuredMorph(id);
-        if(morph!=null)targets=CustomiseMorphStore.Apply(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph);
+        var supplied=CustomiseMorphStore.RefitTargets(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph,wearerRace,path=>Resolved(id,path));
+        if(supplied==null)return Inactive();
+        targets=supplied;
+        var legs = bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
         var rigs=rigResources.Capture(path=>Resolved(id,path));
         var shape = Hash("Vanilla/Aetherform/native-skin-v2|" + rigs.Revision + "|" + gameVersion + "|" + string.Join('|', legs) + "|" +
             string.Join('|', targets.Select(t => t.Key + t.Value + File.GetLastWriteTimeUtc(t.Value).Ticks)));

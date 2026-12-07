@@ -65,6 +65,12 @@ Live contexts also supply that target to subsequent automatic refits. Imported
 values are saved in AF presets and the corresponding fit metadata. Source C+
 configuration is read only; AF never enables or disables a C+ profile.
 
+Testing .81 checks the generated morph paths against Penumbra before refit
+capture. The former check compared the original AF model with the winning morphed
+model and silently declined refitting. Both wardrobe and native selections now
+use the same expected generated files for display and refitting; unrelated shared
+or racial body overrides still fail the body-ownership gate.
+
 ## Retired standalone controls
 
 Aethertuft/Aetherstripe setting definitions and management are removed. Legacy
