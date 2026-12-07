@@ -184,9 +184,6 @@ internal sealed class AppearanceAssets
             for (int i = 0; i < layers.Length; i++)
             {
                 colors[i] = layers[i].ResolveColor(choices[layers[i].Id]);
-                // Keep body Highlights unchanged; face marks need less skin tint
-                // so the selected highlight colour stays closer to the hair.
-                if(colors[i].W==2&&material.Contains("/obj/face/",StringComparison.Ordinal))colors[i].W=4;
             }
             var palettes=Enumerable.Repeat(CachedTexture("white",()=>Texture([255,255,255,255],1,1)),4).ToArray();
             for(int i=0;i<layers.Length;i++)

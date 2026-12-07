@@ -52,12 +52,14 @@ def check(path):
             decal_point=next(i for i,line in enumerate(lines) if line.startswith('mad r') and re.search(r'cb'+str(decal)+r'\[0\]\.[xyzw]{4}$',line))
             overlay_point=next(i for i in range(decal_point+1,len(lines)) if re.search(r'cb'+str(mat)+r'\[(26|27|28|29)\]',lines[i]))
             combine=max(i for i in range(decal_point+1,overlay_point) if lines[i].startswith('mad r'))
-            assert all(line.startswith('mov r') for line in lines[combine+1:combine+4]),f'Missing decal input capture in variant {index}'
+            assert all(lines[i].startswith('mov r') for i in [combine-2,combine-1,combine+1]),f'Missing decal input capture in variant {index}'
             native=code[combine];args=operands(native);dest=native[slice(*args[0])];components=[j for j in range(4) if dest[0]&(1<<(4+j))]
             base=native[slice(*args[3])];swizzle=[(base[0]>>(4+2*j))&3 for j in components]
-            copied=code[combine+2];source=copied[slice(*operands(copied)[1])]
+            copied=code[combine-2];source=copied[slice(*operands(copied)[1])]
             assert source[1:]==base[1:] and [(source[0]>>(4+2*j))&3 for j in range(3)]==swizzle,f'Wrong pre-decal base in variant {index}'
-            copied=code[combine+3];source=copied[slice(*operands(copied)[1])]
+            copied=code[combine-1];args_copy=operands(copied);destination=copied[slice(*args_copy[0])];source=copied[slice(*args_copy[1])]
+            base_dest=code[combine-2][slice(*operands(code[combine-2])[0])]
+            assert destination[1:]==base_dest[1:] and (destination[0]>>4)&15==8,f'Decal opacity is not packed with its base in variant {index}'
             candidates=[native[slice(*operand)] for operand in args[1:3]]
             assert any(source[1:]==candidate[1:] and len({(candidate[0]>>(4+2*j))&3 for j in components})==1 and ((source[0]>>4)&3)==((candidate[0]>>(4+2*components[0]))&3) for candidate in candidates),f'Wrong decal opacity in variant {index}'
         print(f'Appearance catalogue verified: {len(m["Hashes"])} hashes, {len(m["Models"])} source-verified recipes, {len(patched)} WARP-validated shader variants.')

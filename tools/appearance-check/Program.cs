@@ -163,8 +163,8 @@ try
         for(int j=0;j<U(m,h+4);j++)if(BitConverter.ToUInt32(m,cb+j*8)==ids[0])return BitConverter.ToSingle(m,vb+U(m,cb+j*8+4)+12);
         throw new Exception("Missing overlay colour parameter");
     }
-    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/face/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/face/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==4),"Face Highlights did not use reduced skin tint");
-    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/body/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/body/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==2),"Body Highlights were changed by face colour correction");
+    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/face/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/face/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==2),"Face Highlights did not retain Aetherstripe-linked colour mode");
+    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/body/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/body/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==2),"Body Highlights do not match the face linked colour mode");
     var tattoo=new OverlayDefinition{Id="tattoo-test",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#102030"},Masks=new(assets.Manifest.Overlays[0].Masks)};
     assets.Manifest.Overlays.Add(tattoo);clan[tattoo.Id]=new(){Enabled=true,Color="Ink"};
     var combined=assets.Overlays(clan,Read);

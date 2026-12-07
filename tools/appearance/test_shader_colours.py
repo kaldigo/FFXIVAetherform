@@ -6,9 +6,12 @@ Run on Windows: python tools/appearance/test_shader_colours.py
 """
 import ctypes as C
 import unittest
+import hashlib,json
+from pathlib import Path
 import numpy as np
 from build_shader import helper
-from shader_tools import compile_hlsl
+from shader_tools import compile_hlsl,operands
+from patch_helpers import relocate
 
 P=C.c_void_p;U=C.c_uint;F=C.c_float
 
@@ -47,10 +50,10 @@ class Warp:
         desc=TextureDesc(len(data),1,1,1,2,1,0,0,8,0,0);initial=Initial(C.cast(raw,P),data.nbytes,0)
         texture=self.create(5,[P,P],C.byref(desc),C.byref(initial))
         return self.create(7,[P,P],texture,None)
-    def evaluate(self,paint,base,masks,palettes,material,custom,native,decal=None):
-        n=len(base);source=helper(0,1,2,0,0,1,paint)[3]
-        source=source.replace('float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float3 decalBase:COLOR1, float decalAlpha:COLOR2')+'):SV_Target0','float3 compose(float2 uv, float3 nativeColor'+('' if paint else ', float3 decalBase, float decalAlpha')+')')
-        extra='' if paint else ',decals[id.x].rgb,decals[id.x].a'
+    def evaluate(self,paint,base,masks,palettes,material,custom,native,decal=None,source_override=None):
+        n=len(base);source=source_override if source_override is not None else helper(0,1,2,0,0,1,paint)[3]
+        source=source.replace('float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float4 decalData:COLOR1')+'):SV_Target0','float3 compose(float2 uv, float3 nativeColor'+('' if paint else ', float4 decalData')+')')
+        extra='' if paint else ',decals[id.x]'
         source=source.replace('.SampleBias(normalSampler,uv,bias)','.SampleLevel(normalSampler,uv,0)')
         source+=f"\nStructuredBuffer<float4> inputs:register(t6); StructuredBuffer<float4> decals:register(t7); RWStructuredBuffer<float4> output:register(u0); [numthreads(1,1,1)] void main(uint3 id:SV_DispatchThreadID) {{ output[id.x]=float4(compose(float2((id.x+.5)/{n},.5),inputs[id.x].rgb{extra}),1); }}"
         blob=compile_hlsl(source,'cs_5_0');raw=C.create_string_buffer(blob)
@@ -96,6 +99,47 @@ class ShaderColours(unittest.TestCase):
         mat=np.zeros((30,4),np.float32);mat[0]=[.8,.65,.5,1];mat[26:30,3]=-1
         custom=np.zeros((7,4),np.float32);custom[2,:3]=[.12,.3,.55];custom[3,:3]=[.65,.2,.4]
         native=base.copy();return base,masks,palettes,mat,custom,native
+    def test_actual_aetherstripe_reference_outputs_on_face_and_body(self):
+        root=Path(__file__).resolve().parents[2]
+        report=json.loads((root/'docs/aetherstripe-reference-validation.json').read_text())
+        reference_path=Path(__file__).parent/'reference/aetherstripe_linked_colour.hlsl'
+        self.assertEqual(hashlib.sha256(reference_path.read_bytes()).hexdigest(),report['ReferenceHlslSha256'])
+        reference=reference_path.read_text().replace('nativeFaceColor','nativeColor')
+        self.assertEqual(len(report['Checks']),8)
+        for row in report['Checks']:
+            pixels=np.array(row['Pixels'],np.float32);n=len(pixels)
+            old=np.ones((n,4),np.float32);old[:,:3]=pixels[:,:3]/255
+            current=old.copy();current[:,:3]=pixels[:,3:6]/255
+            old_masks=np.zeros_like(old);old_masks[:,3]=pixels[:,6]
+            masks=np.zeros_like(old);masks[:,0]=pixels[:,7]
+            palettes=[np.zeros_like(old) for _ in range(4)]
+            mat=np.zeros((30,4),np.float32);mat[0]=1;mat[26:,3]=-1;mat[26,0]=2;mat[26,3]=2
+            errors=[]
+            for pink in [[.6,.28,.46],[.3,.22,.26],[.8,.65,.72]]:
+                custom=np.zeros((7,4),np.float32);custom[3,:3]=pink
+                for skin in [[.85,.65,.55],[.45,.28,.2]]:
+                    old_native=old.copy();old_native[:,:3]=old[:,:3]**2*np.array(skin)
+                    native=current.copy();native[:,:3]=current[:,:3]**2*np.array(skin)
+                    expected=self.gpu.evaluate(True,old,old_masks,palettes,mat,custom,old_native,source_override=reference)
+                    actual=self.gpu.evaluate(False,current,masks,palettes,mat,custom,native)
+                    errors.append(np.abs(np.sqrt(np.maximum(actual,0))-np.sqrt(np.maximum(expected,0)))*255)
+            self.assertLess(np.concatenate(errors).mean(),2.5,row['Material'])
+
+    def test_compiled_inputs_cannot_confuse_decal_opacity_with_mirrored_uvs(self):
+        body,_,_,_=helper(0,1,2,0,0,1,False)
+        relocated=relocate(body,100,101,103,{2:102})
+        inputs=0
+        for instruction in relocated:
+            for start,end in operands(instruction):
+                token=instruction[start]
+                if (token>>12)&255!=1:continue
+                inputs+=1
+                self.assertEqual(instruction[start+1],2)
+                # The only remaining native input is diffuse UV.xy. In the
+                # regression, opacity was packed into v0.z and became UV.z.
+                self.assertTrue(all(((token>>(4+2*c))&3)<2 for c in range(4)))
+        self.assertGreater(inputs,0)
+
     def test_fixed_clan_colours_match_painted_diffuse_at_every_opacity(self):
         for rgb in [(149,101,86),(133,89,75),(125,106,108),(161,128,126),(153,129,125),(201,179,170),(0,0,0),(255,255,255)]:
             args=self.inputs(257);base,masks,palettes,mat,custom,native=args
@@ -119,7 +163,7 @@ class ShaderColours(unittest.TestCase):
         expected=base[:,:3]*(1-masks[:,:1])+ink*masks[:,:1]
         np.testing.assert_allclose(self.gpu.evaluate(True,*args),expected,atol=2e-6,rtol=0)
 
-    def test_hair_highlights_and_disabled_preserve_native_behaviour(self):
+    def test_hair_legacy_highlights_and_disabled_preserve_native_behaviour(self):
         for mode in [-1,1,2]:
             args=self.inputs(257);base,masks,palettes,mat,custom,native=args;mat[26,3]=mode
             np.testing.assert_allclose(self.gpu.evaluate(True,*args),base[:,:3],atol=2e-6,rtol=0)
@@ -140,21 +184,11 @@ class ShaderColours(unittest.TestCase):
                 expected=expected*(1-masks[:,i:i+1])+target*masks[:,i:i+1]
             np.testing.assert_allclose(self.gpu.evaluate(False,*args),expected,atol=2e-6,rtol=0)
 
-    def test_face_highlights_reduce_warm_tint_without_changing_body_highlights(self):
-        args=self.inputs(257);base,masks,palettes,mat,custom,native=args
-        base[:,:3]=[.75,.55,.45];native[:,:3]=base[:,:3];masks[:,0]=1;custom[3,:3]=[.6,.28,.46]
-        mat[26,3]=2;body=self.gpu.evaluate(False,*args)
-        np.testing.assert_allclose(body,custom[3,:3]*base[:,:3]**2,atol=2e-6,rtol=0)
-        mat[26,3]=4
-        np.testing.assert_allclose(self.gpu.evaluate(True,*args),base[:,:3],atol=2e-6,rtol=0)
-        face=self.gpu.evaluate(False,*args);shade=base[:,:3]**2
-        neutral=shade@np.array([.2126,.7152,.0722]);expected=custom[3,:3]*(shade*.65+neutral[:,None]*.35)
-        np.testing.assert_allclose(face,expected,atol=2e-6,rtol=0)
-        # Pink remains closer to the selected highlight hue instead of acquiring
-        # the red/blue ratio of the skin diffuse. Luminance of the shade is kept.
-        source_ratio=custom[3,0]/custom[3,2]
-        self.assertLess(abs(face[0,0]/face[0,2]-source_ratio),abs(body[0,0]/body[0,2]-source_ratio))
-        self.assertLess((face[0].max()-face[0].min())/face[0].max(),(body[0].max()-body[0].min())/body[0].max())
+    def test_face_and_body_use_aetherstripe_highlights_calculation(self):
+        for mode in [2,4]:
+            args=self.inputs(257);base,masks,palettes,mat,custom,native=args
+            masks[:,0]=1;mat[26,3]=mode;custom[3,:3]=[.6,.28,.46]
+            np.testing.assert_allclose(self.gpu.evaluate(False,*args),custom[3,:3]*base[:,:3]**2,atol=2e-6,rtol=0)
 
     def test_native_decals_remain_visible_over_opaque_dynamic_layers(self):
         for mode in [1,2,4]:
@@ -165,7 +199,6 @@ class ShaderColours(unittest.TestCase):
             decal=np.column_stack((under,coverage))
             actual=self.gpu.evaluate(False,*args,decal=decal)
             shade=base[:,:3]**2
-            if mode==4:shade=shade*.65+(shade@np.array([.2126,.7152,.0722]))[:,None]*.35
             expected=custom[2 if mode==1 else 3,:3]*shade*(1-coverage)+colour*coverage
             np.testing.assert_allclose(actual,expected,atol=2e-6,rtol=0)
 
