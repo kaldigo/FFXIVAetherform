@@ -39,9 +39,10 @@ release. Native rendering and collection switching still need in-game QA.
   packaged. Custom model overrides are skipped; changed game originals reject the
   build. Generated models are content-addressed and hash-verified.
 
-Existing linked-mod integrations remain available for compatibility. Disable the
-standalone Aetherstripe option in a collection before enabling native shader
-marks there; its shared shader replacement is a conflicting source.
+Standalone Aethertuft/Aetherstripe linking and management are retired. Native
+appearance settings remain on Body detail and Overlays. Applying a preset or
+wardrobe state never changes either standalone mod. Old saved choices and
+snapshots are retained only as recovery data; they are not applied automatically.
 
 ## Still to implement and verify
 

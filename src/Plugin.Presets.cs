@@ -40,7 +40,6 @@ public sealed partial class Plugin
                 string label=name;while(book.Items.Values.Any(p=>p.Name.Equals(label,StringComparison.OrdinalIgnoreCase)))label+=" copy";
                 var named=book.Add(label,book.Items.Values.First());named.Physics=[..picks];
             }
-            foreach(var preset in book.Items.Values)foreach(string integration in IntegrationIds.All)preset.Integration(integration);
             book.Selected=book.Assignments.GetValueOrDefault(selected)??book.Items.Keys.First();book.Migrated=true;Save();
         }
         if(editBook==null)DiscardPreset();
@@ -82,18 +81,15 @@ public sealed partial class Plugin
             appearance?.Validate(preset.Overlays);
             if(!bank.Valid(preset.Physics))throw new InvalidDataException("Invalid physics choices in "+preset.Name);
             preset.Body=bodyCatalog.Migrate(preset.Body).Choices;
-            if(affected.Any(id=>after.Assignments.GetValueOrDefault(id)==preset.Id))
-                foreach(string integration in IntegrationIds.All)ValidateIntegration(integration,preset.Integration(integration));
         }
         bool bodyChanged=PresetPlan.BodyChanged(before,after);
         string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),folder=Path.Combine(root,body);
         string path=Path.Combine(folder,ManagedBody.FileName);byte[]? oldRecord=File.Exists(path)?File.ReadAllBytes(path):null;
-        var oldBody=profiles.Body;var oldPhysics=profiles.Applied;var oldDisabled=profiles.RefitDisabled.ToHashSet();var oldBackups=new Dictionary<string,ModSnapshot>(profiles.IntegrationBackups);
+        var oldBody=profiles.Body;var oldPhysics=profiles.Applied;var oldDisabled=profiles.RefitDisabled.ToHashSet();
         var snapshots=new Dictionary<(Guid,string),ModSnapshot>();
         foreach(Guid id in affected)
         {
             snapshots[(id,body)]=ReadMod(id,body);
-            foreach(var mod in integrationMods)snapshots.TryAdd((id,mod.Directory),ReadMod(id,mod.Directory));
         }
         var nextBody=oldBody.ToDictionary(p=>p.Key,p=>BodyConfiguration.Copy(p.Value));var nextPhysics=oldPhysics.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
         foreach(Guid id in affected)
@@ -110,9 +106,8 @@ public sealed partial class Plugin
                     var preset=after.Items[assigned];var previousId=before.Assignments.GetValueOrDefault(id);
                     if(previousId!=assigned)SetMod(id,body,true);
                     if(preset.Refits)profiles.RefitDisabled.Remove(id);else profiles.RefitDisabled.Add(id);
-                    if(previousId!=assigned || !before.Items.TryGetValue(assigned,out var original) || JsonSerializer.Serialize(original.Integrations)!=JsonSerializer.Serialize(preset.Integrations))ApplyIntegrations(id,preset);
                 }
-                else{SetMod(id,body,false);profiles.RefitDisabled.Add(id);ReleaseIntegrations(id);Remove(id);}
+                else{SetMod(id,body,false);profiles.RefitDisabled.Add(id);Remove(id);}
             }
             profiles.Body=nextBody;profiles.Applied=nextPhysics;profiles.Presets=after;profiles.RefitPriority=after.RefitPriority;
             RecordBodyChoices(root);
@@ -130,7 +125,7 @@ public sealed partial class Plugin
                 }
                 else RestoreMod(id,mod,snapshot);
             }
-            profiles.Body=oldBody;profiles.Applied=oldPhysics;profiles.RefitDisabled=oldDisabled;profiles.IntegrationBackups=oldBackups;profiles.Presets=before;profiles.RefitPriority=before.RefitPriority;
+            profiles.Body=oldBody;profiles.Applied=oldPhysics;profiles.RefitDisabled=oldDisabled;profiles.Presets=before;profiles.RefitPriority=before.RefitPriority;
             foreach(Guid id in affected){Remove(id);if(oldPhysics.ContainsKey(id))Sync(id);}Save();
         }
         try{ApplyChanges();}

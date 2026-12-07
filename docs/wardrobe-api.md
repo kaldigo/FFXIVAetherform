@@ -27,3 +27,10 @@ Restart the game once when upgrading from .61/.62: earlier response decoding cou
 Testing .64 accepts the separately owned client character used by Aetherloom .75. It verifies the preview identity before creating resources, reports the actor and exact assignment error code, and reads the effective collection back after assignment. Consumers must clear the cutscene parent before assigning a temporary override collection, and release the context before deleting their owned actor.
 
 Testing .65 fixes an observed collision between Aetherform's body material and Aetherstripe's Highlights option at `chara/human/c0201/obj/body/b0001/material/v0001/mt_c0201b0001_bibo.mtrl`. Preview body resources now use the source body's configured mod priority, instead of sharing the maximum-priority nail override. Integration resources and higher-priority skins can win normally. Per-owner file layers remain available so disabling an integration reveals the selected body material rather than dropping the path. Generated nail materials remain isolated at high priority. Live context publication is unchanged. Integration logs report choice, priority and winning resource count; actual native visuals still need in-game confirmation.
+
+## Retired standalone controls
+
+Aethertuft/Aetherstripe setting definitions and management are removed. Legacy
+`integration:aetherform.integration.*` keys in old designs are ignored. Native
+tails, ears and overlays remain available. Existing standalone mod settings are
+left in their current state; legacy recovery data is retained without replay.

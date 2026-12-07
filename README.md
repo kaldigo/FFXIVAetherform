@@ -35,11 +35,11 @@ Extract the entire plugin ZIP to a dedicated folder. In Dalamud settings, open *
 1. Open **/aetherform**, go to **Installation & refits**, choose the initial collection and **Install body**. Complete any import prompt in Penumbra. Older installed bodies update in place automatically.
 2. Configure **Body**, **Body detail**, **Overlays** and **Physics**. On **Overlays**, add a layer, select its design and choose a colour preset or custom ink colours. The footer preset selector and **Apply / Discard** are available from every page.
 3. Add, copy or remove presets on **Installation & refits**. Assign a preset or **Disabled** to each collection; multiple collections can share one preset. Apply updates the assigned collections and redraws their characters.
-4. Link compatible Aetherstripe/Aethertuft mods on **Integrations** to manage them per preset. Their actual enabled state and appearance choices are on **Body detail**.
+4. Configure native tails and ears on **Body detail**, and clan marks/tattoos on **Overlays**. Standalone Aethertuft/Aetherstripe linking and automatic management have been removed.
 
 The generated body has no Penumbra settings pages. Its catalogue and choices are stored in `aetherform-settings.json` inside the body mod; ordinary Apply updates that JSON and collection redirects without reloading the body.
 
-See [preset behavior, integration identities and validation](docs/preset-layout.md).
+See [preset behavior and validation](docs/preset-layout.md).
 
 The body ships with its own default physics. Custom presets resolve to one complete physics file per supported race at one priority above the body. The plugin assembles the selected simulators at runtime from 31 embedded sources. The catalog comes from the Aetherform physics bank with its reduced ear bounce and V1 tail. The pinned Proteus solver libraries are in vendor/proteus. Body assets are staged separately.
 

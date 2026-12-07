@@ -58,6 +58,7 @@ var copied=preset.Copy();copied.Overlays["marks"].Custom="#FFFFFF";Check(preset.
 var ipcTattoo=new OverlayDefinition{Id="ipcTattoo",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#010203"}};
 var ipcPreset=preset.Copy();var globals=new MiqoteOptions{Tails=AppearanceScope.Everyone,Ears=AppearanceScope.Self,HighlightTips=true};
 Check(!WardrobeAppearance.RequiresBody(new Dictionary<string,string>{{WardrobeAppearance.Tips,"Off"},{"appearance:overlay:marks:enabled","true"},{"$race","4"}}),"Native overlays unnecessarily require the managed body");
+Check(!WardrobeAppearance.RequiresBody(new Dictionary<string,string>{{"integration:aetherform.integration.aetherstripe","Highlights"}}),"A retired integration key still requires body management");
 Check(WardrobeAppearance.RequiresBody(new Dictionary<string,string>{{"part:Chest","Medium"}}),"Body overrides lost body readiness validation");
 string globalBefore=JsonSerializer.Serialize(globals),originalBefore=preset.Revision;
 WardrobeAppearance.Apply(ipcPreset,new Dictionary<string,string>{["appearance:overlay:marks:enabled"]="true",["appearance:overlay:marks:color"]="Custom",["appearance:overlay:marks:custom"]="#AABBCC",["appearance:overlay:ipcTattoo:enabled"]="true",["appearance:overlay:ipcTattoo:color"]="Ink",[WardrobeAppearance.Tips]="Off"},[shader,ipcTattoo]);

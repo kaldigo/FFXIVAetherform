@@ -8,6 +8,7 @@ namespace Aetherform;
 internal sealed class Profiles
 {
     public PresetBook Presets { get; set; } = new();
+    // Recovery-only data from retired standalone-mod management. Never applied.
     public Dictionary<string, ModSnapshot> IntegrationBackups { get; set; } = [];
     public Dictionary<Guid, int[]> Applied { get; set; } = [];
     public Dictionary<Guid, Dictionary<string,List<string>>> Body { get; set; } = [];
@@ -167,7 +168,6 @@ public sealed partial class Plugin : IDalamudPlugin
                 else if (Environment.TickCount64 > deadline) { installing = null; bodyUpdateSettings = null; status = "Import timed out. Check the import in Penumbra."; }
             }
             LoadBodyChoices(root);
-            ScanIntegrations(root, mods.InvokeFunc());
             if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
                 automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
             fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);

@@ -91,13 +91,6 @@ public sealed partial class Plugin
         preset.Nails.Toe1=Pick("nail:Toe1",preset.Nails.Toe1);preset.Nails.Toe2=Pick("nail:Toe2",preset.Nails.Toe2);
         foreach(var color in new[]{preset.Nails.Finger1,preset.Nails.Finger2,preset.Nails.Toe1,preset.Nails.Toe2})
             if(!System.Text.RegularExpressions.Regex.IsMatch(color,"^#[0-9a-fA-F]{6}$"))throw new InvalidDataException("Invalid nail colour.");
-        foreach(string integration in IntegrationIds.All)
-            if((!state.TryGetValue("$race",out var race)||race=="4")&&state.TryGetValue("integration:"+integration,out var choice))
-            {
-                var setting=preset.Integration(integration);var mod=LinkedMod(integration,setting)??integrationMods.FirstOrDefault(m=>m.Family==integration);
-                if(mod==null)throw new InvalidDataException("Link "+IntegrationIds.Name(integration)+" in Aetherform first.");
-                setting.Managed=true;setting.Enabled=choice!="Off";setting.Choice=choice;setting.ModIdentity=mod.Identity;ValidateIntegration(integration,setting);
-            }
         if(appearance==null&&WardrobeAppearance.HasChoices(state))throw new InvalidDataException("Aetherform appearance assets are still loading.");
         WardrobeAppearance.Apply(preset,state,appearance?.Manifest.Overlays??[]);
         return preset;
@@ -209,14 +202,6 @@ public sealed partial class Plugin
                 if(groups.Length>0)controls.Add(new("paint:"+key,"Paint "+label,"Nails","Toggle",groups.All(g=>preset.Body[g.Name].Contains("Painted Nails"))?"true":"false",[]));
             }
             foreach(var (key,label,value) in new[]{("Finger1","Fingernails · Colour 1",preset.Nails.Finger1),("Finger2","Fingernails · Colour 2",preset.Nails.Finger2),("Toe1","Toenails · Colour 1",preset.Nails.Toe1),("Toe2","Toenails · Colour 2",preset.Nails.Toe2)})controls.Add(new("nail:"+key,label,"Nails","Color",value,[]));
-            foreach(string id in IntegrationIds.All)
-            {
-                // Keep explicit legacy saved choices editable without presenting
-                // standalone mods as the only path on native-capable versions.
-                if(appearance!=null&&!state.ContainsKey("integration:"+id))continue;
-                var choice=preset.Integration(id);var mod=LinkedMod(id,choice)??integrationMods.FirstOrDefault(m=>m.Family==id);
-                controls.Add(new("integration:"+id,id==IntegrationIds.Stripe?"Aetherstripe":"Aethertuft tips","Miqo'te","Choice",choice.Enabled?choice.Choice:"Off",(mod?.Groups.GetValueOrDefault(IntegrationGroup(id))??[]).Prepend("Off").ToArray(),mod!=null,4));
-            }
             NativeWardrobeControls(controls,preset);
             return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision,Status="Settings supplied by Aetherform",Settings=controls});
         }
@@ -290,16 +275,6 @@ public sealed partial class Plugin
                     options[RefitModLayout.Sizes]=[shape.Size];
                     foreach(var settings in gear.Values)ApplyWardrobeGear(meta,directory,options,settings);
                     if(preview || gear.Count>0)SetWardrobeMod(target,directory,true,sourceSettings.ContainsKey(directory)?configured.Priority:profiles.RefitPriority,options,previewMods);
-                }
-                foreach(string id in IntegrationIds.All)
-                {
-                    if(state.TryGetValue("$race",out var race)&&race!="4")continue;
-                    var choice=preset.Integration(id);if(!choice.Managed)continue;var mod=LinkedMod(id,choice)!;
-                    var settings=ReadWardrobeMod(source,mod.Directory);var options=settings.Options.ToDictionary(p=>p.Key,p=>p.Value.ToList());
-                    if(choice.Enabled){options[IntegrationGroup(id)]=[choice.Choice];if(id==IntegrationIds.Tuft)options["Earring fit"]=["Aetherform / YAS / IVCS skeleton"];}
-                    SetWardrobeMod(target,mod.Directory,choice.Enabled,settings.Priority,options,previewMods);
-                    if(previewMods!=null)log.Information("Preview integration {Integration}: enabled {Enabled}, choice {Choice}, priority {Priority}, winning redirects {Count}.",
-                        id,choice.Enabled,choice.Choice,settings.Priority,previewMods.WinningRedirects(mod.Directory));
                 }
                 }
                 previewMods?.Publish();

@@ -61,15 +61,6 @@ internal sealed class Preview:Form
         var copy=Call(book,"Add","Posing",preset)!;Prop(book,"Selected",Get(preset,"Id"));
         var collection=Guid.Parse("eac7c541-d6ae-4017-8edf-28b000f2535d");var second=Guid.NewGuid();
         var assignments=(Dictionary<Guid,Guid?>)Get(book,"Assignments");assignments[collection]=(Guid)Get(preset,"Id");assignments[second]=null;
-        var mods=Array.CreateInstance(Type("Plugin+IntegrationMod"),2);
-        string[] ids=["aetherform.integration.aetherstripe","aetherform.integration.aethertuft"];
-        for(int i=0;i<2;i++)
-        {
-            string id=ids[i],name=i==0?"Aetherstripe":"Aethertuft",group=i==0?"Face and body mark color":"Ear tips";
-            string[] options=i==0?["Hair","Highlights","Sun Light","Sun Dark","Moon Two-tone","Moon Muted","Moon Light"]:["Original dark tips","No tip darkening","Highlight-coloured tips"];
-            var integration=Call(preset,"Integration",id)!;Prop(integration,"Managed",true);Prop(integration,"Enabled",true);Prop(integration,"ModIdentity",name);Prop(integration,"Choice",options[0]);
-            mods.SetValue(New("Plugin+IntegrationMod",id,name,name,name,new Dictionary<string,string[]>{{group,options},{"Earring fit",["Aetherform / YAS / IVCS skeleton"]}}),i);
-        }
         if(page=="overlays")
         {
             var assets=New("AppearanceAssets",Path.GetFullPath("assets/appearance.zip"),Path.GetFullPath("artifacts/ui-preview-assets"),CancellationToken.None);
@@ -84,9 +75,9 @@ internal sealed class Preview:Form
         }
         var profiles=New("Profiles");Prop(profiles,"Presets",JsonSerializer.Deserialize(JsonSerializer.Serialize(book),Type("PresetBook"))!);
         var fits=RuntimeHelpers.GetUninitializedObject(Type("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"<Status>k__BackingField","");
-        Field(plugin,"profiles",profiles);Field(plugin,"editBook",book);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyEditor",New("BodyEditor"));Field(plugin,"detailsPage",new SettingsPage());Field(plugin,"physicsPage",new SettingsPage());Field(plugin,"integrationsPage",new SettingsPage());
+        Field(plugin,"profiles",profiles);Field(plugin,"editBook",book);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyEditor",New("BodyEditor"));Field(plugin,"detailsPage",new SettingsPage());Field(plugin,"physicsPage",new SettingsPage());
         var installationPage=new SettingsPage();installationPage.SetCollapsed("advanced",true);installationPage.SetCollapsed("migration",true);Field(plugin,"installationPage",installationPage);
-        Field(plugin,"bank",bank);Field(plugin,"draft",physics);Field(plugin,"fits",fits);Field(plugin,"integrationMods",mods);Field(plugin,"integrationLinks",new Dictionary<string,string>());Field(plugin,"installedIntegrationChoices",new Dictionary<string,string>{{"Aetherstripe","Aetherstripe"},{"Aethertuft","Aethertuft"}});
+        Field(plugin,"bank",bank);Field(plugin,"draft",physics);Field(plugin,"fits",fits);
         Field(plugin,"presetName","");Field(plugin,"status","");Field(plugin,"bodyMigrationNotes",Array.Empty<string>());Field(plugin,"body","Aetherform");Field(plugin,"installedBodyVersion","0.3.1 + nails");
         Field(plugin,"selected",collection);Field(plugin,"collections",new Dictionary<Guid,string>{{collection,"Default"},{second,"Screenshots"}});
         Field(plugin,"bodyRelease",Type("BodySetup").GetField("Package",flags)!.GetValue(null));
@@ -114,8 +105,7 @@ internal sealed class Preview:Form
             new Destination("details","Body detail","",Draw("DrawDetails")){DrawIcon=PageIcons.For(PageIcon.Details)},
             new Destination("overlays","Overlays","",Draw("DrawOverlays")){DrawIcon=(p,s,c)=>Call(plugin,"DrawOverlayIcon",p,s,c)},
             new Destination("physics","Physics","",Draw("DrawPhysics")){DrawIcon=PageIcons.For(PageIcon.Physics)},
-            new Destination("refits","Installation & refits","",Draw("DrawInstallation")){DrawIcon=PageIcons.For(PageIcon.Refits)},
-            new Destination("integrations","Integrations","",Draw("DrawIntegrations")){DrawIcon=PageIcons.For(PageIcon.Integrations)}],
+            new Destination("refits","Installation & refits","",Draw("DrawInstallation")){DrawIcon=PageIcons.For(PageIcon.Refits)}],
             (p,s)=>ImGui.GetWindowDrawList().AddImage(mark,p,p+new Vector2(s),new Vector2(.1f),new Vector2(.9f)));}
         finally{ImGui.End();WindowShell.PopHostStyle();}
         ImGui.Render();surface.Paint(ClientSize.Width,ClientSize.Height);

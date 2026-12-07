@@ -9,7 +9,7 @@
   <ItemGroup><Compile Include="../src/RefitOverride.cs" Link="RefitOverride.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../src/RefitRigResources.cs" Link="RefitRigResources.cs" /></ItemGroup>
   <ItemGroup>
-    <Compile Include="../src/ManagedBody.cs" /><Compile Include="../src/PresetPlan.cs" /><Compile Include="../src/PresetBook.cs" /><Compile Include="../src/IntegrationIds.cs" /><Compile Include="../src/NailMaterials.cs" /><Compile Include="../src/NailExtension.cs" /><Compile Include="../src/BodySelection.cs" /><Compile Include="../src/BodyConfiguration.cs" /><Compile Include="../src/BodyModUpdate.cs" /><Compile Include="../src/RefitQueue.cs" />
+    <Compile Include="../src/ManagedBody.cs" /><Compile Include="../src/PresetPlan.cs" /><Compile Include="../src/PresetBook.cs" /><Compile Include="../src/NailMaterials.cs" /><Compile Include="../src/NailExtension.cs" /><Compile Include="../src/BodySelection.cs" /><Compile Include="../src/BodyConfiguration.cs" /><Compile Include="../src/BodyModUpdate.cs" /><Compile Include="../src/RefitQueue.cs" />
     <Compile Include="../src/BodySetup.cs" Link="BodySetup.cs" />
     <EmbeddedResource Include="../assets/body-release.json" LogicalName="Aetherform.body-release.json" />
   </ItemGroup>

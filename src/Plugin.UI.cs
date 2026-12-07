@@ -11,14 +11,12 @@ public sealed partial class Plugin
     private readonly SettingsPage detailsPage=new();
     private readonly SettingsPage physicsPage=new();
     private readonly SettingsPage installationPage=new();
-    private readonly SettingsPage integrationsPage=new();
     private bool visible;
     private string presetError="";
     private string presetName="";
     private Guid? pendingPreset;
     private bool removingPreset;
     private Guid? removalReplacement;
-    private readonly Dictionary<string,string> integrationLinks=[];
 
     private void Draw()
     {
@@ -39,8 +37,7 @@ public sealed partial class Plugin
                     new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
                     new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=DrawOverlayIcon},
                     new Destination("physics","Physics","",DrawPhysics){DrawIcon=PageIcons.For(PageIcon.Physics)},
-                    new Destination("refits","Installation & refits","",DrawInstallation){DrawIcon=PageIcons.For(PageIcon.Refits)},
-                    new Destination("integrations","Integrations","",DrawIntegrations){DrawIcon=PageIcons.For(PageIcon.Integrations)}
+                    new Destination("refits","Installation & refits","",DrawInstallation){DrawIcon=PageIcons.For(PageIcon.Refits)}
                 ],DrawHeaderMark);
                 DrawPresetPrompts();
             }
@@ -155,22 +152,6 @@ public sealed partial class Plugin
         }
         if(nails.Count>0)groups.Add(new("nails","Nails",new Topic("Nails",nails.ToArray())));
         AppearanceGroups(groups);
-        foreach(string id in IntegrationIds.All)
-        {
-            var integration=Editing.Integration(id);if(!integration.Managed)continue;
-            var rows=new List<Setting>{new(id+"-enable","Enabled",()=>{bool value=integration.Enabled;if(ImGui.Checkbox("##enabled",ref value))integration.Enabled=value;})};
-            if(integration.Enabled)
-            {
-                var mod=LinkedMod(id,integration);
-                rows.Add(new(id+"-choice",id==IntegrationIds.Stripe?"Selection":"Ear tips",()=>
-                {
-                    if(mod==null){ImGui.TextWrapped("Link an installed mod on Integrations.");return;}
-                    var options=mod.Groups.GetValueOrDefault(IntegrationGroup(id))??[];
-                    integration.Choice=ChoiceControls.Select("##option",integration.Choice,options.Select(o=>new ChoiceOption(o,o)).ToArray());
-                }));
-            }
-            groups.Add(new(id,IntegrationIds.Name(id),new Topic("Appearance",rows.ToArray())));
-        }
         detailsPage.Draw("body-detail",groups,false);
     }
     private static Vector3 Color(string value)=>new(Convert.ToInt32(value.Substring(1,2),16)/255f,Convert.ToInt32(value.Substring(3,2),16)/255f,Convert.ToInt32(value.Substring(5,2),16)/255f);
@@ -232,7 +213,7 @@ public sealed partial class Plugin
                 {
                     bool validName=!string.IsNullOrWhiteSpace(presetName)&&!editBook.Items.Values.Any(p=>p.Name.Equals(presetName.Trim(),StringComparison.OrdinalIgnoreCase));
                     PageControls.Toolbar(
-                        new("add",65,()=>{ImGui.BeginDisabled(!validName);try{if(Controls.ActionButton("Add")){var preset=editBook.Add(presetName);preset.Body=bodyCatalog!.Migrate(new Dictionary<string,List<string>>()).Choices;preset.Physics=bank!.Defaults;foreach(string id in IntegrationIds.All)preset.Integration(id);SelectPreset(preset.Id);presetName="";}}finally{ImGui.EndDisabled();}}),
+                        new("add",65,()=>{ImGui.BeginDisabled(!validName);try{if(Controls.ActionButton("Add")){var preset=editBook.Add(presetName);preset.Body=bodyCatalog!.Migrate(new Dictionary<string,List<string>>()).Choices;preset.Physics=bank!.Defaults;SelectPreset(preset.Id);presetName="";}}finally{ImGui.EndDisabled();}}),
                         new("copy",65,()=>{ImGui.BeginDisabled(!validName);try{if(Controls.ActionButton("Copy")){var preset=editBook.Add(presetName,Editing);SelectPreset(preset.Id);presetName="";}}finally{ImGui.EndDisabled();}}),
                         new("remove",80,()=>{ImGui.BeginDisabled(editBook.Items.Count<2);try{if(Controls.ActionButton("Remove")){removingPreset=true;removalReplacement=null;}}finally{ImGui.EndDisabled();}}));
                 }))));
@@ -255,31 +236,5 @@ public sealed partial class Plugin
         if(editBook!=null)groups.Add(new("advanced","Advanced refit settings",new Topic("Priority",new Setting("priority","Minimum generated refit priority",()=>{int priority=editBook.RefitPriority;if(ImGui.InputInt("##priority",ref priority))editBook.RefitPriority=priority;}))));
         if(bodyMigrationNotes.Length>0)groups.Add(new("migration","Migrated choices",new Topic("Changes",bodyMigrationNotes.Select((note,index)=>new Setting("note-"+index,"Change "+(index+1),()=>ImGui.TextWrapped(note))).ToArray())));
         installationPage.Draw("installation-settings",groups,false);
-    }
-    private void DrawIntegrations()
-    {
-        if(!Ready())return;
-        var groups=new List<AetherglassUI.Group>();
-        foreach(string id in IntegrationIds.All)
-        {
-            var choice=Editing.Integration(id);var mod=LinkedMod(id,choice);
-            var candidates=integrationMods.Where(m=>m.Family==id).ToArray();
-            string current=integrationLinks.GetValueOrDefault(id)??mod?.Directory??candidates.FirstOrDefault()?.Directory??"";
-            var options=candidates.Select(m=>new ChoiceOption(m.Directory,m.Name+" ("+m.Directory+")")).Concat(installedIntegrationChoices.Where(p=>!candidates.Any(m=>m.Directory==p.Key)).OrderBy(p=>p.Value).Select(p=>new ChoiceOption(p.Key,p.Value+" ("+p.Key+")"))).ToArray();
-            var rows=new List<Setting>
-            {
-                new("managed","Managed by Aetherform",()=>{bool managed=choice.Managed;if(ImGui.Checkbox("##managed",ref managed))choice.Managed=managed;},Detail:"Set enabled state and appearance on Body detail."),
-                new("linked","Linked mod",()=>ImGui.TextWrapped(mod?.Name??"No unique linked mod")),
-                new("installed","Installed mod",()=>
-                {
-                    if(options.Length==0){ImGui.TextWrapped("Install the compatible mod in Penumbra first.");return;}
-                    current=ChoiceControls.Select("##installed",current,options,"Choose installed mod");integrationLinks[id]=current;
-                }),
-                new("link","Mod identity",()=>{if(Controls.ActionButton("Link installed mod"))LinkIntegration(id,current);}){DisabledReason=()=>current.Length==0?"Choose an installed mod.":null}
-            };
-            if(!choice.Managed)rows.Add(new("restore","Release management",()=>ImGui.TextWrapped("Apply to restore the settings saved before Aetherform took over.")));
-            groups.Add(new(id,IntegrationIds.Name(id),new Topic("Management",rows.ToArray())));
-        }
-        integrationsPage.Draw("integration-settings",groups,false);
     }
 }

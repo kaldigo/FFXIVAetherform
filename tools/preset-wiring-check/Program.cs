@@ -61,7 +61,6 @@ try
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
     foreach(string name in new[]{"active","bodyActive","versions"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
     var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
-    var mods=Array.CreateInstance(T("Plugin+IntegrationMod"),1);mods.SetValue(New("Plugin+IntegrationMod",stripe,"Stripe","Renamed stripe","stripe-instance",new Dictionary<string,string[]>{{"Face and body mark color",["Hair","Highlights"]}}),0);Field(plugin,"integrationMods",mods);
     var objectTableType=T("Plugin").GetField("objects",flags)!.FieldType;
     var objectTable=DispatchProxy.Create(objectTableType,typeof(TestObjects));
     var actorType=objectTableType.GetInterfaces().Single(t=>t.IsGenericType&&t.GetGenericTypeDefinition()==typeof(IEnumerable<>)).GetGenericArguments()[0];
@@ -98,10 +97,11 @@ try
     byte[] colored=File.ReadAllBytes(state.Paths[a]["game/mt_yafinger.mtrl"]);
     Check((float)BitConverter.ToHalf(colored,20)==1&&(float)BitConverter.ToHalf(colored,22)==0,"Nail color picker did not reach the resolved material.");
     var integration=Call(Editing(),"Integration",stripe)!;Prop(integration,"Managed",true);Prop(integration,"Enabled",true);Prop(integration,"ModIdentity","stripe-instance");Prop(integration,"Choice","Highlights");ResetCalls();Apply();
-    Check(Count("reload")==0&&Count("option:AF")==0&&new[]{a,b}.All(id=>state.Mods[(id,"Stripe")].Options["Face and body mark color"].Single()=="Highlights"&&state.Mods[(id,"Stripe")].Enabled),"Integration takeover missed options/enabled state or reloaded the body.");
-    Prop(Call(Editing(),"Integration",stripe)!,"Enabled",false);Apply();Check(new[]{a,b}.All(id=>!state.Mods[(id,"Stripe")].Enabled),"Integration disable did not disable the actual mods.");
-    Prop(Call(Editing(),"Integration",stripe)!,"Managed",false);Apply();
-    Check(state.Mods[(a,"Stripe")].Same(originalStripe[(a,"Stripe")])&&state.Mods[(b,"Stripe")].Inherited,"Releasing management failed to restore options, enabled state, priority or inheritance.");
+    Check(state.Mods[(a,"Stripe")].Same(originalStripe[(a,"Stripe")])&&state.Mods[(b,"Stripe")].Same(originalStripe[(b,"Stripe")]),"Saved legacy choices still change standalone mods.");
+    Check(!state.Calls.Any(c=>c.Contains("Stripe",StringComparison.Ordinal)),"Preset Apply still calls standalone integration management.");
+    string legacyBefore=JsonSerializer.Serialize(Get(Editing(),"Integrations"));
+    var legacyWardrobe=Call(plugin,"WardrobePreset",a,new Dictionary<string,string>{{"integration:"+stripe,"Sun Dark"},{"integration:"+tuft,"Highlights"}})!;
+    Check(JsonSerializer.Serialize(Get(legacyWardrobe,"Integrations"))==legacyBefore,"Old wardrobe keys still select standalone integration options.");
     var beforeRecord=File.ReadAllBytes(Path.Combine(directory,"aetherform-settings.json"));var beforeMetadata=File.ReadAllBytes(metadataPath);string beforeBook=JsonSerializer.Serialize(Get(profiles,"Presets"));var beforeMods=state.Mods.ToDictionary(p=>p.Key,p=>p.Value.Copy());
     editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Chest - Smallclothes"]=["Yiggle - Medium"];state.FailCollection=b;bool rejected=false;
     try{Apply();}catch(InvalidOperationException){rejected=true;}
@@ -141,7 +141,7 @@ try
     Check(Count("redraw")==0&&(string)Call(plugin,"AppearanceGlobals")! == savedGlobals,"Preview preparation changed live scopes or redrew the real character while inputs were suspended.");
     Console.WriteLine("Native global IPC Apply/Discard, stale-write protection, independent scopes and failed-preview source restoration passed.");
     ((IDisposable)bank).Dispose();
-    Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, integration takeover/disable/release, inheritance, rejected-write rollback and independent collection disable.");
+    Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, retired integration isolation, inheritance, rejected-write rollback and independent collection disable.");
 }
 finally{Directory.Delete(root,true);}
 
