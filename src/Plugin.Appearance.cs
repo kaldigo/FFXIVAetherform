@@ -79,7 +79,7 @@ public sealed partial class Plugin
             snapshots[id] = JsonSerializer.Serialize(settings.OrderBy(p => p.Key).Select(p => new { Mod=p.Key,p.Value.Enabled,p.Value.Priority,p.Value.Options }));
         }
         string revision = AppearanceAssets.Hash(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new {
-            options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => new{p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips}), wardrobeNativeState, wardrobeNativeFiles,
+            ResourceRoot=Path.GetFullPath(root), options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => new{p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips}), wardrobeNativeState, wardrobeNativeFiles,
             snapshots, wardrobeRevision, Source = source,
             Body = bodyActive.Select(p => new { Collection=p.Key, Revision=p.Value.Key, p.Value.Priority }).ToArray()
         })));
@@ -101,7 +101,7 @@ public sealed partial class Plugin
                     foreach (Guid id in appearanceCollections.Except(result.Collections.Keys).ToArray()) RemoveAppearance(id);
                     foreach (var (id, paths) in result.Collections)
                     {
-                        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,paths,"",AppearancePriority));
+                        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,PublishableFiles(paths),"",AppearancePriority));
                         appearanceCollections.Add(id);
                         appearancePublished[id]=paths;
                     }
@@ -160,7 +160,7 @@ public sealed partial class Plugin
             // visible until a complete replacement has been prepared.
             foreach(var (id,files) in appearancePublished.Where(p=>collections.ContainsKey(p.Key)))
             {
-                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,files,"",AppearancePriority));
+                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,PublishableFiles(files),"",AppearancePriority));
                 appearanceCollections.Add(id);
             }
         }

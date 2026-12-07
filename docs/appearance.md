@@ -3,6 +3,16 @@
 Aetherform embeds its native appearance catalogue in `assets/appearance.zip`.
 Artifact and regression checks are separate from in-game visual QA.
 
+Published resources live inside the installed Aetherform Penumbra mod under
+`aetherform/generated`, including appearance files, mixed physics and baked
+Customise+ bodies. Private configuration caches are working inputs only; their
+absolute paths are never published to Penumbra. This allows Lightless/Snowcloak
+to index and transfer the resources. Game paths, file bytes and temporary-mod
+collection priorities are preserved. If no Aetherform body is installed, native
+appearance-only use gets an owned resource mod in the Penumbra directory instead.
+Publication is content-addressed and atomic, reuses unchanged files, repairs
+missing/damaged files and follows changes to the Penumbra mod directory.
+
 ## Implemented
 
 - Overlays offers an add/select layer list with colour presets and custom ink controls. Clan marks and tattoos share this reusable system.

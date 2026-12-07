@@ -275,10 +275,10 @@ public sealed partial class Plugin : IDalamudPlugin
         bool managed=ManagedBody.IsManaged(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,"meta.json")))!.AsObject());
         if(managed&&preset==null){Remove(id);return;}
         if(managed)SyncBody(id,folder,preset!,values.Item2);else RemoveBody(id);
-        var key=string.Join(",",picks);var priority=checked(values.Item2+1);
+        var key=Path.GetFullPath(root)+"|"+string.Join(",",picks);var priority=checked(values.Item2+1);
         if(active.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var files=bank!.Resolve(picks);if(previous.Priority!=priority)RemovePhysics(id);
-        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,files,"",priority));
+        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,PublishableFiles(files),"",priority));
         active[id]=(key,priority);
     }
     private void SyncBody(Guid id,string folder,AetherPreset preset,int priority)
@@ -289,7 +289,7 @@ public sealed partial class Plugin : IDalamudPlugin
         foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
         files=MorphBody(preset,files);
         if(previous.Priority!=priority)RemoveBody(id);
-        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,files,resolved.Manipulations(),priority));
+        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,PublishableFiles(files),resolved.Manipulations(),priority));
         bodyActive[id]=(key,priority);
     }
     private void Remove(Guid id){RemoveBody(id);RemovePhysics(id);}

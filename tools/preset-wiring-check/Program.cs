@@ -42,7 +42,7 @@ try
     foreach(var group in groups.OfType<JsonObject>().Where(g=>g["Name"]!.GetValue<string>().Contains("Pubes")))
         foreach(var option in group["Options"]!.AsArray().OfType<JsonObject>())option["Files"]=new JsonObject{["hair/"+group["Name"]!.GetValue<string>()+".mtrl"]=option["Name"]!.GetValue<string>()+".mtrl"};
     var catalog=New("BodyConfiguration",metadata);var migration=Call(catalog,"Migrate",new Dictionary<string,List<string>>())!;var choices=(Dictionary<string,List<string>>)Get(migration,"Choices");
-    var bank=New("PhysicsBank","",Path.Combine(root,"physics"));var defaults=(int[])Get(bank,"Defaults");
+    var bank=New("PhysicsBank","",Path.Combine(root+"-private","physics"));var defaults=(int[])Get(bank,"Defaults");
     var book=New("PresetBook");var preset=Call(book,"Add","Everyday",null)!;Prop(preset,"Body",choices);Prop(preset,"Physics",defaults);Prop(book,"Migrated",true);
     const string stripe="aetherform.integration.aetherstripe",tuft="aetherform.integration.aethertuft";Call(preset,"Integration",stripe);Call(preset,"Integration",tuft);
     Guid presetId=(Guid)Get(preset,"Id"),a=Guid.NewGuid(),b=Guid.NewGuid();var assignments=(Dictionary<Guid,Guid?>)Get(book,"Assignments");assignments[a]=presetId;assignments[b]=presetId;
@@ -236,7 +236,7 @@ try
     ((IDisposable)bank).Dispose();
     Console.WriteLine("Page-free JSON configuration and actual Apply/Discard IPC wiring passed: shared presets, physics-only isolation, body reload/options, retired integration isolation, inheritance, rejected-write rollback and independent collection disable.");
 }
-finally{Directory.Delete(root,true);}
+finally{Directory.Delete(root,true);string privateRoot=Path.GetFullPath(root+"-private");if(!privateRoot.StartsWith(Path.GetFullPath(Path.GetTempPath())+"af-preset-wiring-",StringComparison.OrdinalIgnoreCase))throw new Exception("Unexpected private test directory");if(Directory.Exists(privateRoot))Directory.Delete(privateRoot,true);}
 
 public class ApiProxy:DispatchProxy
 {
@@ -244,6 +244,7 @@ public class ApiProxy:DispatchProxy
     protected override object? Invoke(MethodInfo? method,object?[]? args)
     {
         if(method!.Name=="GetIpcSubscriber"){var gate=DispatchProxy.Create(method.ReturnType,typeof(GateProxy));((GateProxy)gate).State=State;((GateProxy)gate).Label=(string)args![0]!;return gate;}
+        if(method.Name=="GetPluginConfigDirectory")return State.ConfigRoot;
         throw new NotSupportedException(method.Name);
     }
 }
@@ -282,6 +283,7 @@ public sealed record Mod(bool Enabled,int Priority,Dictionary<string,List<string
 }
 public sealed class FakePenumbra(string root,Guid actorCollection,string metadata)
 {
+    public string ConfigRoot=>root+"-private";
     public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public readonly Dictionary<Guid,Dictionary<string,string>> Paths=[];public readonly Dictionary<(Guid,string),Dictionary<string,string>> Overrides=[];public Guid? FailCollection;public bool FailReload;public bool RequireDetachedReload;
     private void Merge(Guid id)
     {
@@ -310,6 +312,7 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
         }
         if(label=="Penumbra.AddTemporaryMod.V5")
         {
+            if(((Dictionary<string,string>)args[2]!).Values.Any(path=>Path.IsPathFullyQualified(path)&&Path.GetFullPath(path).StartsWith(Path.GetFullPath(ConfigRoot)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)))throw new Exception("Published a private plugin-cache path that sync clients cannot index");
             Guid id=(Guid)args[1]!;if(FailCollection==id){FailCollection=null;return 5;}
             string tag=(string)args[0]!;Overrides[(id,tag)]=new((Dictionary<string,string>)args[2]!);Merge(id);Calls.Add(tag.Contains("body")?"body-add":"physics-add");return 0;
         }

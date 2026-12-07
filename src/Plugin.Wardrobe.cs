@@ -267,7 +267,7 @@ public sealed partial class Plugin
                 if(preview)AssignPreviewCollection(target,actor);
                 var previewMods=preview?WithoutNativeAppearance(source,()=>new WardrobePreviewMods(pi,source,target,root,
                     sourceSettings.Where(p=>p.Value.Enabled).SelectMany(p=>wardrobePaths.GetValueOrDefault(p.Key)??[]),
-                    sourceSettings.ToDictionary(p=>p.Key,p=>p.Value.Priority),tag)):null;
+                    sourceSettings.ToDictionary(p=>p.Key,p=>p.Value.Priority),tag,PublishableFiles)):null;
                 // Resolve only finished fits compatible with the requested body; no generation or permanent activation here.
                 if(preset!=null && body!=null)
                 {
@@ -291,7 +291,7 @@ public sealed partial class Plugin
                 const int priority=int.MaxValue-512;
                 var overridesFiles=preview&&preset?.Customise==null?new Dictionary<string,string>(nailFiles):files;
                 if(preview)foreach(var pair in native)overridesFiles[pair.Key]=pair.Value;
-                if(overridesFiles.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,overridesFiles,preview?"":manipulations,priority));
+                if(overridesFiles.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,PublishableFiles(overridesFiles),preview?"":manipulations,priority));
                 if(preview)AssignPreviewCollection(target,actor);
                 else {wardrobeLivePreset=preset?.Copy();wardrobeLivePresetSource=source;wardrobeNativeState=WardrobeAppearance.HasChoices(state)?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;}
                 wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);

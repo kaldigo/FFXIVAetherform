@@ -83,7 +83,7 @@ public sealed partial class Plugin
         {
             if(published&&appearancePublished.TryGetValue(source,out var files))
             {
-                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,files,"",AppearancePriority));
+                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,PublishableFiles(files),"",AppearancePriority));
                 appearanceCollections.Add(source);
             }
         }
@@ -138,7 +138,7 @@ public sealed partial class Plugin
         {
             if(published&&appearancePublished.TryGetValue(source,out var files))
             {
-                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,files,"",AppearancePriority));
+                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,PublishableFiles(files),"",AppearancePriority));
                 appearanceCollections.Add(source);
             }
         }

@@ -263,6 +263,36 @@ try
     var tattoo=new OverlayDefinition{Id="tattoo-test",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#102030"},Masks=new(assets.Manifest.Overlays[0].Masks)};
     assets.Manifest.Overlays.Add(tattoo);clan[tattoo.Id]=new(){Enabled=true,Color="Ink"};
     var combined=assets.Overlays(clan,Read);
+    // Lightless indexes local replacements inside the Penumbra mod tree. Rebuild
+    // a receiver's resources using only that indexed set, without sender config paths.
+    string modRoot=Path.Combine(root,"penumbra"),bodyFolder=Path.Combine(modRoot,"AF");
+    Directory.CreateDirectory(bodyFolder);byte[] originalMetadata=Encoding.UTF8.GetBytes("{\"Name\":\"Aetherform\"}");
+    File.WriteAllBytes(Path.Combine(bodyFolder,"meta.json"),originalMetadata);
+    var syncFiles=new SyncedResources();var published=syncFiles.Prepare(modRoot,"AF",root,combined);
+    string prefix=Path.GetFullPath(modRoot)+Path.DirectorySeparatorChar;
+    Check(combined.Values.All(path=>!path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)),"Sync regression fixture already lives in the mod tree");
+    var receiver=published.Where(p=>Path.GetFullPath(p.Value).StartsWith(prefix,StringComparison.OrdinalIgnoreCase)).ToDictionary(p=>p.Key,p=>File.ReadAllBytes(p.Value));
+    Check(receiver.Count==combined.Count&&receiver.ContainsKey("shader/sm5/shpk/skin.shpk"),"Sync capture omitted generated files or the skin shader");
+    foreach(var pair in combined)Check(receiver[pair.Key].SequenceEqual(File.ReadAllBytes(pair.Value)),"Sync publication changed resource bytes: "+pair.Key);
+    foreach(var pair in receiver.Where(p=>p.Key.EndsWith(".mtrl")))
+    {
+        byte[] materialBytes=pair.Value;int table=16+4*(materialBytes[12]+materialBytes[13]+materialBytes[14]);
+        for(int i=0;i<materialBytes[12];i++)
+        {
+            int at=table+U(materialBytes,16+i*4);string syncTexture=Encoding.UTF8.GetString(materialBytes,at,Array.IndexOf(materialBytes,(byte)0,at)-at);
+            if(syncTexture.StartsWith("chara/aetherform/",StringComparison.Ordinal))Check(receiver.ContainsKey(syncTexture),"Remote skin material has a missing overlay texture: "+syncTexture);
+        }
+    }
+    Check(File.ReadAllBytes(Path.Combine(bodyFolder,"meta.json")).SequenceEqual(originalMetadata),"Publishing resources rewrote installed body metadata");
+    var again=syncFiles.Prepare(modRoot,"AF",root,combined);Check(again.All(p=>published[p.Key]==p.Value),"Repeated publication changed paths");
+    string damaged=published.First().Value;File.WriteAllBytes(damaged,[1]);
+    var repaired=syncFiles.Prepare(modRoot,"AF",root,combined);Check(File.ReadAllBytes(repaired.First().Value).SequenceEqual(receiver[repaired.First().Key]),"Damaged mirrored resource was not repaired");
+    string secondRoot=Path.Combine(root,"moved-penumbra");Directory.CreateDirectory(Path.Combine(secondRoot,"AF"));File.WriteAllBytes(Path.Combine(secondRoot,"AF","meta.json"),originalMetadata);
+    var moved=syncFiles.Prepare(secondRoot,"AF",root,combined);Check(moved.Values.All(p=>p.StartsWith(secondRoot+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)),"Mod-directory change kept old sync paths");
+    string foreign=Path.Combine(Path.GetTempPath(),"af-foreign-"+Guid.NewGuid().ToString("N")+".tex");
+    Check(syncFiles.Prepare(modRoot,"AF",root,new Dictionary<string,string>{{"game.tex",foreign}})["game.tex"]==foreign,"Aetherform took ownership of another plugin's resource");
+    var fallback=syncFiles.Prepare(modRoot,null,root,combined);Check(fallback.Values.All(p=>p.StartsWith(Path.Combine(modRoot,SyncedResources.FallbackDirectory)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)),"Overlay-only publication is outside Penumbra");
+    Console.WriteLine("Passed receiver-only sync reconstruction: all materials, overlay textures and skin shader are indexed under the installed mod; bytes, metadata, cache repair and mod-directory changes verified.");
     Check(combined.Count==rendered.Count,"Second overlay replaced or duplicated material bindings");
     Check(combined.Any(p=>p.Key.EndsWith(".mtrl")&&rendered[p.Key]!=p.Value),"Tattoo did not get independent shader constants");
     Check(clan["clan-marks"].Custom=="#123456","Tattoo changed clan-mark colour");
