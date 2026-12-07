@@ -118,7 +118,9 @@ def install(correspondence,output):
             q,orientation_repair=repair(mesh['position'],mesh['triangles'],q,field,exact,active_groups)
             audit['sharedOrientationRepair']=orientation_repair
             check=source_orientation(mesh,q,binding,zones,graph,solved['assemblyFrame'],solved['zones'])
-            if check['opposedFaces'] or check['collapsedFaces']:raise ValueError('Shared physical orientation repair did not resolve transported source orientation')
+            if check['opposedFaces'] or check['collapsedFaces']:
+                from zone_stage_geometry import StageGeometryError
+                raise StageGeometryError('Shared physical orientation repair did not resolve transported source orientation',audit=check)
         active_offsets=np.zeros_like(q)
         for group in active_groups:active_offsets[group]=q[group]-q[group[0]]
         audit['adopted']=True

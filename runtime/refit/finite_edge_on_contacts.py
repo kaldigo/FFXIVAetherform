@@ -21,22 +21,22 @@ def witnesses(points,direction,tolerance=1e-8):
     return result
 
 
-def residual_gradient(points,source,axis,coordinates,active,zero_rest=False):
+def residual_gradient(points,source,axis,coordinates,active,zero_rest=False,source_minimum=None):
     from zone_solve import triangle_frames
     from contact_frame_jacobian import frame_gradient
     n=triangle_frames(points[1:])[0]@coordinates
     sign=np.r_[np.ones(3),-np.ones(3)];flat=(points-points.mean((0,1))).reshape(6,3)
     M=np.zeros((5,len(active)+1));M[0,:-1]=active<3;M[1,:-1]=active>=3;M[2:,:-1]=(flat[active]*sign[active,None]).T;M[2:,-1]=-n
     rhs=np.array([1.,1.,0.,0.,0.]);inverse=np.linalg.pinv(M,rcond=1e-11);x=inverse@rhs
-    weights=np.zeros(6);weights[active]=x[:-1];g=float(x[-1]);source_coeff=(source.reshape(6,3)[active]@axis)*sign[active];raw=float(source_coeff@x[:-1]);rest=0. if zero_rest else np.clip(raw,0.,.01)
+    weights=np.zeros(6);weights[active]=x[:-1];g=float(x[-1]);source_coeff=(source.reshape(6,3)[active]@axis)*sign[active];raw=float(source_coeff@x[:-1]);rest=0. if zero_rest else np.clip(raw,0.,.01) if source_minimum is None else source_minimum
     loss=np.r_[np.zeros(len(active)),1.]
-    if not zero_rest and 1e-10<raw<.01-1e-10:loss[:-1]-=source_coeff
+    if source_minimum is None and not zero_rest and 1e-10<raw<.01-1e-10:loss[:-1]-=source_coeff
     adjoint=loss@inverse;vector=adjoint[2:];gradient=-weights[:,None]*sign[:,None]*vector
     gradient[3:]+=g*frame_gradient(points[1][None],vector[None],coordinates[None])[0]
     return g-rest,gradient
 
 
-def rows(p,q,t,child,host,source,axis,coordinates,raw,valid):
+def rows(p,q,t,child,host,source,axis,coordinates,raw,valid,source_minimum=None):
     from zone_solve import triangle_frames
     from native_alias_contact import restore_alias_bounds
     points=q[t[[child,host]]];n=triangle_frames(points[1:])[0]@coordinates;found=witnesses(points,n)
@@ -44,10 +44,11 @@ def rows(p,q,t,child,host,source,axis,coordinates,raw,valid):
     weights=np.stack([v[0] for v in found]);vertices=np.tile(np.r_[t[child],t[host]],(len(found),1));sign=np.r_[np.ones(3),-np.ones(3)]
     coefficients=weights[:,:,None]*sign[None,:,None]*n
     F=coo_matrix((coefficients.ravel(),(np.repeat(np.arange(len(found)),18),(vertices[:,:,None]*3+np.arange(3)).ravel())),shape=(len(found),3*len(p))).tocsr()
-    rest=np.clip((weights[:,:3]@source[0]-weights[:,3:]@source[1])@axis,0.,.01);(_,rest),changed=restore_alias_bounds((F,rest),raw,valid);zero=np.zeros(len(rest),bool)
+    rest=np.clip((weights[:,:3]@source[0]-weights[:,3:]@source[1])@axis,0.,.01) if source_minimum is None else np.full(len(found),source_minimum)
+    (_,rest),changed=restore_alias_bounds((F,rest),raw,valid);zero=np.zeros(len(rest),bool)
     for _,_,row,_ in changed:zero[row]=True
     values=[];gradients=[]
     for index,(_,active) in enumerate(found):
-        value,gradient=residual_gradient(points,source,axis,coordinates,active,zero[index]);values.append(value);gradients.append(gradient)
+        value,gradient=residual_gradient(points,source,axis,coordinates,active,zero[index],source_minimum);values.append(value);gradients.append(gradient)
     J=coo_matrix((np.asarray(gradients).ravel(),(np.repeat(np.arange(len(found)),18),(vertices[:,:,None]*3+np.arange(3)).ravel())),shape=F.shape).tocsr()
     return J,J@q.ravel()-np.asarray(values)

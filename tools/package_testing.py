@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Bring face Highlights closer to the hair colour by reducing warm skin-shading tint while retaining the selected highlight RGB; keep Hair and body Highlights colour treatment. Restore legacy tattoos and native decal setup by retaining skin.shpk identity and compositing dynamic overlay colour beneath native decals. Skin materials without overlays use disabled defaults and skip overlay sampling. Retains native Kitty face detail, Bibo palette corrections, Proteus collection compatibility and Customise+ refitting fixes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
+                Changelog='Improve automatic static fitting with source-backed layer reconstruction, consistent source-contact checks and local lining clearance. Preserve mapped skin attachments, UVs and the published movement conversion. Retains the current appearance and Customise+ features. Experimental movement changes remain separate; stable is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

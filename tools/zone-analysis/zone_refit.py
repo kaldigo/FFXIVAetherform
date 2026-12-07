@@ -82,7 +82,9 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
     if 'boundarySpacingVertex' in mesh:
         from garment_boundary_spacing import project as project_spacing,rotated_offsets
         verts=mesh['boundarySpacingVertex'];weights=mesh['boundarySpacingWeight']
-        spacing=dict(vertices=verts,weights=weights,offset=np.einsum('ni,nij->nj',weights,p[verts]))
+        from native_attachment_spacing import reference_offsets
+        source_offsets,native_contact_rows=reference_offsets(mesh)
+        spacing=dict(vertices=verts,weights=weights,offset=source_offsets)
         fixed=binding['uvBackedVertex'].copy();fixed[np.unique(t[skin])]=True
         desired=rotated_offsets(p,spacing,binding['bodyRotation'],fixed=fixed,target=initial)
         from garment_skin_guides import coherent_guides as skin_guides
@@ -95,6 +97,7 @@ def refit(prepared,atlas,output,uv_convention='ffxiv-mirrored-skin',check_crossi
         binding['effectiveTargetAnchor']+=corrected-initial;initial=corrected
         meta['boundarySpacingContacts']=spacing_report['contacts'];meta['boundarySpacingMaximumErrorMm']=spacing_report['maximumSpacingErrorMm']
         meta['skinContactGuides']=spacing_report.get('skinContactGuides',0)
+        spacing_report['nativeContactReferenceRows']=native_contact_rows.tolist()
         (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')
     np.savez_compressed(out/'bindings.npz',**binding)
     mark('binding')

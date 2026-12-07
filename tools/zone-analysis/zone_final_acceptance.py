@@ -99,7 +99,11 @@ def source_orientation(mesh,q,binding,report,graph,assembly,solve_records=(),ret
                 winding=np.sum(native_cross*mesh['sourceNormal'][mesh['sourceFace'][ids]].mean(1),axis=1)
             fraction=float(binding.get('bodyMorphFraction',1.))
             if fraction<1.:
-                start=native_normal/np.maximum(np.linalg.norm(native_normal,axis=1)[:,None],1e-20)
+                # Intermediate references begin at the immutable reconstructed
+                # geometry. Authored shading normals can oppose a valid curved
+                # source cell, so they are not an orientation authority at zero.
+                start=source[ids]*np.sign(winding)[:,None]
+                start/=np.maximum(np.linalg.norm(start,axis=1)[:,None],1e-20)
                 end=outward/np.maximum(np.linalg.norm(outward,axis=1)[:,None],1e-20)
                 outward=(1-fraction)*start+fraction*end
             trusted&=(abs(winding)>1e-10)&(np.linalg.norm(outward,axis=1)>1e-8)

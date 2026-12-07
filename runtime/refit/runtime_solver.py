@@ -3,6 +3,7 @@ import os, sys
 from pathlib import Path
 _configured = False
 _bootstrap_engine = None
+CONTACT_PIPELINE_VERSION = 1
 
 def bootstrap(case):
     global _bootstrap_engine
@@ -121,3 +122,5 @@ def configure(config, case):
     compiled_source_solver(case/'compiled-source-qp')
     from native_precision_contact_neighborhood import install as precision_join
     precision_join(case/'native-precision-contact-neighborhood')
+    from analyzed_contact_pipeline import install as analyzed_contacts
+    analyzed_contacts(config,case)
