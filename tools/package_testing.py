@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Restore linked-colour Kitty Clan Marks on both sides of the face by separating mirrored UVs from packed decal opacity. Remove the guessed highlight tint adjustment and use the original Aetherstripe colour calculation as the guide for both face and body. Add GPU comparisons against the original Aetherstripe shader, real face/body textures and opacity inputs. Retain native skin detail, fixed colour presets, native legacy tattoo compatibility and previous refit/Proteus fixes. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
+                Changelog='Fix intermittent wardrobe assignment failures caused by generated appearance files being in use. Serialize concurrent cache writers, publish complete materials/textures/models atomically, reuse verified files without overwriting active readers and briefly retry transient Windows sharing locks. Retain the mirrored clan-mark and Aetherstripe-guided face/body colour fixes from 0.4.0.85, native legacy tattoos and refit/Proteus compatibility. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
