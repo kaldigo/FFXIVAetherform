@@ -37,6 +37,7 @@ public sealed partial class Plugin
                     new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
                     new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=DrawOverlayIcon},
                     new Destination("physics","Physics","",DrawPhysics){DrawIcon=PageIcons.For(PageIcon.Physics)},
+                    new Destination("integrations","Integrations","",DrawIntegrations){DrawIcon=PageIcons.For(PageIcon.Integrations)},
                     new Destination("refits","Installation & refits","",DrawInstallation){DrawIcon=PageIcons.For(PageIcon.Refits)}
                 ],DrawHeaderMark);
                 DrawPresetPrompts();

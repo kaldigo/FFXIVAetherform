@@ -28,6 +28,19 @@ Testing .64 accepts the separately owned client character used by Aetherloom .75
 
 Testing .65 fixes an observed collision between Aetherform's body material and Aetherstripe's Highlights option at `chara/human/c0201/obj/body/b0001/material/v0001/mt_c0201b0001_bibo.mtrl`. Preview body resources now use the source body's configured mod priority, instead of sharing the maximum-priority nail override. Integration resources and higher-priority skins can win normally. Per-owner file layers remain available so disabling an integration reveals the selected body material rather than dropping the path. Generated nail materials remain isolated at high priority. Live context publication is unchanged. Integration logs report choice, priority and winning resource count; actual native visuals still need in-game confirmation.
 
+## Customise+ geometry morph
+
+`customise:preset` is an additive appearance choice. `none` selects the unchanged
+AF body; other opaque identities select saved Customise+ profiles or templates.
+The setting's optional `ChoiceLabels` dictionary supplies display names. Older
+consumers can continue to read `Choices`; they must preserve the opaque values.
+`Aetherform.GetGeometryMorphCatalogue.V1` returns JSON with Version, Status, and
+Presets (Id, Name, Revision, Bones). Live and preview contexts use the selected
+geometry for the body and refit shape matching; previews do not generate fits.
+Live contexts also supply that target to subsequent automatic refits. Imported
+values are saved in AF presets and the corresponding fit metadata. Source C+
+configuration is read only; AF never enables or disables a C+ profile.
+
 ## Retired standalone controls
 
 Aethertuft/Aetherstripe setting definitions and management are removed. Legacy

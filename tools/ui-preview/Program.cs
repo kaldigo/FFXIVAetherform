@@ -73,6 +73,13 @@ internal sealed class Preview:Form
                 var choice=Call(definition!,"NewChoice")!;Prop(choice,"Enabled",true);Prop(choice,"Color",id=="clan-marks"?"Moon Two-tone":"Custom");selected[id]=choice;
             }
         }
+        if(page=="integrations")
+        {
+            Field(plugin,"integrationPage",new SettingsPage());
+            Call(plugin,"RefreshCustomise");
+            var entries=(Array)Type("Plugin").GetField("customiseChoices",flags)!.GetValue(plugin)!;
+            if(entries.Length>0)Prop(preset,"Customise",Get(entries.GetValue(0)!,"Morph"));
+        }
         var profiles=New("Profiles");Prop(profiles,"Presets",JsonSerializer.Deserialize(JsonSerializer.Serialize(book),Type("PresetBook"))!);
         var fits=RuntimeHelpers.GetUninitializedObject(Type("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"<Status>k__BackingField","");
         Field(plugin,"profiles",profiles);Field(plugin,"editBook",book);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyEditor",New("BodyEditor"));Field(plugin,"detailsPage",new SettingsPage());Field(plugin,"physicsPage",new SettingsPage());
@@ -105,6 +112,7 @@ internal sealed class Preview:Form
             new Destination("details","Body detail","",Draw("DrawDetails")){DrawIcon=PageIcons.For(PageIcon.Details)},
             new Destination("overlays","Overlays","",Draw("DrawOverlays")){DrawIcon=(p,s,c)=>Call(plugin,"DrawOverlayIcon",p,s,c)},
             new Destination("physics","Physics","",Draw("DrawPhysics")){DrawIcon=PageIcons.For(PageIcon.Physics)},
+            new Destination("integrations","Integrations","",Draw("DrawIntegrations")){DrawIcon=PageIcons.For(PageIcon.Integrations)},
             new Destination("refits","Installation & refits","",Draw("DrawInstallation")){DrawIcon=PageIcons.For(PageIcon.Refits)}],
             (p,s)=>ImGui.GetWindowDrawList().AddImage(mark,p,p+new Vector2(s),new Vector2(.1f),new Vector2(.9f)));}
         finally{ImGui.End();WindowShell.PopHostStyle();}

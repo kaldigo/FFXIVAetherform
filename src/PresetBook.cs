@@ -21,6 +21,7 @@ internal sealed class AetherPreset
     public int[] Physics{get;set;}=[];
     public bool Refits{get;set;}=true;
     public NailColors Nails{get;set;}=new();
+    public Aetherform.Geometry.BodyGeometryMorph? Customise{get;set;}
     // Recovery-only legacy choices; native appearance never applies these.
     public Dictionary<string,IntegrationChoice> Integrations{get;set;}=[];
     public Dictionary<string,OverlayChoice> Overlays{get;set;}=[];

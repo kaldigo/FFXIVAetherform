@@ -70,7 +70,7 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, id=>profiles.Body.TryGetValue(id,out var choices)?BodyConfiguration.Copy(choices):null,AppearanceSource);
+        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph);
         InitializeAppearance(config);
         draft = [];
         shell.Close = () => visible = false;
@@ -283,10 +283,11 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private void SyncBody(Guid id,string folder,AetherPreset preset,int priority)
     {
-        string key=folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision;
+        string key=folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
         if(bodyActive.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);var files=resolved.Paths(folder);
         foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
+        files=MorphBody(preset,files);
         if(previous.Priority!=priority)RemoveBody(id);
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,files,resolved.Manipulations(),priority));
         bodyActive[id]=(key,priority);

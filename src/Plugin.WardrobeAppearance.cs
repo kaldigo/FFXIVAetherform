@@ -8,7 +8,7 @@ public sealed partial class Plugin
     private Dictionary<string,string> wardrobeNativeFiles=[];
     private Dictionary<string,string> wardrobeNativeBody=[];
     private string wardrobeNativeGlobals="";
-    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips})});
+    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
     private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Ready=appearance!=null,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
     private string WardrobeOverlayCatalogue(string json)
     {
@@ -70,6 +70,7 @@ public sealed partial class Plugin
         if(appearance==null&&WardrobeAppearance.HasChoices(state))throw new InvalidDataException("Aetherform appearance assets are still loading.");
         var preset=profiles.Presets.Assignments.GetValueOrDefault(source) is {} id&&profiles.Presets.Items.TryGetValue(id,out var existing)?existing.Copy():new();
         WardrobeAppearance.Apply(preset,state,appearance?.Manifest.Overlays??[]);
+        ApplyWardrobeMorph(preset,state);
         appearance?.Validate(preset.Overlays);
         return preset;
     }
