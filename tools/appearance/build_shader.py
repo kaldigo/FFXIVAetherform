@@ -17,7 +17,8 @@ PALETTES = [crc(f'g_SamplerAetherformPalette{i}') for i in range(4)]
 def helper(mat, custom, frame, diffuse, sampler, texture, paint=False):
     palette_declarations='\n'.join(f'Texture2D<float4> palette{i}:register(t{texture+1+i});' for i in range(4))
     active='any(((modes>=0) && (modes<.5)) || ((modes>=2.5) && (modes<3.5)))' if paint else 'any(((modes>=.5) && (modes<2.5)) || ((modes>=3.5) && (modes<4.5)))'
-    signature='float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float3 decalBase:COLOR1, float decalAlpha:COLOR2')
+    signature='float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float4 decalData:COLOR1')
+    unpack='' if paint else 'float3 decalBase=decalData.rgb; float decalAlpha=decalData.a;'
     initial='nativeColor' if paint else 'decalBase'
     output='result' if paint else 'nativeColor+(result-decalBase)*(1-decalAlpha)'
     source = f'''cbuffer Material:register(b{mat}) {{ float4 material[30]; }};
@@ -28,6 +29,7 @@ Texture2D<float4> overlayMap:register(t{texture});
 {palette_declarations}
 SamplerState normalSampler:register(s{sampler});
 float3 main({signature}):SV_Target0 {{
+ {unpack}
  float3 result={initial};
  // Ordinary skin materials use disabled defaults. Avoid sampling optional
  // overlay textures unless this material actually enables a layer.
@@ -58,13 +60,9 @@ float3 main({signature}):SV_Target0 {{
             # including native tile/detail coefficients on the base skin.
             source += f'''float4 layer{i}=material[{26+i}];
  float3 ink{i}=lerp(customize[2].rgb,customize[3].rgb,(float)(layer{i}.w>=1.5));
- // Mode 4 is face Highlights. Reduce the skin diffuse's warm colour cast
- // while retaining luminance and the selected highlight RGB. Body mode 2
- // and Hair mode 1 keep their original colour treatment.
- float3 shade{i}=lerp(shading,dot(shading,float3(.2126,.7152,.0722)).xxx,.35*(float)(layer{i}.w>=3.5 && layer{i}.w<4.5));
- result=lerp(result,ink{i}*shade{i},masks.{channel}*(float)((layer{i}.w>=0.5 && layer{i}.w<2.5)||(layer{i}.w>=3.5 && layer{i}.w<4.5)));
- // Later fixed ink covers earlier Hair/Highlights while retaining its native
- // shaded result. This keeps the selected order meaningful for mixed modes.
+ // Use Aetherstripe's linked-colour shading calculation. Mode 4 remains
+ // an alias for Highlights for compatibility with existing generated material.
+ result=lerp(result,ink{i}*shading,masks.{channel}*(float)((layer{i}.w>=0.5 && layer{i}.w<2.5)||(layer{i}.w>=3.5 && layer{i}.w<4.5)));
  float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5 && layer{i}.w<3.5));
  result=lerp(result,decalBase,masks.{channel}*fixed{i});
 '''
@@ -72,6 +70,11 @@ float3 main({signature}):SV_Target0 {{
     blob=compile_hlsl(source); t=disassemble(blob); parts=dict(chunks(blob)); _, code=instructions(parts.get(b'SHEX',parts.get(b'SHDR'))); lines=asm_lines(t)
     body=[ins for line,ins in zip(lines,code) if not line.startswith('dcl_') and line!='ret']
     assert not any(line.startswith(('loop','call','discard','retc')) for line in lines)
+    # Scalar semantics can be packed into v0.z by the compiler. Keep decal
+    # base+opacity in one float4 and assert the executable input contract.
+    inputs=[line for line in lines if line.startswith('dcl_input_ps ')]
+    expected=['dcl_input_ps linear v0.xy','dcl_input_ps linear v1.xyz']+([] if paint else ['dcl_input_ps linear v2.xyzw'])
+    assert inputs==expected,inputs
     declaration=[ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and any(re.search(r'\bt'+str(slot)+r'\b',line) for slot in range(texture,texture+5))]
     assert len(declaration)==(5 if paint else 1)
     return body,int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]),declaration,source
@@ -122,7 +125,7 @@ def patch(blob):
         swizzle=[0]*4
         for channel,position in enumerate(components):swizzle[position]=channel
         last=move(dest,register_operand(result,swizzle=tuple(swizzle)))
-        if paint:return [first]+relocate(helper_body,base,result,old_temps+4)+[last]
+        if paint:return [],[first]+relocate(helper_body,base,result,old_temps+3)+[last]
         # Native mad: colour = opacity * (decalColour - base) + base.
         args=operands(target);assert len(args)==4
         scalar=[]
@@ -138,16 +141,21 @@ def patch(blob):
         swizzle=[(under[0]>>(4+2*j))&3 for j in range(4)]
         ordered=[swizzle[j] for j in components+[components[0]]]
         under[0]=(under[0]&~(255<<4))|(sum(v<<(2*j) for j,v in enumerate(ordered))<<4)
-        copies=[first,move(register_operand(old_temps+2,7),under),move(register_operand(old_temps+3,1),opacity)]
-        return copies+relocate(helper_body,base,result,old_temps+4,{2:old_temps+2,3:old_temps+3})+[last]
+        # Capture before the native MAD: the compiler can reuse either source
+        # register for its output. Copying afterwards loses the original value.
+        before=[move(register_operand(old_temps+2,7),under),move(register_operand(old_temps+2,8),opacity)]
+        after=[first]+relocate(helper_body,base,result,old_temps+3,{2:old_temps+2})+[last]
+        return before,after
     injections={point:splice(code[point],body),paint_point:splice(code[paint_point],paint_body,True)}
     before=[x.copy() for x in code]
     for i,line in enumerate(lines):
-        if line.startswith('dcl_temps '):code[i][1]=old_temps+4+max(temps,paint_temps)
+        if line.startswith('dcl_temps '):code[i][1]=old_temps+3+max(temps,paint_temps)
         if line.startswith(f'dcl_constantbuffer CB{mat}['):code[i][operands(code[i])[0][0]+2]=30
     for line,a,b in zip(lines,before,code):
         if not line.startswith(('dcl_temps ',f'dcl_constantbuffer CB{mat}[')):assert a==b
-    for index,injection in sorted(injections.items(),reverse=True):code[index+1:index+1]=injection
+    for index,(before,after) in sorted(injections.items(),reverse=True):
+        code[index+1:index+1]=after
+        code[index:index]=before
     at=next(i for i,line in enumerate(lines) if line.startswith('dcl_resource_'))
     code[at:at]=paint_decl
     words=[version,0]+[word for ins in code for word in ins];words[1]=len(words)

@@ -119,6 +119,64 @@ Check(Encoding.ASCII.GetString(AppearanceAssets.ApplyRecipe(source,patch.ToArray
 byte[] invalid=patch.ToArray();BitConverter.GetBytes(100).CopyTo(invalid,13);Reject(()=>AppearanceAssets.ApplyRecipe(source,invalid),"Out-of-bounds recipe accepted");
 Console.WriteLine("Passed colour isolation, legacy/custom rules, scope targeting, old-config defaults, preset copy, mask mip integrity and recipe bounds checks.");
 
+string cacheCheck=Path.Combine(Path.GetTempPath(),"aetherform-cache-check-"+Guid.NewGuid().ToString("N"));
+try
+{
+    Directory.CreateDirectory(cacheCheck);
+    byte[] content=Enumerable.Range(0,2*1024*1024).Select(i=>(byte)(i*31)).ToArray();
+    string hash=AppearanceAssets.Hash(content),path=Path.Combine(cacheCheck,hash+".mtrl");
+    // Competing foreground/background callers must only expose complete files.
+    using var stopReader=new CancellationTokenSource();
+    using var readerStarted=new ManualResetEventSlim();
+    var reader=Task.Run(()=>
+    {
+        readerStarted.Set();
+        while(!stopReader.IsCancellationRequested)
+        {
+            try
+            {
+                using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
+                Check(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream))==hash,"Reader saw a partial generated material");
+            }
+            catch(FileNotFoundException) { }
+        }
+    });
+    readerStarted.Wait();
+    try { Parallel.For(0,32,_=>AppearanceAssets.EnsureFile(path,content,hash)); }
+    finally { stopReader.Cancel();reader.GetAwaiter().GetResult(); }
+    using(var penumbraReader=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
+        AppearanceAssets.EnsureFile(path,content,hash); // Reuse without replacing an in-use file.
+    File.WriteAllBytes(path,[1,2,3]);
+    using(var oldReader=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+    {
+        AppearanceAssets.EnsureFile(path,content,hash);
+        Check(oldReader.ReadByte()==1,"Atomic repair changed an already-open reader's file");
+    }
+    using var locked=new ManualResetEventSlim();
+    using var release=new ManualResetEventSlim();
+    var locker=Task.Run(()=>
+    {
+        using var handle=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.None);
+        locked.Set();release.Wait();
+    });
+    locked.Wait();
+    var unlock=Task.Run(()=>{Thread.Sleep(60);release.Set();});
+    try { AppearanceAssets.EnsureFile(path,content,hash); }
+    finally { release.Set();Task.WaitAll(locker,unlock); }
+    using(var permanentLock=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.None))
+    {
+        bool failed=false;
+        try { AppearanceAssets.EnsureFile(path,content,hash); }
+        catch(IOException) { failed=true; }
+        Check(failed,"Persistent lock was silently treated as successful generation");
+    }
+    Reject(()=>AppearanceAssets.EnsureFile(Path.Combine(cacheCheck,"invalid.mtrl"),[1],hash),"Corrupt cache content was published");
+    Check(!File.Exists(Path.Combine(cacheCheck,"invalid.mtrl"))&&!Directory.EnumerateFiles(cacheCheck,"*.tmp").Any(),"Failed generation left an incomplete file");
+    Check(AppearanceAssets.Hash(File.ReadAllBytes(path))==hash,"Cache contents changed after concurrent publication");
+    Console.WriteLine("Passed concurrent material publication, active-reader reuse, atomic corrupt-file repair, transient sharing-lock retry and persistent-lock failure checks.");
+}
+finally { Directory.Delete(cacheCheck,true); }
+
 if(args.Length==0)return;
 string root=Path.Combine(Path.GetTempPath(),"aetherform-appearance-check-"+Guid.NewGuid().ToString("N"));
 try
@@ -163,8 +221,8 @@ try
         for(int j=0;j<U(m,h+4);j++)if(BitConverter.ToUInt32(m,cb+j*8)==ids[0])return BitConverter.ToSingle(m,vb+U(m,cb+j*8+4)+12);
         throw new Exception("Missing overlay colour parameter");
     }
-    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/face/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/face/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==4),"Face Highlights did not use reduced skin tint");
-    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/body/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/body/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==2),"Body Highlights were changed by face colour correction");
+    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/face/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/face/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==2),"Face Highlights did not retain Aetherstripe-linked colour mode");
+    Check(highlightRows.Keys.Any(k=>k.EndsWith(".mtrl")&&k.Contains("/obj/body/"))&&highlightRows.Where(p=>p.Key.EndsWith(".mtrl")&&p.Key.Contains("/obj/body/")).All(p=>FirstMode(File.ReadAllBytes(p.Value))==2),"Body Highlights do not match the face linked colour mode");
     var tattoo=new OverlayDefinition{Id="tattoo-test",Name="Tattoo",Method=OverlayMethod.Shader,Colors=new(){["Ink"]="#102030"},Masks=new(assets.Manifest.Overlays[0].Masks)};
     assets.Manifest.Overlays.Add(tattoo);clan[tattoo.Id]=new(){Enabled=true,Color="Ink"};
     var combined=assets.Overlays(clan,Read);

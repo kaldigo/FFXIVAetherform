@@ -28,7 +28,7 @@ public sealed partial class Plugin
             using var stream = typeof(Plugin).Assembly.GetManifestResourceStream("Aetherform.appearance.zip") ?? throw new InvalidDataException("The appearance catalogue is missing.");
             using var bytes = new MemoryStream(); stream.CopyTo(bytes); string archive = Path.Combine(folder, AppearanceAssets.Hash(bytes.ToArray()) + ".zip");
             downloadLifetime.Token.ThrowIfCancellationRequested();
-            if (!File.Exists(archive)) File.WriteAllBytes(archive, bytes.ToArray());
+            AppearanceAssets.EnsureFile(archive, bytes.ToArray(), Path.GetFileNameWithoutExtension(archive));
             return new AppearanceAssets(archive,folder,downloadLifetime.Token);
         },downloadLifetime.Token);
     }

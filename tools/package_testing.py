@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Improve automatic static fitting with source-backed layer reconstruction, consistent source-contact checks and local lining clearance. Preserve mapped skin attachments, UVs and the published movement conversion. Retains the current appearance and Customise+ features. Experimental movement changes remain separate; stable is unchanged.')
+                Changelog='Improve automatic static fitting with source-backed layer reconstruction, consistent source-contact checks and local lining clearance. Preserve mapped skin attachments, UVs and the published movement conversion. Retains the 0.4.0.86 atomic appearance-cache and sharing-lock fixes, mirrored clan marks, Aetherstripe-guided colours, native legacy tattoos, Proteus and Customise+ compatibility. Validated on 14 distinct static cases: four fresh full runs and ten saved-stage cases with fresh geometry and export checks. Experimental movement changes remain separate. Pair with Aetherloom testing 0.1.0.87; stable is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

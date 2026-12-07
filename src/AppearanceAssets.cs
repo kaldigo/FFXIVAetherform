@@ -40,8 +40,69 @@ internal sealed class AppearanceAssets
     internal AppearanceManifest Manifest { get; }
     internal string Root { get; }
     private readonly string cache;
+    private static readonly object[] fileLocks = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
+
+    // The foreground wardrobe request and background generation share this cache.
+    // Publish complete files in one rename; never truncate a path Penumbra can read.
+    internal static void EnsureFile(string path, byte[] bytes, string expectedHash) => EnsureFile(path, () => bytes, expectedHash);
+    private static void EnsureFile(string path, Func<byte[]> create, string expectedHash)
+    {
+        lock (fileLocks[(uint)StringComparer.OrdinalIgnoreCase.GetHashCode(Path.GetFullPath(path)) % fileLocks.Length])
+        {
+            string? staging = null;
+            bool staged = false;
+            try
+            {
+                for (int attempt = 0; ; attempt++)
+                {
+                    try
+                    {
+                        if (File.Exists(path))
+                        {
+                            using var existing = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                            if (Convert.ToHexStringLower(SHA256.HashData(existing)) == expectedHash) return;
+                        }
+                        if (!staged)
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                            staging ??= path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                            byte[] bytes = create();
+                            if (Hash(bytes) != expectedHash) throw new InvalidDataException("Corrupt appearance asset: " + path);
+                            File.WriteAllBytes(staging, bytes);
+                            staged = true;
+                        }
+                        if (File.Exists(path)) File.Replace(staging!, path, null);
+                        else File.Move(staging!, path);
+                        staging = null;
+                        return;
+                    }
+                    catch (IOException ex) when (attempt < 5 && (ex.HResult & 0xffff) is 32 or 33 or 80 or 183)
+                    {
+                        // A short exclusive reader (or an older writer) can still
+                        // hold a cache entry; another process can also win publication.
+                        // Do not turn permanent I/O errors into retries.
+                        Thread.Sleep(10 << attempt);
+                    }
+                }
+            }
+            finally
+            {
+                if (staging != null) File.Delete(staging);
+            }
+        }
+    }
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string,Lazy<string>> textures=new();
-    private string CachedTexture(string key,Func<byte[]> create) => textures.GetOrAdd(key,_=>new(()=>Store(create(),".tex"))).Value;
+    private string CachedTexture(string key,Func<byte[]> create)
+    {
+        var value=textures.GetOrAdd(key,_=>new(()=>Store(create(),".tex")));
+        try { return value.Value; }
+        catch
+        {
+            // Lazy retains exceptions: a temporary lock must not poison all future retries.
+            ((ICollection<KeyValuePair<string,Lazy<string>>>)textures).Remove(new(key,value));
+            throw;
+        }
+    }
     internal AppearanceAssets(string archive, string directory, CancellationToken cancellation=default)
     {
         string hash = Hash(File.ReadAllBytes(archive));
@@ -59,11 +120,12 @@ internal sealed class AppearanceAssets
         {
             cancellation.ThrowIfCancellationRequested();
             string path = SafePath(Root, relative);
-            if (File.Exists(path) && Hash(File.ReadAllBytes(path)) == expected) continue;
-            var entry = zip.GetEntry(relative) ?? throw new InvalidDataException("Missing appearance asset: " + relative);
-            using var input = entry.Open(); using var bytes = new MemoryStream(); input.CopyTo(bytes);
-            if (Hash(bytes.ToArray()) != expected) throw new InvalidDataException("Corrupt appearance asset: " + relative);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllBytes(path, bytes.ToArray());
+            EnsureFile(path, () =>
+            {
+                var entry = zip.GetEntry(relative) ?? throw new InvalidDataException("Missing appearance asset: " + relative);
+                using var input = entry.Open(); using var bytes = new MemoryStream(); input.CopyTo(bytes);
+                return bytes.ToArray();
+            }, expected);
         }
     }
     internal static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -82,7 +144,7 @@ internal sealed class AppearanceAssets
     internal string Store(byte[] bytes, string extension)
     {
         string hash=Hash(bytes),path = Path.Combine(cache, hash + extension);
-        if (!File.Exists(path)||Hash(File.ReadAllBytes(path))!=hash) File.WriteAllBytes(path, bytes);
+        EnsureFile(path, bytes, hash);
         return path;
     }
     internal Dictionary<string, string> Files(Dictionary<string, string> files) => files.ToDictionary(p => p.Key, p => Asset(p.Value));
@@ -93,10 +155,8 @@ internal sealed class AppearanceAssets
     {
         if (Hash(original) != recipe.SourceHash) throw new InvalidDataException("The game model changed; its Aetherform ear recipe needs updating.");
         string ready = Path.Combine(cache, recipe.ResultHash + ".mdl");
-        if (File.Exists(ready) && Hash(File.ReadAllBytes(ready)) == recipe.ResultHash) return ready;
-        byte[] result = ApplyRecipe(original, File.ReadAllBytes(Asset(recipe.Patch)));
-        if (Hash(result) != recipe.ResultHash) throw new InvalidDataException("Ear recipe result failed verification.");
-        File.WriteAllBytes(ready, result); return ready;
+        EnsureFile(ready, () => ApplyRecipe(original, File.ReadAllBytes(Asset(recipe.Patch))), recipe.ResultHash);
+        return ready;
     }
     internal static byte[] ApplyRecipe(byte[] original, byte[] patch)
     {
@@ -184,9 +244,6 @@ internal sealed class AppearanceAssets
             for (int i = 0; i < layers.Length; i++)
             {
                 colors[i] = layers[i].ResolveColor(choices[layers[i].Id]);
-                // Keep body Highlights unchanged; face marks need less skin tint
-                // so the selected highlight colour stays closer to the hair.
-                if(colors[i].W==2&&material.Contains("/obj/face/",StringComparison.Ordinal))colors[i].W=4;
             }
             var palettes=Enumerable.Repeat(CachedTexture("white",()=>Texture([255,255,255,255],1,1)),4).ToArray();
             for(int i=0;i<layers.Length;i++)
