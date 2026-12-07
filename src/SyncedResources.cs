@@ -23,14 +23,19 @@ internal sealed class SyncedResources
         var result=new Dictionary<string,string>(files.Count,StringComparer.OrdinalIgnoreCase);
         lock(gate)
         {
+            bool destinationChecked=false;
             foreach(var (game,path) in files)
             {
                 if(!Path.IsPathFullyQualified(path)){result[game]=path;continue;}
                 string source=Path.GetFullPath(path);
                 if(source.StartsWith(mods,StringComparison.OrdinalIgnoreCase)||!source.StartsWith(config,StringComparison.OrdinalIgnoreCase))
                 {result[game]=path;continue;}
-                if(body==null)EnsureFallback(directory);
-                else if(!File.Exists(Path.Combine(directory,"meta.json")))throw new DirectoryNotFoundException("The Aetherform Penumbra mod is unavailable.");
+                if(!destinationChecked)
+                {
+                    if(body==null)EnsureFallback(directory);
+                    else if(!File.Exists(Path.Combine(directory,"meta.json")))throw new DirectoryNotFoundException("The Aetherform Penumbra mod is unavailable.");
+                    destinationChecked=true;
+                }
                 var info=new FileInfo(source);
                 if(!info.Exists)throw new FileNotFoundException("Generated Aetherform resource is missing.",source);
                 if(prepared.TryGetValue(source,out var prior)&&prior.Size==info.Length&&prior.Written==info.LastWriteTimeUtc.Ticks

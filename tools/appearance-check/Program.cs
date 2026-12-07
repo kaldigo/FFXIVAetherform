@@ -284,7 +284,8 @@ try
         }
     }
     Check(File.ReadAllBytes(Path.Combine(bodyFolder,"meta.json")).SequenceEqual(originalMetadata),"Publishing resources rewrote installed body metadata");
-    var again=syncFiles.Prepare(modRoot,"AF",root,combined);Check(again.All(p=>published[p.Key]==p.Value),"Repeated publication changed paths");
+    var written=published.Values.Distinct().ToDictionary(path=>path,File.GetLastWriteTimeUtc);
+    var again=syncFiles.Prepare(modRoot,"AF",root,combined);Check(again.All(p=>published[p.Key]==p.Value)&&written.All(p=>File.GetLastWriteTimeUtc(p.Key)==p.Value),"Repeated publication changed paths or rewrote unchanged resources");
     string damaged=published.First().Value;File.WriteAllBytes(damaged,[1]);
     var repaired=syncFiles.Prepare(modRoot,"AF",root,combined);Check(File.ReadAllBytes(repaired.First().Value).SequenceEqual(receiver[repaired.First().Key]),"Damaged mirrored resource was not repaired");
     string secondRoot=Path.Combine(root,"moved-penumbra");Directory.CreateDirectory(Path.Combine(secondRoot,"AF"));File.WriteAllBytes(Path.Combine(secondRoot,"AF","meta.json"),originalMetadata);
