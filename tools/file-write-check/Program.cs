@@ -2,6 +2,12 @@ using Aether.IO;
 using System.Text;
 using System.Security.Cryptography;
 
+if(args.Length==2&&args[0]=="--abandon")
+{
+    AtomicFile.Ensure(args[1],()=>{Environment.Exit(0);return [];},Convert.ToHexStringLower(SHA256.HashData(new byte[]{1})));
+    return;
+}
+
 if(args.Length==3&&args[0]=="--writer")
 {
     byte[] version=Enumerable.Repeat(byte.Parse(args[2]),65536).ToArray();
@@ -87,25 +93,35 @@ try
     });
     started.Wait();try{Parallel.For(0,40,i=>AtomicFile.WriteAllBytes(concurrent,versions[i%versions.Length]));}finally{stop.Cancel();readerTask.GetAwaiter().GetResult();}
     Check(observations>0&&File.ReadAllBytes(concurrent).Length==65536,"Concurrent publication damaged its target.");
-    System.Diagnostics.Process StartWriter(byte value)
+    System.Diagnostics.Process StartWorker(params string[] arguments)
     {
         var start=new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true};
         if(Path.GetFileNameWithoutExtension(Environment.ProcessPath!).Equals("dotnet",StringComparison.OrdinalIgnoreCase))start.ArgumentList.Add(System.Reflection.Assembly.GetExecutingAssembly().Location);
-        start.ArgumentList.Add("--writer");start.ArgumentList.Add(concurrent);start.ArgumentList.Add(value.ToString());
+        foreach(string argument in arguments)start.ArgumentList.Add(argument);
         return System.Diagnostics.Process.Start(start)!;
     }
-    using(var left=StartWriter(11))using(var right=StartWriter(22))
+    using(var left=StartWorker("--writer",concurrent,"11"))using(var right=StartWorker("--writer",concurrent,"22"))
     {
         bool completed=left.WaitForExit(15000)&&right.WaitForExit(15000);
         if(!completed){if(!left.HasExited)left.Kill();if(!right.HasExited)right.Kill();throw new Exception("Concurrent process publication timed out.");}
         Check(left.ExitCode==0&&right.ExitCode==0,"Independent process writer failed: "+left.StandardError.ReadToEnd()+right.StandardError.ReadToEnd());
         byte[] final=File.ReadAllBytes(concurrent);Check(final.Length==65536&&final.All(b=>b==final[0]),"Independent process writers damaged their target.");
     }
+    string abandoned=Path.Combine(root,"abandoned.bin");
+    // Keep the kernel object alive after its owner exits without releasing it.
+    using(var observer=new Mutex(false,AtomicFile.MutexName(abandoned)))
+    using(var owner=StartWorker("--abandon",abandoned))
+    {
+        if(!owner.WaitForExit(15000)){owner.Kill();throw new Exception("Abandoned-writer process timed out.");}
+        Check(owner.ExitCode==0,"Abandoned writer setup failed: "+owner.StandardError.ReadToEnd());
+        AtomicFile.WriteAllBytes(abandoned,first);
+        Check(File.ReadAllBytes(abandoned).SequenceEqual(first),"A crashed writer permanently blocked publication.");
+    }
     string invalid=Path.Combine(root,"invalid.bin");bool rejected=false;
     try{AtomicFile.Ensure(invalid,()=>first,Convert.ToHexStringLower(SHA256.HashData(second)));}catch(InvalidDataException){rejected=true;}
     Check(rejected&&!File.Exists(invalid),"Checksum mismatch published an invalid asset.");
-    string text=Path.Combine(root,"utf8.json");AtomicFile.WriteAllText(text,"Kitty ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸Ãƒâ€¦Ã¢â‚¬â„¢Ãƒâ€šÃ‚Â¸");
-    Check(File.ReadAllBytes(text).SequenceEqual(new UTF8Encoding(false).GetBytes("Kitty ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸Ãƒâ€¦Ã¢â‚¬â„¢Ãƒâ€šÃ‚Â¸")),"Text encoding changed or acquired a BOM.");
+    string text=Path.Combine(root,"utf8.json");AtomicFile.WriteAllText(text,"Kitty ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸");
+    Check(File.ReadAllBytes(text).SequenceEqual(new UTF8Encoding(false).GetBytes("Kitty ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸")),"Text encoding changed or acquired a BOM.");
     AtomicFile.Copy(backup,path);Check(File.ReadAllBytes(path).SequenceEqual(second),"Rollback copy did not restore the prior bytes.");
     AtomicFile.Delete(text);Check(!File.Exists(text),"Owned-file deletion failed.");
     Check(!Directory.EnumerateFiles(root,"*.tmp",SearchOption.AllDirectories).Any(),"A failed or concurrent write leaked a staging file.");

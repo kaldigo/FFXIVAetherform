@@ -4,7 +4,7 @@ Audited the owned C# runtime in `src/` and `solver/` (Aetherform) and `Aetherloo
 
 ## Publication contract
 
-`Aether.IO.AtomicFile` is the same source in both repositories. It serializes in-process writers per normalized target path, uses unique staging names, reuses identical published bytes, and publishes changed bytes with `File.Replace` (existing target) or create-only `File.Move` (new target). Brief sharing and rename races receive bounded retries. Failed/cancelled writes retain the previous target and clean up their own staging files where possible; a cleanup failure does not mask the original error. Permanent failures retain the original exception and name the target. UTF-8 text remains without a BOM.
+`Aether.IO.AtomicFile` is the same source in both repositories. It serializes participating threads/processes per normalized target path using a named mutex (bounded wait, abandoned-owner recovery, no lock file), uses unique staging names, reuses identical published bytes, and publishes changed bytes with `File.Replace` (existing target) or create-only `File.Move` (new target). Brief sharing and rename races receive bounded retries. Failed/cancelled writes retain the previous target and clean up their own staging files where possible; a cleanup failure does not mask the original error. Permanent failures retain the original exception and name the target. UTF-8 text remains without a BOM.
 
 New readers may need to retry Windows name-lookup/sharing failures during replacement; already-open readers retain their complete previous snapshot. This does not override permissions, clear read-only attributes or force locks closed.
 
@@ -41,7 +41,7 @@ No direct C# runtime file writes remain in Aetherloom outside the publication he
 
 ## Regression coverage
 
-Both projects run the same Windows file-publication checks: unchanged readers, old-reader snapshots after replacement, brief/persistent locks, read-only denial, interrupted streaming, verified staging publication, independent-process and concurrent-thread writers, checksum rejection, UTF-8 encoding, create-once backups/manual assets, rollback copies and staging cleanup.
+Both projects run the same Windows file-publication checks: unchanged readers, old-reader snapshots after replacement, brief/persistent locks, read-only denial, interrupted streaming, verified staging publication, independent-process and concurrent-thread writers, crashed-owner recovery, checksum rejection, UTF-8 encoding, create-once backups/manual assets, rollback copies and staging cleanup.
 
 Integration checks invoke actual wardrobe persistence and ownership saves, settings apply/rollback, body updates while metadata/models are open, and installed refit layout writes. Existing download corruption/cancellation and body reload-failure rollback tests remain enabled.
 

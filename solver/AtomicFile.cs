@@ -20,18 +20,37 @@ public static class AtomicFile
         try{return File.Exists(path)&&Hash(path).Equals(expected,StringComparison.OrdinalIgnoreCase);}
         catch(FileNotFoundException){return false;} // Another publisher won the name lookup.
     }
-    private static bool Retryable(IOException ex,string? staging)=>Transient(ex)||((ex.HResult&0xffff)==2&&staging!=null&&File.Exists(staging));
+    private static bool Retryable(IOException ex,string? staging)=>Transient(ex)||((ex.HResult&0xffff) is 2 or 1176&&staging!=null&&File.Exists(staging));
     private static void Diagnose(string path,Action action)
     {
         try{action();}
         catch(Exception ex)when(ex is IOException or UnauthorizedAccessException)
         {throw new IOException($"Could not publish file '{path}': {ex.Message}",ex);}
     }
+    // Windows ReplaceFile can fail when two different plugin processes publish
+    // the same target concurrently. Coordinate cooperating writers without a
+    // persistent lock file; abandoned ownership is safe to recover after a crash.
+    internal static string MutexName(string path)=>"Local\\Aether.FilePublication."+Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(path).ToUpperInvariant())));
+    private static void Coordinate(string path,Action action)
+    {
+        lock(Gate(path))Diagnose(path,()=>
+        {
+            using var mutex=new Mutex(false,MutexName(path));
+            bool held=false;
+            try
+            {
+                try{held=mutex.WaitOne(500);}catch(AbandonedMutexException){held=true;}
+                if(!held)throw new IOException("Another process is still publishing this file.");
+                action();
+            }
+            finally{if(held)mutex.ReleaseMutex();}
+        });
+    }
     public static void WriteAllText(string path,string text,Encoding? encoding=null)=>WriteAllBytes(path,(encoding??new UTF8Encoding(false)).GetBytes(text));
     public static void WriteAllBytes(string path,byte[] bytes)=>Ensure(path,()=>bytes,Convert.ToHexStringLower(SHA256.HashData(bytes)));
     public static void Ensure(string path,Func<byte[]> create,string expectedHash)
     {
-        lock(Gate(path))Diagnose(path,()=>
+        Coordinate(path,()=>
         {
             string? staging=null;bool staged=false;
             try
@@ -59,7 +78,7 @@ public static class AtomicFile
     // Streaming callers can finish large files without retaining them in memory.
     public static void Write(string path,Action<Stream> write,bool overwrite=true)
     {
-        lock(Gate(path))Diagnose(path,()=>
+        Coordinate(path,()=>
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             string staging=Stage(path);
@@ -75,7 +94,7 @@ public static class AtomicFile
     public static void Publish(string staging,string path)
     {
         if(string.Equals(Path.GetFullPath(staging),Path.GetFullPath(path),StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Staging file must differ from its target.");
-        lock(Gate(path))Diagnose(path,()=>{try{PublishCore(staging,path);}finally{Cleanup(staging);}});
+        Coordinate(path,()=>{try{PublishCore(staging,path);}finally{Cleanup(staging);}});
     }
     private static void PublishCore(string staging,string path,bool overwrite=true)
     {
@@ -95,15 +114,15 @@ public static class AtomicFile
     {if(File.Exists(path))File.Replace(staging,path,null);else File.Move(staging,path);}
     public static void Copy(string source,string path,bool overwrite=true)
     {
-        lock(Gate(path))
+        Coordinate(path,()=>
         {
             if(!overwrite&&File.Exists(path))return;
             Write(path,output=>{using var input=new FileStream(source,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);input.CopyTo(output);},overwrite);
-        }
+        });
     }
     public static void Delete(string path)
     {
-        lock(Gate(path))Diagnose(path,()=>
+        Coordinate(path,()=>
         {
             for(int attempt=0;;attempt++)
                 try{File.Delete(path);return;}
