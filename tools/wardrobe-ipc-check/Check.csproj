@@ -7,5 +7,6 @@
     <Reference Include="Dalamud" HintPath="$(DalamudDir)/Dalamud.dll" />
     <Reference Include="Newtonsoft.Json" HintPath="$(DalamudDir)/Newtonsoft.Json.dll" />
     <Compile Include="../../src/WardrobeContract.cs" /><Compile Include="../../src/WardrobePreviewLedger.cs" />
+    <Compile Include="../../solver/AtomicFile.cs" Link="AtomicFile.cs" />
   </ItemGroup>
 </Project>
