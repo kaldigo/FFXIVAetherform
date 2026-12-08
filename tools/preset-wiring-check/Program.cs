@@ -48,6 +48,55 @@ try
     Guid presetId=(Guid)Get(preset,"Id"),a=Guid.NewGuid(),b=Guid.NewGuid();var assignments=(Dictionary<Guid,Guid?>)Get(book,"Assignments");assignments[a]=presetId;assignments[b]=presetId;
 
     T("BodySelection").GetMethod("EnsureReplacementOptions",flags)!.Invoke(null,[metadata]);File.WriteAllText(metadataPath,metadata.ToJsonString());
+    // Exercise the exact writer from the reported PlaceRefit -> Write stack.
+    void WriteRefit(string path,byte[] bytes)
+    {
+        try { T("EquipRefits").GetMethod("Write",flags)!.Invoke(null,[path,bytes]); }
+        catch(TargetInvocationException ex)when(ex.InnerException!=null)
+        {System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();throw;}
+    }
+    string writeFolder=Path.Combine(root,"refit-write-check"),writePath=Path.Combine(writeFolder,"meta.json");
+    byte[] oldMeta=System.Text.Encoding.UTF8.GetBytes("{\"Name\":\"Before\"}"),newMeta=System.Text.Encoding.UTF8.GetBytes("{\"Name\":\"After\"}");
+    WriteRefit(writePath,oldMeta);
+    var unchangedTime=File.GetLastWriteTimeUtc(writePath);
+    using(var reader=new FileStream(writePath,FileMode.Open,FileAccess.Read,FileShare.Read))
+    {
+        // Windows Move(overwrite) fails even though the bytes need no change.
+        string oldStaging=writePath+".old.tmp";File.WriteAllBytes(oldStaging,oldMeta);bool reproduced=false;
+        try {File.Move(oldStaging,writePath,true);}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){reproduced=true;}
+        finally{File.Delete(oldStaging);}
+        Check(reproduced,"Windows reader fixture did not reproduce the old overwrite failure.");
+        WriteRefit(writePath,oldMeta);
+        Check(File.GetLastWriteTimeUtc(writePath)==unchangedTime,"Unchanged in-use refit metadata was rewritten.");
+    }
+    using(var reader=new FileStream(writePath,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+    {
+        WriteRefit(writePath,newMeta);
+        Check(reader.ReadByte()==oldMeta[0]&&File.ReadAllBytes(writePath).SequenceEqual(newMeta),"Atomic metadata replacement failed.");
+        reader.Position=0;using var snapshot=new MemoryStream();reader.CopyTo(snapshot);
+        Check(snapshot.ToArray().SequenceEqual(oldMeta),"Already-open reader saw partially replaced metadata.");
+    }
+    var lockedReader=new FileStream(writePath,FileMode.Open,FileAccess.Read,FileShare.Read);
+    var unlock=Task.Run(()=>{Thread.Sleep(60);lockedReader.Dispose();});
+    try{WriteRefit(writePath,oldMeta);}finally{lockedReader.Dispose();unlock.GetAwaiter().GetResult();}
+    Check(File.ReadAllBytes(writePath).SequenceEqual(oldMeta),"Transient reader prevented metadata publication after release.");
+    using(var reader=new FileStream(writePath,FileMode.Open,FileAccess.Read,FileShare.Read))
+    {
+        bool failed=false;
+        try{WriteRefit(writePath,newMeta);}catch(IOException ex){failed=ex.Message.Contains(writePath)&&ex.InnerException!=null;}
+        Check(failed&&File.ReadAllBytes(writePath).SequenceEqual(oldMeta),"Persistent lock was hidden or damaged the prior metadata.");
+    }
+    File.SetAttributes(writePath,FileAttributes.ReadOnly);
+    try
+    {
+        bool failed=false;try{WriteRefit(writePath,newMeta);}catch(IOException ex){failed=ex.Message.Contains(writePath)&&ex.InnerException is UnauthorizedAccessException;}
+        Check(failed,"Permanent access denial was hidden or lost its failing path.");
+    }
+    finally{File.SetAttributes(writePath,FileAttributes.Normal);}
+    WriteRefit(writePath,newMeta);
+    Parallel.For(0,16,_=>WriteRefit(writePath,newMeta));
+    Check(!Directory.EnumerateFiles(writeFolder,"*.tmp").Any(),"Refit publication left staging files behind.");
+    Console.WriteLine("Refit metadata overwrite regression reproduced; unchanged-reader reuse, atomic replacement, transient lock recovery, persistent lock/access-denied diagnostics and staging cleanup passed.");
     var state=new FakePenumbra(root,a,metadataPath);
     foreach(Guid id in new[]{a,b})state.Mods[(id,"AF")]=new(true,0,choices.Where(p=>!p.Key.StartsWith("Replace ")).ToDictionary(p=>p.Key,p=>p.Value.ToList()),false);
     state.Mods[(a,"Stripe")]=new(true,7,new(){{"Face and body mark color",["Hair"]}},false);

@@ -671,9 +671,11 @@ internal sealed class EquipRefits : IDisposable
     }
     private static void Write(string path, byte[] bytes)
     {
-        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { File.WriteAllBytes(temp, bytes); File.Move(temp, path, true); }
-        finally { File.Delete(temp); }
+        // Reuse identical files even while Penumbra/sync readers hold them open.
+        // Changed files use atomic replacement and bounded sharing-lock retries.
+        try { AppearanceAssets.EnsureFile(path,bytes,AppearanceAssets.Hash(bytes)); }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+        { throw new IOException($"Could not publish refit file '{path}': {ex.Message}",ex); }
     }
 
     private void Install(Batch batch)
