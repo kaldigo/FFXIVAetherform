@@ -56,7 +56,7 @@ public static partial class RefitModLayout
             var copy=(JsonObject)entry.DeepClone();copy["Group"]=Sizes;copy["Name"]=choice["Name"]!.GetValue<string>();kept.Add(copy);
         }
         record["Group"]=Sizes;record["Options"]=kept;
-        string temp=path+".standard.tmp";try{File.WriteAllText(temp,record.ToJsonString(new JsonSerializerOptions{WriteIndented=true}));File.Move(temp,path,true);}finally{File.Delete(temp);}
+        Aether.IO.AtomicFile.WriteAllText(path,record.ToJsonString(new JsonSerializerOptions{WriteIndented=true}));
     }
     public static bool SaveVanilla(string folder,string output,string source,string slot,string body,string size,string preset,
         Dictionary<string,string> targets,string model,string shape,string revision)
@@ -104,7 +104,7 @@ public static partial class RefitModLayout
             foreach(var variant in variants)
             {
                 byte[] bytes=File.ReadAllBytes(variant.File);string file="custom-fits/"+Hash(bytes)+".mdl";Directory.CreateDirectory(Path.Combine(folder,"custom-fits"));
-                string target=Path.Combine(folder,file);if(!File.Exists(target))File.WriteAllBytes(target,bytes);
+                string target=Path.Combine(folder,file);Aether.IO.AtomicFile.Write(target,output=>output.Write(bytes),overwrite:false);
                 options.Add(new JsonObject{["Id"]=StableId(id+variant.Id),["Name"]=variant.Name,["Files"]=new JsonObject{[gamePath]=file}});
             }
             AddInstructionGroup(meta,new JsonObject{["Id"]=id,["Name"]="Custom fits",["Type"]="Single",["DefaultSettings"]=0,["Options"]=options});

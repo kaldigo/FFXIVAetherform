@@ -90,8 +90,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private void Reset() { wardrobeContexts.Clear();wardrobeSession=Guid.NewGuid().ToString("N"); active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
     private void Save()
     {
-        File.WriteAllText(settings + ".tmp", JsonSerializer.Serialize(profiles));
-        File.Move(settings + ".tmp", settings, true);
+        Aether.IO.AtomicFile.WriteAllText(settings,JsonSerializer.Serialize(profiles));
     }
     private void Select(Guid id)
     {

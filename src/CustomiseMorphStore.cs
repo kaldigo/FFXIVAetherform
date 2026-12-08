@@ -50,8 +50,7 @@ internal static class CustomiseMorphStore
             string output=Path.Combine(cache,hash+"-"+morph.Revision+".mdl");
             if(!File.Exists(output))
             {
-                byte[] changed=BodyGeometryMorph.Apply(source,matrices);string temporary=output+"."+Guid.NewGuid().ToString("N")+".tmp";
-                try{File.WriteAllBytes(temporary,changed);File.Move(temporary,output,true);}finally{File.Delete(temporary);}
+                Aether.IO.AtomicFile.WriteAllBytes(output,BodyGeometryMorph.Apply(source,matrices));
             }
             result[game]=output;
         }

@@ -22,7 +22,7 @@ internal sealed class WardrobePreviewLedger(string path)
     }
     private void Save()
     {
-        if(owned.Count==0){File.Delete(path);File.Delete(path+".tmp");return;}
-        File.WriteAllText(path+".tmp",JsonSerializer.Serialize(owned));File.Move(path+".tmp",path,true);
+        if(owned.Count==0){Aether.IO.AtomicFile.Delete(path);return;}
+        Aether.IO.AtomicFile.WriteAllText(path,JsonSerializer.Serialize(owned));
     }
 }

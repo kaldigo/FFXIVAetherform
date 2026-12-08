@@ -81,7 +81,7 @@ internal sealed class BodyConfiguration
     internal static void Commit(string path,JsonObject meta,Action apply,Action rollback)
     {
         byte[] old=File.ReadAllBytes(path);
-        void Write(byte[] data){string temp=path+".af-settings.tmp";try{File.WriteAllBytes(temp,data);File.Move(temp,path,true);}finally{File.Delete(temp);}}
+        void Write(byte[] data)=>Aether.IO.AtomicFile.WriteAllBytes(path,data);
         try {Write(Encoding.UTF8.GetBytes(meta.ToJsonString(new(){WriteIndented=true})));apply();}
         catch {Write(old);rollback();throw;}
     }

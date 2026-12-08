@@ -27,9 +27,7 @@ internal static class ManagedBody
     };
     internal static void Write(string path,JsonObject value)
     {
-        string temporary=path+".tmp";
-        try{File.WriteAllText(temporary,value.ToJsonString(new(){WriteIndented=true}),new UTF8Encoding(false));File.Move(temporary,path,true);}
-        finally{File.Delete(temporary);}
+        Aether.IO.AtomicFile.WriteAllText(path,value.ToJsonString(new(){WriteIndented=true}),new UTF8Encoding(false));
     }
     internal sealed record Resolved(JsonObject Data)
     {

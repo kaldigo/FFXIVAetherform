@@ -673,9 +673,7 @@ internal sealed class EquipRefits : IDisposable
     {
         // Reuse identical files even while Penumbra/sync readers hold them open.
         // Changed files use atomic replacement and bounded sharing-lock retries.
-        try { AppearanceAssets.EnsureFile(path,bytes,AppearanceAssets.Hash(bytes)); }
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
-        { throw new IOException($"Could not publish refit file '{path}': {ex.Message}",ex); }
+        Aether.IO.AtomicFile.WriteAllBytes(path,bytes);
     }
 
     private void Install(Batch batch)

@@ -49,10 +49,10 @@ public static class RuntimeSource
         var snapshot=new{schema=1,modelToMm=1000,sourcePath=Path.GetFullPath(sourcePath),sha256=hash,
             levels=new[]{new{id=0,meshes=Enumerable.Range(layout.Lod0MeshIndex,layout.Lod0MeshCount).Select(Mesh)}},
             tables=new{Bones=layout.BoneNames,Materials=layout.MatNames,Attributes=layout.AttrNames,SubMeshes=submeshes,Shapes=shapes,ShapeMeshes=shapeMeshes,ShapeValues=shapeValues}};
-        File.WriteAllText(Path.Combine(folder,"snapshot.json"),JsonSerializer.Serialize(snapshot));
+        Aether.IO.AtomicFile.WriteAllText(Path.Combine(folder,"snapshot.json"),JsonSerializer.Serialize(snapshot));
         var observed=layout.MatNames.Select(name=>new{path=name.TrimStart('/'),material=new{ShaderPackage=new{Name=shader?.Invoke(name)??(SecondSkinWriter.IsBodySkinMaterial(name)?"skin.shpk":"character.shpk")}}});
-        File.WriteAllText(Path.Combine(materials,"materials.json"),JsonSerializer.Serialize(observed));
-        File.WriteAllText(Path.Combine(materials,"model-hashes.json"),JsonSerializer.Serialize(new{gear=hash}));
+        Aether.IO.AtomicFile.WriteAllText(Path.Combine(materials,"materials.json"),JsonSerializer.Serialize(observed));
+        Aether.IO.AtomicFile.WriteAllText(Path.Combine(materials,"model-hashes.json"),JsonSerializer.Serialize(new{gear=hash}));
         return Path.Combine(folder,"snapshot.json");
     }
 }

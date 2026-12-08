@@ -44,57 +44,12 @@ internal sealed class AppearanceAssets
     internal AppearanceManifest Manifest { get; }
     internal string Root { get; }
     private readonly string cache;
-    private static readonly object[] fileLocks = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
 
     // The foreground wardrobe request and background generation share this cache.
     // Publish complete files in one rename; never truncate a path Penumbra can read.
     internal static void EnsureFile(string path, byte[] bytes, string expectedHash) => EnsureFile(path, () => bytes, expectedHash);
     private static void EnsureFile(string path, Func<byte[]> create, string expectedHash)
-    {
-        lock (fileLocks[(uint)StringComparer.OrdinalIgnoreCase.GetHashCode(Path.GetFullPath(path)) % fileLocks.Length])
-        {
-            string? staging = null;
-            bool staged = false;
-            try
-            {
-                for (int attempt = 0; ; attempt++)
-                {
-                    try
-                    {
-                        if (File.Exists(path))
-                        {
-                            using var existing = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                            if (Convert.ToHexStringLower(SHA256.HashData(existing)) == expectedHash) return;
-                        }
-                        if (!staged)
-                        {
-                            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                            staging ??= path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                            byte[] bytes = create();
-                            if (Hash(bytes) != expectedHash) throw new InvalidDataException("Corrupt appearance asset: " + path);
-                            File.WriteAllBytes(staging, bytes);
-                            staged = true;
-                        }
-                        if (File.Exists(path)) File.Replace(staging!, path, null);
-                        else File.Move(staging!, path);
-                        staging = null;
-                        return;
-                    }
-                    catch (IOException ex) when (attempt < 5 && (ex.HResult & 0xffff) is 32 or 33 or 80 or 183)
-                    {
-                        // A short exclusive reader (or an older writer) can still
-                        // hold a cache entry; another process can also win publication.
-                        // Do not turn permanent I/O errors into retries.
-                        Thread.Sleep(10 << attempt);
-                    }
-                }
-            }
-            finally
-            {
-                if (staging != null) File.Delete(staging);
-            }
-        }
-    }
+        => Aether.IO.AtomicFile.Ensure(path,create,expectedHash);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string,Lazy<string>> textures=new();
     private string CachedTexture(string key,Func<byte[]> create)
     {

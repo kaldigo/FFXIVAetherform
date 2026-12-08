@@ -133,7 +133,7 @@ public sealed partial class Plugin
         try{ApplyChanges();}
         catch
         {
-            if(oldRecord==null)File.Delete(path);else File.WriteAllBytes(path,oldRecord);
+            if(oldRecord==null)Aether.IO.AtomicFile.Delete(path);else Aether.IO.AtomicFile.WriteAllBytes(path,oldRecord);
             Rollback();throw;
         }
         DiscardPreset();if(bodyChanged)fits.Reset();nextPoll=0;RedrawCollections(affected);status="Applied presets to "+affected.Length+" collection(s).";

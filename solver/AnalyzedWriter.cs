@@ -72,7 +72,7 @@ public static class AnalyzedWriter
             result["sourceInterfaces"]=upperEdges.Where(e=>lowerEdges.ContainsKey(e.Key)).Select(e=>e.Value.Select(v=>new[]{v.X,v.Y,v.Z}).ToArray()).ToArray();
             result["sourceSkinSurface"]=original.Values.SelectMany(p=>OriginalSkinSurface(File.ReadAllBytes(p))).ToArray();
         }
-        File.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
+        Aether.IO.AtomicFile.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
     }
     public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null);
     public sealed record Face(int Id,int Submesh,bool Shaped,Vertex[] Corners);
@@ -439,7 +439,10 @@ public static class AnalyzedWriter
         foreach(var (path,expectedHash) in inputHashes)if(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)))!=expectedHash)throw new IOException("Native export input changed: "+path);
         if(skinUvError>.0015)throw new InvalidDataException("Native skin UV channels differ from the AF texture layout: "+skinUvError);
         if(skinColourError>1.0/255+.0001)throw new InvalidDataException("Native skin colours differ from the AF shader inputs: "+skinColourError);
-        string temporary=job.Output+".tmp";File.WriteAllBytes(temporary,output);File.Move(temporary,job.Output,false);
+        // A job output must be new: refuse to overwrite an existing/manual model.
+        string temporary=job.Output+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{File.WriteAllBytes(temporary,output);File.Move(temporary,job.Output,false);}
+        finally{File.Delete(temporary);}
         string hash=Convert.ToHexStringLower(SHA256.HashData(output));
         object MeshSnapshot(int id)
         {
@@ -451,11 +454,11 @@ public static class AnalyzedWriter
         }
         var snapshot=new{schema=1,modelToMm=1000,sourcePath=Path.GetFullPath(job.Output),sha256=hash,exportAuditOnly=true,
             levels=new[]{new{id=0,meshes=Enumerable.Range(check.Lod0MeshIndex,check.Lod0MeshCount).Select(MeshSnapshot)}},tables=new{Bones=check.BoneNames,Materials=check.MatNames,Attributes=check.AttrNames}};
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(job.Report)!,"native-snapshot.json"),JsonSerializer.Serialize(snapshot,Json));
+        Aether.IO.AtomicFile.WriteAllText(Path.Combine(Path.GetDirectoryName(job.Report)!,"native-snapshot.json"),JsonSerializer.Serialize(snapshot,Json));
         var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,movementMethod="Final fitted vertices: reconstructed source positions, exact selected AF body addresses, preserved garment influences and shared packed contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
             vertexCompaction,movementPacking=new{finalVertexGroups=groups.Count,garmentInfluenceReducedGroups=movementPacking.Count(p=>p.Reduced),maximumGarmentMassError=movementPacking.Max(p=>p.MassError)},
             readback=new{checkedCorners,maximumPositionErrorMm=positionError,maximumNormalVectorError=normalError,maximumSkinUvChannelError=skinUvError,maximumSkinColourError=skinColourError,skinUvChannelsVerified=true,skinColoursVerified=true,weightsAndSubmeshMasksVerified=true},
             faceOrder=emitted.Chunk(3).Select(c=>new{mesh=c[0].Mesh,face=c[0].Face})};
-        File.WriteAllText(job.Report,JsonSerializer.Serialize(report,Json));return report;
+        Aether.IO.AtomicFile.WriteAllText(job.Report,JsonSerializer.Serialize(report,Json));return report;
     }
 }

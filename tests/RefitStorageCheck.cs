@@ -26,6 +26,9 @@ internal static class RefitStorageCheck
             var payload=RefitModLayout.EmptyData();payload["Files"]!["game"]="one.mdl";
             payload["AetherformAssetHashes"]=new JsonObject{["one.mdl"]=Convert.ToHexStringLower(SHA256.HashData([1,2,3]))};
             RefitModLayout.AddSize(assetMeta,"Medium | Medium",payload,"shape","rev");
+            RefitModLayout.Write(root,assetMeta);string manifest=Path.Combine(root,"meta.json");var unchanged=File.GetLastWriteTimeUtc(manifest);
+            using(var activeReader=new FileStream(manifest,FileMode.Open,FileAccess.Read,FileShare.Read))RefitModLayout.Write(root,assetMeta);
+            Check(unchanged==File.GetLastWriteTimeUtc(manifest),"Refit layout rewrote metadata under an unchanged reader.");
             Check(!RefitStorage.HasManualEdits(assetMeta,root),"Unchanged generated model treated as edited");
             File.WriteAllBytes(Path.Combine(root,"one.mdl"),[4,5,6]);
             Check(RefitStorage.HasManualEdits(assetMeta,root),"Manually edited generated model was not protected");

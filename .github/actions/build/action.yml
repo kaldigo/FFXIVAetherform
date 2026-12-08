@@ -59,6 +59,10 @@ runs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tests/GeometryCheck.csproj -c Release --no-build -- --body-configuration
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        python -m unittest discover -s tests -p 'test_file_write_policy.py' -v
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        dotnet run --project tools/file-write-check/Check.csproj -c Release
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/preset-wiring-check/Check.csproj -c Release -- src/bin/Release/net10.0-windows/Aetherform.dll
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         dotnet run --project tools/wardrobe-metadata-check/Check.csproj -c Release

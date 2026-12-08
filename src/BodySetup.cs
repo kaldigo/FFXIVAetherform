@@ -106,7 +106,7 @@ internal static class BodySetup
                 }
                 foreach(var (name,bytes) in nails){using var dest=output.CreateEntry(name,CompressionLevel.Fastest).Open();dest.Write(bytes);}
             }
-            File.Move(temporary, path, true); return path;
+            Aether.IO.AtomicFile.Publish(temporary,path); return path;
         }
         finally { File.Delete(temporary); }
     }
@@ -142,7 +142,7 @@ internal static class BodySetup
                 if (output.Length != release.Size || !Convert.ToHexString(sha.GetHashAndReset()).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("Body package verification failed. Retry the download.");
             }
-            File.Move(temporary, path, true);
+            Aether.IO.AtomicFile.Publish(temporary,path);
             return path;
         }
         finally { File.Delete(temporary); }

@@ -148,10 +148,10 @@ public sealed class CustomFitOptions
             if(option==null) {option=new JsonObject {["Id"]=optionId,["Name"]=variant.Name};options.Add(option);}
             byte[] bytes=File.ReadAllBytes(variant.File);string file="custom-fits/"+CustomFitRecipe.Hash(bytes)+".mdl";
             Directory.CreateDirectory(Path.Combine(folder,"custom-fits"));
-            string target=Path.Combine(folder,file);if(!File.Exists(target)) File.WriteAllBytes(target,bytes);
+            string target=Path.Combine(folder,file);Aether.IO.AtomicFile.Write(target,output=>output.Write(bytes),overwrite:false);
             option["Files"]=new JsonObject {[gamePath]=file};
         }
         if(before==meta.ToJsonString()) return false;
-        string temp=path+".custom.tmp";File.WriteAllText(temp,meta.ToJsonString(new System.Text.Json.JsonSerializerOptions {WriteIndented=true}));File.Move(temp,path,true);return true;
+        Aether.IO.AtomicFile.WriteAllText(path,meta.ToJsonString(new System.Text.Json.JsonSerializerOptions {WriteIndented=true}));return true;
     }
 }

@@ -114,12 +114,7 @@ internal sealed class PhysicsBank : IDisposable
             var mixed = body.Encode();
             var hash = Convert.ToHexStringLower(SHA256.HashData(mixed));
             var file = Path.Combine(cache, hash + ".phyb");
-            if (!File.Exists(file) || !Matches(File.ReadAllBytes(file), hash))
-            {
-                var bytes = mixed;
-                File.WriteAllBytes(file + ".tmp", bytes);
-                File.Move(file + ".tmp", file, true);
-            }
+            Aether.IO.AtomicFile.Ensure(file,()=>mixed,hash);
             paths.Add($"chara/human/c{race}/skeleton/base/b0001/phy_c{race}b0001.phyb", file);
         }
         return paths;

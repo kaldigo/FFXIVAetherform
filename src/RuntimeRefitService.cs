@@ -67,7 +67,7 @@ internal sealed class RuntimeRefitService : IDisposable
         string job=Path.Combine(config,"runtime-refit-jobs",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(job);
         try
         {
-            token.ThrowIfCancellationRequested();string input=Path.Combine(job,modelName+".mdl");File.WriteAllBytes(input,source);
+            token.ThrowIfCancellationRequested();string input=Path.Combine(job,modelName+".mdl");Aether.IO.AtomicFile.WriteAllBytes(input,source);
             using var pipeline=JsonDocument.Parse(File.ReadAllBytes(entry.Pipeline));
             var configuration=pipeline.RootElement.Deserialize<Dictionary<string,object>>()!;
             string snapshot=RuntimeSource.Inspect(input,Path.Combine(job,"incoming"));
@@ -75,13 +75,13 @@ internal sealed class RuntimeRefitService : IDisposable
             configuration["densityGroups"]=new[]{slot is "_dwn" or "_sho"?"legs":"top"};
             configuration["nativeVisibilityStates"]=visibilityStates?.Invoke(gamePath,slot)??[];
             string nativeBodies=Path.Combine(job,"native-bodies.json");
-            string inspect=Path.Combine(job,"inspect.json");File.WriteAllText(inspect,JsonSerializer.Serialize(new{targets,originals,legOptions,output=nativeBodies}));
+            string inspect=Path.Combine(job,"inspect.json");Aether.IO.AtomicFile.WriteAllText(inspect,JsonSerializer.Serialize(new{targets,originals,legOptions,output=nativeBodies}));
             AnalyzedWriter.InspectBodies(inspect);
             var request=new{schema=1,model=modelName,source=input,mode="runtime",density=1,nativeParent=true,output=Path.Combine(job,"output"),
                 runtimeAnalysis=true,pipeline=configuration,
                 legacy=new{library=Path.GetDirectoryName(typeof(GarmentFit).Assembly.Location),dalamudDirectory=Path.GetDirectoryName(typeof(IPluginLog).Assembly.Location),
                     originals,targets,legOptions,chestOption,legOption,race,slot,nativeBodies}};
-            string requestPath=Path.Combine(job,"request.json");File.WriteAllText(requestPath,JsonSerializer.Serialize(request));
+            string requestPath=Path.Combine(job,"request.json");Aether.IO.AtomicFile.WriteAllText(requestPath,JsonSerializer.Serialize(request));
             var start=new ProcessStartInfo(entry.Python){WorkingDirectory=entry.Backend,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
             foreach(string argument in new[]{"-u",Path.Combine(entry.Backend,"run_refit.py"),"run",requestPath})start.ArgumentList.Add(argument);
             start.Environment["PYTHONPATH"]=string.Join(Path.PathSeparator,entry.PythonPaths);start.Environment["OPENBLAS_NUM_THREADS"]="1";start.Environment["OMP_NUM_THREADS"]="1";
@@ -94,7 +94,7 @@ internal sealed class RuntimeRefitService : IDisposable
             string transcript=stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult();token.ThrowIfCancellationRequested();
             string diagnostics=Path.Combine(config,"runtime-refit-diagnostics");Directory.CreateDirectory(diagnostics);
             string diagnostic=Path.Combine(diagnostics,modelName+".log");
-            File.WriteAllText(diagnostic,transcript.Length>65536?transcript[^65536..]:transcript);
+            Aether.IO.AtomicFile.WriteAllText(diagnostic,transcript.Length>65536?transcript[^65536..]:transcript);
             if(process.ExitCode!=0)throw new IOException("Analyzed helper failed; see "+diagnostic);
             using var result=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","result.json")));var value=result.RootElement;
             if(value.GetProperty("status").GetString()=="failed")throw new InvalidDataException(value.TryGetProperty("error",out var error)?error.GetString():"Source analysis or refit failed");
@@ -124,7 +124,7 @@ internal sealed class RuntimeRefitService : IDisposable
                 string folder=Path.Combine(config,"runtime-refit-diagnostics");Directory.CreateDirectory(folder);
                 string receipt=Path.Combine(job,"output","result.json");
                 string? worker=File.Exists(receipt)&&new FileInfo(receipt).Length<=65536?File.ReadAllText(receipt):null;
-                File.WriteAllText(Path.Combine(folder,modelName+".json"),JsonSerializer.Serialize(new{
+                Aether.IO.AtomicFile.WriteAllText(Path.Combine(folder,modelName+".json"),JsonSerializer.Serialize(new{
                     gamePath,sourceSha256=Hash(source),runtimeRevision=entry.Revision,
                     error=ex.GetBaseException().Message,workerResult=worker,oldSolverUsed=false}));
             }
