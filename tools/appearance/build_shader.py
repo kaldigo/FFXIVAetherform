@@ -5,6 +5,7 @@ instructions remain intact. Fixed inks paint the sampled diffuse before native
 skin shading; dynamic ink composes beneath native decals before material tint.
 """
 import json, re, struct, zlib
+from functools import lru_cache
 from pathlib import Path
 from shader_tools import Shpk, compile_hlsl, disassemble, chunks, container, instructions, asm_lines, operands, register_operand, move, gpu_validate_pixel_shaders
 from patch_helpers import binding, relocate
@@ -14,6 +15,7 @@ PARAMETERS = [crc(f'g_AetherformOverlayColor{i}') for i in range(4)]
 SAMPLER = crc('g_SamplerAetherformOverlay')
 PALETTES = [crc(f'g_SamplerAetherformPalette{i}') for i in range(4)]
 
+@lru_cache(maxsize=128)
 def helper(mat, custom, frame, diffuse, sampler, texture, paint=False):
     palette_declarations='\n'.join(f'Texture2D<float4> palette{i}:register(t{texture+1+i});' for i in range(4))
     active='any(((modes>=0) && (modes<.5)) || ((modes>=2.5) && (modes<3.5)))' if paint else 'any(((modes>=.5) && (modes<2.5)) || ((modes>=3.5) && (modes<4.5)))'
@@ -36,37 +38,64 @@ float3 main({signature}):SV_Target0 {{
  float4 modes=float4(material[26].w,material[27].w,material[28].w,material[29].w);
  [branch] if({active}) {{
  float bias=material[16].x+frame[0].w;
+ uint maskWidth,maskHeight;
+ overlayMap.GetDimensions(maskWidth,maskHeight);
+ [branch] if(maskWidth>0 && maskHeight>0 && isfinite(bias)) {{
  float4 masks=overlayMap.SampleBias(normalSampler,uv,bias);
+ [branch] if(all(isfinite(masks))) {{
+ masks=saturate(masks);
+'''
+    if not paint:
+        source += f''' uint diffuseWidth,diffuseHeight;
+ diffuseMap.GetDimensions(diffuseWidth,diffuseHeight);
+ [branch] if(diffuseWidth>0 && diffuseHeight>0) {{
  float3 base=diffuseMap.SampleBias(normalSampler,uv,bias).rgb;
+ [branch] if(all(isfinite(base)) && all(base>=0) && all(base<=1)) {{
  float3 shading=base*base;
 '''
     for i, channel in enumerate('rgba'):
+        source += f'''float4 layer{i}=material[{26+i}];
+ [branch] if(masks.{channel}>0 && isfinite(layer{i}.w)) {{
+'''
+        # Validate premultiplied artwork before division. An unavailable or
+        # corrupt optional texture leaves the preceding skin/layer untouched.
+        palette = f''' uint paletteWidth{i},paletteHeight{i};
+ palette{i}.GetDimensions(paletteWidth{i},paletteHeight{i});
+ [branch] if(paletteWidth{i}>0 && paletteHeight{i}>0) {{
+ float4 sampled{i}=palette{i}.SampleBias(normalSampler,uv,bias);
+ [branch] if(all(isfinite(sampled{i})) && sampled{i}.a>0 && sampled{i}.a<=1 && all(sampled{i}.rgb>=0) && all(sampled{i}.rgb<=sampled{i}.aaa*1.00001)) {{
+'''
         if paint:
             # ResolveColor supplies linear sRGB; extracted palette textures already
             # contain encoded diffuse ink. Blend both before native skin shading,
             # exactly where the source mods painted their diffuse textures.
-            source += f'''float4 layer{i}=material[{26+i}];
+            source += f''' [branch] if(layer{i}.w>=0 && layer{i}.w<.5 && all(isfinite(layer{i}.rgb)) && all(layer{i}.rgb>=0) && all(layer{i}.rgb<=1)) {{
  float3 ink{i}=lerp(layer{i}.rgb*12.92,1.055*pow(max(layer{i}.rgb,0),1.0/2.4)-.055,step(.0031308,layer{i}.rgb));
- float4 sampled{i}=palette{i}.SampleBias(normalSampler,uv,bias);
- float3 art{i}=sampled{i}.rgb/max(sampled{i}.a,1e-8);
- ink{i}=lerp(ink{i},art{i},(float)(layer{i}.w>=2.5 && layer{i}.w<3.5));
- float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5 && layer{i}.w<3.5));
- result=lerp(result,ink{i},masks.{channel}*fixed{i});
+ result=lerp(result,ink{i},masks.{channel});
+ }}
+ [branch] if(layer{i}.w>=2.5 && layer{i}.w<3.5) {{
+'''+palette+f''' float3 art{i}=saturate(sampled{i}.rgb/max(sampled{i}.a,1e-8));
+ result=lerp(result,art{i},masks.{channel});
+ }} }} }}
 '''
         else:
             # Compose against the pre-decal base, then add only the uncovered
             # colour delta to the native result. This preserves native decals
             # and exactly retains the old dynamic colour when decal alpha is 0,
             # including native tile/detail coefficients on the base skin.
-            source += f'''float4 layer{i}=material[{26+i}];
- float3 ink{i}=lerp(customize[2].rgb,customize[3].rgb,(float)(layer{i}.w>=1.5));
+            source += f''' [branch] if((layer{i}.w>=.5 && layer{i}.w<2.5)||(layer{i}.w>=3.5 && layer{i}.w<4.5)) {{
+ float3 ink{i}=layer{i}.w>=1.5?customize[3].rgb:customize[2].rgb;
  // Use Aetherstripe's linked-colour shading calculation. Mode 4 remains
  // an alias for Highlights for compatibility with existing generated material.
- result=lerp(result,ink{i}*shading,masks.{channel}*(float)((layer{i}.w>=0.5 && layer{i}.w<2.5)||(layer{i}.w>=3.5 && layer{i}.w<4.5)));
- float fixed{i}=(float)(layer{i}.w>=0 && (layer{i}.w<0.5 || layer{i}.w>=2.5 && layer{i}.w<3.5));
- result=lerp(result,decalBase,masks.{channel}*fixed{i});
+ [branch] if(all(isfinite(ink{i})) && all(ink{i}>=0)) result=lerp(result,ink{i}*shading,masks.{channel});
+ }}
+ [branch] if(layer{i}.w>=0 && layer{i}.w<.5 && all(isfinite(layer{i}.rgb)) && all(layer{i}.rgb>=0) && all(layer{i}.rgb<=1)) result=lerp(result,decalBase,masks.{channel});
+ [branch] if(layer{i}.w>=2.5 && layer{i}.w<3.5) {{
+'''+palette+''' result=lerp(result,decalBase,masks.'''+channel+''');
+ } } }
 '''
-    source += f'}} return {output}; }}'
+        source+=' }\n'
+    source += ('}}' if not paint else '')+f'}}}}}} return {output}; }}'
     blob=compile_hlsl(source); t=disassemble(blob); parts=dict(chunks(blob)); _, code=instructions(parts.get(b'SHEX',parts.get(b'SHDR'))); lines=asm_lines(t)
     body=[ins for line,ins in zip(lines,code) if not line.startswith('dcl_') and line!='ret']
     assert not any(line.startswith(('loop','call','discard','retc')) for line in lines)
@@ -76,7 +105,7 @@ float3 main({signature}):SV_Target0 {{
     expected=['dcl_input_ps linear v0.xy','dcl_input_ps linear v1.xyz']+([] if paint else ['dcl_input_ps linear v2.xyzw'])
     assert inputs==expected,inputs
     declaration=[ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and any(re.search(r'\bt'+str(slot)+r'\b',line) for slot in range(texture,texture+5))]
-    assert len(declaration)==(5 if paint else 1)
+    assert len(declaration)==5
     return body,int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]),declaration,source
 
 def reflection(body):

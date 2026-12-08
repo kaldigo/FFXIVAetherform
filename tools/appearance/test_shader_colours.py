@@ -7,11 +7,14 @@ Run on Windows: python tools/appearance/test_shader_colours.py
 import ctypes as C
 import unittest
 import hashlib,json
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
 from build_shader import helper
 from shader_tools import compile_hlsl,operands
 from patch_helpers import relocate
+
+compile_hlsl=lru_cache(maxsize=64)(compile_hlsl)
 
 P=C.c_void_p;U=C.c_uint;F=C.c_float
 
@@ -50,7 +53,7 @@ class Warp:
         desc=TextureDesc(len(data),1,1,1,2,1,0,0,8,0,0);initial=Initial(C.cast(raw,P),data.nbytes,0)
         texture=self.create(5,[P,P],C.byref(desc),C.byref(initial))
         return self.create(7,[P,P],texture,None)
-    def evaluate(self,paint,base,masks,palettes,material,custom,native,decal=None,source_override=None):
+    def evaluate(self,paint,base,masks,palettes,material,custom,native,decal=None,source_override=None,missing=()):
         n=len(base);source=source_override if source_override is not None else helper(0,1,2,0,0,1,paint)[3]
         source=source.replace('float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float4 decalData:COLOR1')+'):SV_Target0','float3 compose(float2 uv, float3 nativeColor'+('' if paint else ', float4 decalData')+')')
         extra='' if paint else ',decals[id.x]'
@@ -58,7 +61,7 @@ class Warp:
         source+=f"\nStructuredBuffer<float4> inputs:register(t6); StructuredBuffer<float4> decals:register(t7); RWStructuredBuffer<float4> output:register(u0); [numthreads(1,1,1)] void main(uint3 id:SV_DispatchThreadID) {{ output[id.x]=float4(compose(float2((id.x+.5)/{n},.5),inputs[id.x].rgb{extra}),1); }}"
         blob=compile_hlsl(source,'cs_5_0');raw=C.create_string_buffer(blob)
         shader=self.create(18,[P,C.c_size_t,P],raw,len(blob),None)
-        srvs=[self.texture(x) for x in [base,masks,*palettes]]
+        srvs=[P() if i in missing else self.texture(x) for i,x in enumerate([base,masks,*palettes])]
         inp=self.buffer(np.asarray(native,np.float32).tobytes(),8,misc=64,stride=16)
         srvs.append(self.create(7,[P,P],inp,None))
         if decal is None:decal=np.column_stack((np.asarray(native)[:,:3],np.zeros(n)))
@@ -180,6 +183,8 @@ class ShaderColours(unittest.TestCase):
             expected=native[:,:3].copy();shading=base[:,:3]**2
             for i,mode in enumerate(modes):
                 mat[26+i,3]=mode;masks[:,i]=np.linspace(0,1,257)
+                # A palette layer must provide valid premultiplied artwork.
+                if mode==3:palettes[i][:]=[.2,.3,.4,1]
                 target=custom[2 if mode==1 else 3,:3]*shading if mode in [1,2] else native[:,:3]
                 expected=expected*(1-masks[:,i:i+1])+target*masks[:,i:i+1]
             np.testing.assert_allclose(self.gpu.evaluate(False,*args),expected,atol=2e-6,rtol=0)
@@ -207,5 +212,65 @@ class ShaderColours(unittest.TestCase):
             args=self.inputs(257);args[3][26,3]=mode
             args[5][:,:3]=np.random.default_rng(23).uniform(0,1,(257,3))
             np.testing.assert_array_equal(self.gpu.evaluate(False,*args),args[5][:,:3])
+
+    def test_missing_resources_fall_back_to_skin_instead_of_white(self):
+        for paint in [True,False]:
+            for mode in [0,1,2,3,4]:
+                args=self.inputs(17);args[3][26,3]=mode
+                expected=args[0 if paint else 5][:,:3]
+                np.testing.assert_allclose(self.gpu.evaluate(paint,*args,missing=(1,)),expected,atol=2e-6,rtol=0)
+                if mode==3:
+                    np.testing.assert_allclose(self.gpu.evaluate(paint,*args,missing=(2,)),expected,atol=2e-6,rtol=0)
+                if not paint and mode in [1,2,4]:
+                    np.testing.assert_allclose(self.gpu.evaluate(paint,*args,missing=(0,)),expected,atol=2e-6,rtol=0)
+
+    def test_bad_palette_samples_never_generate_extreme_colour(self):
+        bad=[[1,1,1,0],[1,1,1,1e-7],[.003,.003,.003,1e-7],[float('nan'),0,0,1],[float('inf'),0,0,1],[-1,0,0,1],[1,1,1,2]]
+        for paint in [True,False]:
+            for pixel in bad:
+                args=self.inputs(17);args[3][26,3]=3;args[2][0][:]=pixel
+                expected=args[0 if paint else 5][:,:3]
+                result=self.gpu.evaluate(paint,*args)
+                self.assertTrue(np.isfinite(result).all())
+                np.testing.assert_allclose(result,expected,atol=2e-6,rtol=0)
+
+    def test_disabled_and_other_colour_modes_ignore_poisoned_palettes(self):
+        for paint in [True,False]:
+            for mode in [-1,0,1,2,4]:
+                args=self.inputs(17);args[3][26,:]=[.1,.2,.3,mode]
+                expected=self.gpu.evaluate(paint,*args)
+                for palette in args[2]:palette[:]=[float('nan'),float('inf'),1,0]
+                np.testing.assert_allclose(self.gpu.evaluate(paint,*args),expected,atol=2e-6,rtol=0)
+
+    def test_missing_palette_does_not_erase_an_earlier_linked_layer_or_tattoo(self):
+        args=self.inputs(17);args[3][26,3]=2;args[3][27,3]=3;args[1][:,1]=1
+        alpha=np.linspace(0,1,17)[:,None];under=args[5][:,:3].copy();tattoo=np.array([.08,.04,.03])
+        args[5][:,:3]=under*(1-alpha)+tattoo*alpha;decal=np.column_stack((under,alpha))
+        args[3][27,3]=-1;expected=self.gpu.evaluate(False,*args,decal=decal)
+        args[3][27,3]=3
+        np.testing.assert_allclose(self.gpu.evaluate(False,*args,decal=decal,missing=(3,)),expected,atol=2e-6,rtol=0)
+
+    def test_invalid_masks_and_bias_leave_skin_unchanged(self):
+        for paint in [True,False]:
+            for bad in [float('nan'),float('inf')]:
+                args=self.inputs(17);args[3][26,3]=2 if not paint else 0
+                expected=args[0 if paint else 5][:,:3]
+                args[1][:,0]=bad
+                np.testing.assert_allclose(self.gpu.evaluate(paint,*args),expected,atol=2e-6,rtol=0)
+                args[1][:,0]=1;args[3][16,0]=bad
+                np.testing.assert_allclose(self.gpu.evaluate(paint,*args),expected,atol=2e-6,rtol=0)
+
+    def test_mask_coverage_is_bounded_and_invalid_layer_controls_are_isolated(self):
+        for paint in [True,False]:
+            args=self.inputs(17);args[3][26,:]=[.1,.2,.3,0 if paint else 2]
+            for coverage,bounded in [(-3,0),(4,1)]:
+                args[1][:,0]=bounded;expected=self.gpu.evaluate(paint,*args)
+                args[1][:,0]=coverage
+                np.testing.assert_allclose(self.gpu.evaluate(paint,*args),expected,atol=2e-6,rtol=0)
+            args[1][:,0]=.5;expected=self.gpu.evaluate(paint,*args)
+            args[1][:,1]=1
+            for invalid in [[0,0,0,float('nan')],[float('nan'),0,0,0],[float('inf'),0,0,0]]:
+                args[3][27,:]=invalid
+                np.testing.assert_allclose(self.gpu.evaluate(paint,*args),expected,atol=2e-6,rtol=0)
 
 if __name__=='__main__':unittest.main(verbosity=2)

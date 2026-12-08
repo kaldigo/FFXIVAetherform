@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Audit file publication throughout Aetherform and use a common atomic writer for settings, body/refit metadata, appearance and physics caches, Customise+ models, custom-fit indexes, binding caches, diagnostics, verified packages and body-update rollback. Reuse unchanged files, use unique staging names, retry short sharing/rename races, retain previous contents on failure, and include failing paths in diagnostics. Preserve manual refit edits and create-once backups. Add Windows lock/concurrency/cancellation tests and an executable direct-write audit. Retain sync-safe Penumbra resources, Customise+ refit detection, retry declined fits, replacement ears and overlay colours. Pair with Aetherloom testing 0.1.0.88 for the wardrobe/ownership save audit; stable is unchanged.')
+                Changelog='Harden shader overlays against missing and malformed sync resources: skip unavailable masks and palettes, reject invalid samples, bound palette colour recovery and avoid sampling unused layers. Preserve existing face/body palettes, live Hair/Highlights colours and native legacy tattoo compositing. The dynamic texture conversion is not included.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
