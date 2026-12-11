@@ -13,14 +13,24 @@ public sealed partial class Plugin
             return;
         }
         var options = editBook!.Miqote;
-        void Scope(string id, string label, Func<AppearanceScope> get, Action<AppearanceScope> set, List<Setting> rows) => rows.Add(new(id,label,() => {
-            string value = ChoiceControls.Select("##scope",get().ToString(),Enum.GetValues<AppearanceScope>().Select(s => new ChoiceOption(s.ToString(),s.ToString())).ToArray());
-            set(Enum.Parse<AppearanceScope>(value));
+        void Targets(string id, string label,Func<List<Guid>?> get,Action<List<Guid>> set,List<Setting> rows)=>rows.Add(new(id,label,()=>{
+            var selected=get()??[];
+            string Name(Guid key)=>collections.GetValueOrDefault(key)??"Unavailable collection ("+key.ToString()[..8]+")";
+            string summary=selected.Count==0?"Off":string.Join(", ",selected.Select(Name));
+            if(!ImGui.BeginCombo("##collections",summary))return;
+            try
+            {
+                if(ImGui.Selectable("Off",selected.Count==0,ImGuiSelectableFlags.DontClosePopups)){selected=[];set(selected);}
+                foreach(var key in collections.Where(p=>p.Key!=Guid.Empty).OrderBy(p=>p.Value,StringComparer.OrdinalIgnoreCase).ThenBy(p=>p.Key).Select(p=>p.Key).Concat(selected.Where(key=>!collections.ContainsKey(key))).ToArray())
+                    if(ImGui.Selectable(Name(key)+"##"+key,selected.Contains(key),ImGuiSelectableFlags.DontClosePopups))
+                    {selected=selected.Contains(key)?selected.Where(id=>id!=key).ToList():selected.Append(key).Order().ToList();set(selected);}
+            }
+            finally{ImGui.EndCombo();}
         }));
-        var tails = new List<Setting>(); Scope("better-tails","Better Miqo’te tails",() => options.Tails,value => options.Tails=value,tails);
+        var tails = new List<Setting>(); Targets("better-tails","Collections",()=>options.TailCollections,value=>options.TailCollections=value,tails);
         groups.Add(new("better-tails","Tails",new Topic("Applies to",tails.ToArray())));
-        var ears = new List<Setting>(); Scope("ear-scope","Replacement ears",() => options.Ears,value => { options.Ears=value;options.ReplacementEars=true; },ears);
-        if (options.Ears != AppearanceScope.Off)
+        var ears = new List<Setting>(); Targets("ear-scope","Collections",()=>options.EarCollections,value=>{options.EarCollections=value;options.ReplacementEars=true;},ears);
+        if (options.EarCollections is {Count:>0})
         {
             ears.Add(new("ear-highlights","Ear tips",() => {
                 string value=ChoiceControls.Select("##tips",(Editing.HighlightTips??options.HighlightTips)?"Highlights":"Off",[new("Off","Off"),new("Highlights","Highlights")]); Editing.HighlightTips=value=="Highlights";

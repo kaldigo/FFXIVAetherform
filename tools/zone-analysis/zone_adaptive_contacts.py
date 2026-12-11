@@ -36,6 +36,11 @@ def source_contact_rows(p,q,t,pairs,skin,cache=None):
     hosts=np.unique([host for _,host,_ in records]);frames=dict(zip(hosts,triangle_frames(q[t[hosts]]))) if len(hosts) else {}
     for child,host,(source,axis,source_frame) in records:
         current=q[t[[child,host]]];frame=frames[host]@source_frame;n=frame@axis
+        # A source separating plane proves one minimum distance between the
+        # triangles. Re-evaluating source offsets at a target-projected bary-
+        # centric point can invent positive gaps along originally touching
+        # seams, and make neighboring contact constraints incompatible.
+        source_minimum=min(.01,max(0.,float((source[0]@axis).min()-(source[1]@axis).max())))
         normal=np.cross(current[1,1]-current[1,0],current[1,2]-current[1,0]);den=float(normal@n)
         if abs(den)<=1e-8*np.linalg.norm(normal):
             # A source separating axis in the host plane cannot define a ray
@@ -46,7 +51,7 @@ def source_contact_rows(p,q,t,pairs,skin,cache=None):
                 for bi in range(3):
                     verts.append(np.r_[t[child],t[host]])
                     coefficient=np.zeros((6,3));coefficient[ai]=n;coefficient[3+bi]=-n;values.append(coefficient)
-                    bounds.append(min(.01,max(0.,float((source[0,ai]-source[1,bi])@axis))))
+                    bounds.append(source_minimum)
             continue
         projected=current[0]-(((current[0]-current[1,0])@normal)/den)[:,None]*n
         host_at_child=np.stack([barycentric(point,current[1]) for point in projected]);polygon=list(np.eye(3))
@@ -61,7 +66,7 @@ def source_contact_rows(p,q,t,pairs,skin,cache=None):
                 last,dl=point,d
         for bc in polygon:
             hb=bc@host_at_child;verts.append(np.r_[t[child],t[host]]);values.append(np.r_[bc,-hb][:,None]*n)
-            bounds.append(min(.01,max(0.,float((bc@source[0]-hb@source[1])@axis))))
+            bounds.append(source_minimum)
     if not verts:return None
     v=np.asarray(verts);coefficient=np.asarray(values)
     C=coo_matrix((coefficient.ravel(),(np.repeat(np.arange(len(v)),18),(v[:,:,None]*3+np.arange(3)).ravel())),shape=(len(v),3*len(p))).tocsr()
@@ -89,7 +94,9 @@ def contact_rows(p,q,t,pairs,skin,fixed,ordering=None,cache=None):
         # corners while requiring clearance between separated corner pairs.
         source_pair=(reference[0,:,None,:]-reference[1,None,:,:])@candidate.T
         valid&=source_pair.max((0,1))>1e-7
-        pair_bound=np.minimum(.01,np.maximum(source_pair,0.))
+        # This strategy may select a different compatible source axis, but it
+        # must retain the same minimum-gap semantics as source_contact_rows.
+        pair_bound=np.broadcast_to(np.minimum(.01,np.maximum(gap,0.)),source_pair.shape)
         ac=current[0]@candidate.T;bc=current[1]@candidate.T;fa,fb=fixed[t[child]],fixed[t[host]]
         if fa.any() and fb.any():valid&=((ac[fa,None,:]-bc[None,fb,:])>=pair_bound[fa][:,fb]-1e-6).all((0,1))
         if not valid.any():fallback.append((child,host));continue

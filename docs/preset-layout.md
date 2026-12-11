@@ -1,9 +1,9 @@
 # Presets and plugin configuration
 
-Aetherform uses five Aetherglass pages: Body, Body detail, Physics, Installation
-& refits, and Overlays. Each has a distinct shared icon. The fixed footer
+Aetherform uses six Aetherglass pages: Body, Body detail, Physics, Installation
+& refits, Overlays, and Integrations. The fixed footer
 contains the preset selector, unapplied-change count, Apply and Discard. The
-Aetherglass theme is unchanged. All five pages use the same shared SettingsPage
+Aetherglass theme is unchanged. All six pages use the same shared SettingsPage
 sections, row dividers, control alignment and responsive spacing. New choice, checkbox-flow, color-pair and footer
 controls live in Aetherglass rather than this plugin.
 
@@ -11,7 +11,18 @@ Body combines the former first two body pages into breast size/Buff, butt size,
 anatomy, leg modifiers and outfit replacement controls. Body detail contains
 a separate style row for each existing race-material group, materials, nail shape and separate finger/toe paint toggles
 with two custom colors each. Skeleton and seams remain under Advanced. There is
-no dye browser, match toggle, or Customize+ integration.
+no dye browser or match toggle. Integrations contains the Customise+ geometry
+morph selector; the retired standalone Aethertuft/Aetherstripe integrations stay removed.
+
+The selected Customise+ profile or template is imported as a saved copy of its
+bone instructions. Apply morphs both the displayed AF body and the native target
+used by refitting; it does not edit the skeleton or vertex weights. Refresh
+presets reloads the available choices; Reload selected values explicitly imports
+subsequent edits. None restores the unmodified AF shape. The same preset should
+be disabled in Customise+ to avoid applying its adjustments twice. AF validates
+the instructions against its bundled YAS reference rig and reports unsupported
+bones instead of silently dropping them. Cached model identities include the
+original model hash and morph revision; refit metadata records the applied values.
 
 Add and Copy create staged presets; Remove explicitly asks whether to reassign
 their collections to another preset or Disabled. Apply commits staged changes.

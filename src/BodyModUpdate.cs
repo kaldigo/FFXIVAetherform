@@ -66,18 +66,16 @@ internal sealed class BodyModUpdate : IDisposable
     private void Preserve(string target)
     {
         string? saved=null;
-        if(File.Exists(target)){saved=Path.Combine(backup,changed.Count.ToString());File.Copy(target,saved);}
+        if(File.Exists(target)){saved=Path.Combine(backup,changed.Count.ToString());Aether.IO.AtomicFile.Copy(target,saved,overwrite:false);}
         changed.Add((target,saved));
     }
     private void Replace(string target, Stream input)
     {
         string? saved = null;
-        if (File.Exists(target)) { saved = Path.Combine(backup, changed.Count.ToString()); File.Copy(target, saved); }
+        if (File.Exists(target)) { saved = Path.Combine(backup, changed.Count.ToString()); Aether.IO.AtomicFile.Copy(target,saved,overwrite:false); }
         changed.Add((target, saved));
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        string temporary = target + ".af-update";
-        try { using (var output = File.Create(temporary)) input.CopyTo(output); File.Move(temporary, target, true); }
-        finally { File.Delete(temporary); }
+        Aether.IO.AtomicFile.Write(target,input.CopyTo);
     }
 
     internal void Complete(Action reload,Action? recover=null)
@@ -88,7 +86,7 @@ internal sealed class BodyModUpdate : IDisposable
     private void Rollback()
     {
         foreach (var (target, saved) in changed.AsEnumerable().Reverse())
-            if (saved == null) File.Delete(target); else File.Copy(saved, target, true);
+            if (saved == null) Aether.IO.AtomicFile.Delete(target); else Aether.IO.AtomicFile.Copy(saved,target);
         changed.Clear(); finished = true;
     }
     public void Dispose()

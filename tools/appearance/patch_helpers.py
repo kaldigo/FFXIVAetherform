@@ -9,7 +9,7 @@ def binding(text,name,kind):
     return int(m[1])
 
 
-def relocate(body,base_register,result_register,temp_start):
+def relocate(body,base_register,result_register,temp_start,extra_inputs=None):
     relocated=[]
     for code in body:
         out=code.copy()
@@ -26,6 +26,8 @@ def relocate(body,base_register,result_register,temp_start):
                 if input_index==0:out[register]=2 # Native face UV is v2.xy.
                 elif input_index==1:
                     out[start]&=~(255<<12);out[register]=base_register
+                elif extra_inputs is not None and input_index in extra_inputs:
+                    out[start]&=~(255<<12);out[register]=extra_inputs[input_index]
                 else:raise RuntimeError('Unexpected helper input')
             else:
                 assert out[register]==0

@@ -70,7 +70,7 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, id=>profiles.Body.TryGetValue(id,out var choices)?BodyConfiguration.Copy(choices):null,AppearanceSource);
+        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles);
         InitializeAppearance(config);
         draft = [];
         shell.Close = () => visible = false;
@@ -87,11 +87,10 @@ public sealed partial class Plugin : IDalamudPlugin
     }
 
     private void Open() { visible = true; nextPoll = 0; }
-    private void Reset() { active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceSelf=appearanceSource=Guid.Empty;appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
+    private void Reset() { wardrobeContexts.Clear();wardrobeSession=Guid.NewGuid().ToString("N"); active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
     private void Save()
     {
-        File.WriteAllText(settings + ".tmp", JsonSerializer.Serialize(profiles));
-        File.Move(settings + ".tmp", settings, true);
+        Aether.IO.AtomicFile.WriteAllText(settings,JsonSerializer.Serialize(profiles));
     }
     private void Select(Guid id)
     {
@@ -275,20 +274,21 @@ public sealed partial class Plugin : IDalamudPlugin
         bool managed=ManagedBody.IsManaged(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,"meta.json")))!.AsObject());
         if(managed&&preset==null){Remove(id);return;}
         if(managed)SyncBody(id,folder,preset!,values.Item2);else RemoveBody(id);
-        var key=string.Join(",",picks);var priority=checked(values.Item2+1);
+        var key=Path.GetFullPath(root)+"|"+string.Join(",",picks);var priority=checked(values.Item2+1);
         if(active.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var files=bank!.Resolve(picks);if(previous.Priority!=priority)RemovePhysics(id);
-        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,files,"",priority));
+        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,PublishableFiles(files),"",priority));
         active[id]=(key,priority);
     }
     private void SyncBody(Guid id,string folder,AetherPreset preset,int priority)
     {
-        string key=folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision;
+        string key=folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
         if(bodyActive.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);var files=resolved.Paths(folder);
         foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
+        files=MorphBody(preset,files);
         if(previous.Priority!=priority)RemoveBody(id);
-        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,files,resolved.Manipulations(),priority));
+        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,PublishableFiles(files),resolved.Manipulations(),priority));
         bodyActive[id]=(key,priority);
     }
     private void Remove(Guid id){RemoveBody(id);RemovePhysics(id);}
@@ -310,6 +310,7 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         status = ex.GetBaseException().Message;
         presetError=status;
+        presetErrorDetails=ex.ToString();
         log.Warning(ex, "Aetherform operation failed.");
     }
     public void Dispose()

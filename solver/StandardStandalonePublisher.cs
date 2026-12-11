@@ -88,8 +88,8 @@ public static class StandardStandalonePublisher
                 foreach(var file in Directory.EnumerateFiles(stage,"*",SearchOption.AllDirectories).Where(p=>Path.GetFileName(p)!="meta.json"))
                 {
                     string target=Path.Combine(destination,Path.GetRelativePath(stage,file));Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    if(!File.Exists(target))File.Move(file,target);
-                    else if(!File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(target)))throw new IOException("An exported asset has been edited: "+target);
+                    Aether.IO.AtomicFile.Copy(file,target,overwrite:false);
+                    if(!File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(target)))throw new IOException("An exported asset has been edited: "+target);
                 }
                 RefitModLayout.Write(destination,meta);
             }

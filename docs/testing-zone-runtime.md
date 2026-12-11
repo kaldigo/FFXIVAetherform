@@ -1,5 +1,12 @@
 # Generic testing zone runtime — 0.4.0.47
 
+Declined automatic fits are cached in memory by their shape, source and runtime
+revision. They are not a permanent exclusion. The refit queue offers **Retry
+declined fits** for the currently applied shape. Reset clears declined results and
+the committed snapshot, cancels pending work and prevents an old cancelled solve
+from restoring its decline. Retrying runs the same geometry safety checks; it
+does not force rejected output into the game or discard existing edited fits.
+
 The testing plugin connects the source-zone analyzer and optimized static refit
 to the existing native model writer. Each incoming native model is inspected at
 runtime, including its geometry, weights, materials, submeshes and alternate
@@ -276,6 +283,23 @@ not body-refit acceptance. Those checks are excluded from the timing denominator
 The packaged runtime is tested through run_refit, not only the benchmark wrapper.
 Live animation/physics and previously unseen garments still require in-game
 review. Existing automatic fits require regeneration; saved/custom fits remain.
+
+Waist-supported drapes now use a common deformation derived from the selected
+body's mapped waist interface. This includes geometry baked from a Customise+
+preset. Adjacent cloth support bands and carried details participate in the
+same field; a body-relative waistband cannot retain a competing local driver.
+Skin, trusted UV attachments, canonical body cuts and joins to unselected
+geometry remain exact. The rule uses source zones and body correspondence,
+without an equipped-item pairing or garment registry.
+
+The common driver runs before physical render-copy alignment, transported
+orientation and the existing finite clearance checks. It changes no UVs,
+topology or movement-conversion policy. Static checks still determine acceptance;
+the driver is not a cross-item collision solver or an animation guarantee.
+Incremental fits use the same driver at each attempted morph fraction, so
+continuation cannot silently restore independent waist support deformation.
+The final exterior correction also transports carried-detail offsets in their
+parent surface frames, retaining layer separation when a parent rotates.
 
 Release initialization now installs source geometry overrides before selected-body
 preparation can import reference_surface. Late initialization fails explicitly.

@@ -80,7 +80,7 @@ public sealed partial class Plugin
             ManagedBody.Write(record,ManagedBody.Record(catalogue,profiles.Presets));var flattened=ManagedBody.Flatten(catalogue,BodyVariantCount);
             if(reload)BodyConfiguration.Commit(path,flattened,ReloadBody,ReloadBody);else ManagedBody.Write(path,flattened);
         }
-        catch{if(old==null)File.Delete(record);else File.WriteAllBytes(record,old);throw;}
+        catch{if(old==null)Aether.IO.AtomicFile.Delete(record);else Aether.IO.AtomicFile.WriteAllBytes(record,old);throw;}
         foreach(var (id,preset) in profiles.Presets.Assignments)
             if(preset.HasValue&&collections.ContainsKey(id))
             {profiles.Body[id]=BodyConfiguration.Copy(profiles.Presets.Items[preset.Value].Body);profiles.Applied[id]=[..profiles.Presets.Items[preset.Value].Physics];}

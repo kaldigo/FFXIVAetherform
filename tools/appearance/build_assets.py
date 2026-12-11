@@ -57,7 +57,7 @@ def prepare(a):
             if group['Name']=='Ear tips':
                 option=next(o for o in group['Options'] if o['Name']=='Highlight-coloured tips')
                 manifest['HighlightTips']={game:take(tuft,local) for game,local in option['Files'].items()}
-        overlay={'Id':'clan-marks','Name':'Clan marks','Method':1,
+        overlay={'Id':'clan-marks','Name':'Kitty Clan Mark','Method':1,
             'Colors':{'Hair':'Hair','Highlights':'Highlights','Sun Light':'#956556','Sun Dark':'#85594B'},'Masks':{},'TextureOptions':{}}
         for name,option in options.items():
             if name in overlay['Colors']:continue

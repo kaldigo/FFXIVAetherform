@@ -42,10 +42,13 @@ internal static class BodyConfigurationCheck
         try
         {
             string path=Path.Combine(dir,"meta.json"),asset=Path.Combine(dir,"native.mdl");File.WriteAllText(path,metadata.ToJsonString());File.WriteAllText(asset,"unchanged body asset");byte[] old=File.ReadAllBytes(path);
+            using var metadataReader=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
             int recoveries=0;bool failed=false;
             try{BodyConfiguration.Commit(path,flattened,()=>throw new IOException("Rejected collection selection"),()=>recoveries++);}catch(IOException){failed=true;}
             Check(failed&&recoveries==1&&File.ReadAllBytes(path).SequenceEqual(old),"Rejected apply did not restore original metadata.");
             BodyConfiguration.Commit(path,flattened,()=>{},()=>throw new Exception("Unneeded rollback"));
+            using var priorMetadata=new MemoryStream();metadataReader.CopyTo(priorMetadata);
+            Check(priorMetadata.ToArray().SequenceEqual(old),"Atomic settings apply/rollback changed an existing reader snapshot.");
             Check(File.ReadAllText(asset)=="unchanged body asset"&&Directory.GetFiles(dir).Length==2,"Applying settings rewrote body assets or left temporary files.");
         }
         finally{Directory.Delete(dir,true);}

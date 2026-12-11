@@ -7,7 +7,8 @@ public sealed partial class Plugin
 {
     private AppearanceAssets? appearance;
     private Task<AppearanceAssets>? appearanceLoad;
-    private const int AppearancePriority = int.MaxValue - 2048;
+    // Native materials must win over wardrobe body redirects and captured morphs.
+    private const int AppearancePriority = int.MaxValue - 256;
     private const string AppearanceTag = "Aetherform appearance";
     private string appearanceRevision = "", appearancePending = "";
     private string appearanceStatus = "";
@@ -15,8 +16,7 @@ public sealed partial class Plugin
     private readonly HashSet<Guid> appearanceCollections = [];
     private readonly Dictionary<Guid,Dictionary<string,string>> appearancePublished = [];
     private WardrobePreviewLedger? appearanceLedger;
-    private Guid appearanceSelf, appearanceSource;
-    private sealed record AppearanceResult(string Revision, Dictionary<Guid, Dictionary<string, string>> Collections, Dictionary<string, string> Self);
+    private sealed record AppearanceResult(string Revision, Dictionary<Guid, Dictionary<string, string>> Collections);
 
     private void InitializeAppearance(string config)
     {
@@ -28,23 +28,16 @@ public sealed partial class Plugin
             using var stream = typeof(Plugin).Assembly.GetManifestResourceStream("Aetherform.appearance.zip") ?? throw new InvalidDataException("The appearance catalogue is missing.");
             using var bytes = new MemoryStream(); stream.CopyTo(bytes); string archive = Path.Combine(folder, AppearanceAssets.Hash(bytes.ToArray()) + ".zip");
             downloadLifetime.Token.ThrowIfCancellationRequested();
-            if (!File.Exists(archive)) File.WriteAllBytes(archive, bytes.ToArray());
+            AppearanceAssets.EnsureFile(archive, bytes.ToArray(), Path.GetFileNameWithoutExtension(archive));
             return new AppearanceAssets(archive,folder,downloadLifetime.Token);
         },downloadLifetime.Token);
     }
-    private Guid AppearanceSource(Guid collection) => collection == appearanceSelf && appearanceSelf != Guid.Empty ? appearanceSource : collection;
+    private Guid AppearanceSource(Guid collection) => collection;
     private void CleanupAppearanceSelf()
     {
         if (appearanceLedger == null || !pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").HasFunction) return;
-        foreach (Guid id in appearanceLedger.Owned.Where(id => id != appearanceSelf))
-            appearanceLedger.Delete(id, value => Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(value)));
-    }
-    private void ReleaseAppearanceSelf()
-    {
-        if (appearanceSelf == Guid.Empty || appearanceLedger == null) return;
-        Guid old = appearanceSelf;
-        appearanceLedger.Delete(old, value => Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(value)));
-        appearanceSelf = Guid.Empty; appearanceSource = Guid.Empty;
+        foreach (Guid id in appearanceLedger.Owned)
+            appearanceLedger.Delete(id, value => {int code=pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(value);if(!WardrobeContract.PreviewDeleted(code))Check(code);});
     }
     private void RemoveAppearance(Guid collection)
     {
@@ -65,14 +58,17 @@ public sealed partial class Plugin
         if (wardrobeRevision.Length == 0) return;
         var local = pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
         Guid source = local.Item1 ? AppearanceSource(local.Item3.Item1) : Guid.Empty;
+        if(AppearanceTarget.Migrate(profiles.Presets.Miqote,collections.Keys,source))
+        {
+            Save();if(editBook!=null)AppearanceTarget.Migrate(editBook.Miqote,collections.Keys,source);
+        }
         if(wardrobeNativeState!=null&&source!=Guid.Empty&&wardrobeNativeGlobals!=source+"|"+NativeWardrobeRevision)
         {
             wardrobeNativeFiles=NativeWardrobeFiles(source,NativeWardrobePreset(source,wardrobeNativeState),wardrobeNativeBody);
             wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;
         }
         var options = profiles.Presets.Miqote;
-        bool self = wardrobeNativeState!=null || objects.LocalPlayer?.Customize[0] == 4 && (options.Tails == AppearanceScope.Self || options.Ears == AppearanceScope.Self);
-        // Read settings from underlying collections, never from our self snapshot.
+        // Appearance follows persistent Penumbra collections; never reassign the actor.
         var snapshots = new Dictionary<Guid, string>();
         var currentSettings = new Dictionary<Guid, Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>>();
         foreach (Guid id in collections.Keys.Where(id => id != Guid.Empty))
@@ -83,36 +79,35 @@ public sealed partial class Plugin
             snapshots[id] = JsonSerializer.Serialize(settings.OrderBy(p => p.Key).Select(p => new { Mod=p.Key,p.Value.Enabled,p.Value.Priority,p.Value.Options }));
         }
         string revision = AppearanceAssets.Hash(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new {
-            options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => new{p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips}), wardrobeNativeState, wardrobeNativeFiles,
-            snapshots, wardrobeRevision, Source = source, Self = self,
+            ResourceRoot=Path.GetFullPath(root), options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => new{p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips}), wardrobeNativeState, wardrobeNativeFiles,
+            snapshots, wardrobeRevision, Source = source,
             Body = bodyActive.Select(p => new { Collection=p.Key, Revision=p.Value.Key, p.Value.Priority }).ToArray()
         })));
         if (appearanceJob is { IsCompleted: true } completed)
         {
             appearanceJob = null;
+            appearancePending = "";
             try
             {
                 var result = completed.GetAwaiter().GetResult();
                 if (result.Revision == revision)
                 {
-                    foreach(var pair in wardrobeNativeFiles)result.Self[pair.Key]=pair.Value;
+                    if(wardrobeNativeFiles.Count>0&&collections.ContainsKey(source))
+                    {
+                        if(!result.Collections.TryGetValue(source,out var live))result.Collections[source]=live=[];
+                        foreach(var pair in wardrobeNativeFiles)live[pair.Key]=pair.Value;
+                    }
                     var redraw=appearanceCollections.Union(result.Collections.Keys).ToArray();
-                    // Restore the real actor binding before copying its current metadata.
-                    ReleaseAppearanceSelf();
                     foreach (Guid id in appearanceCollections.Except(result.Collections.Keys).ToArray()) RemoveAppearance(id);
                     foreach (var (id, paths) in result.Collections)
                     {
-                        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,paths,"",AppearancePriority));
+                        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,PublishableFiles(paths),"",AppearancePriority));
                         appearanceCollections.Add(id);
                         appearancePublished[id]=paths;
                     }
                     foreach(Guid id in appearancePublished.Keys.Except(result.Collections.Keys).ToArray())appearancePublished.Remove(id);
-                    if (result.Self.Count > 0 && source != Guid.Empty && currentSettings.TryGetValue(source, out var settings))
-                        PublishAppearanceSelf(root, source, result.Self, settings, result.Collections.GetValueOrDefault(source)?.Keys.AsEnumerable() ?? []);
-                    else ReleaseAppearanceSelf();
                     appearanceRevision = revision; appearanceStatus = "";
                     RedrawCollections(redraw);
-                    if (objects.LocalPlayer != null) pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(0,0);
                 }
             }
             catch (Exception ex) { appearanceStatus = ex.GetBaseException().Message; log.Warning(ex,"Could not build Aetherform appearance resources"); }
@@ -140,7 +135,7 @@ public sealed partial class Plugin
                     :Path.IsPathFullyQualified(paths[i]) ? File.ReadAllBytes(paths[i]) : gameData.GetFile(paths[i])?.Data;
                 captures[id] = inputs;
             }
-            if (options.Ears != AppearanceScope.Off && options.ReplacementEars)
+            if (AppearanceTarget.Includes(options.EarCollections,id) && options.ReplacementEars)
             {
                 var accepted = new HashSet<string>();
                 foreach (var batch in modelPaths.Chunk(4096))
@@ -165,21 +160,21 @@ public sealed partial class Plugin
             // visible until a complete replacement has been prepared.
             foreach(var (id,files) in appearancePublished.Where(p=>collections.ContainsKey(p.Key)))
             {
-                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,files,"",AppearancePriority));
+                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,id,PublishableFiles(files),"",AppearancePriority));
                 appearanceCollections.Add(id);
             }
         }
         var presetBook = CopyBook(profiles.Presets); var known = currentSettings.Keys.ToArray();
         appearanceStatus = "Preparing appearance resources…";
-        appearanceJob = Task.Run(() => BuildAppearance(revision,presetBook,known,source,self,captures,allowed),downloadLifetime.Token);
+        appearanceJob = Task.Run(() => BuildAppearance(revision,presetBook,known,captures,allowed),downloadLifetime.Token);
     }
-    private AppearanceResult BuildAppearance(string revision, PresetBook book, Guid[] known, Guid source, bool self,
+    private AppearanceResult BuildAppearance(string revision, PresetBook book, Guid[] known,
         Dictionary<Guid,Dictionary<string,byte[]?>> inputs, Dictionary<Guid,HashSet<string>> allowed)
     {
         var assets = appearance!; var options = book.Miqote;
-        var tails = options.Tails == AppearanceScope.Off ? [] : assets.Files(assets.Manifest.Tails);
+        var tails = options.TailCollections is not {Count:>0} ? [] : assets.Files(assets.Manifest.Tails);
         var ears = new Dictionary<string,string>();
-        if (options.Ears != AppearanceScope.Off && options.ReplacementEars)
+        if (options.EarCollections is {Count:>0} && options.ReplacementEars)
         {
             ears = assets.Files(assets.Manifest.ReplacementEars);
             foreach (var (game,recipe) in assets.Manifest.Models)
@@ -201,48 +196,19 @@ public sealed partial class Plugin
         foreach (Guid id in known)
         {
             var paths = new Dictionary<string,string>();
-            if (AppearanceTarget.Includes(options.Tails,false,true)) foreach (var pair in tails) paths[pair.Key] = pair.Value;
-            if (AppearanceTarget.Includes(options.Ears,false,true)) foreach (var pair in Ears(id)) paths[pair.Key] = pair.Value;
+            if (AppearanceTarget.Includes(options.TailCollections,id)) foreach (var pair in tails) paths[pair.Key] = pair.Value;
+            if (AppearanceTarget.Includes(options.EarCollections,id)) foreach (var pair in Ears(id)) paths[pair.Key] = pair.Value;
             if (book.Assignments.GetValueOrDefault(id) is {} assigned && book.Items.TryGetValue(assigned,out var preset) && inputs.TryGetValue(id,out var captured))
                 foreach (var pair in assets.Overlays(preset.Overlays,path => captured.GetValueOrDefault(path),OverlayList.Rows(preset))) paths[pair.Key] = pair.Value;
             if (paths.Count > 0) result[id] = paths;
         }
-        var personal = new Dictionary<string,string>();
-        if (self)
-        {
-            if (options.Tails == AppearanceScope.Self) foreach (var pair in tails) personal[pair.Key] = pair.Value;
-            if (options.Ears == AppearanceScope.Self) foreach (var pair in Ears(source)) personal[pair.Key] = pair.Value;
-        }
-        return new(revision,result,personal);
-    }
-    private void PublishAppearanceSelf(string root, Guid source, Dictionary<string,string> files,
-        Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)> settings, IEnumerable<string> appearancePaths)
-    {
-        if (appearanceLedger == null) return;
-        var (code, target) = pi.GetIpcSubscriber<string,string,(int,Guid)>("Penumbra.CreateTemporaryCollection.V6").InvokeFunc("Aetherform", "Appearance " + Guid.NewGuid().ToString("N"));
-        Check(code); if (target == Guid.Empty || target == source) throw new InvalidDataException("Invalid appearance collection.");
-        appearanceLedger.Track(target);
-        try
-        {
-            // Snapshot all installed mod candidates, not only the current hairstyle/outfit.
-            var snapshot = new WardrobePreviewMods(pi,source,target,root,
-                settings.Where(p => p.Value.Enabled).SelectMany(p => wardrobePaths.GetValueOrDefault(p.Key) ?? []).Concat(appearancePaths),
-                settings.ToDictionary(p => p.Key,p => p.Value.Priority),AppearanceTag + " self " + target);
-            snapshot.Publish();
-            Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,target,files,"",AppearancePriority+1));
-            Check(pi.GetIpcSubscriber<Guid,int,bool,int>("Penumbra.AssignTemporaryCollection.V5").InvokeFunc(target,0,true));
-            ReleaseAppearanceSelf(); appearanceSelf = target; appearanceSource = source;
-        }
-        catch
-        {
-            appearanceLedger.Delete(target,value => Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(value))); throw;
-        }
+        return new(revision,result);
     }
     private void DisposeAppearance()
     {
         if(appearanceLoad!=null)try{appearanceLoad.GetAwaiter().GetResult();}catch(OperationCanceledException){}catch(Exception ex){log.Warning(ex,"Appearance loading ended during unload");}
         if (appearanceJob != null) try { appearanceJob.GetAwaiter().GetResult(); } catch (OperationCanceledException) { } catch (Exception ex) { log.Warning(ex,"Appearance generation ended during unload"); }
         foreach (Guid id in appearanceCollections.ToArray()) try { RemoveAppearance(id); } catch (Exception ex) { log.Warning(ex,"Could not release appearance collection"); }
-        try { ReleaseAppearanceSelf(); CleanupAppearanceSelf(); } catch (Exception ex) { log.Warning(ex,"Appearance collection remains journalled for cleanup"); }
+        try { CleanupAppearanceSelf(); } catch (Exception ex) { log.Warning(ex,"Appearance collection remains journalled for cleanup"); }
     }
 }

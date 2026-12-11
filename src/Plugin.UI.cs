@@ -13,6 +13,7 @@ public sealed partial class Plugin
     private readonly SettingsPage installationPage=new();
     private bool visible;
     private string presetError="";
+    private string presetErrorDetails="";
     private string presetName="";
     private Guid? pendingPreset;
     private bool removingPreset;
@@ -32,11 +33,12 @@ public sealed partial class Plugin
                 if(!open)return;
                 shell.Dock=DrawPresetFooter;shell.DockHeight=PresetFooter.Height(ImGui.GetWindowWidth()/(ImGui.GetTextLineHeight()/16f)-32);
                 shell.BackdropSampler=shell.Selected=="overlays"?OverlayBackdrop:null;
-                shell.Draw("Aetherform","",[
+                shell.Draw("Aetherform",wardrobeLivePreset!=null||wardrobeNativeState!=null?"Aetherloom appearance active":"",[
                     new Destination("body","Body","",DrawBody){DrawIcon=PageIcons.For(PageIcon.Body)},
                     new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
                     new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=DrawOverlayIcon},
                     new Destination("physics","Physics","",DrawPhysics){DrawIcon=PageIcons.For(PageIcon.Physics)},
+                    new Destination("integrations","Integrations","",DrawIntegrations){DrawIcon=PageIcons.For(PageIcon.Integrations)},
                     new Destination("refits","Installation & refits","",DrawInstallation){DrawIcon=PageIcons.For(PageIcon.Refits)}
                 ],DrawHeaderMark);
                 DrawPresetPrompts();
@@ -71,7 +73,9 @@ public sealed partial class Plugin
             try
             {
                 ImGui.PushTextWrapPos(ImGui.GetCursorPosX()+420);ImGui.TextWrapped(presetError);ImGui.PopTextWrapPos();
-                if(Controls.ActionButton("Close")){presetError="";ImGui.CloseCurrentPopup();}
+                if(Controls.ActionButton("Copy error details"))ImGui.SetClipboardText(presetErrorDetails);
+                ImGui.SameLine();
+                if(Controls.ActionButton("Close")){presetError="";presetErrorDetails="";ImGui.CloseCurrentPopup();}
             }
             finally{ImGui.EndPopup();}
         }
@@ -232,6 +236,7 @@ public sealed partial class Plugin
         queueRows.Add(new("queued-count","Queued refits",()=>ImGui.TextUnformatted(queue.Waiting.Length.ToString())));
         foreach(var entry in queue.Waiting)queueRows.Add(new("queued-"+entry.Key,"Queued item",()=>ImGui.TextWrapped(entry.Name)));
         if(fits.Status.Length>0)queueRows.Add(new("refit-status","Status",()=>ImGui.TextWrapped(fits.Status)));
+        if(fits.HasDeclined)queueRows.Add(new("retry-declined","Declined fits",()=>{if(Controls.ActionButton("Retry declined fits")){fits.Reset();nextPoll=0;}},Detail:"Retries equipped gear using the currently applied shape. Fit safety checks still apply."));
         groups.Add(new("queue","Refit queue",new Topic("Queue",queueRows.ToArray())));
         if(editBook!=null)groups.Add(new("advanced","Advanced refit settings",new Topic("Priority",new Setting("priority","Minimum generated refit priority",()=>{int priority=editBook.RefitPriority;if(ImGui.InputInt("##priority",ref priority))editBook.RefitPriority=priority;}))));
         if(bodyMigrationNotes.Length>0)groups.Add(new("migration","Migrated choices",new Topic("Changes",bodyMigrationNotes.Select((note,index)=>new Setting("note-"+index,"Change "+(index+1),()=>ImGui.TextWrapped(note))).ToArray())));

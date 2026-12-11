@@ -98,8 +98,7 @@ public static partial class RefitModLayout
         var groups=meta["Groups"]!.AsArray();
         if(groups.Count==0||groups[0]?["Name"]?.GetValue<string>()!=Sizes)throw new InvalidDataException("Sizes must be the first group");
         meta["PageNames"]=new JsonObject{["0"]=Sizes,["1"]=Options};meta["AetherformLayoutVersion"]=Version;
-        string path=Path.Combine(folder,"meta.json"),temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
-        try{File.WriteAllText(temp,meta.ToJsonString(Json));File.Move(temp,path,true);}finally{File.Delete(temp);}
+        Aether.IO.AtomicFile.WriteAllText(Path.Combine(folder,"meta.json"),meta.ToJsonString(Json));
     }
     // Resolve only the selected source appearance. Files, swaps and static
     // manipulations share the source priority/container ordering.

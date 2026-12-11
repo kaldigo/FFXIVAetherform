@@ -33,6 +33,10 @@ internal sealed class ModelRecipe
     public string SourceHash { get; set; } = "";
     public string ResultHash { get; set; } = "";
     public string Patch { get; set; } = "";
+    public string EarlessHash { get; set; } = "";
+    public int[][] HiddenEarRanges { get; set; } = [];
+    public string ScalpPatch { get; set; } = "";
+    public string ScalpHash { get; set; } = "";
 }
 
 internal sealed class AppearanceAssets
@@ -40,8 +44,24 @@ internal sealed class AppearanceAssets
     internal AppearanceManifest Manifest { get; }
     internal string Root { get; }
     private readonly string cache;
+
+    // The foreground wardrobe request and background generation share this cache.
+    // Publish complete files in one rename; never truncate a path Penumbra can read.
+    internal static void EnsureFile(string path, byte[] bytes, string expectedHash) => EnsureFile(path, () => bytes, expectedHash);
+    private static void EnsureFile(string path, Func<byte[]> create, string expectedHash)
+        => Aether.IO.AtomicFile.Ensure(path,create,expectedHash);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string,Lazy<string>> textures=new();
-    private string CachedTexture(string key,Func<byte[]> create) => textures.GetOrAdd(key,_=>new(()=>Store(create(),".tex"))).Value;
+    private string CachedTexture(string key,Func<byte[]> create)
+    {
+        var value=textures.GetOrAdd(key,_=>new(()=>Store(create(),".tex")));
+        try { return value.Value; }
+        catch
+        {
+            // Lazy retains exceptions: a temporary lock must not poison all future retries.
+            ((ICollection<KeyValuePair<string,Lazy<string>>>)textures).Remove(new(key,value));
+            throw;
+        }
+    }
     internal AppearanceAssets(string archive, string directory, CancellationToken cancellation=default)
     {
         string hash = Hash(File.ReadAllBytes(archive));
@@ -59,11 +79,12 @@ internal sealed class AppearanceAssets
         {
             cancellation.ThrowIfCancellationRequested();
             string path = SafePath(Root, relative);
-            if (File.Exists(path) && Hash(File.ReadAllBytes(path)) == expected) continue;
-            var entry = zip.GetEntry(relative) ?? throw new InvalidDataException("Missing appearance asset: " + relative);
-            using var input = entry.Open(); using var bytes = new MemoryStream(); input.CopyTo(bytes);
-            if (Hash(bytes.ToArray()) != expected) throw new InvalidDataException("Corrupt appearance asset: " + relative);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllBytes(path, bytes.ToArray());
+            EnsureFile(path, () =>
+            {
+                var entry = zip.GetEntry(relative) ?? throw new InvalidDataException("Missing appearance asset: " + relative);
+                using var input = entry.Open(); using var bytes = new MemoryStream(); input.CopyTo(bytes);
+                return bytes.ToArray();
+            }, expected);
         }
     }
     internal static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -82,7 +103,7 @@ internal sealed class AppearanceAssets
     internal string Store(byte[] bytes, string extension)
     {
         string hash=Hash(bytes),path = Path.Combine(cache, hash + extension);
-        if (!File.Exists(path)||Hash(File.ReadAllBytes(path))!=hash) File.WriteAllBytes(path, bytes);
+        EnsureFile(path, bytes, hash);
         return path;
     }
     internal Dictionary<string, string> Files(Dictionary<string, string> files) => files.ToDictionary(p => p.Key, p => Asset(p.Value));
@@ -92,11 +113,31 @@ internal sealed class AppearanceAssets
     internal string Generate(ModelRecipe recipe, byte[] original)
     {
         if (Hash(original) != recipe.SourceHash) throw new InvalidDataException("The game model changed; its Aetherform ear recipe needs updating.");
-        string ready = Path.Combine(cache, recipe.ResultHash + ".mdl");
-        if (File.Exists(ready) && Hash(File.ReadAllBytes(ready)) == recipe.ResultHash) return ready;
-        byte[] result = ApplyRecipe(original, File.ReadAllBytes(Asset(recipe.Patch)));
-        if (Hash(result) != recipe.ResultHash) throw new InvalidDataException("Ear recipe result failed verification.");
-        File.WriteAllBytes(ready, result); return ready;
+        string expected=recipe.ScalpHash.Length>0?recipe.ScalpHash:recipe.EarlessHash.Length>0?recipe.EarlessHash:recipe.ResultHash;
+        string ready = Path.Combine(cache, expected + ".mdl");
+        EnsureFile(ready, () =>
+        {
+            byte[] result=ApplyRecipe(original,File.ReadAllBytes(Asset(recipe.Patch)));
+            if(Hash(result)!=recipe.ResultHash)throw new InvalidDataException("Ear recipe result failed verification.");
+            result=HideEarTriangles(result,recipe.HiddenEarRanges);
+            if(recipe.ScalpPatch.Length==0)return result;
+            if(Hash(result)!=recipe.EarlessHash)throw new InvalidDataException("Scalp coverage source failed verification.");
+            return ApplyRecipe(result,File.ReadAllBytes(Asset(recipe.ScalpPatch)));
+        }, expected);
+        return ready;
+    }
+    internal static byte[] HideEarTriangles(byte[] model,int[][] ranges)
+    {
+        // A full-mesh draw can bypass the per-part counts. Degenerate the native
+        // ear indices too, without touching hair vertices or the added ears.
+        int end=0;
+        foreach(var range in ranges)
+        {
+            if(range.Length!=2||range[0]<end||range[0]%2!=0||range[1]<=0||range[1]%6!=0||range[0]>model.Length-range[1])
+                throw new InvalidDataException("Invalid hidden ear triangle range.");
+            model.AsSpan(range[0],range[1]).Clear();end=range[0]+range[1];
+        }
+        return model;
     }
     internal static byte[] ApplyRecipe(byte[] original, byte[] patch)
     {
@@ -181,7 +222,10 @@ internal sealed class AppearanceAssets
             string path=CachedTexture("mask:"+string.Join('|',maskNames),()=>MaskTexture(maskNames.Select(n=>File.ReadAllBytes(Asset(n))).ToArray()));
             string game = "chara/aetherform/overlays/" + Path.GetFileName(path);
             var colors = Enumerable.Repeat(new Vector4(0, 0, 0, -1), 4).ToArray();
-            for (int i = 0; i < layers.Length; i++) colors[i] = layers[i].ResolveColor(choices[layers[i].Id]);
+            for (int i = 0; i < layers.Length; i++)
+            {
+                colors[i] = layers[i].ResolveColor(choices[layers[i].Id]);
+            }
             var palettes=Enumerable.Repeat(CachedTexture("white",()=>Texture([255,255,255,255],1,1)),4).ToArray();
             for(int i=0;i<layers.Length;i++)
             {
@@ -202,7 +246,8 @@ internal sealed class AppearanceAssets
                 string cleanGame = "chara/aetherform/overlays/" + Path.GetFileName(clean);
                 source = AppearanceMaterial.Diffuse(source, cleanGame); files[cleanGame] = Asset(clean);
             }
-            source=AppearanceMaterial.Shader(source,"aetherform_skin.shpk");
+            // Keep skin.shpk identity: Penumbra's native skin/decal binding
+            // recognizes this name. Ordinary materials use disabled defaults.
             source=AppearanceMaterial.Overlay(source, game, Manifest.Sampler, Manifest.Parameters, colors);
             for(int i=0;i<Manifest.PaletteSamplers.Length;i++)
             {
@@ -211,7 +256,7 @@ internal sealed class AppearanceAssets
             }
             files[material] = Store(source, ".mtrl"); files[game] = path;
         }
-        files["shader/sm5/shpk/aetherform_skin.shpk"] = Asset(Manifest.Shader);
+        files["shader/sm5/shpk/skin.shpk"] = Asset(Manifest.Shader);
         return files;
     }
 
@@ -251,7 +296,14 @@ internal sealed class AppearanceAssets
         while (true)
         {
             offsets.Add((int)output.Length);
-            for (int i = 0; i < w * h; i++) output.Write(new[] { rgba[4 * i + 2], rgba[4 * i + 1], rgba[4 * i], rgba[4 * i + 3] });
+            // Palette RGB is stored premultiplied so bilinear/trilinear filtering
+            // cannot mix transparent black into the authored ink. The shader
+            // divides by sampled alpha; mask textures keep their data channels.
+            for (int i = 0; i < w * h; i++)
+            {
+                byte Channel(int c)=>(byte)(colorMips?(rgba[4*i+c]*rgba[4*i+3]+127)/255:rgba[4*i+c]);
+                output.Write(new[] { Channel(2), Channel(1), Channel(0), rgba[4*i+3] });
+            }
             if (w == 1 && h == 1) break;
             int nw = Math.Max(1, w / 2), nh = Math.Max(1, h / 2); var next = new byte[nw * nh * 4];
             for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) for (int c = 0; c < 4; c++)

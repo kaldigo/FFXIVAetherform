@@ -1,8 +1,17 @@
-# Appearance integration: first implementation
+# Native appearance integration
 
-The existing Loom integration branch now has a native appearance catalogue in
-`assets/appearance.zip`. This is a local implementation, not a published plugin
-release. Native rendering and collection switching still need in-game QA.
+Aetherform embeds its native appearance catalogue in `assets/appearance.zip`.
+Artifact and regression checks are separate from in-game visual QA.
+
+Published resources live inside the installed Aetherform Penumbra mod under
+`aetherform/generated`, including appearance files, mixed physics and baked
+Customise+ bodies. Private configuration caches are working inputs only; their
+absolute paths are never published to Penumbra. This allows Lightless/Snowcloak
+to index and transfer the resources. Game paths, file bytes and temporary-mod
+collection priorities are preserved. If no Aetherform body is installed, native
+appearance-only use gets an owned resource mod in the Penumbra directory instead.
+Publication is content-addressed and atomic, reuses unchanged files, repairs
+missing/damaged files and follows changes to the Penumbra mod directory.
 
 ## Implemented
 
@@ -10,34 +19,44 @@ release. Native rendering and collection switching still need in-game QA.
   Coverage comes from the assets; there are no face/body selection controls.
 - Four independent shader mask channels allow marks and tattoos to coexist
   with separate colours. The catalogue can add another design without adding
-  design-specific controls or changing the shader. No tattoo artwork is bundled
-  yet; the test suite supplies an additional independently coloured mask layer.
+  design-specific controls or changing the shader. Bundled artwork has source
+  attribution and hash-verified masks/palettes.
 - Shader layers support fixed colours, Hair and Highlights. Material colours
   are linear RGB; custom colour input is sRGB hex. Disabled channels have mode -1.
 - Traditional texture/file overlays are supported alongside shader overlays.
-  The existing Moon palettes retain their original texture/material files.
+  Bundled Moon palettes use shader ink fields.
   Traditional overlays do not offer Custom. Two traditional packs which replace
   the same resource differently are rejected instead of silently hiding a layer;
   combine those textures or convert one design to shader masks.
-- The shader is `aetherform_skin.shpk`. Only generated overlay materials refer
-  to it; the plugin does not replace the shared `skin.shpk`. Generation verifies
-  its native shader source hash. The extension preserves native shading,
-  normal/roughness and lipstick instructions. Unmarked body textures are retained.
-  Cleaned clan-mark face textures are used only for verified stock materials;
-  custom skins and traditional texture overrides retain their diffuse paths.
-- Better Miqo’te tails use Off / Self / Everyone, independently of physics.
-  The replacement ear option uses the same scopes and Off / Highlights tips.
-  Everyone includes NPCs using the supported Miqo’te assets and normal Penumbra
-  collections, and is independent of whether their collection enables AF's body.
-- Self uses an owned temporary collection containing resolved source resources.
-  Aetherform and its refit/wardrobe services retain the original collection as
-  their settings source. Other characters sharing that source are not rebound.
-  Owned collection IDs are journalled for cleanup. Persistent assignments and
-  imported Aethertuft/Aetherstripe files are not edited by appearance generation.
+- Overlay collections use the extended shader under its native `skin.shpk`
+  name. This retains the game's and Penumbra's native skin/decal setup, including
+  the legacy body tattoo. Materials without overlay parameters default to
+  disabled and skip the optional overlay texture samples. Dynamic overlay
+  colour is composited beneath native decals, preserving their opacity and
+  the original dynamic colour calculation before material tint.
+- Better Miqo’te tails and replacement ears each select zero or more named
+  Penumbra collections, independently of physics. No selections means Off.
+  Ear tips remain Off / Highlights per preset. Targets use collection IDs, so
+  renames preserve selections. Penumbra controls which players or NPCs use them;
+  a selected collection does not need to enable AF's body.
+- Live appearance redirects are published to those persistent collections.
+  Aetherform never swaps the player's collection, allowing unmodified Proteus to
+  read and configure its output normally. Other characters using the same
+  collection share its appearance. Use a dedicated character collection for a
+  personal appearance. Only owned preview actors use temporary collections.
+- Old Off migrates to no targets, Self to the current player's collection and
+  Everyone to the existing collections. Offline Self migration waits for a valid
+  player collection. New collections are not automatically selected. Deleted
+  targets stay visible as unavailable until explicitly removed. Old owned Self
+  snapshot IDs are cleaned up using their exact-ID journal.
 - The 256 supported hair/face replacements are rebuilt from source-verified game
   files using copy/literal recipes. No complete original hair or face models are
   packaged. Custom model overrides are skipped; changed game originals reject the
   build. Generated models are content-addressed and hash-verified.
+  Native ear sections also have their index-buffer triangles degenerated using
+  source-verified ranges across every LOD. Zero submesh draw counts alone leave
+  native fur drawable when the renderer draws the whole mesh. Only those hidden
+  native-ear index bytes change; hair, added ears, rigging and hat attributes stay intact.
 
 Standalone Aethertuft/Aetherstripe linking and management are retired. Native
 appearance settings remain on Body detail and Overlays. Applying a preset or
@@ -95,6 +114,27 @@ Models use `AFP1`, a signed little-endian output length, and commands:
 0 + int length + int source offset copies bytes; 1 + int length + literal bytes
 inserts custom data. Both source and reconstructed model hashes are recorded.
 Recipes are specific to supported source content, not arbitrary custom hair.
+`HiddenEarRanges` contains verified byte ranges in the reconstructed model index
+buffers, and `EarlessHash` identifies the final output after clearing those ranges.
+The original reconstruction still matches the accepted Aethertuft model exactly
+before this correction. `docs/ear-geometry-validation.json` records every source,
+original result and corrected result hash. Regenerate it after rebuilding recipes
+with `tools/appearance-models --hidden-ear-ranges`, register the report with
+`tools/appearance/harden_ear_geometry.py`, then split the catalogue again. Run
+`tools/appearance-check --models assets/appearance.zip RAW_DIRECTORY` to verify
+actual generation of all models against the original game files, including exact
+preservation of every byte outside the hidden native-ear ranges.
+
+Female hairstyle 115 also needs coverage over the openings at its native ear
+roots. Its optional `ScalpPatch` runs after ear removal, and `ScalpHash` identifies
+the final model. This patch reuses the surviving hair boundary vertices, UVs,
+normals and weights at all three LODs, with the adjacent hair's hat attributes.
+`docs/hair-coverage-validation.json` records boundary closure, outward winding,
+allowed index/visibility byte changes and 13,750 opaque native-texture samples.
+Other hairstyles do not receive this hairstyle-specific patch. To reproduce,
+export verified inputs with `tools/appearance-models --scalp-inputs`, then use
+`tools/appearance/restore_hair_coverage.py` with those inputs and the original
+hair-115 normal texture and TEX converter. No full original model is packaged.
 
 Rebuild with Python/Pillow, .NET 10, Windows D3DCompiler and the accepted local
 asset inputs. The raw directory may be a scratch directory; preparation validates

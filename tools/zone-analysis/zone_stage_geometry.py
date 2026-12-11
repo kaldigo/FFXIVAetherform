@@ -6,6 +6,13 @@ from zone_shell_coherence import conform
 from zone_orientation_repair import repair
 
 
+class StageGeometryError(ValueError):
+    """An attempted morph stage could not preserve its finite geometry."""
+    def __init__(self,message,audit=None):
+        super().__init__(message)
+        self.audit={} if audit is None else audit
+
+
 def prepare(mesh,candidate,binding,zones,graph,solved,pairs,controls=None,exact=None):
     """Apply identical source frames, shell coupling and orientation protection."""
     p,t=mesh['position'],mesh['triangles']

@@ -1,9 +1,11 @@
 """Extend native skin shading with four independent opt-in mask/colour layers.
 
 Adapted from Aetherstripe's lipstick-preserving shader extension. Original
-instructions remain intact; overlays blend before native finish/lipstick work.
+instructions remain intact. Fixed inks paint the sampled diffuse before native
+skin shading; dynamic ink composes beneath native decals before material tint.
 """
 import json, re, struct, zlib
+from functools import lru_cache
 from pathlib import Path
 from shader_tools import Shpk, compile_hlsl, disassemble, chunks, container, instructions, asm_lines, operands, register_operand, move, gpu_validate_pixel_shaders
 from patch_helpers import binding, relocate
@@ -13,8 +15,14 @@ PARAMETERS = [crc(f'g_AetherformOverlayColor{i}') for i in range(4)]
 SAMPLER = crc('g_SamplerAetherformOverlay')
 PALETTES = [crc(f'g_SamplerAetherformPalette{i}') for i in range(4)]
 
-def helper(mat, custom, frame, diffuse, sampler, texture):
+@lru_cache(maxsize=128)
+def helper(mat, custom, frame, diffuse, sampler, texture, paint=False):
     palette_declarations='\n'.join(f'Texture2D<float4> palette{i}:register(t{texture+1+i});' for i in range(4))
+    active='any(((modes>=0) && (modes<.5)) || ((modes>=2.5) && (modes<3.5)))' if paint else 'any(((modes>=.5) && (modes<2.5)) || ((modes>=3.5) && (modes<4.5)))'
+    signature='float2 uv:TEXCOORD0, float3 nativeColor:COLOR0'+('' if paint else ', float4 decalData:COLOR1')
+    unpack='' if paint else 'float3 decalBase=decalData.rgb; float decalAlpha=decalData.a;'
+    initial='nativeColor' if paint else 'decalBase'
+    output='result' if paint else 'nativeColor+(result-decalBase)*(1-decalAlpha)'
     source = f'''cbuffer Material:register(b{mat}) {{ float4 material[30]; }};
 cbuffer Customize:register(b{custom}) {{ float4 customize[7]; }};
 cbuffer Frame:register(b{frame}) {{ float4 frame[1]; }};
@@ -22,26 +30,80 @@ Texture2D<float4> diffuseMap:register(t{diffuse});
 Texture2D<float4> overlayMap:register(t{texture});
 {palette_declarations}
 SamplerState normalSampler:register(s{sampler});
-float3 main(float2 uv:TEXCOORD0, float3 nativeColor:COLOR0):SV_Target0 {{
+float3 main({signature}):SV_Target0 {{
+ {unpack}
+ float3 result={initial};
+ // Ordinary skin materials use disabled defaults. Avoid sampling optional
+ // overlay textures unless this material actually enables a layer.
+ float4 modes=float4(material[26].w,material[27].w,material[28].w,material[29].w);
+ [branch] if({active}) {{
  float bias=material[16].x+frame[0].w;
+ uint maskWidth,maskHeight;
+ overlayMap.GetDimensions(maskWidth,maskHeight);
+ [branch] if(maskWidth>0 && maskHeight>0 && isfinite(bias)) {{
  float4 masks=overlayMap.SampleBias(normalSampler,uv,bias);
+ [branch] if(all(isfinite(masks))) {{
+ masks=saturate(masks);
+'''
+    if not paint:
+        source += f''' uint diffuseWidth,diffuseHeight;
+ diffuseMap.GetDimensions(diffuseWidth,diffuseHeight);
+ [branch] if(diffuseWidth>0 && diffuseHeight>0) {{
  float3 base=diffuseMap.SampleBias(normalSampler,uv,bias).rgb;
- float3 shading=base*base*material[0].rgb*material[0].rgb;
- float3 result=nativeColor;
+ [branch] if(all(isfinite(base)) && all(base>=0) && all(base<=1)) {{
+ float3 shading=base*base;
 '''
     for i, channel in enumerate('rgba'):
         source += f'''float4 layer{i}=material[{26+i}];
- float3 ink{i}=lerp(layer{i}.rgb,customize[2].rgb,(float)(layer{i}.w>=0.5));
- ink{i}=lerp(ink{i},customize[3].rgb,(float)(layer{i}.w>=1.5));
- float3 art{i}=palette{i}.SampleBias(normalSampler,uv,bias).rgb;
- art{i}=lerp(art{i}/12.92,pow(max((art{i}+.055)/1.055,0),2.4),step(.04045,art{i}));
- ink{i}=lerp(ink{i},art{i},(float)(layer{i}.w>=2.5));
- result=lerp(result,ink{i}*shading,masks.{channel}*(float)(layer{i}.w>=0));
+ [branch] if(masks.{channel}>0 && isfinite(layer{i}.w)) {{
 '''
-    source += 'return result; }'
+        # Validate premultiplied artwork before division. An unavailable or
+        # corrupt optional texture leaves the preceding skin/layer untouched.
+        palette = f''' uint paletteWidth{i},paletteHeight{i};
+ palette{i}.GetDimensions(paletteWidth{i},paletteHeight{i});
+ [branch] if(paletteWidth{i}>0 && paletteHeight{i}>0) {{
+ float4 sampled{i}=palette{i}.SampleBias(normalSampler,uv,bias);
+ [branch] if(all(isfinite(sampled{i})) && sampled{i}.a>0 && sampled{i}.a<=1 && all(sampled{i}.rgb>=0) && all(sampled{i}.rgb<=sampled{i}.aaa*1.00001)) {{
+'''
+        if paint:
+            # ResolveColor supplies linear sRGB; extracted palette textures already
+            # contain encoded diffuse ink. Blend both before native skin shading,
+            # exactly where the source mods painted their diffuse textures.
+            source += f''' [branch] if(layer{i}.w>=0 && layer{i}.w<.5 && all(isfinite(layer{i}.rgb)) && all(layer{i}.rgb>=0) && all(layer{i}.rgb<=1)) {{
+ float3 ink{i}=lerp(layer{i}.rgb*12.92,1.055*pow(max(layer{i}.rgb,0),1.0/2.4)-.055,step(.0031308,layer{i}.rgb));
+ result=lerp(result,ink{i},masks.{channel});
+ }}
+ [branch] if(layer{i}.w>=2.5 && layer{i}.w<3.5) {{
+'''+palette+f''' float3 art{i}=saturate(sampled{i}.rgb/max(sampled{i}.a,1e-8));
+ result=lerp(result,art{i},masks.{channel});
+ }} }} }}
+'''
+        else:
+            # Compose against the pre-decal base, then add only the uncovered
+            # colour delta to the native result. This preserves native decals
+            # and exactly retains the old dynamic colour when decal alpha is 0,
+            # including native tile/detail coefficients on the base skin.
+            source += f''' [branch] if((layer{i}.w>=.5 && layer{i}.w<2.5)||(layer{i}.w>=3.5 && layer{i}.w<4.5)) {{
+ float3 ink{i}=layer{i}.w>=1.5?customize[3].rgb:customize[2].rgb;
+ // Use Aetherstripe's linked-colour shading calculation. Mode 4 remains
+ // an alias for Highlights for compatibility with existing generated material.
+ [branch] if(all(isfinite(ink{i})) && all(ink{i}>=0)) result=lerp(result,ink{i}*shading,masks.{channel});
+ }}
+ [branch] if(layer{i}.w>=0 && layer{i}.w<.5 && all(isfinite(layer{i}.rgb)) && all(layer{i}.rgb>=0) && all(layer{i}.rgb<=1)) result=lerp(result,decalBase,masks.{channel});
+ [branch] if(layer{i}.w>=2.5 && layer{i}.w<3.5) {{
+'''+palette+''' result=lerp(result,decalBase,masks.'''+channel+''');
+ } } }
+'''
+        source+=' }\n'
+    source += ('}}' if not paint else '')+f'}}}}}} return {output}; }}'
     blob=compile_hlsl(source); t=disassemble(blob); parts=dict(chunks(blob)); _, code=instructions(parts.get(b'SHEX',parts.get(b'SHDR'))); lines=asm_lines(t)
     body=[ins for line,ins in zip(lines,code) if not line.startswith('dcl_') and line!='ret']
-    assert not any(line.startswith(('if','loop','call','discard','retc')) for line in lines)
+    assert not any(line.startswith(('loop','call','discard','retc')) for line in lines)
+    # Scalar semantics can be packed into v0.z by the compiler. Keep decal
+    # base+opacity in one float4 and assert the executable input contract.
+    inputs=[line for line in lines if line.startswith('dcl_input_ps ')]
+    expected=['dcl_input_ps linear v0.xy','dcl_input_ps linear v1.xyz']+([] if paint else ['dcl_input_ps linear v2.xyzw'])
+    assert inputs==expected,inputs
     declaration=[ins for line,ins in zip(lines,code) if line.startswith('dcl_resource_texture2d') and any(re.search(r'\bt'+str(slot)+r'\b',line) for slot in range(texture,texture+5))]
     assert len(declaration)==5
     return body,int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]),declaration,source
@@ -63,33 +125,72 @@ def patch(blob):
     diffuse=binding(t,'g_SamplerDiffuse.T','t');sampler=binding(t,'g_SamplerNormal.S','s')
     texture=max(map(int,re.findall(r'\bt(\d+)\b',t)))+1
     body,temps,decl,source=helper(mat,custom,frame,diffuse,sampler,texture)
+    paint_body,paint_temps,paint_decl,paint_source=helper(mat,custom,frame,diffuse,sampler,texture,True)
     parts=chunks(blob); shex=next(b for n,b in parts if n in (b'SHEX',b'SHDR')); version,code=instructions(shex); lines=asm_lines(t)
-    matches=[i for i,s in enumerate(lines) if re.fullmatch(r'mul r\d+\.[xyzw]{3}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}',s)]
-    assert len(matches)==1
-    point=matches[0]+1; assert lines[point].startswith('mul r')
+    # Preserve every native decal instruction. Insert after the native decal
+    # composite, before material tint, passing its pre-decal base and opacity.
+    # The helper adds (overlay-base)*(1-opacity) to the already shaded result.
+    decal=binding(t,'g_DecalColor','cb')
+    decal_points=[i for i,line in enumerate(lines) if line.startswith('mad r') and re.search(r'cb'+str(decal)+r'\[0\]\.[xyzw]{4}$',line)]
+    assert len(decal_points)==1
+    tint=[i for i,line in enumerate(lines) if re.fullmatch(r'mul r\d+\.[xyzw]{3}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}, cb'+str(mat)+r'\[0\]\.[xyzw]{4}',line)]
+    assert len(tint)==1
+    point=tint[0]-1
+    assert point>decal_points[0] and lines[point].startswith('mad r')
     # Current native skin variants use v2.xy for the primary diffuse UV.
     assert re.search(r'sample[^\n]*v2\.[xyzw]+, t'+str(diffuse)+r'\.',t)
-    target=code[point];start,end=operands(target)[0];dest=target[start:end]
-    assert ((dest[0]>>12)&255)==0
-    components=[i for i in range(4) if (dest[0]>>(4+i))&1];assert len(components)==3
+    samples=[i for i,line in enumerate(lines) if line.startswith('sample') and re.search(r'\bt'+str(diffuse)+r'\.',line)]
+    assert len(samples)==1
+    paint_point=samples[0]
+    assert re.search(r'\) r\d+\.xyz[w]?,',lines[paint_point])
+    assert paint_point<point
     old_temps=int(re.search(r'^dcl_temps (\d+)',t,re.M)[1]);base=old_temps;result=base+1
-    first=move(register_operand(base,7),register_operand(dest[1],swizzle=tuple(components+[components[0]])))
-    swizzle=[0]*4
-    for channel,position in enumerate(components):swizzle[position]=channel
-    last=move(dest,register_operand(result,swizzle=tuple(swizzle)))
+    def splice(target,helper_body,paint=False):
+        start,end=operands(target)[0];dest=target[start:end].copy()
+        if paint:dest[0]=(dest[0]&~(15<<4))|(7<<4)
+        assert ((dest[0]>>12)&255)==0
+        components=[i for i in range(4) if (dest[0]>>(4+i))&1];assert len(components)==3
+        first=move(register_operand(base,7),register_operand(dest[1],swizzle=tuple(components+[components[0]])))
+        swizzle=[0]*4
+        for channel,position in enumerate(components):swizzle[position]=channel
+        last=move(dest,register_operand(result,swizzle=tuple(swizzle)))
+        if paint:return [],[first]+relocate(helper_body,base,result,old_temps+3)+[last]
+        # Native mad: colour = opacity * (decalColour - base) + base.
+        args=operands(target);assert len(args)==4
+        scalar=[]
+        for operand in args[1:3]:
+            candidate=target[slice(*operand)].copy()
+            if ((candidate[0]>>12)&255)!=0:continue
+            channels=[(candidate[0]>>(4+2*j))&3 for j in components]
+            if len(set(channels))==1:scalar.append((candidate,channels[0]))
+        assert len(scalar)==1
+        opacity,channel=scalar[0]
+        opacity[0]=(opacity[0]&~(255<<4))|(sum(channel<<(2*j) for j in range(4))<<4)
+        under=target[slice(*args[3])].copy();assert ((under[0]>>12)&255)==0
+        swizzle=[(under[0]>>(4+2*j))&3 for j in range(4)]
+        ordered=[swizzle[j] for j in components+[components[0]]]
+        under[0]=(under[0]&~(255<<4))|(sum(v<<(2*j) for j,v in enumerate(ordered))<<4)
+        # Capture before the native MAD: the compiler can reuse either source
+        # register for its output. Copying afterwards loses the original value.
+        before=[move(register_operand(old_temps+2,7),under),move(register_operand(old_temps+2,8),opacity)]
+        after=[first]+relocate(helper_body,base,result,old_temps+3,{2:old_temps+2})+[last]
+        return before,after
+    injections={point:splice(code[point],body),paint_point:splice(code[paint_point],paint_body,True)}
     before=[x.copy() for x in code]
     for i,line in enumerate(lines):
-        if line.startswith('dcl_temps '):code[i][1]=old_temps+2+temps
+        if line.startswith('dcl_temps '):code[i][1]=old_temps+3+max(temps,paint_temps)
         if line.startswith(f'dcl_constantbuffer CB{mat}['):code[i][operands(code[i])[0][0]+2]=30
     for line,a,b in zip(lines,before,code):
         if not line.startswith(('dcl_temps ',f'dcl_constantbuffer CB{mat}[')):assert a==b
-    code[point+1:point+1]=[first]+relocate(body,base,result,old_temps+2)+[last]
+    for index,(before,after) in sorted(injections.items(),reverse=True):
+        code[index+1:index+1]=after
+        code[index:index]=before
     at=next(i for i,line in enumerate(lines) if line.startswith('dcl_resource_'))
-    code[at:at]=decl
+    code[at:at]=paint_decl
     words=[version,0]+[word for ins in code for word in ins];words[1]=len(words)
     replacement=struct.pack('<'+'I'*len(words),*words)
     rebuilt=container([(n,replacement if n in (b'SHEX',b'SHDR') else reflection(b) if n==b'RDEF' else b) for n,b in parts if n!=b'STAT'])
-    return rebuilt,texture,source
+    return rebuilt,texture,paint_source+"\n// Hair/Highlights finish\n"+source
 
 def build(original):
     native=Shpk(original);assert native.param_size==416 and native.has_defaults

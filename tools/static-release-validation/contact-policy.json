@@ -1,0 +1,14 @@
+{
+  "sourceBaseline": "0f8ba0c7943c447777cdacea02f361355d167a8b",
+  "policy": "Published native and reconstructed contact inheritance at both repair and final audit",
+  "deferred": "Stricter interior-only source-contact history",
+  "files": {
+    "runtime/refit/native_contact_history.py": "dfdfbbbed912200ab75a4b08f41902318431414e236cfab9f6629f129b66bf72",
+    "tools/zone-analysis/zone_layers.py": "9665f247a579c5266300515f51b95089eff5cfc482f66356ec7f110993c7346e",
+    "tools/zone-analysis/zone_skin_clearance.py": "bac85c3b93941afc8d732be91e979faaed9db90f8be71b16a3fec8cd3436b78c",
+    "tools/zone-analysis/zone_final_acceptance.py": "58d9feee35fba803f42d67bef0f601d019195ba5411da29c2f232c158eccd9c8"
+  },
+  "tolerancesChanged": false,
+  "orientationGuardsChanged": false,
+  "garmentSelectorsUsed": false
+}

@@ -17,6 +17,11 @@ internal static class PresetLayoutCheck
         Check(PresetPlan.Affected(before,after,[a,b]).ToHashSet().SetEquals([a,b]),"A shared preset did not update every assigned collection.");
         after=Copy(before);after.Items[preset.Id].Integration(retiredStripe).Enabled=true;
         Check(!PresetPlan.BodyChanged(before,after)&&PresetPlan.Affected(before,after,[a,b]).Length==2,"Integration changes touched body metadata or missed assigned collections.");
+        after=Copy(before);after.Items[preset.Id].Customise=new(){SourceId="template:test",Name="Waist",Bones=new(){["j_kosi"]=new(){Scaling=new(1,1,1.03f)}}};
+        Check(PresetPlan.BodyChanged(before,after)&&PresetPlan.Affected(before,after,[a,b]).Length==2,"Geometry morph did not invalidate both body and assigned refits.");
+        var morphCopy=Copy(after);morphCopy.Items[preset.Id].Customise!.Bones["j_kosi"].Scaling=new(1,1,1.05f);
+        Check(after.Items[preset.Id].Customise!.Bones["j_kosi"].Scaling.Z==1.03f,"Copied morph shares mutable bone instructions.");
+        Check(PresetPlan.BodyChanged(after,before),"Removing the morph did not restore the base-body target.");
         after=Copy(before);after.Items[preset.Id].Refits=false;
         Check(!PresetPlan.BodyChanged(before,after)&&PresetPlan.Affected(before,after,[a,b]).Length==2,"Automatic-refit settings rebuilt the body or missed collections.");
         after=Copy(before);after.Assignments[a]=null;

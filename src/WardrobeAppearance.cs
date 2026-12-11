@@ -4,13 +4,22 @@ namespace Aetherform;
 // representation here: reading or projecting a preset must never change them.
 internal static class WardrobeAppearance
 {
-    internal static MiqoteOptions GlobalUpdate(MiqoteOptions current,string expected,IReadOnlyDictionary<string,string> values)
+    internal static MiqoteOptions GlobalUpdate(MiqoteOptions current,string expected,IReadOnlyDictionary<string,string> values,IEnumerable<Guid> collections)
     {
         if(expected!=System.Text.Json.JsonSerializer.Serialize(current))throw new InvalidDataException("Appearance settings changed in Aetherform. Discard and reload before applying.");
         if(values.Keys.Any(k=>k is not ("Tails" or "Ears" or "ReplacementEars")))throw new InvalidDataException("Unsupported global appearance setting.");
-        AppearanceScope Scope(string key)=>Enum.TryParse<AppearanceScope>(values.GetValueOrDefault(key),out var scope)&&Enum.IsDefined(scope)?scope:throw new InvalidDataException("Invalid "+key+" scope.");
+        var known=collections.Where(id=>id!=Guid.Empty).ToHashSet();
+        List<Guid> Targets(string key,List<Guid>? previous)
+        {
+            Guid[] ids;
+            try{ids=System.Text.Json.JsonSerializer.Deserialize<Guid[]>(values.GetValueOrDefault(key)??"[]")??throw new InvalidDataException("Missing collection selection.");}
+            catch(System.Text.Json.JsonException){throw new InvalidDataException("Update Aetherloom to select appearance collections.");}
+            if(ids.Length>1024||ids.Contains(Guid.Empty)||ids.Distinct().Count()!=ids.Length||ids.Any(id=>!known.Contains(id)&&previous?.Contains(id)!=true))
+                throw new InvalidDataException("A selected appearance collection is unavailable or duplicated.");
+            return ids.Order().ToList();
+        }
         if(values.GetValueOrDefault("ReplacementEars") is not ("true" or "false"))throw new InvalidDataException("Invalid ear appearance.");
-        return new(){Tails=Scope("Tails"),Ears=Scope("Ears"),ReplacementEars=values["ReplacementEars"]=="true",HighlightTips=current.HighlightTips};
+        return new(){Tails=current.Tails,Ears=current.Ears,TailCollections=Targets("Tails",current.TailCollections),EarCollections=Targets("Ears",current.EarCollections),ReplacementEars=values["ReplacementEars"]=="true",HighlightTips=current.HighlightTips};
     }
     internal const string Prefix = "appearance:";
     internal const string Tips = "appearance:ear-tips";

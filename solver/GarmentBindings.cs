@@ -54,16 +54,6 @@ internal sealed class GarmentBindings
             WriteVector(binding.Weights); WriteVector(binding.Offset);
         }
         var data=payload.ToArray();
-        string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
-        try
-        {
-            using(var file=File.Create(temp))
-            {
-                file.Write(SHA256.HashData(data));
-                file.Write(data);
-            }
-            File.Move(temp,path,true);
-        }
-        finally { File.Delete(temp); }
+        Aether.IO.AtomicFile.Write(path,file=>{file.Write(SHA256.HashData(data));file.Write(data);});
     }
 }

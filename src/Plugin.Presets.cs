@@ -77,6 +77,8 @@ public sealed partial class Plugin
         var affected=PresetPlan.Affected(before,after,collections.Keys);
         foreach(var preset in after.Items.Values)
         {
+            preset.Customise?.Validate();
+            if(preset.Customise!=null)preset.Customise.Matrices();
             OverlayList.Validate(preset);
             appearance?.Validate(preset.Overlays);
             if(!bank.Valid(preset.Physics))throw new InvalidDataException("Invalid physics choices in "+preset.Name);
@@ -131,7 +133,7 @@ public sealed partial class Plugin
         try{ApplyChanges();}
         catch
         {
-            if(oldRecord==null)File.Delete(path);else File.WriteAllBytes(path,oldRecord);
+            if(oldRecord==null)Aether.IO.AtomicFile.Delete(path);else Aether.IO.AtomicFile.WriteAllBytes(path,oldRecord);
             Rollback();throw;
         }
         DiscardPreset();if(bodyChanged)fits.Reset();nextPoll=0;RedrawCollections(affected);status="Applied presets to "+affected.Length+" collection(s).";

@@ -36,7 +36,8 @@ internal sealed class EquipRefits : IDisposable
     private DateTime manifestTime;
     private Dictionary<string,Dictionary<string,string>> choices = [];
     private readonly Dictionary<string,string> defaults = [];
-    private readonly HashSet<string> failures = [];
+    private readonly RefitDeclines failures = new();
+    internal bool HasDeclined=>failures.Any;
     private sealed record Item(string Path, string Output, string Slot, ushort Race, ClassificationStore.Entry Classification,
         FamilyRefit.Input? Family = null,string CustomRevision="",RuntimeRefitService.Entry? Runtime=null)
     {
@@ -50,7 +51,7 @@ internal sealed class EquipRefits : IDisposable
     private string? sourceBodyRevision;
     private readonly Dictionary<string,(long Checked,string Revision)> sourceRevisions = [];
     private sealed record Snapshot(Guid Collection, string Root, string Shape, Dictionary<string,string> Targets,
-        string ChestOption, string LegOption, string[] LegOptions, string BodyDirectory, string Preset, Item[] Items, string Key,CustomFitLibrary Custom,RefitRigResources.Captured Rig);
+        string ChestOption, string LegOption, string[] LegOptions, string BodyDirectory, string Preset, Item[] Items, string Key,CustomFitLibrary Custom,RefitRigResources.Captured Rig,BodyGeometryMorph? Morph=null);
     private sealed record VariantFit(string Id,string Name,string Model);
     private sealed record Fit(Item Item, string Model,IReadOnlyList<VariantFit>? Variants=null);
     private sealed record Export(string Directory, FamilyRefit.Input Source, int Priority);
@@ -78,12 +79,16 @@ internal sealed class EquipRefits : IDisposable
 
     private readonly Func<Guid,Dictionary<string,List<string>>?> configuredBody;
     private readonly Func<Guid,Guid> sourceCollection;
-    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody,Func<Guid,Guid>? sourceCollection=null)
+    private readonly Func<Guid,BodyGeometryMorph?> configuredMorph;
+    private readonly Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable;
+    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody,Func<Guid,Guid>? sourceCollection=null,Func<Guid,BodyGeometryMorph?>? configuredMorph=null,Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable=null)
     {
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
         this.configuredBody=configuredBody;
         this.sourceCollection=sourceCollection??(id=>id);
+        this.configuredMorph=configuredMorph??(_=>null);
+        this.publishable=publishable;
         runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!,NativeVisibilityStates);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
@@ -190,10 +195,10 @@ internal sealed class EquipRefits : IDisposable
             if (choices[slot].TryGetValue(selected, out var path)) targets[slot] = path;
             if (slot is "_top" or "_dwn") labels[slot] = selected;
         }
-        bool Supplied(string slot) => VanillaToAetherform.Supplies(slot, wearerRace, targets, path => Resolved(id,path));
-        if (!Supplied("_top") || !Supplied("_dwn")) return Inactive();
-        foreach (string end in new[] { "_glv", "_sho" })
-            if (!Supplied(end)) targets.Remove(end);
+        var morph=configuredMorph(id);
+        var supplied=CustomiseMorphStore.RefitTargets(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph,wearerRace,path=>Resolved(id,path),publishable);
+        if(supplied==null)return Inactive();
+        targets=supplied;
         var legs = bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
         var rigs=rigResources.Capture(path=>Resolved(id,path));
         var shape = Hash("Vanilla/Aetherform/native-skin-v2|" + rigs.Revision + "|" + gameVersion + "|" + string.Join('|', legs) + "|" +
@@ -274,13 +279,13 @@ internal sealed class EquipRefits : IDisposable
         }
         var items = pieces.Values.OrderBy(x => x.Path).ToArray();
         var key = Hash(id + "|" + root + "|" + shape + "|" + string.Join('|',items.Select(i => i.Path + i.Revision + JsonSerializer.Serialize(i.Family?.Settings) + i.Family?.SourcePriority)));
-        return new(id, root, shape, targets, labels["_top"], labels["_dwn"], legs, body, preset, items, key,customCurrent,rigs);
+        return new(id, root, shape, targets, labels["_top"], labels["_dwn"], legs, body, preset, items, key,customCurrent,rigs,morph);
     }
 
     private static string Option(string preset,string shape,string slot,string revision,bool family=false) =>
         RefitModLayout.SizeFromPreset(preset);
 
-    internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected)
+    internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected,BodyGeometryMorph? morph=null)
     {
         ReadChoices(Path.Combine(root,body));
         var targets=new Dictionary<string,string>();var labels=new Dictionary<string,string>();
@@ -291,6 +296,7 @@ internal sealed class EquipRefits : IDisposable
             if(slot is "_top" or "_dwn")labels[slot]=option;
         }
         var legs=selected.GetValueOrDefault("Leg Options")?.Order().ToArray()??[];
+        if(morph!=null)targets=CustomiseMorphStore.Apply(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph);
         var rig=rigResources.Capture(path=>Resolved(collection,path));
         string shape=Hash("Vanilla/Aetherform/native-skin-v2|"+rig.Revision+"|"+gameVersion+"|"+string.Join('|',legs)+"|"+
             string.Join('|',targets.Select(t=>t.Key+t.Value+File.GetLastWriteTimeUtc(t.Value).Ticks)));
@@ -503,6 +509,7 @@ internal sealed class EquipRefits : IDisposable
 
     private Batch Generate(Snapshot request, CancellationToken token)
     {
+        long attemptGeneration=failures.Generation;
         names ??= GarmentFit.ItemLookup(data,log);
         var fits = new List<Fit>();
         var errors = new List<(string,string)>();
@@ -570,7 +577,7 @@ internal sealed class EquipRefits : IDisposable
             {
                 if (!File.Exists(output))
                 {
-                    if (failures.Contains(key)) { errors.Add((item.Path, "Previously declined for this shape.")); continue; }
+                    if (failures.Contains(key)) { errors.Add((item.Path, "Previously declined for this shape. Retry declined fits is available in the refit queue.")); continue; }
                     var result=SolveVanilla(request,item,token);
                     token.ThrowIfCancellationRequested();
                     Write(output,result);
@@ -592,7 +599,8 @@ internal sealed class EquipRefits : IDisposable
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                if (ex is InvalidDataException) failures.Add(key);
+                token.ThrowIfCancellationRequested();
+                if (ex is InvalidDataException) failures.Add(key,attemptGeneration);
                 errors.Add((item.Path, ex.GetBaseException().Message));
             }
         }
@@ -663,9 +671,9 @@ internal sealed class EquipRefits : IDisposable
     }
     private static void Write(string path, byte[] bytes)
     {
-        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { File.WriteAllBytes(temp, bytes); File.Move(temp, path, true); }
-        finally { File.Delete(temp); }
+        // Reuse identical files even while Penumbra/sync readers hold them open.
+        // Changed files use atomic replacement and bounded sharing-lock retries.
+        Aether.IO.AtomicFile.WriteAllBytes(path,bytes);
     }
 
     private void Install(Batch batch)
@@ -713,6 +721,11 @@ internal sealed class EquipRefits : IDisposable
             bool added = RefitModLayout.SaveVanilla(folder,item.Output,item.Path,item.Slot,snapshot.BodyDirectory,
                 option,snapshot.Preset,targets,File.Exists(legacy) ? legacy : fit.Model,snapshot.Shape,item.Revision);
             added|=RefitModLayout.SaveCustom(folder,item.Output,(fit.Variants??[]).Select(v=>new CustomFitOptions.VanillaVariant(v.Id,v.Name,v.Model)).ToArray());
+            var morphMeta=JsonNode.Parse(File.ReadAllBytes(meta))!.AsObject();
+            var morphOption=RefitModLayout.SizeGroup(morphMeta)["Options"]!.AsArray().OfType<JsonObject>().Single(o=>o["Name"]?.GetValue<string>()==option);
+            string priorMorph=morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null";
+            morphOption["AetherformGeometryMorph"]=snapshot.Morph==null?null:JsonSerializer.SerializeToNode(snapshot.Morph);
+            if(priorMorph!=(morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null")){ManagedBody.Write(meta,morphMeta);added=true;}
             if (!mods.ContainsKey(dir))
             {
                 Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(dir));
@@ -826,7 +839,7 @@ internal sealed class EquipRefits : IDisposable
         if (result is not (0 or 1)) throw new InvalidOperationException($"Penumbra refit registration returned {result}.");
     }
 
-    public void Reset() { synced=""; committed=""; if(job == null) queue.Clear(); }
+    public void Reset() { failures.Reset();jobStop?.Cancel();synced=""; committed=""; if(job == null) queue.Clear(); }
     public void Dispose()
     {
         stop.Cancel();

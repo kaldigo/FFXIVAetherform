@@ -87,8 +87,7 @@ internal sealed class CustomFitStore : IDisposable
     }
     private static void Write(string path,byte[] bytes)
     {
-        string temp=path+".tmp";
-        File.WriteAllBytes(temp,bytes);File.Move(temp,path,true);
+        Aether.IO.AtomicFile.WriteAllBytes(path,bytes);
     }
     private async Task<byte[]> Download(string path,int maximum,CancellationToken token,string? etag=null)
     {
@@ -134,7 +133,7 @@ internal sealed class CustomFitStore : IDisposable
         if(changed)
         {
             Write(indexFile,bytes);
-            if(latestEtag!=null) File.WriteAllText(tagFile,latestEtag);else if(File.Exists(tagFile)) File.Delete(tagFile);
+            if(latestEtag!=null) Aether.IO.AtomicFile.WriteAllText(tagFile,latestEtag);else if(File.Exists(tagFile)) Aether.IO.AtomicFile.Delete(tagFile);
         }
         var library=new CustomFitLibrary(ready.Values.GroupBy(b=>(b.Recipe.GamePath,b.Recipe.SourceKind,b.Recipe.SourceHash))
             .Select(g=>g.OrderByDescending(b=>index.Entries.Any(e=>e.Sha256==b.Revision)).ThenBy(b=>b.Recipe.Id,StringComparer.Ordinal).First()).ToArray());

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import coo_matrix,vstack
 
-def witness_residual(points,bc,source,axis,coordinates,zero_rest=None):
+def witness_residual(points,bc,source,axis,coordinates,zero_rest=None,source_minimum=None):
     from zone_solve import triangle_frames
     from zone_contact_geometry import barycentric
     child,host=points;n=triangle_frames(host[None])[0]@coordinates
@@ -13,28 +13,28 @@ def witness_residual(points,bc,source,axis,coordinates,zero_rest=None):
     point=bc@child;gap=(point-host[0])@normal/den
     projected=point-gap[:,None]*n
     hb=np.stack([barycentric(p,host) for p in projected])
-    rest=np.clip((bc@source[0]-hb@source[1])@axis,0.,.01)
+    rest=np.clip((bc@source[0]-hb@source[1])@axis,0.,.01) if source_minimum is None else np.full(len(bc),source_minimum)
     if zero_rest is not None:rest=np.where(zero_rest,0.,rest)
     return gap-rest
 
-def witness_jacobian(points,bc,source,axis,coordinates,zero_rest=None,step=1e-4):
-    values=witness_residual(points,bc,source,axis,coordinates,zero_rest)
+def witness_jacobian(points,bc,source,axis,coordinates,zero_rest=None,step=1e-4,source_minimum=None):
+    values=witness_residual(points,bc,source,axis,coordinates,zero_rest,source_minimum)
     gradient=np.empty((len(bc),6,3))
     for vertex in range(6):
         for coordinate in range(3):
             plus=points.copy();minus=points.copy()
             plus.reshape(6,3)[vertex,coordinate]+=step;minus.reshape(6,3)[vertex,coordinate]-=step
-            gradient[:,vertex,coordinate]=(witness_residual(plus,bc,source,axis,coordinates,zero_rest)-witness_residual(minus,bc,source,axis,coordinates,zero_rest))/(2*step)
+            gradient[:,vertex,coordinate]=(witness_residual(plus,bc,source,axis,coordinates,zero_rest,source_minimum)-witness_residual(minus,bc,source,axis,coordinates,zero_rest,source_minimum))/(2*step)
     return values,gradient
 
-def exterior_fixed_corner(points,axis,coordinates,child_fixed,host_fixed,source,tolerance=1e-6):
+def exterior_fixed_corner(points,axis,coordinates,child_fixed,host_fixed,source,tolerance=1e-6,source_minimum=None):
     from zone_solve import triangle_frames
     from zone_contact_geometry import barycentric
     if not host_fixed.all() or not child_fixed.any():return False
     child,host=points;n=triangle_frames(host[None])[0]@coordinates
     normal=np.cross(host[1]-host[0],host[2]-host[0]);den=float(normal@n)
     if abs(den)<=1e-8*np.linalg.norm(normal):return False
-    rest=np.clip((source[0,:,None]-source[1,None,:])@axis,0.,.01)
+    rest=np.clip((source[0,:,None]-source[1,None,:])@axis,0.,.01) if source_minimum is None else source_minimum
     bad=child_fixed&np.any((child[:,None]-host[None,:])@n<rest-tolerance,axis=1)
     if not bad.any():return False
     for vertex in np.flatnonzero(bad):
@@ -75,18 +75,21 @@ def install(engine,prepared,destination):
         parts=[];bounds=[]
         for index,(child,host,(source,axis,source_frame)) in enumerate(records):
             rows=slice(9*index,9*(index+1));points=q[t[[child,host]]];coordinates=source_frame@axis
-            eligible=hard[rows].any() and exterior_fixed_corner(points,axis,coordinates,fixed[t[child]],fixed[t[host]],source)
+            source_minimum=None
+            eligible=hard[rows].any() and exterior_fixed_corner(points,axis,coordinates,fixed[t[child]],fixed[t[host]],source,source_minimum=source_minimum)
             if not eligible:parts.append(C[rows]);bounds.append(b[rows]);continue
             finite=plain(p,q,t,np.array([[child,host]]),skin,cache=cache)
             if finite is None:
                 events.append(dict(childFace=child,hostFace=host,finiteWitnesses=0,reason='No current finite overlap; final geometry checks retained'));continue
-            F,fb=finite;(F,fb),changed=restore_alias_bounds((F,fb),raw,valid)
+            F,fb=finite
+            if source_minimum is not None:fb=np.full(len(fb),source_minimum)
+            (F,fb),changed=restore_alias_bounds((F,fb),raw,valid)
             n=triangle_frames(points[1:])[0]@coordinates
             child_columns=(t[child,:,None]*3+np.arange(3)).ravel()
             bc=np.einsum('nvi,i->nv',F[:,child_columns].toarray().reshape(-1,3,3),n)
             zero_rest=np.zeros(len(fb),bool)
             for _,_,row,_ in changed:zero_rest[row]=True
-            residual,gradient=witness_jacobian(points,bc,source,axis,coordinates,zero_rest)
+            residual,gradient=witness_jacobian(points,bc,source,axis,coordinates,zero_rest,source_minimum=source_minimum)
             vertices=np.tile(np.r_[t[child],t[host]],(len(bc),1))
             J=coo_matrix((gradient.ravel(),(np.repeat(np.arange(len(bc)),18),(vertices[:,:,None]*3+np.arange(3)).ravel())),shape=(len(bc),3*len(p))).tocsr()
             parts.append(J);bounds.append(J@q.ravel()-residual)

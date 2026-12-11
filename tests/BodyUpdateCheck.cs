@@ -99,6 +99,8 @@ internal static class BodyUpdateCheck
                 using(var w=new StreamWriter(zip.CreateEntry(unsafePath?"../escape.txt":"new.mdl").Open()))w.Write("new asset");
             }
             Package();var original=File.ReadAllBytes(Path.Combine(folder,"meta.json"));
+            using(var oldMetadata=new FileStream(Path.Combine(folder,"meta.json"),FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+            using(var oldModel=new FileStream(Path.Combine(folder,"shared.mdl"),FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
             using(var update=BodyModUpdate.Apply(package,mods,"My existing AF",stage,CancellationToken.None))
             {
                 int calls=0;bool failed=false;try{update.Complete(()=>{if(++calls==1){File.WriteAllText(Path.Combine(folder,ManagedBody.FileName),"failed new configuration");throw new IOException("reload rejected");}});}catch(IOException){failed=true;}

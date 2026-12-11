@@ -4,4 +4,6 @@
   <ItemGroup><Compile Include="../../src/WardrobeAppearance.cs" Link="WardrobeAppearance.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../src/OverlayPalette.cs" Link="OverlayPalette.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../src/OverlayList.cs" Link="OverlayList.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/SyncedResources.cs" Link="SyncedResources.cs" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../solver/Headless.csproj" /></ItemGroup>
 </Project>

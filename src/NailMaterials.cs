@@ -41,7 +41,7 @@ internal static class NailMaterials
                 if(!file.StartsWith(Path.GetFullPath(directory)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Invalid nail source path.");
                 byte[] bytes=Recolor(File.ReadAllBytes(file),finger?preset.Nails.Finger1:preset.Nails.Toe1,finger?preset.Nails.Finger2:preset.Nails.Toe2);
                 string relative="aetherform/nails/"+Convert.ToHexStringLower(SHA256.HashData(bytes))+".mtrl",target=Path.Combine(directory,relative);
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);if(!File.Exists(target))File.WriteAllBytes(target,bytes);files[pair.Key]=relative;
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);Aether.IO.AtomicFile.WriteAllBytes(target,bytes);files[pair.Key]=relative;
             }
         return files;
     }

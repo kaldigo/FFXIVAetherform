@@ -28,6 +28,49 @@ Testing .64 accepts the separately owned client character used by Aetherloom .75
 
 Testing .65 fixes an observed collision between Aetherform's body material and Aetherstripe's Highlights option at `chara/human/c0201/obj/body/b0001/material/v0001/mt_c0201b0001_bibo.mtrl`. Preview body resources now use the source body's configured mod priority, instead of sharing the maximum-priority nail override. Integration resources and higher-priority skins can win normally. Per-owner file layers remain available so disabling an integration reveals the selected body material rather than dropping the path. Generated nail materials remain isolated at high priority. Live context publication is unchanged. Integration logs report choice, priority and winning resource count; actual native visuals still need in-game confirmation.
 
+## Customise+ geometry morph
+
+Testing .80 advertises `CollectionTargets: true`. The appearance globals response
+includes `Collections` entries with stable `Id` strings and display `Name` values.
+`Tails` and `Ears` are strings encoding JSON arrays of selected collection GUIDs;
+an empty array is Off. Apply accepts the same strings, validates IDs, and retains
+optimistic revision checks. Consumers should display multi-select collection names
+and preserve IDs, including already saved targets that have since been deleted.
+The player retains their persistent Penumbra collection. Native live wardrobe
+overlays follow that collection, as body choices already do; temporary collections
+are reserved for owned preview actors. No Proteus changes are required.
+
+Testing .80 derives the background metadata revision from file contents, in
+canonical mod/file order. File timestamps only decide which cached hashes need
+refreshing. Rewriting identical managed output must not create a new wardrobe
+revision or trigger another appearance collection/redraw cycle.
+
+Testing .79 adds `Session` and `Revision` to the appearance capabilities response.
+`Session` changes when Aetherform loads or Penumbra initializes. `Revision` changes
+with saved body, nail, overlay and morph selections. A consumer should replay its
+last successful live context when either changes, retry unsuccessful application,
+and leave an unchanged context alone. Live wardrobe choices override the character's
+effective appearance; they do not overwrite Aetherform's saved preset library.
+Item ID 0 requests appearance controls, so an empty gear selection must not invoke
+the gear-options path with 0 or an unequipped-item sentinel.
+
+`customise:preset` is an additive appearance choice. `none` selects the unchanged
+AF body; other opaque identities select saved Customise+ profiles or templates.
+The setting's optional `ChoiceLabels` dictionary supplies display names. Older
+consumers can continue to read `Choices`; they must preserve the opaque values.
+`Aetherform.GetGeometryMorphCatalogue.V1` returns JSON with Version, Status, and
+Presets (Id, Name, Revision, Bones). Live and preview contexts use the selected
+geometry for the body and refit shape matching; previews do not generate fits.
+Live contexts also supply that target to subsequent automatic refits. Imported
+values are saved in AF presets and the corresponding fit metadata. Source C+
+configuration is read only; AF never enables or disables a C+ profile.
+
+Testing .81 checks the generated morph paths against Penumbra before refit
+capture. The former check compared the original AF model with the winning morphed
+model and silently declined refitting. Both wardrobe and native selections now
+use the same expected generated files for display and refitting; unrelated shared
+or racial body overrides still fail the body-ownership gate.
+
 ## Retired standalone controls
 
 Aethertuft/Aetherstripe setting definitions and management are removed. Legacy

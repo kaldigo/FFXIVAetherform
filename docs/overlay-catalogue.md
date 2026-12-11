@@ -7,14 +7,54 @@ The supplied fifteen archives provide nineteen selectable designs/layouts:
 Dainty Blossom, Yucca Clanmarks, Lóng Tattoo, Hocus Asymmetric, Hocus Symmetric,
 Rosebud, X-Bound, X-Bound without the arm line, Tarot, Wolfy Clan Marks, Wolfy
 without collarbone marks, Candy Kitsune, Magnolia, Sun Tribe Hrothgals,
-Starchild Bibo+, Starchild TBSE, Old World, Astro, and Sun Tribe. Kitty Clan Marks
+Starchild Bibo+, Starchild TBSE, Old World, Astro, and Sun Tribe. Kitty Clan Mark
 remains the twentieth design.
 
 All these catalogue entries use the shader method. The original Moon Two-tone,
 Moon Muted and Moon Light clan-mark presets are also shader ink fields now.
 Their spatial colours are retained; they are not reduced to a single RGB tint.
+
+Corresponding Kitty native face presets now use colour fields recovered from
+the original game diffuse, retaining stripe gradients and relative strength.
+Sun Dark matches face 2; Sun Light matches faces 3/4; Moon Two-tone matches 101;
+Moon Light matches 102/104; Moon Muted matches 103. The unmarked face background
+and alpha retain native skin detail instead of the smoothed clanless resource.
+Hair/Highlights retain their shader path and marking coverage. Other palette
+styles remain recolours; body/Wolfy art and other Bibo overlays are unchanged.
+`kitty-native-colour-validation.json` records native source hashes and golden
+mark/background samples; CI checks them against the actual shipped palette,
+coverage and clean diffuse. These numerical checks remain separate from
+in-game visual confirmation.
+
 Traditional file/texture overlays remain supported by the renderer for other
 assets that need them.
+
+Fixed colours and extracted palettes paint the sampled diffuse RGB before the
+native skin shader squares and shades it. This preserves the source mods'
+texture-paint behaviour, skin customization and lipstick instead of multiplying
+linear ink into an already shaded diffuse. Hair and Highlights on both face and body use Aetherstripe's linked-colour
+calculation as the visual guide. `aetherstripe-reference-validation.json`
+records actual reference texture/material hashes and sampled inputs;
+`reference/aetherstripe_linked_colour.hlsl` is extracted from its original
+shader. GPU regressions compare both implementations with equal colour, skin
+and material multipliers. Native skin detail and decal compatibility remain
+part of the AF pipeline; in-game lighting is a separate visual check.
+Fixed layers compose in their selected order; later fixed ink also covers
+earlier Hair/Highlights at its authored coverage. Dynamic colour is composited beneath
+native decals using their original base and opacity; the native `skin.shpk` name keeps legacy tattoos and face-paint
+resource binding available. Materials without layers use disabled defaults
+and skip overlay sampling. Decal base/opacity share a float4 input, and the
+compiled input declarations are checked to prevent scalar semantic packing
+from aliasing opacity with the mirrored face UV. Palette textures store premultiplied RGB and recover
+straight ink after sampling so filtering does not introduce transparent black.
+
+`python tools/appearance/test_shader_colours.py` executes the production blend
+HLSL on D3D11 WARP: original Clan Marks colours across all opacities, multiple
+palette layers, transparent edges, matching face/body highlight tint, unchanged Hair and legacy mode
+colour treatment, disabled material defaults and native decal composition.
+`refresh_shader.py <catalogue> <native skin.shpk>` updates only the embedded
+shader after checking the recorded native source hash. Run `catalogue_parts.py --split` afterwards to register the rebuilt catalogue.
+
 
 Original colour names remain presets, including Yucca's six choices,
 Magnolia Black/White, and the Hrothgal Sun Tribe
@@ -71,7 +111,15 @@ expand to full uncompressed image arrays in the installation cache.
 Source files are read without installing or modifying the supplied archives.
 `appearance.json` records source SHA-256 values and author attribution.
 `artifacts/overlay-expansion/conversion-report.json` records extraction methods,
-layouts and colour labels for review. Artifact checks verify conversion math,
+layouts and colour labels for review. The AF release source comparison is
+restricted to Bibo body UVs (plus Kitty
+face marks checked separately). Gen2/TBSE source layouts are outside that
+release scope. `overlay-source-validation.json` records the Bibo comparisons
+against all fifteen original archives; Wolfy retains only the shared Kitty
+colours. `audit_source_colours.py` defaults to this Bibo scope and checks
+original cutouts or recomposed painted textures, plus sampled production HLSL.
+
+Artifact checks verify conversion math,
 independent custom regions, mipmaps, compressed fields, all asset hashes and
 D3D11 WARP shader creation, including Hrothgar variants. In-game visual QA remains
 necessary; these checks do not establish native render acceptance.

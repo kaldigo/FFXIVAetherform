@@ -9,16 +9,17 @@ internal sealed class WardrobePreviewMods
     private readonly IDalamudPluginInterface pi;
     private readonly Guid target;
     private readonly string root,tag;
+    private readonly Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>> publishable;
     private readonly WardrobePreviewMap files=new();
     private readonly List<(string Tag,string Meta,int Priority)> metadata=[];
     internal int RedirectCount=>files.Resolve().Count;
     internal IReadOnlyDictionary<string,string> ResolvedRedirects=>files.Resolve().ToDictionary(p=>p.Key,p=>p.Value.Path,StringComparer.OrdinalIgnoreCase);
     internal int WinningRedirects(string owner)=>files.Resolve().Count(p=>p.Value.Owner.Equals(owner,StringComparison.OrdinalIgnoreCase));
     internal WardrobePreviewMods(IDalamudPluginInterface plugin,Guid source,Guid owned,string modRoot,IEnumerable<string> candidates,
-        IReadOnlyDictionary<string,int> priorities,string prefix)
+        IReadOnlyDictionary<string,int> priorities,string prefix,Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>> publishable)
     {
         WardrobeContract.RequirePreviewTarget(source,owned);
-        pi=plugin;target=owned;root=Path.GetFullPath(modRoot)+Path.DirectorySeparatorChar;tag=prefix;
+        this.publishable=publishable;pi=plugin;target=owned;root=Path.GetFullPath(modRoot)+Path.DirectorySeparatorChar;tag=prefix;
         var paths=candidates.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var resources=pi.GetIpcSubscriber<ushort[],Dictionary<string,HashSet<string>>?[]>("Penumbra.GetGameObjectResourcePaths.V5");
         if(resources.HasFunction)
@@ -60,7 +61,7 @@ internal sealed class WardrobePreviewMods
     }
     private void Add(string suffix,Dictionary<string,string> redirects,string meta,int priority)
     {
-        int code=pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag+" "+suffix,target,redirects,meta,priority);
+        int code=pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag+" "+suffix,target,publishable(redirects),meta,priority);
         if(code is not (0 or 1))throw new InvalidDataException("Penumbra could not install preview resources (code "+code+").");
     }
     internal static string[] CandidatePaths(JsonNode? node)

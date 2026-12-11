@@ -354,7 +354,7 @@ def analyze(source,body_triangles,up=(0,1,0),max_zones=6):
         row=dict(row,id=i,zones=[int(labels[f]) for f in row['faces']]);attachments.append(row)
     features,attachment_audit=detect_features(source,surface,labels)
     carrier_audit=carrier_hypotheses(source,zones,features)
-    carrier_relations,resolved_carrier_audit=resolve_carriers(source,surface,zones,labels)
+    carrier_relations,resolved_carrier_audit=resolve_carriers(source,surface,zones,labels,body_triangles=body_triangles)
     symmetry['effectiveAudit']=audit_effective(zones,labels,symmetry_pairs,surface)
     transitions,support_weight=build_transitions(source,surface,labels,zones)
     summary=dict(schema=1,kind='af-zone-analysis-prototype',sourceHash=source.source_hash,snapshotHash=source.snapshot_hash,materialMetadataHash=source.material_metadata_hash,structuralFeatures=context['features'],symmetry=symmetry,confidenceKind='uncalibrated relative model preference, not a statistical probability',sourceFaces=len(labels),activeFaces=int(surface['active'].sum()),zones=zones,hypotheses=hypotheses,attachments=attachments,attachmentFeatures=features,attachmentAudit=attachment_audit,carrierAudit=carrier_audit,carrierRelations=carrier_relations,resolvedCarrierAudit=resolved_carrier_audit,interfaces=interfaces,transitions=transitions,
