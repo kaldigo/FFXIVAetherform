@@ -1,8 +1,72 @@
 """Conservative source-layer repair bounded by the measured reconstruction."""
+from collections import deque
 import numpy as np
 from scipy.sparse import coo_matrix,diags,kron,eye,vstack
 from garment_geometry import operator
 from garment_boundary_spacing import vector_rows
+
+
+class BoundedRepairStalled(ValueError):
+    def __init__(self, diagnostics):
+        super().__init__('Bounded repair stalled with clearance above tolerance')
+        self.diagnostics = diagnostics
+
+
+class EarlyClearancePlateau:
+    """Track best clearance residual without altering the optimizer's iterates."""
+
+    def __init__(self, tolerance, nominal_iterations):
+        self.tolerance = tolerance
+        self.first_check = .75 * nominal_iterations
+        self.best_primal = float('inf')
+        self.samples = deque(maxlen=4)
+
+    def __call__(self, iteration, primal, dual):
+        self.best_primal = min(self.best_primal, primal)
+        if iteration % 50:
+            return None
+        self.samples.append((iteration, self.best_primal))
+        if (iteration < self.first_check or len(self.samples) < self.samples.maxlen
+                or self.best_primal <= 50 * self.tolerance):
+            return None
+
+        start_iteration, start_residual = self.samples[0]
+        improvement = (start_residual - self.best_primal) / start_residual
+        if improvement >= .02:
+            return None
+
+        return dict(iteration=iteration, windowStart=start_iteration, bestPrimal=self.best_primal,
+                    primal=primal, dual=dual, relativeImprovement=improvement,
+                    tolerance=self.tolerance, detector='early clearance plateau')
+
+
+class BoundedProgress:
+    """Watch clearance progress after the solver has started over-relaxing."""
+
+    def __init__(self, tolerance, nominal_iterations):
+        self.tolerance = tolerance
+        self.nominal_iterations = nominal_iterations
+        self.best_primal = float('inf')
+        self.samples = deque(maxlen=5)
+        self.early = EarlyClearancePlateau(tolerance, nominal_iterations)
+
+    def __call__(self, iteration, primal, dual):
+        early_record = self.early(iteration, primal, dual)
+        if early_record is not None:
+            raise BoundedRepairStalled(early_record)
+        self.best_primal = min(self.best_primal, primal)
+        if iteration % 100:
+            return
+        self.samples.append((iteration,self.best_primal))
+        if (len(self.samples)<self.samples.maxlen or iteration<self.nominal_iterations+100 or
+            self.best_primal<=20*self.tolerance):
+            return
+        previous_iteration, previous_best = self.samples[0]
+        improvement = (previous_best-self.best_primal)/previous_best
+        if improvement<.05:
+            raise BoundedRepairStalled(dict(iteration=iteration,windowStart=previous_iteration,
+                                           bestPrimal=self.best_primal,primal=primal,dual=dual,
+                                           relativeImprovement=improvement,tolerance=self.tolerance))
 
 
 def native_frames(position,triangles):
@@ -25,7 +89,7 @@ def unsupported_motion(reference,flat,candidate,repaired):
     return np.flatnonzero((support>1e-6)&(np.linalg.norm(repaired-candidate,axis=1)>support))
 
 
-def constrain(flat,t,candidate,skin,fixed,w,spacing=None,smoothing_mm=3.,cloth_fidelity=8.,tolerance=1e-4,maximum_iterations=1500):
+def constrain(flat,t,candidate,skin,fixed,w,spacing=None,smoothing_mm=3.,cloth_fidelity=8.,tolerance=1e-4,maximum_iterations=1500,*,detect_stall=False):
     """Keep native knots and joins exact without inventing a new source shape.
 
     Each local coordinate stays between the original and normal-reconstructed
@@ -53,7 +117,8 @@ def constrain(flat,t,candidate,skin,fixed,w,spacing=None,smoothing_mm=3.,cloth_f
     C=diags(1/authority[active])@C[active];bound=bound[active]/authority[active]
     L,mass=operator(flat,t);sv=np.zeros(count,bool);sv[np.unique(t[skin])]=True
     Q=(B.T@kron(diags(mass*np.where(sv,1.,cloth_fidelity))+smoothing_mm**2*L,eye(3),format='csc')@B).tocsc();Q/=max(float(np.median(Q.diagonal())),1e-6)
-    state={};x,iterations,primal,dual=quadratic(Q,C,bound,tolerance,maximum_iterations,state)
+    checkpoint=BoundedProgress(tolerance,maximum_iterations) if detect_stall else None
+    state={};x,iterations,primal,dual=quadratic(Q,C,bound,tolerance,maximum_iterations,state,checkpoint=checkpoint)
     result=candidate+(B@x).reshape(-1,3)
     # The integrated scaffold supplies the orientation, as in the ordinary
     # source-layer solver. Curvature can legitimately rotate its slopes past

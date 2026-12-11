@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Harden shader overlays against missing and malformed sync resources: skip unavailable masks and palettes, reject invalid samples, bound palette colour recovery and avoid sampling unused layers. Preserve existing face/body palettes, live Hair/Highlights colours and native legacy tattoo compositing. The dynamic texture conversion is not included.')
+                Changelog='V4 refit preview for any outfit. Adaptive geometry, body clearance rings and shared support-driven draping replace the previous refit path. Regenerate automatic fits to try V4. Native integrity checks remain active. Visible clipping and face orientation findings are logged for testing.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

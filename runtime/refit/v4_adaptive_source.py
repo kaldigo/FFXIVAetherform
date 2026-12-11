@@ -1,0 +1,202 @@
+"""V4 working density from the incoming model and selected fitting surface."""
+import json
+from pathlib import Path
+from functools import partial
+
+import numpy as np
+
+from compare_af_bases import closest_surface
+from garment_analysis import analyze, chains, incidence, save_analysis
+from garment_pipeline import reconstruct
+from garment_topology import weld_garment
+from native_lineage import face_domains
+from normal_tessellation import refine
+from reference_surface import load_snapshot, mesh_arrays
+from v4_body_rings import predict
+from v4_deformation import PROBE_BARY, arap, local_outward_guide, normals, positional_pairs, surface
+
+
+SAMPLES = np.vstack((PROBE_BARY, np.eye(3)))
+
+
+def native_reference(snapshot, materials):
+    header, data, meshes = load_snapshot(snapshot)
+    bones = header['tables']['Bones']
+    names = [Path(row['path']).name for row in materials]
+    fields = {key: [] for key in ('sourcePosition', 'sourceNormal', 'sourceUv', 'sourceWeights',
+                                  'sourceGroups', 'sourceMesh', 'sourceMaterial')}
+    for mesh in meshes:
+        material = names.index(Path(mesh['material']).name)
+        position, normal, uv, weights = mesh_arrays(header, data, mesh, bones)
+        for key, value in zip(fields, (position, normal, uv, weights, [f'material_{material}']*len(position),
+                                       [mesh['id']]*len(position), [material]*len(position))):
+            fields[key].extend(value)
+    result = {key: np.asarray(value) for key, value in fields.items()}
+    result.update(face_domains(header, meshes), boneNames=np.asarray(bones), sourceModelHash=np.asarray(header['sha256']))
+    return result
+
+
+def edge_limits(triangles,corner_normals,base_edge,factor,skin,feature,
+                texture_curvature=None,shape_error_mm=.5,flat_span_mm=40.,rim_curvature=None):
+    edge=triangles[:,[1,2,0]]-triangles[:,[0,1,2]];length=np.maximum(np.linalg.norm(edge,axis=2),1e-9)
+    angle=np.arccos(np.clip(np.sum(corner_normals[:,[0,1,2]]*corner_normals[:,[1,2,0]],axis=2),-1,1));curvature=np.max(angle/length,axis=1)
+    if texture_curvature is not None:curvature=np.maximum(curvature,.5*np.asarray(texture_curvature))
+    if rim_curvature is not None:curvature=np.maximum(curvature,np.asarray(rim_curvature))
+    # A chord-error sampling heuristic. It is not a certified final-fit bound.
+    limit=np.minimum(flat_span_mm,np.sqrt(8*shape_error_mm/factor/np.maximum(curvature,1e-12)));limit=np.maximum(limit,1.)
+    limit[skin|feature]=np.minimum(limit[skin|feature],base_edge)
+    return limit,curvature
+
+
+def boundary_curvatures(position,inc,face_count):
+    boundary=[edge for edge,faces in inc.items() if len(faces)==1];vertex=np.zeros(len(position));result=np.zeros(face_count)
+    for nodes,closed in chains(boundary):
+        for k in (range(len(nodes)) if closed else range(1,len(nodes)-1)):
+            a=position[nodes[k]]-position[nodes[k-1]];b=position[nodes[(k+1)%len(nodes)]]-position[nodes[k]];la=np.linalg.norm(a);lb=np.linalg.norm(b)
+            if min(la,lb)<1e-9:continue
+            angle=np.arccos(np.clip(a@b/la/lb,-1,1))
+            # Sharp authored corners stay corners. Smooth outline turns need
+            # samples even when the plate's surface normals are all identical.
+            if angle<np.radians(60):vertex[nodes[k]]=max(vertex[nodes[k]],angle/(.5*(la+lb)))
+    for edge in boundary:np.maximum.at(result,inc[edge],max(vertex[list(edge)]))
+    return result
+
+
+def gradual_edge_limits(limits, incidence_by_edge):
+    """Keep neighboring native faces within one subdivision level of each other."""
+    neighbors = np.asarray([faces for faces in incidence_by_edge.values() if len(faces) == 2], dtype=int)
+    result = limits.copy()
+    while len(neighbors):
+        a, b = neighbors.T
+        previous = result.copy()
+        np.minimum.at(result, a, 2.*previous[b])
+        np.minimum.at(result, b, 2.*previous[a])
+        if np.array_equal(previous, result):
+            break
+    return result
+
+
+def face_probes(position, triangles, barycentric):
+    return np.einsum('si,fij->fsj', barycentric, position[triangles]).reshape(-1, 3)
+
+
+def body_guide(vertices, guide, source_body, target_body):
+    x, y, z = vertices.T
+    near_chest = (abs(x) < 157.) & (y > 1120.) & (y < 1350.) & (z > 20.)
+    return local_outward_guide(vertices, guide, source_body, target_body)[0] if near_chest.any() else guide
+
+
+def initial_mesh(reference, labels, source_body, near_body_edge):
+    vertices, triangles = weld_garment(reference)
+    face_incidence = incidence(triangles)
+    body_relative = np.isin(labels, ('body-relative', 'articulated-shell'))
+    skin = labels == 'skin'
+    rim = boundary_curvatures(vertices, face_incidence, len(triangles))
+    limits, _ = edge_limits(vertices[triangles], reference['sourceNormal'], 12., 1., skin,
+                            np.zeros(len(labels), dtype=bool), rim_curvature=rim)
+
+    # The face distance is the closest of its corners and four interior probes.
+    # Blend from the selected close-body sampling to 32 mm at a clear standoff.
+    if body_relative.any():
+        probes = face_probes(vertices, triangles[body_relative], SAMPLES)
+        distance, _, _ = closest_surface(probes, source_body)
+        clearance = distance.reshape(-1, len(SAMPLES)).min(axis=1)
+        blend = np.clip((clearance - 3.) / 27., 0., 1.)
+        limits[body_relative] = near_body_edge + (32. - near_body_edge)*blend**2*(3. - 2.*blend)
+
+    # Keep a shared sampling rate along material joins and across a change of role.
+    for faces in face_incidence.values():
+        if len(faces) > 2 or (len(faces) == 2 and labels[faces[0]] != labels[faces[1]]):
+            limits[faces] = np.minimum(limits[faces], 12.)
+    limits = gradual_edge_limits(limits, face_incidence)
+    return refine(vertices, triangles, limits), limits
+
+
+def check_ring_clearance(control, labels, source_body, target_body, rings, refinement_edge):
+    vertices, triangles, parent, _ = control
+    guide, _ = predict(vertices, rings, 60., 'lateral')
+    guide = body_guide(vertices, guide, source_body, target_body)
+    first_fit = arap(vertices, triangles, guide, positional_pairs(vertices, vertices))[0]
+    cloth = np.flatnonzero(labels[parent] != 'skin')
+    first = face_probes(vertices, triangles[cloth], SAMPLES)
+    moved = face_probes(first_fit, triangles[cloth], SAMPLES)
+    _, _, _, _, _, source_signed = surface(first, source_body, normals(source_body))
+    target_distance, _, _, _, _, target_signed = surface(moved, target_body, normals(target_body))
+    eligible = source_signed >= -.1
+    new_clipping = eligible & (target_signed < -.1)
+    body_relative = np.isin(labels[parent[cloth]], ('body-relative', 'articulated-shell'))
+    near_limit = np.where(body_relative, 5., 2.)
+    near = eligible & (target_distance < np.repeat(near_limit, len(SAMPLES)))
+    needs_resolution = (near | new_clipping).reshape(-1, len(SAMPLES)).any(axis=1)
+    edges = vertices[triangles[cloth]]
+    longest = np.linalg.norm(edges - edges[:, [1, 2, 0]], axis=2).max(axis=1)
+    body_selected = cloth[needs_resolution & (longest > refinement_edge)]
+    report = dict(cloth_probes=len(eligible), source_clearance_eligible=int(eligible.sum()),
+                  newly_clipping_probes=int(new_clipping.sum()),
+                  deepest_new_probe_mm=float(-target_signed[new_clipping].min(initial=0.)),
+                  body_clearance_faces_selected=len(body_selected))
+    report.update(working_faces_selected=len(body_selected),
+                  distinct_native_faces=len(np.unique(parent[body_selected])))
+    return body_selected, report
+
+
+def local_refinement(control, selected, refinement_edge):
+    position, triangles, source_faces, source_barycentric = control
+    if not len(selected):
+        return control
+    edges = np.full(len(triangles), np.inf)
+    edges[selected] = refinement_edge
+    refined_points, refined_triangles, parent, barycentric = refine(position, triangles, edges)
+    return (refined_points, refined_triangles, source_faces[parent],
+            barycentric @ source_barycentric[parent])
+
+
+def build_control(reference, zones, atlas, rings):
+    """Return the adaptive positions and exact native face and corner addresses."""
+    if str(reference["sourceModelHash"]) != zones["sourceHash"]:
+        raise ValueError("Zone analysis does not belong to the native source")
+    labels = np.full(len(reference["sourcePosition"]), "", dtype="U24")
+    sheets = np.full(len(labels), -1, dtype=np.int64)
+    for zone in zones["zones"]:
+        source_faces = np.asarray(zone["sourceFaces"], dtype=np.int64)
+        labels[source_faces] = zone.get("effectiveModel", zone["model"])
+        sheets[source_faces] = zone["sheet"]
+    if not len(labels) or not labels.all():
+        raise ValueError("Zone analysis must cover the native faces")
+    faces = atlas["bodyTriangles"]
+    source_body = atlas["mappedPosition"][faces]
+    target_body = atlas["targetPosition"][faces]
+    initial, _ = initial_mesh(reference, labels, source_body, near_body_edge=10.)
+    selected, audit = check_ring_clearance(initial, labels, source_body, target_body, rings, 8.)
+    positions, triangles, parents, barycentrics = local_refinement(initial, selected, 8.)
+    if not np.allclose(positions[triangles], barycentrics @ reference["sourcePosition"][parents],
+                       rtol=0, atol=.001):
+        raise ValueError("Adaptively refined mesh has inconsistent native addresses")
+    return dict(position=positions, triangles=triangles, sourceFace=parents,
+                sourceBarycentric=barycentrics), sheets, audit
+
+
+def prepare_source(snapshot, assets, zones, atlas, rings, output):
+    """Run adaptive tessellation and neutral reconstruction on one runtime source."""
+    output = Path(output)
+    prepared = output / "prepared"
+    prepared.mkdir(parents=True)
+    materials = json.loads((Path(assets) / "materials.json").read_text(encoding="utf-8"))
+    reference = native_reference(snapshot, materials)
+    control, sheets, audit = build_control(reference, zones, atlas, rings)
+    reference_path = prepared / "source-reference.npz"
+    control_path = prepared / "control.npz"
+    np.savez_compressed(reference_path, **reference)
+    np.savez_compressed(control_path, **control)
+    features = analyze(reference, control, materials)
+    features["sourceSheets"] = sheets.tolist()
+    analysis_path = output / "analysis.json"
+    save_analysis(analysis_path, features, reference_path, control_path)
+    from v4_lining_clearance import adjust_lining, build_witnesses
+    lining, _ = build_witnesses(control["position"], control["triangles"], control["sourceFace"],
+                               reference["sourcePosition"], zones)
+    adjust = partial(adjust_lining, cloth_witnesses=lining) if lining is not None else None
+    reconstruct(reference_path, control_path, analysis_path, snapshot, assets,
+                output / "reconstruction", normal_input="neutral", preserve_source_clearance=True,
+                adjust_lining=adjust)
+    return audit

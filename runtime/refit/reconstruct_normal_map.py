@@ -18,7 +18,7 @@ def error(v,t,target,valid):
     return dict(rmsDegrees=float(np.sqrt(np.mean(angle*angle))),p95Degrees=float(np.percentile(angle,95)),maxDegrees=float(angle.max()))
 
 
-def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None,fixed_vertices=None,height_regularizer=None,spacing=None,maximum_newton_iterations=160):
+def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None,fixed_vertices=None,height_regularizer=None,spacing=None,maximum_newton_iterations=160, *, clearance_rows=None):
     count=len(v);mass=np.zeros(count);area=areas(v[t]);rhs=np.zeros(count)
     rows=[];cols=[];vals=[]
     for k in range(3):np.add.at(mass,t[:,k],area/3)
@@ -45,6 +45,9 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
     anchor[boundary]=1e8
     matrix+=diags(anchor)
     free=np.ones(count,bool);free[boundary]=False;ids=np.flatnonzero(free)
+    clearance_weight = 20.
+    if clearance_rows is not None:
+        clearance, required = clearance_rows(v, t, directions, free)
     raw_height=np.zeros(count);raw_height[ids]=spsolve(matrix[ids][:,ids].tocsc(),rhs[ids])
     # The linear normal equations cannot distinguish a normal from its
     # opposite. A geometric barrier resolves that ambiguity during the solve,
@@ -80,6 +83,10 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
                          -np.log(epsilon)+epsilon-1+(1-1/epsilon)*dz+.5*dz*dz/epsilon**2)
         derivative=np.where(z>=epsilon,1-1/safe,1-1/epsilon+dz/epsilon**2)
         energy=base+mu*np.sum(area[valid]*penalty)
+        if clearance_rows is not None:
+            deficit = np.maximum(required-clearance@h, 0.)
+            energy += clearance_weight*float(deficit@deficit)
+            gradient -= (2.*clearance_weight)*(clearance.T@deficit)
         coeff=np.zeros(len(t));coeff[valid]=mu*area[valid]*derivative/(1-floor)/double_area[valid]
         g1=np.cross(q[:,2]-q[:,0],rest_norm);g2=np.cross(rest_norm,q[:,1]-q[:,0]);g0=-g1-g2
         for k,g in enumerate((g0,g1,g2)):
@@ -101,6 +108,9 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
             for b in range(3):
                 hr.append(t[:,a]);hc.append(t[:,b]);hv.append(weight*jac[:,a]*jac[:,b])
         hessian=2*matrix+coo_matrix((np.concatenate(hv),(np.concatenate(hr),np.concatenate(hc))),shape=matrix.shape).tocsr()
+        if clearance_rows is not None:
+            active = clearance[(required-clearance@height)>0.]
+            hessian += (2.*clearance_weight)*(active.T@active)
         step=np.zeros(count);step[ids]=spsolve(hessian[ids][:,ids].tocsc(),-gradient[ids])
         alpha=1.
         for _ in range(40):
@@ -144,7 +154,11 @@ def run(args,normal_field=None):
     directions=np.zeros_like(v)
     for k in range(3):np.add.at(directions,t[:,k],authored[:,k]*areas(v[t])[:,None])
     directions=unit(directions)
-    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'fixed_vertices',None),getattr(args,'height_regularizer',None),getattr(args,'spacing',None))
+    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'fixed_vertices',None),getattr(args,'height_regularizer',None),getattr(args,'spacing',None),
+                               clearance_rows=getattr(args,'clearance_rows',None))
+    adjust_lining = getattr(args, "adjust_lining", None)
+    if adjust_lining is not None:
+        candidate = adjust_lining(candidate, t, args.fixed_vertices, args.spacing)
     area_ratio=areas(candidate[t])/areas(v[t])
     old=geometric(v,t);new=geometric(candidate,t)
     flips=np.sum(old*new,axis=-1)<=0

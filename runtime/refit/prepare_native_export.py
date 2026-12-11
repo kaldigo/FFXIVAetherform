@@ -19,7 +19,7 @@ def prepare(case,legacy,output):
     # are read per emitted corner, so materialize them once for this export.
     with np.load(g/'bindings/bindings.npz') as archive:binding=dict(archive)
     with np.load(cfg['bodyAtlas']) as archive:atlas=dict(archive)
-    preserve=cfg.get('nativeMeshMode')=='preserve-1x'
+    preserve=cfg.get('nativeMeshMode') in ('preserve-1x','preserve-v4')
     low=dict(np.load(case/'native-mesh.npz' if preserve else case/'reduction/mesh.npz'));history=[]
     metadata_ok='nativeSubmesh' in low and 'nativeShapeDomain' in low
     if metadata_ok:

@@ -6,7 +6,7 @@ from garment_geometry import operator
 from reference_surface import unit
 
 
-def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
+def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None,*,checkpoint=None):
     if state is not None:state.pop('feasibilityProjection',None)
     rho=float(state.get('rho',2.)) if state is not None else 2.;ctc=C.T@C;solve=factorized((Q+rho*ctc).tocsc())
     x=state['x'].copy() if state is not None and 'x' in state and len(state['x'])==Q.shape[0] else np.zeros(Q.shape[0])
@@ -26,6 +26,8 @@ def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None):
         if primal<tolerance and dual<tolerance:
             if state is not None:state.update(x=x.copy(),u=u.copy(),keys=keys.copy(),rho=rho)
             return x,iteration,primal,dual
+        if checkpoint is not None:
+            checkpoint(iteration,primal,dual)
         if iteration%50==0:
             new=rho*2 if primal>5*dual else rho/2 if dual>5*primal else rho;new=np.clip(new,1/1024,1024)
             if new!=rho:u*=rho/new;rho=new;solve=factorized((Q+rho*ctc).tocsc())

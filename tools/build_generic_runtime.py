@@ -6,7 +6,7 @@ from zipfile import ZipFile,ZIP_DEFLATED
 ROOT=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
-def build(base,body,output,version):
+def build(base,body,output,version,*,v4_preview=False):
     base=Path(base).resolve();out=Path(output).resolve();out.mkdir(parents=True,exist_ok=False)
     bundle=out/'runtime';engine=bundle/'engine';engine.mkdir(parents=True)
     for name in ('python','native'):
@@ -24,6 +24,8 @@ def build(base,body,output,version):
         shutil.copy2(source,dest);generic[name]=dest.relative_to(engine).as_posix()
     shutil.copy2(body,engine/'data/zone-body.map.gz')
     generic.update(zoneBodyReference='data/zone-body.map.gz',skinUvConvention='ffxiv-mirrored-skin',reconstructionNormalInput='neutral',densityFactor=1.)
+    if v4_preview:
+        generic['resolver']='ring-v4'
     (engine/'data/runtime-pipeline.json').write_text(json.dumps(generic,indent=2)+'\n')
     for p in (ROOT/'runtime/refit').glob('*.py'):shutil.copy2(p,engine/p.name)
     for p in (ROOT/'tools/zone-analysis').glob('zone_*.py'):shutil.copy2(p,engine/p.name)
@@ -57,8 +59,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('base','body'):p.add_argument('--'+name)
     for name in ('output','version'):p.add_argument('--'+name,required=True)
-    p.add_argument('--finish',action='store_true');a=p.parse_args()
+    p.add_argument('--finish',action='store_true');p.add_argument('--v4-preview',action='store_true');a=p.parse_args()
     if a.finish:finish(a.output,a.version)
     else:
         if not all((a.base,a.body)):p.error('base and body are required for a fresh bundle')
-        build(a.base,a.body,a.output,a.version)
+        build(a.base,a.body,a.output,a.version,v4_preview=a.v4_preview)

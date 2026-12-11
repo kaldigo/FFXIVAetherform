@@ -62,7 +62,7 @@ def reconstruction_field(source,snapshot,assets,mode='neutral'):
     return field
 
 
-def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral'):
+def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral', *, preserve_source_clearance=False, adjust_lining=None):
     out=Path(output)
     if out.exists():raise ValueError('Use a new reconstruction output directory')
     from array_archive import cache_arrays
@@ -110,7 +110,21 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     np.savez_compressed(out/'source-reference.npz',**source)
     np.savez_compressed(out/'control.npz',position=baseline,triangles=ct,sourceFace=control['sourceFace'],sourceBarycentric=control['sourceBarycentric'])
     args=SimpleNamespace(reference=out/'source-reference.npz',assets=assets,output=out,control=out/'control.npz',position_weight=.0001,fixed_vertices=np.asarray(analysis['reconstructionProtectedVertices'],int),height_regularizer=regularizer,spacing=spacing)
-    integrate(args,field)
+    args.adjust_lining = adjust_lining
+    source_clearance = None
+    if preserve_source_clearance:
+        from v4_source_clearance import SourceClearance
+        source_clearance = SourceClearance(control["position"], skin, contact)
+        args.clearance_rows = source_clearance.rows
+    try:
+        integrate(args,field)
+    except ValueError as error:
+        if source_clearance is None:
+            raise
+        (out/'solve-height.npy').unlink(missing_ok=True)
+        (out/'source-clearance-retry.json').write_text(json.dumps({"reason": str(error)}, indent=2))
+        args.clearance_rows = None
+        integrate(args,field)
     (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')
     g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=np.asarray(analysis.get('reconstructionFixedNativeVertices',native_ids),int);g['sourceNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
     g['boundarySpacingVertex']=spacing['vertices'];g['boundarySpacingWeight']=spacing['weights'];g['boundarySpacingOffset']=spacing['offset']
@@ -118,7 +132,8 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     separation={} if layer_separation is None else dict(layer_separation)
     if separation.pop('enabled',True):
         from reconstruction_layers import reconstruct_layers
-        g,layer_report=reconstruct_layers(g,control['position'],analysis,field,out,separation)
+        raw_witnesses = source_clearance.witnesses if source_clearance is not None else None
+        g,layer_report=reconstruct_layers(g,control['position'],analysis,field,out,separation,raw_witnesses)
         report=json.loads((out/'normal-map-report.json').read_text())
         report['uncoupledGeometryError']=report['reconstructedGeometryError']
         report['reconstructedGeometryError']=layer_report.get('normalErrorAfter',report['reconstructedGeometryError'])

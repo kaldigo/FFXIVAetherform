@@ -10,7 +10,7 @@ namespace Aetherform;
 // Every incoming source is inspected and analyzed. Only shared body assets persist.
 internal sealed class RuntimeRefitService : IDisposable
 {
-    internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline);
+    internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline,string GeometryMethod="source-zones-neutral-1x");
     private readonly string config;
     private readonly string pluginDirectory;
     private readonly Func<string,string,object[]>? visibilityStates;
@@ -48,7 +48,16 @@ internal sealed class RuntimeRefitService : IDisposable
                 // Code changes must invalidate installed options even if the registration stays the same.
                 string code=string.Join("",Directory.EnumerateFiles(backend,"*.py").Order().Select(p=>Hash(File.ReadAllBytes(p))));
                 next=Hash(SolverRevision+Hash(bytes)+Hash(pipelineBytes)+code);
-                found=new(next,python,backend,paths,pipeline);
+                using var pipelineSettings=JsonDocument.Parse(pipelineBytes);
+                string geometryMethod=pipelineSettings.RootElement.TryGetProperty("resolver",out var resolver)
+                    ? resolver.GetString() switch
+                    {
+                        "ring-v4" => "ring-v4-adaptive",
+                        "zones" => "source-zones-neutral-1x",
+                        _ => throw new InvalidDataException("Unknown refit resolver.")
+                    }
+                    : "source-zones-neutral-1x";
+                found=new(next,python,backend,paths,pipeline,geometryMethod);
             }
         }
         catch(Exception ex){next=Hash(SolverRevision+"declined:"+ex.Message);found=null;if(next!=revision)warning("Runtime refit unavailable: "+ex.Message);}
@@ -100,7 +109,7 @@ internal sealed class RuntimeRefitService : IDisposable
             if(value.GetProperty("status").GetString()=="failed")throw new InvalidDataException(value.TryGetProperty("error",out var error)?error.GetString():"Source analysis or refit failed");
             if(value.GetProperty("status").GetString()=="native-export-payload")
             {
-                if(!value.TryGetProperty("geometryMethod",out var method)||method.GetString()!="source-zones-neutral-1x")throw new InvalidDataException("Worker did not use the new source-zone solver");
+                if(!value.TryGetProperty("geometryMethod",out var method)||method.GetString()!=entry.GeometryMethod)throw new InvalidDataException("Worker did not use the configured refit resolver.");
                 string payload=Path.GetFullPath(value.GetProperty("nativePayload").GetString()!);
                 if(!payload.StartsWith(Path.GetFullPath(job)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Native payload escaped its job folder");
                 token.ThrowIfCancellationRequested();AnalyzedWriter.Write(payload);token.ThrowIfCancellationRequested();

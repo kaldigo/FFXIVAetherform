@@ -305,3 +305,22 @@ Release initialization now installs source geometry overrides before selected-bo
 preparation can import reference_surface. Late initialization fails explicitly.
 The unpublished .57 plugin candidate was stopped during this integration review;
 its immutable runtime asset remains preserved and is not advertised by the feed.
+
+
+## V4 refit preview (testing 0.4.0.96)
+
+V4 analyzes each incoming native garment and builds the clearance field from the
+selected Aetherform body. Adaptive tessellation, shape-preserving ring fits,
+shared drape motion and a bounded contact pass run on the incoming geometry
+without a fixture catalogue or per-outfit settings.
+
+The testing worker records exterior cloth and skin crossings, orientation flags,
+seam checks and stage times. The acceptance requirement is native mesh
+integrity. Invalid geometry, newly collapsed faces, changed matching seam
+offsets, unresolved native addresses or a failed model read-back stop export.
+If export fails, the existing installed fit is retained.
+
+This preview uses the bounded contact pass. The benchmark's archived
+fallbacks, topology overlays and equip-time morph experiments are separate from
+this worker. Regenerate an automatic fit to try it. Report the garment, selected
+shape and where visible clipping or distortion appears.
