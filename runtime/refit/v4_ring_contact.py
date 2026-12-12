@@ -91,10 +91,14 @@ def samples_for(ids, rest, triangles, source):
     corners = sparse.csr_matrix((np.ones(len(vertices)), (np.arange(len(vertices)), vertices)),
                                 shape=(len(vertices), len(rest)))
     samples = sparse.vstack((interior, corners), format='csr')
-    return samples[signed_samples(samples @ rest, source) >= -.1] if len(vertices) else samples
+    gap,offset = source.classify(samples @ rest,record=True)
+    keep = gap >= -.1
+    rows = samples[keep]
+    rows.allowed_depth = offset[keep]
+    return rows
 
 
-def clearance(rest, tri, guide, position, seams, contour, samples, target, weld):
+def clearance(rest, tri, guide, position, seams, contour, samples, target, weld, pins=None):
     source_normals, body_normals = normals(rest[tri]), normals(target)
     held = np.zeros(samples.shape[0], dtype=bool)
     layer, orientation = np.empty((0, 2), dtype=int), np.empty(0, dtype=int)
@@ -102,6 +106,8 @@ def clearance(rest, tri, guide, position, seams, contour, samples, target, weld)
     for _ in range(5):
         if samples.shape[0]:
             _, _, _, hit, directions, gaps = surface(samples @ position, target, body_normals)
+            gaps += samples.allowed_depth
+            hit -= samples.allowed_depth[:,None]*directions
             held |= gaps < .45
             body = (samples[held], directions[held], np.einsum('ij,ij->i', hit[held], directions[held]) + .14)
         else:
@@ -119,6 +125,6 @@ def clearance(rest, tri, guide, position, seams, contour, samples, target, weld)
                     orientation_contacts(orientation, position, source_normals, tri))
         system = (sparse.vstack([c[0] for c in contacts], format='csr'),
                   np.vstack([c[1] for c in contacts]), np.concatenate([c[2] for c in contacts]))
-        position, _, _ = arap(rest, tri, guide, seams, contour=contour,
+        position, _, _ = arap(rest, tri, guide, seams, pins=pins, contour=contour,
                               contact=system, initial=position, iterations=24)
     return position, rounds

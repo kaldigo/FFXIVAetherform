@@ -324,3 +324,16 @@ This preview uses the bounded contact pass. The benchmark's archived
 fallbacks, topology overlays and equip-time morph experiments are separate from
 this worker. Regenerate an automatic fit to try it. Report the garment, selected
 shape and where visible clipping or distortion appears.
+
+## V4 testing 0.4.0.97
+
+The writer checks each changed index and the total native shape table before
+publication. It keeps the selected AF skin chart and interpolates its weights
+on the UV-cut fitting surface. Only single skin draws matching stock geometry
+and UVs are eligible. Existing garment weight handling is unchanged. Review
+small openings near sleeve and waistband boundaries in motion.
+
+To build the runtime use the 64-bit CPython 3.10 base with Shapely 2.1.2
+installed into python/Lib/site-packages, including the wheel's DLLs and license
+files. Use build_generic_runtime.py with --v4-preview and the zone body map.
+The plugin supplies stock ring and UV references from the game at fit time.

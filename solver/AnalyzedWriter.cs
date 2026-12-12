@@ -8,13 +8,14 @@ namespace Aetherform.Geometry;
 
 public static class AnalyzedWriter
 {
-    private static IEnumerable<object> OriginalSkinSurface(byte[] bytes)
+    private static IEnumerable<object> OriginalSkinSurface(byte[] bytes, bool includeClothing=false)
     {
         var source=SecondSkinWriter.Parse(bytes);
         for(int mesh=source.Lod0MeshIndex;mesh<source.Lod0MeshIndex+source.Lod0MeshCount;mesh++)
         {
             int h=source.MeshStart+36*mesh,n=BitConverter.ToUInt16(bytes,h),count=BitConverter.ToInt32(bytes,h+4),first=BitConverter.ToInt32(bytes,h+16);
-            if(!source.MatNames[BitConverter.ToUInt16(bytes,h+8)].Contains("b0001",StringComparison.OrdinalIgnoreCase))continue;
+            bool skin=source.MatNames[BitConverter.ToUInt16(bytes,h+8)].Contains("b0001",StringComparison.OrdinalIgnoreCase);
+            if(!skin && !includeClothing)continue;
             float[][] Read(byte usage)
             {
                 var f=source.Decls[mesh].First(f=>f.Usage==usage);var rows=new float[n][];var values=new float[4];
@@ -25,11 +26,12 @@ public static class AnalyzedWriter
                 }
                 return rows;
             }
-            var p=Read(0);var normal=Read(3);
+            var p=Read(0);var normal=Read(3);var uv=Read(4);
             for(int i=0;i<count;i+=3)
             {
                 int[] ids=Enumerable.Range(0,3).Select(k=>(int)BitConverter.ToUInt16(bytes,source.Ib+2*(first+i+k))).ToArray();
-                yield return new{position=ids.Select(j=>p[j]).ToArray(),normal=ids.Select(j=>normal[j]).ToArray()};
+                yield return new{skin,position=ids.Select(j=>p[j]).ToArray(),normal=ids.Select(j=>normal[j]).ToArray(),
+                    uv=ids.Select(j=>uv[j].Take(2)).ToArray()};
             }
         }
     }
@@ -70,11 +72,12 @@ public static class AnalyzedWriter
             var original=originalConfig.Deserialize<Dictionary<string,string>>()!;
             var upperEdges=BoundaryEdges(File.ReadAllBytes(original["_top"]));var lowerEdges=BoundaryEdges(File.ReadAllBytes(original["_dwn"]));
             result["sourceInterfaces"]=upperEdges.Where(e=>lowerEdges.ContainsKey(e.Key)).Select(e=>e.Value.Select(v=>new[]{v.X,v.Y,v.Z}).ToArray()).ToArray();
+            result["ringReference"]=new[]{"_top","_dwn"}.SelectMany(slot=>OriginalSkinSurface(File.ReadAllBytes(original[slot]),true)).ToArray();
             result["sourceSkinSurface"]=original.Values.SelectMany(p=>OriginalSkinSurface(File.ReadAllBytes(p))).ToArray();
         }
         Aether.IO.AtomicFile.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
     }
-    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null);
+    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null,bool WaistPin=false,bool FittingSkin=false);
     public sealed record Face(int Id,int Submesh,bool Shaped,Vertex[] Corners);
     public sealed record Draw(int Mesh,bool Skin,Face[] Faces);
     public sealed record Job(string Source,string SourceSha256,string Output,string Report,string ChestOption,string LegOption,string[] LegOptions,
@@ -228,6 +231,24 @@ public static class AnalyzedWriter
         Dictionary<string,float> FinalWeights(Draw d,Vertex v,int capacity,Vector3 fitted,int[]? alternate=null,Vector3 sourceShift=default)
         {
             var ids=alternate??indicesByMesh[d.Mesh].AsSpan(3*v.NativeFace,3).ToArray();
+            if(v.FittingSkin)
+            {
+                if(!d.Skin || v.AfBary.Length!=3 || v.AfBary.Any(x=>!double.IsFinite(x)||x< -1e-6) || Math.Abs(v.AfBary.Sum()-1)>1e-6)
+                    throw new InvalidDataException("Invalid fitting skin address");
+                int topCount=charts["_top"].Render.Length;
+                bool top=v.AfFace<topCount;
+                return charts[top?"_top":"_dwn"].Motion(top?v.AfFace:v.AfFace-topCount,new Point(v.AfBary[1],v.AfBary[2]))
+                    .Where(p=>p.Value.Mass>0).ToDictionary(p=>p.Key,p=>(float)p.Value.Mass);
+            }
+            if(v.WaistPin)
+            {
+                if(v.AfBary.Length!=3 || v.AfBary.Count(w=>w==1)!=1 || v.AfBary.Count(w=>w==0)!=2)
+                    throw new InvalidDataException("Invalid waist vertex address");
+                var weights=charts["_top"].Motion(v.AfFace,new Point(v.AfBary[1],v.AfBary[2]))
+                    .Where(p=>p.Value.Mass>0).ToDictionary(p=>p.Key,p=>(float)p.Value.Mass);
+                if(weights.Count>capacity)throw new InvalidDataException("Waist influences exceed vertex capacity");
+                return weights;
+            }
             float blend=(float)Enumerable.Range(0,3).Where(k=>!protectedNative[d.Mesh].Contains(ids[k])).Sum(k=>v.Bary[k]);
             return finalMotion.Fit(V(v.SourcePositionMm)+sourceShift,fitted,V(v.SourceBodyAnchorMm),Weights(d,v,alternate),v.AfFace,new Point(v.AfBary[1],v.AfBary[2]),capacity,Math.Clamp(blend,0,1),skinGroups.Contains(v.Group));
         }
@@ -261,6 +282,7 @@ public static class AnalyzedWriter
             rebound=SkinDrawBindings.Add(rebound,bodies[slot],material,required,job.Meshes.Where(d=>d.Skin).Select(d=>d.Mesh).ToHashSet());
         }
         var meta=SecondSkinWriter.Parse(rebound);
+        var rangeOrigins=new Dictionary<int,int[]>();
         var draws=new List<LodMeshWriter.Draw>();var emitted=new List<(int Mesh,int Face,Vertex Vertex,NativeSkinChart.Influence[] Weights)>();var outputPoints=new List<Vector3>();var margin=Vector3.Zero;var vertexCompaction=new List<object>();
         foreach(var d in job.Meshes)
         {
@@ -321,10 +343,25 @@ public static class AnalyzedWriter
             // retain their identity and point to their actual buffer ranges.
             var schedule=(subcount==0?new[]{-1}:Enumerable.Range(sub,subcount)).OrderBy(domain=>d.Faces.Any(f=>f.Submesh==domain&&f.Shaped)?0:1)
                 .ThenBy(domain=>d.Faces.Count(f=>f.Submesh==domain&&!f.Shaped)).ToArray();
-            foreach(int domain in schedule)
+            var ranges=schedule.Select(domain=>(Domain:domain,Slot:domain-sub,
+                Faces:d.Faces.Where(f=>f.Submesh==domain).OrderByDescending(f=>f.Shaped).ToArray())).ToArray();
+            int lastShape=Array.FindLastIndex(ranges.SelectMany(r=>r.Faces).ToArray(), f=>f.Shaped);
+            if(subcount>1 && 3L*lastShape+2>ushort.MaxValue)
+            {
+                // Keep every triangle, but move the unshaped tails behind all
+                // shape references. Both spans inherit the same source mask.
+                var parts=ranges.SelectMany(r=>r.Faces.GroupBy(f=>f.Shaped)
+                    .Select(g=>(r.Domain,Shaped:g.Key,Faces:g.ToArray()))
+                    .DefaultIfEmpty((r.Domain,Shaped:false,Faces:Array.Empty<Face>())))
+                    .OrderByDescending(r=>r.Shaped).ToArray();
+                rangeOrigins[d.Mesh]=parts.Select(r=>r.Domain-sub).ToArray();
+                ranges=parts.Select((r,i)=>(r.Domain,Slot:i,r.Faces)).ToArray();
+                subs=new (int,int)[ranges.Length];
+            }
+            foreach(var range in ranges)
             {
                 int start=indices.Count;
-                foreach(var face in d.Faces.Where(f=>f.Submesh==domain).OrderByDescending(f=>f.Shaped))foreach(var v in face.Corners)
+                foreach(var face in range.Faces)foreach(var v in face.Corners)
                 {
                     int[] ids=indicesByMesh[d.Mesh].AsSpan(3*v.NativeFace,3).ToArray();var weights=groupWeights[v.Group];var position=V(v.PositionMm)/1000;var normal=Vector3.Normalize(V(v.Normal));
                     int id=Intern(Row(v,ids,weights,position,out var before),before,normal);int occurrence=indices.Count;indices.Add(id);
@@ -341,10 +378,13 @@ public static class AnalyzedWriter
                         var restGeometry=sourceGeometry[d.Mesh];
                         for(int k=0;k<3;k++)sourceShift+=(float)v.Bary[k]*(restGeometry.P[alternative[k]]-restGeometry.P[ids[k]]);
                         var alt=Pack(FinalWeights(d,v,groups[v.Group].Capacity,1000*(position+shift),alternative,sourceShift),groups[v.Group].Capacity);int variant=Intern(Row(v,alternative,alt,position+shift,out var oldPoint),oldPoint,normal);
-                        if(variant!=id)changes[name].Add((checked((ushort)occurrence),variant));
+                        if(variant==id)continue;
+                        if(occurrence>ushort.MaxValue)
+                            throw new InvalidDataException($"Refit exceeds the native shape index limit. Mesh {d.Mesh}, {name} needs index {occurrence}, maximum {ushort.MaxValue}.");
+                        changes[name].Add(((ushort)occurrence,variant));
                     }
                 }
-                if(subcount!=0)subs[domain-sub]=(start,indices.Count-start);
+                if(subcount!=0)subs[range.Slot]=(start,indices.Count-start);
             }
             if(indices.Count!=3*d.Faces.Length)throw new InvalidDataException("A native submesh was not emitted");
             byte[][] result=new byte[3][];
@@ -379,7 +419,7 @@ public static class AnalyzedWriter
             ushort EncodedIndex(int id)=>checked((ushort)remap[id]);
             draws.Add(new(d.Mesh,vertexCount,result,indices.Select(EncodedIndex).ToArray(),subs,changes.ToDictionary(p=>p.Key,p=>p.Value.Select(v=>(v.Base,EncodedIndex(v.Replace))).ToArray()),decl,d.Skin?skinFormat!.Strides:original.AsSpan(h+32,4).ToArray()));
         }
-        byte[] output=LodMeshWriter.Replace(rebound,draws);
+        byte[] output=LodMeshWriter.Replace(LodMeshWriter.ExpandRanges(rebound,rangeOrigins),draws);
         if(ModelLodTrimmer.LodCount(output)>1)output=ModelLodTrimmer.KeepLod0(output,out var refusal)??throw new InvalidDataException("Cannot emit fitted LOD0 alone: "+refusal);
         OrderSubmeshes(output);
         if(ModelPartReader.Read(output)==null)throw new InvalidDataException("Analyzed model failed native read-back");
@@ -418,9 +458,11 @@ public static class AnalyzedWriter
             }
             int originalHeader=source.MeshStart+36*d.Mesh,newHeader=check.MeshStart+36*d.Mesh;
             int count=BitConverter.ToUInt16(original,originalHeader+12),start=BitConverter.ToUInt16(original,originalHeader+10),newStart=BitConverter.ToUInt16(output,newHeader+10);
+            var owners=rangeOrigins.GetValueOrDefault(d.Mesh) ?? Enumerable.Range(0,count).ToArray();
+            count=owners.Length;
             if(count!=BitConverter.ToUInt16(output,newHeader+12))throw new InvalidDataException("Native submesh count changed");
             var submeshOrder=draws.Single(draw=>draw.Mesh==d.Mesh).Submeshes.Select((span,i)=>(span.First,i)).OrderBy(x=>x.First).Select(x=>x.i).ToArray();
-            for(int i=0;i<count;i++)if(BitConverter.ToUInt32(original,source.SubmeshStart+16*(start+submeshOrder[i])+8)!=BitConverter.ToUInt32(output,check.SubmeshStart+16*(newStart+i)+8))throw new InvalidDataException("Native submesh attribute masks changed");
+            for(int i=0;i<count;i++)if(BitConverter.ToUInt32(original,source.SubmeshStart+16*(start+owners[submeshOrder[i]])+8)!=BitConverter.ToUInt32(output,check.SubmeshStart+16*(newStart+i)+8))throw new InvalidDataException("Native submesh attribute masks changed");
         }
         if(positionError>1.0||normalError>.025)throw new InvalidDataException("Native encoding exceeds the fitted geometry/frame error budget");
         var minimum=outputPoints.Aggregate(new Vector3(float.PositiveInfinity),Vector3.Min);var maximum=outputPoints.Aggregate(new Vector3(float.NegativeInfinity),Vector3.Max);
@@ -455,7 +497,7 @@ public static class AnalyzedWriter
         var snapshot=new{schema=1,modelToMm=1000,sourcePath=Path.GetFullPath(job.Output),sha256=hash,exportAuditOnly=true,
             levels=new[]{new{id=0,meshes=Enumerable.Range(check.Lod0MeshIndex,check.Lod0MeshCount).Select(MeshSnapshot)}},tables=new{Bones=check.BoneNames,Materials=check.MatNames,Attributes=check.AttrNames}};
         Aether.IO.AtomicFile.WriteAllText(Path.Combine(Path.GetDirectoryName(job.Report)!,"native-snapshot.json"),JsonSerializer.Serialize(snapshot,Json));
-        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,movementMethod="Final fitted vertices: reconstructed source positions, exact selected AF body addresses, preserved garment influences and shared packed contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
+        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,splitSubmeshOrigins=rangeOrigins,movementMethod="Final fitted vertices: reconstructed source positions, exact selected AF body addresses, preserved garment influences and shared packed contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
             vertexCompaction,movementPacking=new{finalVertexGroups=groups.Count,garmentInfluenceReducedGroups=movementPacking.Count(p=>p.Reduced),maximumGarmentMassError=movementPacking.Max(p=>p.MassError)},
             readback=new{checkedCorners,maximumPositionErrorMm=positionError,maximumNormalVectorError=normalError,maximumSkinUvChannelError=skinUvError,maximumSkinColourError=skinColourError,skinUvChannelsVerified=true,skinColoursVerified=true,weightsAndSubmeshMasksVerified=true},
             faceOrder=emitted.Chunk(3).Select(c=>new{mesh=c[0].Mesh,face=c[0].Face})};

@@ -115,6 +115,10 @@ def constrain(flat,t,candidate,skin,fixed,w,spacing=None,smoothing_mm=3.,cloth_f
     if not free.any():
         return candidate.copy(),dict(method='native-frame-shape-bounded-source-clearance',iterations=0,maximumClearanceDeficitMm=float(np.maximum(bound,0).max(initial=0)))
     C=diags(1/authority[active])@C[active];bound=bound[active]/authority[active]
+    if detect_stall:
+        from layer_acceleration import infeasible
+        if infeasible(C,bound,tolerance):
+            raise BoundedRepairStalled(dict(detector="infeasible bounded constraints",iteration=0))
     L,mass=operator(flat,t);sv=np.zeros(count,bool);sv[np.unique(t[skin])]=True
     Q=(B.T@kron(diags(mass*np.where(sv,1.,cloth_fidelity))+smoothing_mm**2*L,eye(3),format='csc')@B).tocsc();Q/=max(float(np.median(Q.diagonal())),1e-6)
     checkpoint=BoundedProgress(tolerance,maximum_iterations) if detect_stall else None

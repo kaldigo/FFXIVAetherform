@@ -35,9 +35,13 @@ def tri_frame(p):
     return np.stack([t,np.cross(n,t),n],axis=-1)
 
 
+def packed(p):
+    """Match AnalyzedWriter's float32 millimetres and subsequent model-unit division."""
+    return (p.astype(np.float32) / np.float32(1000.)).astype(np.float64) * 1000.
+
 class Contact:
     def __init__(self, mesh, source, zones, addresses, groups, seam_edges):
-        self.p = mesh["position"]
+        self.p = packed(mesh["position"])
         self.tri = mesh["triangles"]
         self.rest = source["position"]
         self.flat = source["flatPosition"]
@@ -135,6 +139,11 @@ def contact_binding(stock,fit,zone,decision,links):
     active=weight>1.e-8
     chosen,j,b,weight,own=[x[active] for x in (chosen,j,b,weight,own)]
     addr,_,_=project_native_points(stock,native[j],b)
+    if 'overlayOwner' in stock:
+        direct = stock['overlayOwner'][chosen]
+        valid = direct >= 0
+        addr = sparse.diags((~valid).astype(float)) @ addr + sparse.csr_matrix(
+            (np.ones(valid.sum()),(np.flatnonzero(valid),direct[valid])), shape=addr.shape)
     weighted=sparse.csr_matrix((weight,(chosen,np.arange(len(chosen)))),shape=(n,len(chosen)))
     diagonal=np.ones(n);diagonal[chosen]-=weight
     priority=np.zeros(n);priority[chosen]=weight;priority[hosts]=2.
@@ -161,7 +170,10 @@ class LocalChecks:
         self.tree=cKDTree(self.center)
         self.max_radius=radius.max()
         self.neighbors={}
+        self.incidence = sparse.csr_matrix((np.ones(self.t.size, bool),
+            (self.t.ravel(), np.repeat(np.arange(len(self.t)),3))), shape=(len(c.p),len(self.t)))
         self.before=key(c.initial_pairs)
+        self.protected_hidden = np.empty(0, dtype=np.int64)
         self.rest=c.rest[self.t]
         self.audit_checks=0
         self.body_checks=0
@@ -169,7 +181,7 @@ class LocalChecks:
         self.near={}
         self.labels=np.asarray(c.skin,dtype=bool)
         faces=atlas["bodyTriangles"]
-        self.source_body=atlas["mappedPosition"][faces]
+        self.source_body=atlas["vanilla"]
         self.target_body=atlas["targetPosition"][faces]
         self.seam=c.boundary
         self.gap=np.linalg.norm(c.p[self.seam[:,0]]-c.p[self.seam[:,1]],axis=1)
@@ -198,7 +210,7 @@ class LocalChecks:
         if not len(near):
             return True
         self.body_checks+=1
-        samples=samples_for(near,self.c.rest,self.t,self.source_body)
+        samples=samples_for(near,self.c.flat,self.t,self.source_body)
         if not samples.shape[0]:
             return True
         before=signed_samples(samples@self.c.p,self.target_body)
@@ -207,17 +219,20 @@ class LocalChecks:
 
     def validate(self,p,prior,targets):
         self.audit_checks+=1
-        delta=np.linalg.norm(p-prior,axis=1)
-        changed=np.flatnonzero((delta[self.t]>1.e-8).any(axis=1))
+        p, prior = packed(p), packed(prior)
+        step = p-prior
+        delta = np.einsum('ij,ij->i',step,step)>1.e-16
+        moved = np.flatnonzero(delta)
+        changed = np.unique(self.incidence[moved].indices)
         if not len(changed):
             return None,np.empty((0,2),int)
-        if np.linalg.norm(p-self.c.p,axis=1).max()>max_displacement+1.e-8:
+        if np.linalg.norm(p[moved]-self.c.p[moved],axis=1).max()>max_displacement+1.e-8:
             return None,np.empty((0,2),int)
         A=p[self.t[changed]]
         flip=(self.c.normal0[changed]*normal(A)).sum(axis=1)<=0
         if (flip&~self.c.initial_flags[changed]).any():
             return None,np.empty((0,2),int)
-        seams=(delta[self.seam]>1.e-8).any(axis=1)
+        seams=delta[self.seam].any(axis=1)
         edges=self.seam[seams]
         if (np.linalg.norm(p[edges[:,0]]-p[edges[:,1]],axis=1)-self.gap[seams]>.075).any():
             return None,np.empty((0,2),int)
@@ -239,7 +254,10 @@ class LocalChecks:
                 _,before_len=segments(prior[self.t[present[:,0]]],prior[self.t[present[:,1]]])
                 _,after_len=segments(p[self.t[present[:,0]]],p[self.t[present[:,1]]])
                 # Keep nearby sub-threshold contact from growing into a new reportable crossing.
-                grew=present[(before_len<.5)&(after_len>=.5)]
+                protected = before_len < .5
+                if len(self.protected_hidden):
+                    protected |= np.isin(key(present), self.protected_hidden)
+                grew=present[protected & (after_len>=.5)]
                 if len(grew):
                     return None,grew
         _,lengths=segments(p[self.t[targets[:,0]]],p[self.t[targets[:,1]]])
@@ -277,7 +295,7 @@ def directions(c,p,pair):
     return np.asarray(unique[:4]),gapgoal
 
 
-def patch(c,p,pairs,rings,cap,operator,rep,L,adj,fixed,axis_selector):
+def patch(c,p,pairs,rings,cap,operator,rep,L,adj,fixed,axis_selector,iterations=70):
     idx=c.tri[pairs]
     support=np.unique(operator[idx.ravel()].indices)
     selected=np.zeros(len(rep),bool);selected[support]=True
@@ -295,16 +313,19 @@ def patch(c,p,pairs,rings,cap,operator,rep,L,adj,fixed,axis_selector):
     M=M[live]
     axes=np.repeat(np.array([axis_selector(pair,p,'fit') for pair in pairs]),9,axis=0)[live]
     depths=np.einsum('ij,ij->i',p[a[live]]-p[b[live]],axes)
+    # Near-coincident linings have far less headroom than an ordinary contact.
+    clearance = np.clip(-.1*depths, .0005, .015)
     rho=8.
     system=(1.4*L[free][:,free]+(.35+rho)*sparse.eye(len(free))+rho*(M.T@M)).tocsc()
     solve=factorized(system)
     gap=np.zeros((len(depths),3));dual=gap.copy()
     update=np.zeros((len(free),3));bounded=update.copy();limit=update.copy()
-    for _ in range(70):
-        update=solve(rho*(M.T@(gap-dual)+bounded-limit))
+    transpose = M.T
+    for _ in range(iterations):
+        update=solve(rho*(transpose@(gap-dual)+bounded-limit))
         v=M@update
         gap=v+dual
-        gap+=np.maximum(.015-depths-np.einsum('ij,ij->i',gap,axes),0.)[:,None]*axes
+        gap+=np.maximum(clearance-depths-np.einsum('ij,ij->i',gap,axes),0.)[:,None]*axes
         dual+=v-gap
         bounded=update+limit
         bounded*=np.minimum(cap/np.maximum(np.linalg.norm(bounded,axis=1),1.e-12),1.)[:,None]
@@ -322,21 +343,125 @@ def neighborhoods(c,pairs,operator):
     return [pairs[labels==i] for i in np.unique(labels)]
 
 
+def contact_decision(native, labels, active):
+    """Extend the primary binding to both faces of nearby secondary assemblies."""
+    decision = dict(primary_host_zones=[], primary_follower_zones=[], detected_zones=[])
+    if not active:
+        return decision
+    primary = active[0]
+    decision.update(primary_host_zones=primary["host_zones"],
+                    primary_follower_zones=primary["follower_zones"])
+    if len(active) == 1:
+        return decision
+    primary_faces = native[np.isin(labels, primary["host_zones"] + primary["follower_zones"])]
+    secondary = set()
+    for group in active[1:]:
+        members = group["host_zones"] + group["follower_zones"]
+        cells = native[np.isin(labels, members)]
+        if not len(cells) or not len(primary_faces):
+            continue
+        probes = np.concatenate((cells.reshape(-1,3), cells.mean(axis=1)))
+        distance, _, _ = closest_surface(probes, primary_faces)
+        if (distance <= 8.).any():
+            secondary.update(members)
+    decision["detected_zones"] = sorted(secondary)
+    return decision
+
+
+def restore_folds(c, active, op, rep, alias, locked, local, start):
+    """Restore a folded sheet from its rest shape before locking its offset for contact.
+
+    Try translation and rigid alignment across the whole neighbourhood. The
+    same spatial falloff applies to both sides. Preserve skin and sewn copies.
+    """
+    p, remaining = c.p, c.targets
+    shared_zones = [z for group in active for z in group["host_zones"]+group["follower_zones"]]
+    if not shared_zones:
+        return p, remaining
+    rest_tree = cKDTree(c.rest)
+    locked_mask=np.isin(alias,locked)
+    for group in sorted(neighborhoods(c, remaining, op),key=len,reverse=True):
+        if len(group)<5 or perf_counter()-start>4.:
+            break
+        labels = c.zone[group]
+        if not np.any((labels[:,0] == labels[:,1]) & np.isin(labels[:,0], shared_zones)):
+            continue
+        best=len(remaining)
+        winner=None
+        ids=np.unique(c.tri[group])
+        delta=(p-c.rest)[ids]
+        center=(delta.max(0)+delta.min(0))*.5
+        if np.linalg.norm(delta-center,axis=1).max()>9.:
+            continue
+        near=rest_tree.query_ball_point(c.rest[ids],35.)
+        around=np.unique(np.concatenate(near))
+        dist=cKDTree(c.rest[ids]).query(c.rest[around])[0]
+        origin = c.rest[ids].mean(axis=0)
+        x=c.rest[ids]-origin
+        u,_,vt=np.linalg.svd(x.T@(p[ids]-p[ids].mean(axis=0)))
+        if np.linalg.det(u@vt)<0: u[:,-1]*=-1
+        aligned = (c.rest[around]-origin)@(u@vt)+p[ids].mean(axis=0)
+        for radius, rigid in ((18.,False),(18.,True),(34.,True),(9.,True),(4.,True),(4.,False),(9.,False),(26.,False),(6.,True),(2.,True),(1.,False),(2.,False),(12.,True)):
+            mix=fade(1.-dist/radius)
+            step=np.zeros_like(p)
+            step[around]=mix[:,None]*(aligned-p[around] if rigid else center-(p-c.rest)[around])
+            step=step[rep[alias]]
+            step[locked_mask]=0.
+            step*=np.minimum(1.,max_displacement/np.maximum(np.linalg.norm(step,axis=1),1.e-12))[:,None]
+            for scale in (1.,.96,.85,.6):
+                proposed=p+scale*step
+                leftover, conflicts=local.validate(proposed,p,remaining)
+                if leftover is not None and len(leftover)<best:
+                    best=len(leftover)
+                    winner=proposed,leftover
+                if not len(conflicts):break
+            if best<=len(remaining)-len(group):
+                break
+        if winner:
+            p,remaining=winner
+    return p, remaining
+
+
+def crossing_change_safe(tri, start, end, old, new, stats):
+    """Compare the two packed audits, including intersections hidden at the start."""
+    previous = old["crossings"][old["exterior"]]
+    current = new["crossings"][new["exterior"]]
+    exposed = ~np.isin(key(current), key(previous))
+    created = ~np.isin(key(new["crossings"]), key(old["crossings"]))
+    stats.update(same_regions=not exposed.any(), newly_exposed=int(exposed.sum()),
+                 new_intersections=int(created.sum()))
+    if created.any() or len(current) >= len(previous):
+        return False
+    if not exposed.any():
+        return True
+
+    # Removing a blocker can reveal a stationary intersection. Measure only
+    # audited pairs, without another search or visibility pass.
+    def lengths(position, pairs):
+        return segments(position[tri[pairs[:, 0]]], position[tri[pairs[:, 1]]])[1]
+
+    before = lengths(start, previous)
+    after = lengths(end, current)
+    hidden = lengths(start, current[exposed])
+    stats.update(exterior_length_before_mm=float(before.sum()),
+                 exterior_length_after_mm=float(after.sum()))
+    return bool(after.sum() < before.sum() and np.all(after[exposed] <= hidden + 1.e-8))
+
+
+
 def repair(mesh, source, features, zones, atlas, before, addresses, links, drape_report):
     groups = drape_report["shared_groups"]
     c = Contact(mesh, source, zones, addresses, groups, links[2])
     if not len(c.targets):
         return mesh["position"], before
 
-    decision = dict(primary_host_zones=[], primary_follower_zones=[], detected_zones=[])
     active = drape_report.get("driver", {}).get("draped_groups", [])
-    if active:
-        primary = active[0]
-        decision.update(primary_host_zones=primary["host_zones"],
-                        primary_follower_zones=primary["follower_zones"],
-                        detected_zones=sorted({zone for group in active[1:] for zone in group["follower_zones"]}))
-    op, rep, alias, binding, _ = contact_binding(source, mesh, c.native_zones, decision, links)
+    decision = contact_decision(source["sourcePosition"], c.native_zones, active)
+    op, rep, alias, binding, secondary_count = contact_binding(source, mesh, c.native_zones, decision, links)
+    drape_report["contact_binding"] = dict(decision, secondary_vertices=secondary_count)
     locked = np.unique(alias[c.tri[c.skin]])
+    if "waist" in atlas:
+        locked = np.union1d(locked, alias[atlas["waist"].ids])
     edges = np.unique(np.sort(alias[c.edges], axis=1), axis=0)
     edges = edges[edges[:,0] != edges[:,1]]
     D = sparse.csr_matrix((np.tile([1., -1.], len(edges)), (np.repeat(np.arange(len(edges)),2), edges.ravel())),
@@ -346,12 +471,26 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
     adj.setdiag(0)
     adj.eliminate_zeros()
     local = LocalChecks(c, atlas)
-    p = c.p
-    remaining = c.targets
     start = perf_counter()
-    for sweep in range(3):
+    # Incomplete sheet coverage leaves hidden intersections at the transition.
+    # Keep those fixed or clear them together with the exterior patch.
+    incomplete = bool(drape_report.get("overlay", {}).get("coupled_fallback"))
+    if incomplete:
+        local.protected_hidden = np.setdiff1d(local.before, key(c.targets))
+    radii = ((1, .9), (2, .45), (3, .9)) if incomplete else ((2, .45), (3, 1.1))
+    iterations = 50 if incomplete else 70
+    initial, remaining = restore_folds(c, active, op, rep, alias, locked, local, start)
+    p = initial
+    stats = drape_report["contact_search"] = dict(before=before, after_fold_restore=len(remaining),
+        max_fold_adjustment_mm=float(np.linalg.norm(initial-c.p,axis=1).max(initial=0.)))
+    for sweep in range(4):
         changed = False
-        for group in sorted(neighborhoods(c, remaining, op), key=len):
+        if not len(remaining) or perf_counter()-start > search_budget:
+            break
+        # A connected group can contain contacts with incompatible axes.
+        # Retry individual pairs once, then rebuild the smaller groups.
+        groups = [pair[None,:] for pair in remaining] if sweep == 1 else neighborhoods(c, remaining, op)
+        for group in sorted(groups, key=len):
             if perf_counter()-start > search_budget or not len(remaining):
                 break
             targets = group[np.isin(key(group), key(remaining))]
@@ -367,24 +506,30 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
                 return modes[address][min(mode, len(modes[address])-1)]
 
             found = False
-            for mode in range(4 if sweep else 2):
-                for radius, cap in ((2, .45), (3, 1.1)):
+            for mode in range((2, 1, 4, 4)[sweep]):
+                for radius, cap in radii:
                     for hold in (None, 0, 1):
                         frozen = op[c.tri[targets[:,hold]].ravel()].indices if hold is not None else np.empty(0,int)
                         fixed = np.union1d(locked, frozen)
-                        step = patch(c, p, targets, radius, cap, op, rep, L, adj, fixed, choose) - p
-                        for scale in (.4, 1., .18, .7):
+                        step = patch(c, p, targets, radius, cap, op, rep, L, adj, fixed, choose, iterations) - p
+                        for scale in (1., .4, 1.08, .18, .7):
                             proposed = p + scale*step
-                            faces = proposed[c.tri[targets]]
+                            faces = packed(proposed[c.tri[targets]])
                             _, lengths = segments(faces[:,0], faces[:,1])
                             if not (lengths < .5).any():
                                 continue
                             leftover, new = local.validate(proposed, p, remaining)
-                            if leftover is None and 0 < len(new) <= len(targets)+4:
-                                affected = np.unique(np.vstack((targets, new)), axis=0)
-                                checked = patch(c, p, affected, radius, cap, op, rep, L, adj, fixed, choose)
+                            affected = targets
+                            for _ in range(3 if scale==1. else 1):
+                                if leftover is not None or not 0 < len(new) <= len(targets)+6:
+                                    break
+                                merged = np.unique(np.vstack((affected, new)), axis=0)
+                                if len(merged)==len(affected):
+                                    break
+                                affected = merged
+                                checked = patch(c, p, affected, radius, cap, op, rep, L, adj, fixed, choose, iterations)
                                 checked = p + scale*(checked-p)
-                                leftover, _ = local.validate(checked, p, remaining)
+                                leftover, new = local.validate(checked, p, remaining)
                                 if leftover is not None:
                                     proposed = checked
                             if leftover is not None:
@@ -394,22 +539,25 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
                         if found or perf_counter()-start > search_budget: break
                     if found or perf_counter()-start > search_budget: break
                 if found or perf_counter()-start > search_budget: break
-        if not changed or not len(remaining):
+        stats.update(sweeps=sweep+1, checks=local.audit_checks, remaining=len(remaining))
+        if not len(remaining) or (not changed and sweep>=2):
             break
     if np.array_equal(p, c.p):
         return c.p, before
     if binding is not None:
         chosen, addr, full = binding
-        drift = np.linalg.norm(((p-c.p)[chosen]-addr@(p-c.p))[full], axis=1).max(initial=0.)
+        drift = np.linalg.norm(((p-initial)[chosen]-addr@(p-initial))[full], axis=1).max(initial=0.)
+        stats["binding_drift_mm"] = float(drift)
         if drift >= 1.e-8:
             return c.p, before
-    measured, new = audit({**mesh, "position": p}, source, features, zones, atlas, with_addresses=True)
-    crossings = new["crossings"][new["exterior"]]
-    same_regions = np.isin(key(crossings), key(c.targets)).all()
-    accepted = (same_regions and measured["exterior_cloth"] < before["exterior_cloth"] and
+    final = packed(p)
+    measured, new = audit({**mesh, "position": final}, source, features, zones, atlas, with_addresses=True)
+    safe = crossing_change_safe(c.tri, c.p, final, addresses, new, stats)
+    accepted = (safe and measured["exterior_cloth"] <= before["exterior_cloth"] and
                 measured["exterior_skin"] == 0 and measured["open_seams"] == 0 and
                 measured["orientation_flags"] <= before["orientation_flags"] and
                 measured["all_crossings"] <= before["all_crossings"] and
                 measured["deepest_body_probe_mm"] <= before["deepest_body_probe_mm"]+.05 and
                 new["body_centres"] <= addresses["body_centres"])
+    stats.update(accepted=bool(accepted), candidate=measured)
     return (p, measured) if accepted else (c.p, before)

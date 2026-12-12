@@ -26,6 +26,8 @@ def build(base,body,output,version,*,v4_preview=False):
     generic.update(zoneBodyReference='data/zone-body.map.gz',skinUvConvention='ffxiv-mirrored-skin',reconstructionNormalInput='neutral',densityFactor=1.)
     if v4_preview:
         generic['resolver']='ring-v4'
+        if not list((bundle/'python/Lib/site-packages/shapely').glob('lib*.pyd')):
+            raise ValueError('V4 requires the Shapely 2.1.2 Windows wheel in the embedded Python site-packages')
     (engine/'data/runtime-pipeline.json').write_text(json.dumps(generic,indent=2)+'\n')
     for p in (ROOT/'runtime/refit').glob('*.py'):shutil.copy2(p,engine/p.name)
     for p in (ROOT/'tools/zone-analysis').glob('zone_*.py'):shutil.copy2(p,engine/p.name)

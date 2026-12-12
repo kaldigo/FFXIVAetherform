@@ -11,7 +11,7 @@ PROBE_BARY = np.array([[1/3, 1/3, 1/3], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6]
 
 
 def arap(rest, triangles, guide, seams, iterations=8, contour=None, strip_faces=None,
-         contact=None, initial=None):
+         contact=None, initial=None, pins=None):
     """Uniform edge ARAP with soft spatial guides and source seam offset constraints."""
     edges = np.unique(np.sort(triangles[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1), axis=0)
     a, b = edges.T
@@ -52,7 +52,18 @@ def arap(rest, triangles, guide, seams, iterations=8, contour=None, strip_faces=
 
         contact_points = project(sample @ current)
         dual = np.zeros_like(contact_points)
-    solve = factorized(system)
+    if pins is not None and len(pins[0]):
+        fixed, values = pins
+        free = np.setdiff1d(np.arange(len(rest)), fixed)
+        offset = system.tocsr()[free][:,fixed] @ values
+        reduced = factorized(system.tocsr()[free][:,free].tocsc())
+        def solve(rhs):
+            result = np.empty_like(rhs)
+            result[free] = reduced(rhs[free] - offset)
+            result[fixed] = values
+            return result
+    else:
+        solve = factorized(system)
     rest_edge = rest[a] - rest[b]
     changes = []
     for _ in range(iterations):

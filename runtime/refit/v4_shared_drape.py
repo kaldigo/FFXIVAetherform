@@ -181,9 +181,6 @@ def project_field(basis, shape, samples, direction, minimum, proposed):
 
 
 def solve_drape_contacts(reference, proposed, anchors, triangles, weld, rest, samples, body, rounds):
-    # Load lazily to keep the original ARAP path independent of the shared field.
-    from try_whole_coat_clearance import new_layer_pairs, layer_contacts, orientation_contacts
-
     basis, shape = grid_for(reference, anchors)
     body_normals = normals(body)
     source_normals = normals(rest[triangles])
@@ -193,6 +190,8 @@ def solve_drape_contacts(reference, proposed, anchors, triangles, weld, rest, sa
     held_orientation = np.empty(0,int)
     for step in range(6):
         _, _, _, hit, norm, gap = surface(samples@result, body, body_normals)
+        gap += samples.allowed_depth
+        hit -= samples.allowed_depth[:,None]*norm
         body_hits = gap < -.1
         changed = np.flatnonzero((np.linalg.norm(result-reference,axis=1)[triangles]>.015).any(axis=1))
         crossings = new_layer_pairs(result, triangles, weld, reference, rest, changed)
@@ -420,6 +419,8 @@ def corrections(pair, driver, position, reference, rest, weld, samples, body, bo
     triangles = pair.triangles
     if samples.shape[0]:
         _, _, _, hit, direction, gap = surface(samples @ position, body, body_normals)
+        gap += samples.allowed_depth
+        hit -= samples.allowed_depth[:,None]*direction
         held['body'] |= gap < .45
         use = held['body']
         body_rows = (samples[use], direction[use], np.einsum('ij,ij->i', hit[use], direction[use])+.14)
@@ -515,7 +516,7 @@ def infer_transition(points, faces, source_body, support_y):
     """Walk the steady body-clearance trend down from the analyzed suppo"""
     cells = points[faces]
     centers = cells.mean(axis=1)
-    clearance = signed_samples(centers,source_body)
+    clearance = source_body.gap(centers)
     area = areas(cells)
     y = centers[:,1]
     step = 10.
@@ -594,12 +595,21 @@ def solve_handoff(**context):
     body_relative=np.isin(zones,[x['id'] for x in garment['zones']
                                 if x.get('effectiveModel',x['model']) in ('skin','body-relative')])
     support=np.concatenate([np.asarray(analysis['zones'][z]['support']['points']) for z in sorted(host)])
-    top,bottom,_=infer_transition(rest,triangles[host_faces],source_body,support[:,1])
+    top,bottom,_=infer_transition(mesh["flatPosition"],triangles[host_faces],source_body,support[:,1])
     print('Automatic source handoff', top, bottom, flush=True)
     at_waist = np.zeros(len(rest),bool)
     at_waist[triangles[assembly&(rest[triangles,1].max(axis=1)>=top)]]=True
     at_waist[triangles[body_relative]]=True
-    held=keep_driver_stencil(at_waist,shared)
+    # Waist constraints on decorative followers must not lock the parent
+    # through the wider rotation stencil. Preserve shared roots and seams.
+    groups_found = garment.get('detectedAssemblies', []) + garment.get('nestedAssemblies', [])
+    accessories = {i for g in groups_found for i in g['members']} & assembly_zones
+    host_mask = at_waist.copy()
+    if accessories:
+        aux = np.isin(zones, sorted(accessories))
+        only = np.setdiff1d(np.unique(triangles[aux]), np.unique(triangles[~aux]))
+        host_mask[np.intersect1d(only, shared.followers)] = False
+    held=keep_driver_stencil(host_mask,shared)
     original_address=pair.reduction[outer]
     held|=protected[original_address]
     for z in host:
@@ -645,8 +655,8 @@ def solve_handoff(**context):
 
     round_log=[]
     target_normal=normals(target_body)
-    native_center=rest[triangles[cloth]].mean(axis=1)
-    native_gap=signed_samples(native_center,source_body)
+    native_center=mesh["flatPosition"][triangles[cloth]].mean(axis=1)
+    native_gap=source_body.gap(native_center)
 
     def emit(q):
         emitted=shared.emit(q)+residual
@@ -659,7 +669,7 @@ def solve_handoff(**context):
     centers=candidate[triangles[cloth]].mean(axis=1)
     near=signed_samples(centers,target_body)<9.
     inspect=cloth[(near&(native_gap>=-.25))&((moved[triangles[cloth]]>.001).any(axis=1)|assembly[cloth])]
-    samples=samples_for(inspect,rest,triangles,source_body)
+    samples=samples_for(inspect,mesh["flatPosition"],triangles,source_body)
     nearby_skin=np.empty(0,dtype=int)
     if skin.any():
         skin_points=candidate[triangles[skin]].reshape(-1,3)
@@ -684,6 +694,8 @@ def solve_handoff(**context):
     for step in range(5):
         candidate=emit(driver)
         _,_,_,hit,direction,gap=surface(samples@candidate,target_body,target_normal)
+        gap += samples.allowed_depth
+        hit -= samples.allowed_depth[:,None]*direction
         bad=gap<-.1
         if len(nearby_skin):
             pairs=new_layer_pairs(candidate,triangles,weld,baseline,rest,nearby_skin)
@@ -756,11 +768,11 @@ def fallback_shared(**ctx):
     moving=cloth[(np.linalg.norm(emitted-baseline,axis=1)[tri[cloth]]>1e-8).any(axis=1)]
     if not len(moving):
         return emitted,anchors,report,[]
-    native_gap=signed_samples(rest[tri[cloth]].mean(axis=1),source)
+    native_gap=source.gap(mesh["flatPosition"][tri[cloth]].mean(axis=1))
     fitted_gap=signed_samples(baseline[tri[cloth]].mean(axis=1),target)
     proposed_gap=signed_samples(emitted[tri[moving]].mean(axis=1),target)
     near=np.union1d(cloth[(native_gap>=-.25)&(fitted_gap<1.3)],moving[proposed_gap<3.])
-    samples=samples_for(near,rest,tri,source)
+    samples=samples_for(near,mesh["flatPosition"],tri,source)
     basis,shape=grid_for(fitted,anchors)
     def update(_, rows):
         return project_field(basis,shape,*rows,proposed)

@@ -10,7 +10,10 @@ namespace Aetherform;
 // Every incoming source is inspected and analyzed. Only shared body assets persist.
 internal sealed class RuntimeRefitService : IDisposable
 {
-    internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline,string GeometryMethod="source-zones-neutral-1x");
+    internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline,string GeometryMethod="source-zones-neutral-1x")
+    {
+        internal Func<string,object[]>? CaptureIndexMaps { get; init; }
+    }
     private readonly string config;
     private readonly string pluginDirectory;
     private readonly Func<string,string,object[]>? visibilityStates;
@@ -81,6 +84,8 @@ internal sealed class RuntimeRefitService : IDisposable
             var configuration=pipeline.RootElement.Deserialize<Dictionary<string,object>>()!;
             string snapshot=RuntimeSource.Inspect(input,Path.Combine(job,"incoming"));
             configuration["snapshot"]=snapshot;configuration["assets"]=Path.Combine(job,"incoming","materials");
+            if (entry.GeometryMethod == "ring-v4-adaptive" && entry.CaptureIndexMaps != null)
+                configuration["indexMaps"] = entry.CaptureIndexMaps(Path.Combine(job,"incoming","materials"));
             configuration["densityGroups"]=new[]{slot is "_dwn" or "_sho"?"legs":"top"};
             configuration["nativeVisibilityStates"]=visibilityStates?.Invoke(gamePath,slot)??[];
             string nativeBodies=Path.Combine(job,"native-bodies.json");

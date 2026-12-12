@@ -13,13 +13,13 @@ def frames(triangles):
     return np.stack((along, np.cross(normal, along), normal), axis=1)
 
 
-def bind_attachments(topo, zones, analysis, drape_zones, host_zones, resolve_seams, canonical):
+def bind_attachments(topo, zones, analysis, drape_zones, host_zones, resolve_seams, canonical, sheet_zones=frozenset()):
     triangles, source = topo['triangles'], topo['position']
     labels = zones[topo['sourceFace']]
     attachments = {}
     for zone in analysis['zones']:
         parent = zone.get('carrier', {}).get('zone')
-        if parent in drape_zones:
+        if parent in drape_zones and zone["id"] not in sheet_zones:
             attachments[zone['id']] = parent
     active_carrier = np.isin(labels, tuple(drape_zones))
     candidates = np.unique(triangles[active_carrier])
@@ -107,6 +107,9 @@ def move_attachments(base_position, binding, mode, settled):
 
 
 def ordinary_bindings(topo, zones, analysis, groups, hanging):
+    # A sheet may have a support on another assembly. It already received
+    # its deformation from its own driver and must not be transported twice.
+    used={z for g in groups for z in g['host_zones']+g['follower_zones']}
     all_bindings=[]
     attachments={}
     for group in groups:
@@ -114,15 +117,14 @@ def ordinary_bindings(topo, zones, analysis, groups, hanging):
         assembly=host|set(group['follower_zones'])
         if not any(row.get('carrier',{}).get('zone') in assembly for row in analysis['zones']):
             continue
-        all_bind, attached=bind_attachments(topo,zones,analysis,assembly,sorted(host),True,True)
+        all_bind, attached=bind_attachments(topo,zones,analysis,assembly,sorted(host),True,True,used)
         attachments.update(attached)
         if all_bind:
             all_bindings.append((sorted(host),all_bind))
-    used={z for g in groups for z in g['host_zones']+g['follower_zones']}
     for z in sorted(set(hanging)-used):
         if not any(row.get('carrier',{}).get('zone') == z for row in analysis['zones']):
             continue
-        all_bind,attached=bind_attachments(topo,zones,analysis,{z},[z],True,True)
+        all_bind,attached=bind_attachments(topo,zones,analysis,{z},[z],True,True,used)
         attachments.update(attached)
         if all_bind:
             all_bindings.append(([z],all_bind))
@@ -144,7 +146,7 @@ def apply_ordinary(body, topo, baseline, prefit, bindings, store, zones, analysi
             if not len(support):
                 support=rest[ht].reshape(-1,3)
             try:
-                high,low,_=infer_transition(rest,ht,body,support[:,1])
+                high,low,_=infer_transition(topo["flat"],ht,body,support[:,1])
             except (IndexError,ValueError):
                 high=float(np.median(support[:,1]))
                 low=high-40.
@@ -178,5 +180,5 @@ def transport(mesh, fit, prefit, analysis, atlas, report):
     live = {tuple(sorted(group["host_zones"])) for group in store["draped_groups"]}
     live.update((zone,) for zone in hanging if zone not in handled)
     bindings = [(hosts, entries) for hosts, entries in bindings if tuple(hosts) in live]
-    body = atlas["mappedPosition"][atlas["bodyTriangles"]]
+    body = atlas["vanilla"]
     return apply_ordinary(body, topo, {"position": fit}, prefit, bindings, store, zones, analysis)

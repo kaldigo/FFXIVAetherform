@@ -211,13 +211,13 @@ def audit(fit, source, features, zones, atlas, *, with_addresses=False):
     exterior = use[(sight(geometry, points.reshape(-1, 3)).reshape(-1, 3) >= 0).any(axis=1)]
     skin_crossings = skin_faces[crossings[exterior]].any(axis=1)
     body_triangles = atlas["bodyTriangles"]
-    source_body = atlas["mappedPosition"][body_triangles]
+    source_body = atlas["vanilla"]
     target_body = atlas["targetPosition"][body_triangles]
     cloth = np.flatnonzero(cloth_faces)
-    original_clearance = signed_samples(rest[triangles[cloth]].mean(axis=1), source_body)
+    original_clearance = source_body.gap(flat[triangles[cloth]].mean(axis=1))
     final_clearance = signed_samples(geometry[cloth].mean(axis=1), target_body)
     near = cloth[(original_clearance >= -.75) & (final_clearance < 3.)]
-    samples = samples_for(near, rest, triangles, source_body)
+    samples = samples_for(near, flat, triangles, source_body)
     body_probes = signed_samples(samples@positions, target_body)
     orientation = np.einsum("ij,ij->i", face_cross(rest, triangles),
                             face_cross(positions, triangles)) <= 0.
@@ -226,6 +226,7 @@ def audit(fit, source, features, zones, atlas, *, with_addresses=False):
                 for i, left in enumerate(copies) for right in copies[i+1:]
                 if np.linalg.norm(rest[left]-rest[right], axis=1).max() <= .08]
     seam = np.asarray(matching, dtype=int).reshape(-1, 2, 2)
+    print('Flag locations',int(orientation.sum()),geometry[orientation].mean(1)[:6].round(1).tolist(),flush=True)
     source_gap = np.linalg.norm(rest[seam[:, 0]]-rest[seam[:, 1]], axis=2)
     current_gap = np.linalg.norm(positions[seam[:, 0]]-positions[seam[:, 1]], axis=2)
     growing = np.flatnonzero((current_gap-source_gap).max(axis=1) > .1)

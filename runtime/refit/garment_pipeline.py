@@ -62,7 +62,7 @@ def reconstruction_field(source,snapshot,assets,mode='neutral'):
     return field
 
 
-def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral', *, preserve_source_clearance=False, adjust_lining=None):
+def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral', *, preserve_source_clearance=False, adjust_lining=None, panel=None):
     out=Path(output)
     if out.exists():raise ValueError('Use a new reconstruction output directory')
     from array_archive import cache_arrays
@@ -98,7 +98,14 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     from garment_contact_contours import contact_spacing
     spacing,paired_spacing_report=contact_spacing(control['position'],contact,spacing)
     fixed=np.zeros(len(baseline),bool);fixed[native_ids]=True
+    pins = analysis.get('waistPins', [])
+    fixed[pins] = True
+    baseline[pins] = control['position'][pins]
     baseline,spacing_report=project_spacing(control['position'],ct,baseline,spacing,fixed)
+    if panel is not None:
+        baseline = panel.scaffold(baseline)
+        panel.base = baseline.copy()
+        panel.free = np.setdiff1d(panel.ids, panel.sewn)
     spacing_report['physicalContactContours']=paired_spacing_report
     (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')
     if skin_bending is None:skin_bending=0. if normal_input=='neutral' else 64.
@@ -108,8 +115,11 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     if skin_bending:
         L,mass=operator(baseline,ct[skin]);regularizer=skin_bending*(L.T@diags(1/mass)@L)
     np.savez_compressed(out/'source-reference.npz',**source)
+    baseline[pins] = control['position'][pins]
     np.savez_compressed(out/'control.npz',position=baseline,triangles=ct,sourceFace=control['sourceFace'],sourceBarycentric=control['sourceBarycentric'])
     args=SimpleNamespace(reference=out/'source-reference.npz',assets=assets,output=out,control=out/'control.npz',position_weight=.0001,fixed_vertices=np.asarray(analysis['reconstructionProtectedVertices'],int),height_regularizer=regularizer,spacing=spacing)
+    if panel is not None:
+        args.height_pins = np.union1d(args.fixed_vertices, panel.free)
     args.adjust_lining = adjust_lining
     source_clearance = None
     if preserve_source_clearance:

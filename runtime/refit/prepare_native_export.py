@@ -74,6 +74,7 @@ def prepare(case,legacy,output):
             f,b,amb=lookup(atlas['targetUv'],low['uv'][skin_faces].reshape(-1,2),atlas['mappedPosition'][atlas['bodyTriangles']])
             if amb or (f<0).any():raise ValueError('Final skin render chart unresolved')
             render_face[skin_faces]=f.reshape(-1,3);render_bary[skin_faces]=b.reshape(-1,3,3)
+    waist = {int(k): v for k,v in cfg.get("waistAddresses", {}).items()}
     low_parts=low['sourcePart'];low_tri=low['triangles'];normal=low['normal'];nf=low['cornerNativeFace'];nb=low['cornerNativeBarycentric']
     for m in meshes:
         mid=m['id'];faces=np.flatnonzero(low_parts==mid);mat=np.unique(low['material'][faces]);skin=all(analysis['materialRoles'][str(int(x))]['role']=='skin' for x in mat)
@@ -92,13 +93,22 @@ def prepare(case,legacy,output):
                     ref=targets['afTargetBarycentric'][vertex]@interface_normals[targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
                     emitted_normal=(1-blend)*emitted_normal+blend*ref;emitted_normal/=np.linalg.norm(emitted_normal)
                 corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),sourcePositionMm=high['position'][high_vertex].tolist(),sourceBodyAnchorMm=binding['sourceAnchor'][high_vertex].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
+                if high_vertex in waist:
+                    face_id, corner, native_normal = waist[high_vertex]
+                    if skin:
+                        corners[-1]["normal"] = native_normal
+                    corners[-1].update(waistPin=True, afFace=face_id, afBary=np.eye(3)[corner].tolist())
                 if skin:
                     if render_face[face,k]<0:raise ValueError('Missing skin render address')
                     corners[-1].update(renderAfFace=int(render_face[face,k]),renderAfBary=render_bary[face,k].tolist())
             rows.append(dict(id=int(face),submesh=int(low['nativeSubmesh'][face]),shaped=shape>=0,corners=corners))
         payload['meshes'].append(dict(mesh=mid,skin=skin,faces=rows))
+    if cfg.get('nativeMeshMode') == 'preserve-v4':
+        from v4_skin_export import replace_skin
+        report['fittingSkin'] = replace_skin(payload, cfg, legacy['slot'], high, low, atlas, af)
+        print('Native fitting skin', report['fittingSkin'], flush=True)
     payload.update(legacy);payload['output']=str((out/'fit.mdl').resolve());payload['report']=str((out/'native-report.json').resolve())
-    (out/'payload.json').write_text(json.dumps(payload,separators=(',',':'))+'\n');(out/'preparation-report.json').write_text(json.dumps(dict(reduction=history,sourceReplay=report,vertices=len(low['position']),triangles=len(low_tri)),indent=2)+'\n')
+    (out/'payload.json').write_text(json.dumps(payload,separators=(',',':'))+'\n');(out/'preparation-report.json').write_text(json.dumps(dict(reduction=history,sourceReplay=report,vertices=len(low['position']),triangles=sum(len(d["faces"]) for d in payload["meshes"])),indent=2)+'\n')
     return out/'payload.json'
 
 

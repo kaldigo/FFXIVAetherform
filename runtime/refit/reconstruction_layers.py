@@ -205,6 +205,9 @@ def constrain(flat, triangles, candidate, skin_face, fixed, directions,
     C=C[used];deficit=deficit[used]
     row_norm=np.sqrt(np.asarray(C.multiply(C).sum(1)).ravel())
     C=diags(1/row_norm)@C;deficit=deficit/row_norm
+    from layer_acceleration import infeasible
+    if witness_data is not None and infeasible(C,deficit,tolerance):
+        raise ValueError("Infeasible height constraints")
     rows_count=len(deficit)
     L,mass=operator(flat,triangles)
     skin_vertex=np.zeros(count,bool);skin_vertex[np.unique(triangles[skin_face])]=True
@@ -309,7 +312,10 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         layer_times['normal_height_repair']=perf_counter()-started
     if scalar_failure is not None:
         new=None
-        if bounded_enabled:
+        if bounded_enabled and scalar_failure.get("reversedTriangles"):
+            bounded_stall=dict(detector="vector first after scalar fold",iteration=0)
+            print("Vector first",scalar_failure["reversedTriangles"],flush=True)
+        elif bounded_enabled:
             # A feasible bounded 3D repair is preferable to spending the full
             # unrestricted tangent budget on an already failed height solve.
             try:

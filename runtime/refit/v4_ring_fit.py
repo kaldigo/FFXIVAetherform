@@ -24,20 +24,21 @@ def fit_base(mesh, analysis, atlas, rings, index_maps=None):
     weld = np.unique(np.c_[flat, rest].round(4), axis=0, return_inverse=True)[1][triangles]
     prediction, _ = predict(rest, rings, 60., "lateral")
     guide = body_guide(rest, prediction, source, target)
-    plain = arap(rest, triangles, guide, seams)[0]
+    pins = atlas["waist"].driver() if "waist" in atlas else None
+    plain = arap(rest, triangles, guide, seams, pins=pins)[0]
 
     contour, detected, chart = fit_contours(mesh, cloth_materials, index_maps, plain)
     if detected:
         strips = np.isin(chart[mesh["sourceFace"]], [curve[1] for curve in detected if curve[0] == "trim"])
-        candidate = arap(rest, triangles, guide, seams, contour=contour, strip_faces=strips)[0]
+        candidate = arap(rest, triangles, guide, seams, pins=pins, contour=contour, strip_faces=strips)[0]
     else:
         candidate = plain
 
-    source_gap = signed_samples(rest[triangles[cloth]].mean(axis=1), source)
+    source_gap = atlas["vanilla"].gap(mesh["flatPosition"][triangles[cloth]].mean(axis=1))
     target_gap = signed_samples(candidate[triangles[cloth]].mean(axis=1), target)
     sample_faces = cloth[(source_gap >= -.25) & (target_gap < 1.3)]
-    samples = samples_for(sample_faces, rest, triangles, source)
-    fitted, contact = clearance(rest, triangles, guide, candidate, seams, contour, samples, target, weld)
+    samples = samples_for(sample_faces, mesh["flatPosition"], triangles, atlas["vanilla"])
+    fitted, contact = clearance(rest, triangles, guide, candidate, seams, contour, samples, target, weld, pins=pins)
     report = dict(clearance_rounds=contact, trim_curves=sum(curve[0] == "trim" for curve in detected),
                   stitch_curves=sum(curve[0] == "stitch" for curve in detected))
     return fitted, cloth, sample_faces, weld, report
@@ -68,13 +69,21 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
     fitted, cloth, sample_faces, weld, report = fit_base(mesh, features, atlas, rings, index_maps)
     _, graph, _ = compile_constraints(source_model, zones, mesh)
     proposed, moving_faces, anchors, drape_report = route_compiled(mesh, fitted, zones, graph)
+    if "waist" in atlas:
+        pins = atlas["waist"].ids
+        anchors = np.array(anchors,copy=True)
+        if anchors.dtype == bool:
+            anchors[pins] = True
+        else:
+            anchors = np.union1d(anchors,pins)
+        proposed[pins] = fitted[pins]
     final = fitted
     drape_rounds = []
     if moving_faces.any():
         rest, triangles = mesh["position"], mesh["triangles"]
         moving = np.intersect1d(np.flatnonzero(moving_faces), cloth)
         nearby = moving[signed_samples(proposed[triangles[moving]].mean(axis=1), target) < 3.]
-        drape_samples = samples_for(np.union1d(sample_faces, nearby), rest, triangles, source)
+        drape_samples = samples_for(np.union1d(sample_faces, nearby), mesh["flatPosition"], triangles, atlas["vanilla"])
         final = solve_drape_contacts(fitted, proposed, anchors, triangles, weld, rest, drape_samples,
                                      target, drape_rounds) if drape_samples.shape[0] else proposed
     if not np.isfinite(final).all() or not np.array_equal(final[anchors], fitted[anchors]):
@@ -98,25 +107,26 @@ def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, gr
     seams = positional_pairs(driver_rest, mesh["flatPosition"][pair.active_vertices])
     prediction, _ = predict(driver_rest, rings, 60., "lateral")
     guide = body_guide(driver_rest, prediction, source, target)
-    plain = arap(driver_rest, pair.driver_triangles, guide, seams)[0]
+    pins = atlas["waist"].driver(pair.active_vertices) if "waist" in atlas else None
+    plain = arap(driver_rest, pair.driver_triangles, guide, seams, pins=pins)[0]
 
     cloth_materials = [int(i) for i, material in features["materialRoles"].items()
                        if material["role"] == "cloth"]
     cloth = np.flatnonzero(np.isin(mesh["sourceMaterial"][mesh["sourceFace"]], cloth_materials))
     contour, detected, chart = fit_contours({**mesh, "position": rest}, cloth_materials, index_maps, pair.emit(plain))
     strips = np.isin(chart[mesh["sourceFace"][pair.active_faces]], [curve[1] for curve in detected if curve[0] == "trim"])
-    initial = arap(driver_rest, pair.driver_triangles, guide, seams, contour=pair.mapped_contours(contour, plain),
+    initial = arap(driver_rest, pair.driver_triangles, guide, seams, pins=pins, contour=pair.mapped_contours(contour, plain),
                    strip_faces=strips)[0] if detected else plain
 
     triangles = mesh["triangles"]
     weld = np.unique(np.c_[mesh["flatPosition"], rest].round(4), axis=0, return_inverse=True)[1][triangles]
-    source_gap = signed_samples(rest[triangles[cloth]].mean(axis=1), source)
+    source_gap = atlas["vanilla"].gap(mesh["flatPosition"][triangles[cloth]].mean(axis=1))
     fitted_gap = signed_samples(pair.emit(initial)[triangles[cloth]].mean(axis=1), target)
     sample_faces = cloth[(source_gap >= -.25) & (fitted_gap < 1.3)]
-    samples = samples_for(sample_faces, rest, triangles, source)
+    samples = samples_for(sample_faces, mesh["flatPosition"], triangles, atlas["vanilla"])
 
     def update(positions, rows):
-        return arap(driver_rest, pair.driver_triangles, guide, seams,
+        return arap(driver_rest, pair.driver_triangles, guide, seams, pins=pins,
                     contour=pair.mapped_contours(contour, positions),
                     contact=rows, initial=positions, iterations=24)[0]
 
@@ -124,9 +134,11 @@ def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, gr
     details = {}
     final, _, drape, rounds = wrap_shared(details)(
         pair=pair, mesh=mesh, driver_mesh=driver_mesh, graph=graph, driver_analysis=driver_analysis,
-        analysis=zones, labels=labels, groups=groups, fitted=fitted, source_body=source, target_body=target,
+        analysis=zones, labels=labels, groups=groups, fitted=fitted, source_body=atlas["vanilla"], target_body=target,
         cloth=cloth, weld=weld)
     if not np.isfinite(final).all():
         raise ValueError("Shared drape produced nonfinite positions")
     return final, pair.emit(fitted), dict(clearance_rounds=clearance, drape=drape, drape_rounds=rounds,
+                                        trim_curves=sum(c[0]=="trim" for c in detected),
+                                        stitch_curves=sum(c[0]=="stitch" for c in detected),
                                         shared_groups=groups, driver=details)

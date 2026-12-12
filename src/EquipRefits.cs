@@ -232,6 +232,9 @@ internal sealed class EquipRefits : IDisposable
             drawing = true;
             return null;
         }
+        var materials = tree.Values.SelectMany(paths => paths)
+            .Where(x => x.EndsWith(".mtrl", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         var pieces = new Dictionary<string,Item>();
         foreach (var (actual, paths) in tree)
         foreach (var path in paths)
@@ -275,7 +278,15 @@ internal sealed class EquipRefits : IDisposable
             if (race != 101 && race is not (201 or 401 or 601 or 801 or 1001 or 1401 or 1601 or 1801)) continue;
             string output = race == 101 ? path.Replace("/c0101e", "/c0201e") : path;
             if (output != path && !Vanilla(id, output)) continue;
-            pieces[output] = new(path, output, slot, race, classifications.Get(path),CustomRevision:customCurrent.Revision([path]),Runtime:runtime.Get(path));
+            // Snapshot the equipped material variant before leaving the game thread.
+            var prefix = $"chara/equipment/e{m.Groups["set"].Value}/material/";
+            var worn = materials.Where(x => x.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)).ToArray();
+            var entry = runtime.Get(path) with
+            {
+                CaptureIndexMaps = assets => RefitIndexMaps.Capture(data.GameData, worn, assets,
+                    message => log.Warning("{Message}", message))
+            };
+            pieces[output] = new(path, output, slot, race, classifications.Get(path),CustomRevision:customCurrent.Revision([path]),Runtime:entry);
         }
         var items = pieces.Values.OrderBy(x => x.Path).ToArray();
         var key = Hash(id + "|" + root + "|" + shape + "|" + string.Join('|',items.Select(i => i.Path + i.Revision + JsonSerializer.Serialize(i.Family?.Settings) + i.Family?.SourcePriority)));

@@ -154,7 +154,7 @@ def run(args,normal_field=None):
     directions=np.zeros_like(v)
     for k in range(3):np.add.at(directions,t[:,k],authored[:,k]*areas(v[t])[:,None])
     directions=unit(directions)
-    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'fixed_vertices',None),getattr(args,'height_regularizer',None),getattr(args,'spacing',None),
+    candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'height_pins',getattr(args,'fixed_vertices',None)),getattr(args,'height_regularizer',None),getattr(args,'spacing',None),
                                clearance_rows=getattr(args,'clearance_rows',None))
     adjust_lining = getattr(args, "adjust_lining", None)
     if adjust_lining is not None:

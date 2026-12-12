@@ -86,7 +86,7 @@ def body_guide(vertices, guide, source_body, target_body):
     return local_outward_guide(vertices, guide, source_body, target_body)[0] if near_chest.any() else guide
 
 
-def initial_mesh(reference, labels, source_body, near_body_edge):
+def initial_mesh(reference, labels, source_body, near_body_edge, waist=None):
     vertices, triangles = weld_garment(reference)
     face_incidence = incidence(triangles)
     body_relative = np.isin(labels, ('body-relative', 'articulated-shell'))
@@ -109,18 +109,25 @@ def initial_mesh(reference, labels, source_body, near_body_edge):
         if len(faces) > 2 or (len(faces) == 2 and labels[faces[0]] != labels[faces[1]]):
             limits[faces] = np.minimum(limits[faces], 12.)
     limits = gradual_edge_limits(limits, face_incidence)
+    if waist is not None:
+        from waist_interface import split_control
+        split = waist.initialize(vertices, triangles)
+        if split.pins:
+            v,t,parent,bary = split_control(split, vertices, triangles)
+            p,f,i,b = refine(v,t,limits[parent], locked_edges=waist.segments)
+            return (p,f,parent[i],b @ bary[i]), limits
     return refine(vertices, triangles, limits), limits
 
 
-def check_ring_clearance(control, labels, source_body, target_body, rings, refinement_edge):
+def check_ring_clearance(control, labels, source_body, target_body, rings, refinement_edge, waist, vanilla):
     vertices, triangles, parent, _ = control
     guide, _ = predict(vertices, rings, 60., 'lateral')
     guide = body_guide(vertices, guide, source_body, target_body)
-    first_fit = arap(vertices, triangles, guide, positional_pairs(vertices, vertices))[0]
+    first_fit = arap(vertices, triangles, guide, positional_pairs(vertices, vertices), pins=waist.driver() if waist else None)[0]
     cloth = np.flatnonzero(labels[parent] != 'skin')
     first = face_probes(vertices, triangles[cloth], SAMPLES)
     moved = face_probes(first_fit, triangles[cloth], SAMPLES)
-    _, _, _, _, _, source_signed = surface(first, source_body, normals(source_body))
+    source_signed = vanilla.classify(first, record=True)[0]
     target_distance, _, _, _, _, target_signed = surface(moved, target_body, normals(target_body))
     eligible = source_signed >= -.1
     new_clipping = eligible & (target_signed < -.1)
@@ -140,18 +147,18 @@ def check_ring_clearance(control, labels, source_body, target_body, rings, refin
     return body_selected, report
 
 
-def local_refinement(control, selected, refinement_edge):
+def local_refinement(control, selected, refinement_edge, waist=None):
     position, triangles, source_faces, source_barycentric = control
     if not len(selected):
         return control
     edges = np.full(len(triangles), np.inf)
     edges[selected] = refinement_edge
-    refined_points, refined_triangles, parent, barycentric = refine(position, triangles, edges)
+    refined_points, refined_triangles, parent, barycentric = refine(position, triangles, edges, locked_edges=waist.segments if waist else None)
     return (refined_points, refined_triangles, source_faces[parent],
             barycentric @ source_barycentric[parent])
 
 
-def build_control(reference, zones, atlas, rings):
+def build_control(reference, zones, atlas, rings, waist=None):
     """Return the adaptive positions and exact native face and corner addresses."""
     if str(reference["sourceModelHash"]) != zones["sourceHash"]:
         raise ValueError("Zone analysis does not belong to the native source")
@@ -166,9 +173,9 @@ def build_control(reference, zones, atlas, rings):
     faces = atlas["bodyTriangles"]
     source_body = atlas["mappedPosition"][faces]
     target_body = atlas["targetPosition"][faces]
-    initial, _ = initial_mesh(reference, labels, source_body, near_body_edge=10.)
-    selected, audit = check_ring_clearance(initial, labels, source_body, target_body, rings, 8.)
-    positions, triangles, parents, barycentrics = local_refinement(initial, selected, 8.)
+    initial, _ = initial_mesh(reference, labels, atlas["vanilla"].triangles, near_body_edge=10., waist=waist)
+    selected, audit = check_ring_clearance(initial, labels, source_body, target_body, rings, 8., waist, atlas["vanilla"])
+    positions, triangles, parents, barycentrics = local_refinement(initial, selected, 8., waist)
     if not np.allclose(positions[triangles], barycentrics @ reference["sourcePosition"][parents],
                        rtol=0, atol=.001):
         raise ValueError("Adaptively refined mesh has inconsistent native addresses")
@@ -176,19 +183,30 @@ def build_control(reference, zones, atlas, rings):
                 sourceBarycentric=barycentrics), sheets, audit
 
 
-def prepare_source(snapshot, assets, zones, atlas, rings, output):
+def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None, waist=None):
     """Run adaptive tessellation and neutral reconstruction on one runtime source."""
     output = Path(output)
     prepared = output / "prepared"
     prepared.mkdir(parents=True)
     materials = json.loads((Path(assets) / "materials.json").read_text(encoding="utf-8"))
     reference = native_reference(snapshot, materials)
-    control, sheets, audit = build_control(reference, zones, atlas, rings)
+    control, sheets, audit = build_control(reference, zones, atlas, rings, waist)
+    panel = None
+    if panels is not None:
+        from shared_panel import detect
+        panel = detect({**reference, **control}, zones)
+        if panel is not None:
+            panels.append(panel)
     reference_path = prepared / "source-reference.npz"
     control_path = prepared / "control.npz"
     np.savez_compressed(reference_path, **reference)
     np.savez_compressed(control_path, **control)
     features = analyze(reference, control, materials)
+    if waist is not None and len(waist.ids):
+        waist.check(control["triangles"])
+        features["waistPins"] = waist.ids.tolist()
+        features["reconstructionProtectedVertices"] = np.union1d(
+            np.asarray(features["reconstructionProtectedVertices"],int),waist.ids).tolist()
     features["sourceSheets"] = sheets.tolist()
     analysis_path = output / "analysis.json"
     save_analysis(analysis_path, features, reference_path, control_path)
@@ -198,5 +216,5 @@ def prepare_source(snapshot, assets, zones, atlas, rings, output):
     adjust = partial(adjust_lining, cloth_witnesses=lining) if lining is not None else None
     reconstruct(reference_path, control_path, analysis_path, snapshot, assets,
                 output / "reconstruction", normal_input="neutral", preserve_source_clearance=True,
-                adjust_lining=adjust)
+                adjust_lining=adjust, panel=panel)
     return audit

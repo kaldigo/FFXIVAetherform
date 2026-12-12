@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='V4 refit preview for any outfit. Adaptive geometry, body clearance rings and shared support-driven draping replace the previous refit path. Regenerate automatic fits to try V4. Native integrity checks remain active. Visible clipping and face orientation findings are logged for testing.')
+                Changelog='Regenerate automatic refits to test V4 waist alignment, UV-cut fitting skin with AF skin weights, updated clearance and shared draping. Custom skin is retained when the stock geometry and UVs do not match. Fits exceeding native shape limits fail before saving. Please report clipping, missing skin or gaps, including the garment and body settings.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
@@ -69,3 +69,4 @@ def main():
     print('Published testing assets; stable feed untouched')
 
 if __name__=='__main__':main()
+

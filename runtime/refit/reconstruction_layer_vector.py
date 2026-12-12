@@ -7,6 +7,12 @@ from reference_surface import unit
 
 
 def quadratic(Q,C,b,tolerance,maximum_iterations,state=None,row_keys=None,*,checkpoint=None):
+    if checkpoint is None and row_keys is not None and not state:
+        from layer_acceleration import interior
+        answer = interior(Q, C, b, tolerance)
+        if answer is not None:
+            print("Interior point vector repair", answer[1:], flush=True)
+            return answer
     if state is not None:state.pop('feasibilityProjection',None)
     rho=float(state.get('rho',2.)) if state is not None else 2.;ctc=C.T@C;solve=factorized((Q+rho*ctc).tocsc())
     x=state['x'].copy() if state is not None and 'x' in state and len(state['x'])==Q.shape[0] else np.zeros(Q.shape[0])
