@@ -77,6 +77,16 @@ def replace_skin(payload, cfg, slot, high, low, atlas, af):
     shaped = (high["sourceShapeFace"][source[native_face]] >= 0).any(1)
     if np.any(high["sourceShapeFace"][source] >= 0) and not shaped.any():
         return dict(replaced=False, reason="native shape would be lost")
+    # The fitting meshes share waist addresses but compute one-sided normals.
+    # Use the same canonical top row as pinned garment vertices on either side.
+    # Never snap a newly interpolated UV-cut corner to an adjacent boundary point.
+    if native.get("sourceInterfaces"):
+        from waist_interface import Waist
+        waist = Waist(native)
+        distance, address = cKDTree(waist.positions).query(points)
+        pinned = (distance <= .002) & (bc.max(axis=2) >= 1. - 1.e-10)
+        points[pinned] = waist.positions[address[pinned]]
+        cut["normal"][pinned] = np.asarray([r["normal"] for r in waist.rows])[address[pinned]]
     _, groups = np.unique(points.reshape(-1, 3).round(6), axis=0, return_inverse=True)
     groups = groups.reshape(-1, 3) + len(high["position"])
     normal = cut["normal"]
@@ -100,4 +110,3 @@ def replace_skin(payload, cfg, slot, high, low, atlas, af):
     previous = len(draw["faces"])
     draw["faces"] = rows
     return dict(replaced=True, original=previous, triangles=len(rows))
-

@@ -325,7 +325,7 @@ fallbacks, topology overlays and equip-time morph experiments are separate from
 this worker. Regenerate an automatic fit to try it. Report the garment, selected
 shape and where visible clipping or distortion appears.
 
-## V4 testing 0.4.0.97
+## V4 testing 0.4.0.98
 
 The writer checks each changed index and the total native shape table before
 publication. It keeps the selected AF skin chart and interpolates its weights
