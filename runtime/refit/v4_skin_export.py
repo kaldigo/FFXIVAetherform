@@ -82,7 +82,7 @@ def replace_skin(payload, cfg, slot, high, low, atlas, af):
     # Never snap a newly interpolated UV-cut corner to an adjacent boundary point.
     if native.get("sourceInterfaces"):
         from waist_interface import Waist
-        waist = Waist(native)
+        waist = Waist(native, af)
         distance, address = cKDTree(waist.positions).query(points)
         pinned = (distance <= .002) & (bc.max(axis=2) >= 1. - 1.e-10)
         points[pinned] = waist.positions[address[pinned]]

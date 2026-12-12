@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Regenerate automatic refits to test V4 waist alignment, UV-cut fitting skin with AF skin weights, updated clearance and shared draping. Custom skin is retained when the stock geometry and UVs do not match. Fits exceeding native shape limits fail before saving. Please report clipping, missing skin or gaps, including the garment and body settings.')
+                Changelog='Fix automatic refits declining with Customise+ body morphs. The waist now follows your selected body while retaining the shared seam. Retry declined fits in the refit queue after the runtime is ready.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

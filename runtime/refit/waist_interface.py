@@ -40,7 +40,7 @@ class Split:
 
 
 class Waist:
-    def __init__(self, native):
+    def __init__(self, native, reference=None):
         slots = [native['_top'], native['_dwn']]
         xyz = np.array([v['position'] for slot in slots for v in slot['vertices']]) * 1000
         ids = weld(xyz)
@@ -66,7 +66,16 @@ class Waist:
         self.positions = np.array([r['position'] for r in self.rows]) * 1000
         self.anchors, ends = np.unique(np.array(native['sourceInterfaces']).reshape(-1, 3),
                                        axis=0, return_inverse=True)
-        distance, index = cKDTree(self.positions).query(self.anchors)
+        # Render triangle order survives body morphs. Match the vanilla anchors
+        # in reference space, keeping selected rows for positions, normals and weights.
+        self.reference = self.positions
+        if reference is not None:
+            top = reference["triangles"][reference["group"] == "top"]
+            if len(top)*3 != len(slots[0]["indices"]):
+                raise ValueError("AF waist reference topology mismatch")
+            face, corner = np.asarray(self.addresses, dtype=int).reshape(-1, 2).T
+            self.reference = reference["sourcePosition"][top[face, corner]]
+        distance, index = cKDTree(self.reference).query(self.anchors)
         if max(distance) > .01 or len(set(index)) != len(index):
             raise ValueError('Vanilla waist corners do not map uniquely to AF')
         anchors = {keys[k]: i for i, k in enumerate(index)}
@@ -105,7 +114,7 @@ class Waist:
                     continue
                 if face in edits:
                     raise ValueError('Multiple waist edges in one face')
-                lengths = np.linalg.norm(np.diff(self.positions[route], axis=0), axis=1)
+                lengths = np.linalg.norm(np.diff(self.reference[route], axis=0), axis=1)
                 chain = [a]
                 for fraction in np.cumsum(lengths)[:-1] / lengths.sum():
                     chain.append(len(x) + len(inserts))
@@ -185,4 +194,5 @@ def load_waist(config):
     native = json.loads(path.read_text(encoding='utf-8-sig'))
     if not native.get('sourceInterfaces'):
         return None
-    return Waist(native)
+    with np.load(config["finalDensityReference"]) as reference:
+        return Waist(native, reference)

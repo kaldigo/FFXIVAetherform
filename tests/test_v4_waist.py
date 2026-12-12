@@ -11,8 +11,25 @@ class WaistTest(unittest.TestCase):
         vs = [dict(vertex=i, normal=[0,0,1], position=(p/1000).tolist(), weights={'hip':255})
               for i,p in enumerate(np.vstack([self.x,[1.,0,0]]))]
         slot = dict(vertices=vs, indices=[0,4,3,4,1,3,1,2,3,2,0,3])
-        self.waist = Waist(dict(_top=slot, _dwn=slot,
-                                sourceInterfaces=self.x[[[0,1],[1,2],[2,0]]]))
+        self.native = dict(_top=slot, _dwn=slot,
+                                sourceInterfaces=self.x[[[0,1],[1,2],[2,0]]])
+        self.waist = Waist(self.native)
+
+    def test_customise_moves_targets_without_changing_source_edges(self):
+        slot = self.native["_top"]
+        ref = dict(sourcePosition=np.vstack([self.x,[1.,0,0]]),
+                   triangles=np.array(slot["indices"]).reshape(-1,3),group=np.array(["top"]*4))
+        for row in slot["vertices"]:
+            row["position"][0] += .006 if row["vertex"] != 4 else .0065
+        moved = Waist(self.native, ref)
+        split = moved.split(self.x, np.array([[1,0,3]]))
+        result = split.interpolate(self.x)
+        np.testing.assert_allclose(result[4],[1.,0,0])
+        split.constrain(result,moved)
+        np.testing.assert_allclose(result[[0,4,1]],[[6.,0,0],[7.5,0,0],[10.,0,0]])
+        ref["sourcePosition"][0,0] += .1
+        with self.assertRaisesRegex(ValueError, "waist corners"):
+            Waist(self.native, ref)
 
     def test_reverse_and_reapply(self):
         split = self.waist.split(self.x, np.array([[1,0,3]]))
