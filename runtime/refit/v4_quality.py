@@ -5,7 +5,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.csgraph import connected_components
 
-from v4_deformation import face_cross, positional_pairs, signed_samples
+from v4_deformation import contact_surface, face_cross, positional_pairs, signed_samples
 from v4_ring_contact import new_layer_pairs, samples_for
 
 
@@ -210,9 +210,8 @@ def audit(fit, source, features, zones, atlas, *, with_addresses=False):
     points = lines[use, 0, None]*(1-alpha) + lines[use, 1, None]*alpha
     exterior = use[(sight(geometry, points.reshape(-1, 3)).reshape(-1, 3) >= 0).any(axis=1)]
     skin_crossings = skin_faces[crossings[exterior]].any(axis=1)
-    body_triangles = atlas["bodyTriangles"]
     source_body = atlas["vanilla"]
-    target_body = atlas["targetPosition"][body_triangles]
+    target_body = contact_surface(atlas)
     cloth = np.flatnonzero(cloth_faces)
     original_clearance = source_body.gap(flat[triangles[cloth]].mean(axis=1))
     final_clearance = signed_samples(geometry[cloth].mean(axis=1), target_body)

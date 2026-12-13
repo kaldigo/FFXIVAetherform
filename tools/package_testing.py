@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fix automatic refits declining with Customise+ body morphs. The waist now follows your selected body while retaining the shared seam. Retry declined fits in the refit queue after the runtime is ready.')
+                Changelog='V4 refits now blend up to eight movement influences, link overlapping garment layers and preserve the gap between hanging panels and skirts. Improved skin coverage, cuffs, nails and mesh simplification. Please check sitting, crouching and ground transitions.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

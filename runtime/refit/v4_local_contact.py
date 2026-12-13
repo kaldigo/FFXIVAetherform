@@ -8,7 +8,7 @@ from scipy.sparse.linalg import factorized
 from scipy.spatial import cKDTree
 
 from compare_af_bases import closest_surface
-from v4_deformation import positional_pairs, signed_samples
+from v4_deformation import contact_surface, positional_pairs, signed_samples
 from v4_quality import audit, segments
 from v4_ring_contact import samples_for, separating_axis, strict_crossing
 from v4_shared_drape import fade
@@ -180,9 +180,8 @@ class LocalChecks:
         self.broad_pairs=0
         self.near={}
         self.labels=np.asarray(c.skin,dtype=bool)
-        faces=atlas["bodyTriangles"]
         self.source_body=atlas["vanilla"]
-        self.target_body=atlas["targetPosition"][faces]
+        self.target_body=contact_surface(atlas)
         self.seam=c.boundary
         self.gap=np.linalg.norm(c.p[self.seam[:,0]]-c.p[self.seam[:,1]],axis=1)
 

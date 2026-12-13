@@ -259,9 +259,8 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     if not skin.any() or skin.all():
         return s,dict(status='No separate skin/clothing layers',constraints=0)
     authored=field.sample(np.repeat(s['sourceFace'],3),s['sourceBarycentric'].reshape(-1,3),False).reshape(-1,3,3)
-    direction=np.zeros_like(flat);area=areas(s['authoredCurveBaseline'][t])
-    for k in range(3):np.add.at(direction,t[:,k],authored[:,k]*area[:,None])
-    direction=unit(direction)
+    from garment_topology import physical_directions, physical_corner_normals
+    direction, reverse = physical_directions(s, s['authoredCurveBaseline'], authored)
     fixed=np.zeros(count,bool);fixed[s['fixedNativeVertex']]=True
     if 'reconstructionHardVertices' in analysis:fixed[np.asarray(analysis['reconstructionHardVertices'],int)]=True
     from reference_surface import boundary_edges
@@ -384,7 +383,7 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     (out/'layer-report.json').write_text(json.dumps(report,indent=2)+'\n')
     if report['reversedAgainstCandidate'] or collapsed.any():
         raise ValueError('Layer reconstruction introduced invalid triangles')
-    result=dict(s);result['position']=new;result['normal']=normals(new,t)[t]
+    result=dict(s);result['position']=new;result['normal']=physical_corner_normals(new,t,reverse)
     derived=np.asarray(analysis['reconstructionProtectedVertices'],int)
     result['layerDerivedProfileVertex']=derived
     result['layerAdjustedProfileVertex']=derived[move[derived]>1e-6]

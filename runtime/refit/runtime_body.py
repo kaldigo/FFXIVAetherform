@@ -49,6 +49,11 @@ def prepare(config,legacy,output):
     np.add.at(native_position,triangle.ravel(),native_desired.reshape(-1,3));native_position/=counts[:,None]
     modified['nativeTargetPosition']=native_position
     modified['nativeTargetNormal']=normals(native_position,triangle)[triangle]
+    if bodies.get('contactExtras'):
+        extra = np.asarray(bodies['contactExtras'], dtype=float)
+        if extra.ndim != 3 or extra.shape[1:] != (3, 3) or not np.isfinite(extra).all():
+            raise ValueError('Invalid hand or foot contact geometry')
+        modified['contactExtras'] = extra
     if bodies.get('sourceInterfaces'):
         modified['sourceInterfaceEdges']=np.asarray(bodies['sourceInterfaces'],float)
     if bodies.get('sourceSkinSurface'):

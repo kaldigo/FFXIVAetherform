@@ -582,7 +582,7 @@ internal sealed class EquipRefits : IDisposable
         {
             queue.Start(item.Path);
             token.ThrowIfCancellationRequested();
-            var key = Hash((item.Slot switch { "_top" => "motion-top-v5|", "_dwn" => "motion-bottom-v5|", "_glv" => "skin-contact-glove-v4|", "_sho" => "skin-contact-shoe-v1|", _ => "" }) + request.Shape + item.Path + "|native-skin-v2|" + item.Revision);
+            var key = Hash((item.Slot switch { "_top" => "motion-top-v5|", "_dwn" => "motion-bottom-v5|", "_glv" => "skin-contact-glove-v4|", "_sho" => "skin-contact-shoe-v1|", _ => "" }) + request.Shape + item.Path + "|native-skin-v2|af-extremities-v1|" + item.Revision);
             var output = Path.Combine(cache,key + ".mdl");
             try
             {
@@ -651,7 +651,8 @@ internal sealed class EquipRefits : IDisposable
     {
         token.ThrowIfCancellationRequested();
         var selected=new Dictionary<string,string>();var originals=new Dictionary<string,string>();
-        foreach(var slot in Required(item.Slot))
+        // Clearance must include the selected hands under cuffs and feet under hems.
+        foreach(var slot in Required(item.Slot).Union(new[] { "_glv", "_sho" }.Where(request.Targets.ContainsKey)))
         {
             string file=Path.Combine(cache,Hash(gameVersion+Bare(slot))+".mdl");
             if(!File.Exists(file)) Write(file,Game(Bare(slot)));

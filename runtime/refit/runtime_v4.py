@@ -65,7 +65,7 @@ def load_index_maps(config):
     return maps
 
 
-def run_candidate(config, output, index_maps=None):
+def run_candidate(config, output, index_maps=None, *, movement=None):
     """Generate and audit one candidate using the live worker's request data."""
     output = Path(output)
     output.mkdir(parents=True)
@@ -82,7 +82,7 @@ def run_candidate(config, output, index_maps=None):
     source = read_source(snapshot)
     # Static driver-only root hints would hide independent hanging sheets
     # before V4 pairs them. Keep structural carriers and let V4 drive the roots.
-    zones, _ = analyze(source, read_body_map(config["zoneBodyReference"]), infer_body_carriers=False)
+    zones, source_geometry = analyze(source, read_body_map(config["zoneBodyReference"]), infer_body_carriers=False)
     import assembly_analysis
     import nested_assembly
     from compare_af_bases import closest_surface
@@ -96,6 +96,8 @@ def run_candidate(config, output, index_maps=None):
     mark("source_analysis")
     with np.load(config["bodyAtlas"]) as body:
         atlas = {field: body[field] for field in ("mappedPosition", "targetPosition", "bodyTriangles")}
+        if "contactExtras" in body:
+            atlas["contactExtras"] = body["contactExtras"]
     rings = prepare_rings(config, atlas)
     mark("body_rings")
     geometry = output / "v4-working"
@@ -123,6 +125,8 @@ def run_candidate(config, output, index_maps=None):
         index_maps = load_index_maps(config)
     position, prefit, fit_report = fit_with_drape(high, features, zones, source, atlas, rings, index_maps)
     position, fit_report["attachments"] = transport(high, position, prefit, zones, atlas, fit_report)
+    from v4_supported_overlap import transport_overlaps
+    position, fit_report["attachments"]["overlap"] = transport_overlaps(high, position, zones, fit_report)
     fit_report["index_map_slots"] = sorted(index_maps)
     if waist:
         waist.project(position)
@@ -199,19 +203,16 @@ def run_candidate(config, output, index_maps=None):
     current = packed(mesh["position"])
     report, before = audit(dict(mesh, position=current), high, features, zones, atlas, with_addresses=True)
     mark("verification")
-    from residual_patch import propose
+    from residual_patch import improves, propose
     ids = [i for item in shells for i in item['members']]
-    candidate = propose(high,zones,features,current,before,ids)
+    candidate = propose(high,zones,features,current,before,ids,atlas)
     mark("local_solve")
     if waist and candidate is not current:
         candidate[waist.ids] = current[waist.ids]
     if candidate is not current:
         validate_mesh(dict(mesh, position=candidate), high, links[2])
         after, adr = audit(dict(mesh,position=candidate),high,features,zones,atlas,with_addresses=True)
-        if (not any(after[k] for k in ('exterior_cloth','exterior_skin','open_seams','orientation_flags'))
-            and after['all_crossings']<=report['all_crossings']
-            and adr['body_centres']<=before['body_centres']
-            and after['deepest_body_probe_mm']<=report['deepest_body_probe_mm']+.001):
+        if improves(report, before, after, adr):
             mesh = dict(mesh,position=candidate)
             fit_report['before_patch']=report
             report = after
@@ -227,6 +228,8 @@ def run_candidate(config, output, index_maps=None):
     np.savez_compressed(output / "candidate.npz", **mesh)
     result = dict(quality=report, fit=fit_report, stages=stages)
     result["bodyBinding"] = stage_native(config, output, source, zones, high, high["position"], mesh, features)
+    if movement is not None:
+        movement.update(analysis=zones, geometry=source_geometry)
     mark("native_staging")
     result["seconds"] = perf_counter() - start
     (output / "v4-candidate.json").write_text(json.dumps(result, indent=2), encoding="utf-8")

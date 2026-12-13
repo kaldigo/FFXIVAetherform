@@ -32,7 +32,8 @@ def new_layer_pairs(position, triangles, weld, reference, source, changed):
     rest = source[triangles]
     inherited = (strict_crossing(prev[pairs[:, 0]], prev[pairs[:, 1]]) |
                  strict_crossing(rest[pairs[:, 0]], rest[pairs[:, 1]]))
-    return pairs[~inherited]
+    from gap_trial import exempt
+    return pairs[~exempt(triangles,pairs,inherited)]
 
 
 def separating_axis(pair):

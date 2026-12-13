@@ -60,7 +60,8 @@ def replace_skin(payload, cfg, slot, high, low, atlas, af):
         np.add.at(normals, idx[:, j], face_normals)
     normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1.e-12)
     mask = skin_uv(uv, pos, cfg["skinUvConvention"])
-    cut = cut_fitting_skin(mask, chart, p, normals[idx], af["uv"][use], cloth)
+    prior = low["position"][low["triangles"][low["sourcePart"] == mid]]
+    cut = cut_fitting_skin(mask, chart, p, normals[idx], af["uv"][use], cloth, prior=prior)
     parent, bc = cut["parent"], cut["bary"]
     points = cut["position"]
     # Attribute masks belong to the native triangle covering the new face.

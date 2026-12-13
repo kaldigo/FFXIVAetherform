@@ -2,7 +2,7 @@
 import numpy as np
 
 
-def split_cells(v,t,bary,parent,midpoints,marked):
+def split_cells(v,t,bary,parent,midpoints,marked, *, shared_faces=False):
     """Emit the same conforming cases in input order using batched gathers."""
     count=1+marked.sum(1);start=np.r_[0,np.cumsum(count[:-1])]
     vertices=np.c_[t,midpoints]
@@ -22,7 +22,10 @@ def split_cells(v,t,bary,parent,midpoints,marked):
         if not len(ids):continue
         left=np.linalg.norm(v[vertices[ids,a]]-v[vertices[ids,n]],axis=1)
         right=np.linalg.norm(v[vertices[ids,m]]-v[vertices[ids,c]],axis=1)
+        # A tie must select the same physical diagonal under reverse winding.
         first=left<=right
+        if shared_faces:
+            first &= (left!=right)|(vertices[ids,a]<vertices[ids,c])
         emit(ids[first],[[m,b,n],[a,m,n],[a,n,c]])
         emit(ids[~first],[[m,b,n],[a,m,c],[m,n,c]])
     return nt,nb,nf
@@ -41,7 +44,7 @@ def interface_membership(points,segments):
     return result
 
 
-def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None, *, locked_edges=None):
+def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None, *, locked_edges=None, shared_faces=False):
     if np.any(np.asarray(max_edge)<=0):raise ValueError('Edge limits must be positive')
     interfaces=source_interfaces is not None and len(source_interfaces)>0
     if interfaces:
@@ -79,7 +82,7 @@ def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None, *, locke
         added=(v[selected[:,0]]+v[selected[:,1]])/2
         v=np.concatenate((v,added))
         if interfaces:membership=np.concatenate((membership,interface_membership(added,source_interfaces)))
-        t,bary,parent=split_cells(v,t,bary,parent,midpoints,marked)
+        t,bary,parent=split_cells(v,t,bary,parent,midpoints,marked,shared_faces=shared_faces)
     raise ValueError('Edge refinement did not converge')
 
 

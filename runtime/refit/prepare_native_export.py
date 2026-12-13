@@ -10,7 +10,7 @@ from transfer_support_analysis import transfer
 from garment_deformation import classify_with_policy
 
 
-def prepare(case,legacy,output):
+def prepare(case,legacy,output, *, movement=None):
     case=Path(case);out=Path(output);out.mkdir(parents=True,exist_ok=False)
     cfg=json.loads((case/'config.json').read_text());g=case/'geometry';run=json.loads((g/'run.json').read_text())
     snapshot,raw,meshes=load_snapshot(cfg['snapshot']);high=dict(np.load(g/'reconstruction/normal-map-reference.npz'));mesh=dict(np.load(run['finalMesh']))
@@ -107,7 +107,14 @@ def prepare(case,legacy,output):
         from v4_skin_export import replace_skin
         report['fittingSkin'] = replace_skin(payload, cfg, legacy['slot'], high, low, atlas, af)
         print('Native fitting skin', report['fittingSkin'], flush=True)
+        from v4_simplification import simplify_export
+        skin_parts = native_skin_parts | {d['mesh'] for d in payload['meshes'] if d['skin']}
+        report['simplification'] = simplify_export(payload, low, skin_parts, waist)
+        print('Native simplification', report['simplification'], flush=True)
     payload.update(legacy);payload['output']=str((out/'fit.mdl').resolve());payload['report']=str((out/'native-report.json').resolve())
+    if movement and cfg.get('nativeMeshMode') == 'preserve-v4':
+        from v4_movement_export import apply_movement
+        report['movement'] = apply_movement(payload, snapshot, **movement)
     (out/'payload.json').write_text(json.dumps(payload,separators=(',',':'))+'\n');(out/'preparation-report.json').write_text(json.dumps(dict(reduction=history,sourceReplay=report,vertices=len(low['position']),triangles=sum(len(d["faces"]) for d in payload["meshes"])),indent=2)+'\n')
     return out/'payload.json'
 

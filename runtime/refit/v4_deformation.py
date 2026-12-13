@@ -127,6 +127,16 @@ def normals(body):
     return cross / np.maximum(np.linalg.norm(cross, axis=1, keepdims=True), 1e-12)
 
 
+def contact_surface(atlas):
+    """Cache the complete AF collision mesh separately from paired ring vertices."""
+    if "contactBody" not in atlas:
+        body = atlas["targetPosition"][atlas["bodyTriangles"]]
+        if "contactExtras" in atlas:
+            body = np.concatenate((body, atlas["contactExtras"]))
+        atlas["contactBody"] = body
+    return atlas["contactBody"]
+
+
 def surface(points, body, body_normals):
     distance, face, bary = closest_surface(points, body)
     hit = np.einsum("ij,ijk->ik", bary, body[face])

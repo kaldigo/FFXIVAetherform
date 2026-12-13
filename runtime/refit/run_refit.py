@@ -69,9 +69,10 @@ def execute(request):
                 cfg=prepare_body(cfg,request['legacy'],out/'body')
                 cfg['nativeMeshMode']='preserve-1x'
             case=out/'new'/model;case.mkdir(parents=True);(case/'config.json').write_text(json.dumps(cfg,indent=2)+'\n')
+            movement = {}
             if route.mode == 'runtime' and resolver == 'ring-v4':
                 from runtime_v4 import run_candidate
-                zone_result = run_candidate(cfg, case/'candidate')
+                zone_result = run_candidate(cfg, case/'candidate', movement=movement)
                 record['geometryMethod'] = 'ring-v4-adaptive'
                 record['v4Quality'] = zone_result['quality']
                 record['v4Stages'] = zone_result['stages']
@@ -92,7 +93,7 @@ def execute(request):
             if result['status']=='failed':raise RuntimeError(result['error'])
             if route.mode=='runtime':
                 from prepare_native_export import prepare as prepare_export
-                payload=prepare_export(case,request['legacy'],out/'native')
+                payload=prepare_export(case,request['legacy'],out/'native', movement=movement)
                 if request.get('nativeParent'):
                     record.update(status='native-export-payload',nativePayload=str(payload.resolve()))
                     if digest(source)!=sha:raise RuntimeError('Source model changed during execution')

@@ -161,6 +161,16 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
         report['reversedMeasuredFaces']=int((reversed_face&g['normalMapTargetValid']).sum())
         (out/'normal-map-report.json').write_text(json.dumps(report,indent=2)+'\n')
         write_obj(out/'vanilla-normal-map.obj',g['position'],ct,g['normal'],g['uv'],g['group'])
+    if preserve_source_clearance:
+        from gap_trial import preserve
+        from garment_topology import physical_corner_normals, opposite_faces
+        skin_mask=np.zeros(len(ct),bool)
+        skin_mask[skin]=True
+        gap_report={}
+        g['position']=preserve(g,control['position'],skin_mask,np.asarray(analysis['sourceSheets']),gap_report)
+        (out/'source-gap.json').write_text(json.dumps(gap_report,indent=2))
+        _,reverse,_=opposite_faces(ct,g['sourceMesh'][g['sourceFace']])
+        g['normal']=physical_corner_normals(g['position'],ct,reverse)
     spacing_error=np.linalg.norm(np.einsum('ni,nij->nj',spacing['weights'],g['position'][spacing['vertices']])-spacing['offset'],axis=1)
     spacing_report['finalMaximumSpacingErrorMm']=float(spacing_error.max(initial=0))
     (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')

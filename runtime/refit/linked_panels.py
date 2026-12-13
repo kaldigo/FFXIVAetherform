@@ -1,5 +1,6 @@
 """Apply a single displacement field to two overlapping drape assemblies."""
 import numpy as np
+from v4_deformation import contact_surface
 from scipy.spatial import cKDTree
 from shared_panel import Stack, smooth, field
 
@@ -66,7 +67,7 @@ def clear_body(stack, atlas, neutral, fitted, original):
     t=stack.t
     moved=np.linalg.norm(original-fitted,axis=1)>.0001
     faces=np.flatnonzero(moved[t].any(1)&~stack.skin)
-    body=atlas['targetPosition'][atlas['bodyTriangles']]
+    body=contact_surface(atlas)
     src=atlas['vanilla']
     near=faces[signed_samples(fitted[t[faces]].mean(1),body)<3.]
     if not len(near):

@@ -9,8 +9,10 @@ def correction_weight(depth):
 
 
 class CoverageSurface(VanillaSurface):
-    def __init__(self, triangles, uv, skin, skin_uv):
+    def __init__(self, triangles, uv, skin, skin_uv, full_reference=None, enclosure=None):
         super().__init__(triangles)
+        self.full_reference = VanillaSurface(full_reference) if full_reference is not None else None
+        self.enclosure = VanillaSurface(enclosure) if enclosure is not None else None
         self.uv = uv
         self.skin = skin
         self.skin_uv = skin_uv
@@ -51,8 +53,24 @@ class CoverageSurface(VanillaSurface):
         vertex = ((b>1-1e-7)&self.open_vertex[f]).any(1)
         uncertain = (edge|vertex)&(distance**2>2*gap**2)
         gap[uncertain] = np.abs(gap[uncertain])
+        # A cut in the skin can project an internal cap onto a distant rim.
+        # Only resolve ambiguous torso/leg hits beyond the shallow repair zone.
+        if self.full_reference is not None and self.enclosure is not None:
+            check = np.flatnonzero(uncertain & (f < len(self.uv)) & (distance >= 10.))
+            if len(check):
+                stock_gap = self.full_reference.gap(points[check])
+                deep = np.flatnonzero(stock_gap <= -10.)
+                # Inward-facing lining on the complete reference can give a
+                # negative sign outside the body. The mapped shell can veto
+                # an exclusion, never establish vanilla penetration by itself.
+                if len(deep):
+                    inside = self.enclosure.gap(points[check[deep]]) < -.1
+                    confirmed = deep[inside]
+                    gap[check[confirmed]] = stock_gap[confirmed]
         offset = np.zeros_like(gap)
-        ids = np.flatnonzero(gap<-.1)
+        # The appended vanilla hand/foot faces have no torso or leg UV chart.
+        # Preserve real stock penetrations there, including internal cuff caps.
+        ids = np.flatnonzero((gap < -.1) & (f < len(self.uv)))
         uv = np.einsum('ni,nij->nj',b[ids],self.uv[f[ids]])
         ids = ids[~self.covered(uv,hit[ids])]
         if record and len(ids):

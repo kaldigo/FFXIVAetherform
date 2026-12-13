@@ -5,6 +5,41 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 
+def skirt_rotations(case, pulse, wave):
+    """Synthetic skirt stress probe. Rotations are in bind axes, in degrees.
+
+    Front and back chains respond to the leading and trailing leg respectively.
+    Adjacent chains share the sweep to keep a continuous centre panel. Account
+    for the higher skirt pivot and distribute knee flexion down the hem.
+    This is a kinematic approximation, not a game clip or cloth simulation.
+    """
+    def angle(name):
+        return sum(amount * np.asarray(case.get(key, {}).get(name, (0., 0., 0.)))
+                   for key, amount in (('rotations', pulse), ('oscillatingRotations', wave)))
+
+    thighs = {side: angle('j_asi_a_' + side) for side in 'lr'}
+    result = {}
+    for side, other in (('l', 'r'), ('r', 'l')):
+        pitch, _, spread = thighs[side]
+        opposite = thighs[other][0]
+        knee = angle('j_asi_b_' + side)[0]
+        front = .75 * min(pitch, 0.) + .25 * min(pitch, opposite, 0.)
+        back = .75 * max(pitch, 0.) + .25 * max(pitch, opposite, 0.)
+        for panel, sweep in (('f', front), ('b', back), ('s', pitch)):
+            # Hip to knee is about 3/4 of the skirt-root to knee distance.
+            # For a horizontal thigh the front panel must follow the thigh
+            # tangent. The shorter projected lever arm only applies upright.
+            horizontal = np.sin(np.radians(sweep)) ** 2
+            root = (.75 + .25 * horizontal) * sweep
+            bend = min(max(knee, 0.), max(-root, 0.))
+            roll = spread * (.75 if panel == 's' else .5)
+            for segment, rotation in (('a', (root, 0., roll)),
+                                      ('b', (.5 * bend, 0., 0.)),
+                                      ('c', (.5 * bend, 0., 0.))):
+                result[f'j_sk_{panel}_{segment}_{side}'] = rotation
+    return result
+
+
 class Rig:
     def __init__(self,data):
         self.data=data;self.names=data['Names'];self.parents=np.array(data['Parents']);self.pose=np.array(data['Pose']).reshape(-1,12)
@@ -16,12 +51,18 @@ class Rig:
 
     def world(self,case,phase):
         pulse=.5-.5*np.cos(2*np.pi*phase);wave=np.sin(2*np.pi*phase);out=[]
+        skirt = {}
+        if case.get('skirtMotion') == 'kinematic':
+            skirt = skirt_rotations(case, pulse, wave)
         for i,parent in enumerate(self.parents):
             m=self.local[i].copy();name=self.names[i];reference=np.eye(3) if parent<0 else self.rest[parent,:3,:3]
             for kind,amount in (('rotations',pulse),('oscillatingRotations',wave)):
                 if name in case.get(kind,{}):
                     r=Rotation.from_euler('xyz',np.array(case[kind][name])*amount,degrees=True).as_matrix()
                     m[:3,:3]=np.linalg.solve(reference,r@reference)@m[:3,:3]
+            if name in skirt and not any(name in case.get(key, {}) for key in ('rotations', 'oscillatingRotations')):
+                r = Rotation.from_euler('xyz', skirt[name], degrees=True).as_matrix()
+                m[:3,:3] = np.linalg.solve(reference, r @ reference) @ m[:3,:3]
             for kind,amount in (('translations',pulse),('oscillatingTranslations',wave)):
                 if name in case.get(kind,{}):m[:3,3]+=np.linalg.solve(reference,np.array(case[kind][name])*amount)
             out.append(m if parent<0 else out[parent]@m)
@@ -72,11 +113,11 @@ CASES=[
     dict(id='torso_bend',rotations={'j_sebo_a':[15,0,0],'j_sebo_b':[15,0,0],'j_sebo_c':[10,0,0]}),
     dict(id='torso_twist',oscillatingRotations={'j_sebo_a':[0,12,0],'j_sebo_b':[0,15,0],'j_sebo_c':[0,10,0]}),
     dict(id='side_bend',oscillatingRotations={'j_sebo_a':[0,0,10],'j_sebo_b':[0,0,12]}),
-    dict(id='walk_cycle',oscillatingRotations={'j_asi_a_l':[-30,0,0],'j_asi_a_r':[30,0,0],'j_asi_b_l':[25,0,0],'j_asi_b_r':[-25,0,0]}),
-    dict(id='wide_step',rotations={'j_asi_a_l':[0,0,20],'j_asi_a_r':[0,0,-20]}),
-    dict(id='sit',rotations={'j_asi_a_l':[-85,0,0],'j_asi_a_r':[-85,0,0],'j_asi_b_l':[85,0,0],'j_asi_b_r':[85,0,0]}),
-    dict(id='crouch',rotations={'j_asi_a_l':[-55,0,0],'j_asi_a_r':[-55,0,0],'j_asi_b_l':[100,0,0],'j_asi_b_r':[100,0,0],'j_sebo_a':[12,0,0]}),
-    dict(id='lunge',rotations={'j_asi_a_l':[-65,0,5],'j_asi_b_l':[100,0,0],'j_asi_a_r':[15,0,-5],'j_sebo_a':[10,0,0]}),
+    dict(id='walk_cycle',skirtMotion='kinematic',oscillatingRotations={'j_asi_a_l':[-30,0,0],'j_asi_a_r':[30,0,0],'j_asi_b_l':[25,0,0],'j_asi_b_r':[-25,0,0]}),
+    dict(id='wide_step',skirtMotion='kinematic',rotations={'j_asi_a_l':[0,0,20],'j_asi_a_r':[0,0,-20]}),
+    dict(id='sit',skirtMotion='kinematic',rotations={'j_asi_a_l':[-85,0,0],'j_asi_a_r':[-85,0,0],'j_asi_b_l':[85,0,0],'j_asi_b_r':[85,0,0]}),
+    dict(id='crouch',skirtMotion='kinematic',rotations={'j_asi_a_l':[-55,0,0],'j_asi_a_r':[-55,0,0],'j_asi_b_l':[100,0,0],'j_asi_b_r':[100,0,0],'j_sebo_a':[12,0,0]}),
+    dict(id='lunge',skirtMotion='kinematic',rotations={'j_asi_a_l':[-65,0,5],'j_asi_b_l':[100,0,0],'j_asi_a_r':[15,0,-5],'j_sebo_a':[10,0,0]}),
     dict(id='breast_bounce',oscillatingTranslations={'j_mune_l':[0,3,2],'j_mune_r':[0,3,2]}),
     dict(id='breast_alternating',oscillatingTranslations={'j_mune_l':[0,4,2],'j_mune_r':[0,-4,-2]}),
     dict(id='breast_spread',oscillatingTranslations={'j_mune_l':[3,0,0],'j_mune_r':[-3,0,0]}),

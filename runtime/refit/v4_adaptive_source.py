@@ -13,7 +13,7 @@ from native_lineage import face_domains
 from normal_tessellation import refine
 from reference_surface import load_snapshot, mesh_arrays
 from v4_body_rings import predict
-from v4_deformation import PROBE_BARY, arap, local_outward_guide, normals, positional_pairs, surface
+from v4_deformation import contact_surface, PROBE_BARY, arap, local_outward_guide, normals, positional_pairs, surface
 
 
 SAMPLES = np.vstack((PROBE_BARY, np.eye(3)))
@@ -33,6 +33,7 @@ def native_reference(snapshot, materials):
             fields[key].extend(value)
     result = {key: np.asarray(value) for key, value in fields.items()}
     result.update(face_domains(header, meshes), boneNames=np.asarray(bones), sourceModelHash=np.asarray(header['sha256']))
+    result["sharedReverseFaces"] = np.array(True)
     return result
 
 
@@ -87,7 +88,9 @@ def body_guide(vertices, guide, source_body, target_body):
 
 
 def initial_mesh(reference, labels, source_body, near_body_edge, waist=None):
-    vertices, triangles = weld_garment(reference)
+    # Evaluate density on the original shading sheets. An interior edge
+    # with two render sides must not count as a four-way garment join.
+    vertices, triangles = weld_garment(dict(reference, sharedReverseFaces=False))
     face_incidence = incidence(triangles)
     body_relative = np.isin(labels, ('body-relative', 'articulated-shell'))
     skin = labels == 'skin'
@@ -109,17 +112,18 @@ def initial_mesh(reference, labels, source_body, near_body_edge, waist=None):
         if len(faces) > 2 or (len(faces) == 2 and labels[faces[0]] != labels[faces[1]]):
             limits[faces] = np.minimum(limits[faces], 12.)
     limits = gradual_edge_limits(limits, face_incidence)
+    vertices, triangles = weld_garment(reference)
     if waist is not None:
         from waist_interface import split_control
         split = waist.initialize(vertices, triangles)
         if split.pins:
             v,t,parent,bary = split_control(split, vertices, triangles)
-            p,f,i,b = refine(v,t,limits[parent], locked_edges=waist.segments)
+            p,f,i,b = refine(v,t,limits[parent], shared_faces=True, locked_edges=waist.segments)
             return (p,f,parent[i],b @ bary[i]), limits
-    return refine(vertices, triangles, limits), limits
+    return refine(vertices, triangles, limits, shared_faces=True), limits
 
 
-def check_ring_clearance(control, labels, source_body, target_body, rings, refinement_edge, waist, vanilla):
+def check_ring_clearance(control, labels, source_body, target_body, rings, refinement_edge, waist, vanilla, contact_body=None):
     vertices, triangles, parent, _ = control
     guide, _ = predict(vertices, rings, 60., 'lateral')
     guide = body_guide(vertices, guide, source_body, target_body)
@@ -128,7 +132,8 @@ def check_ring_clearance(control, labels, source_body, target_body, rings, refin
     first = face_probes(vertices, triangles[cloth], SAMPLES)
     moved = face_probes(first_fit, triangles[cloth], SAMPLES)
     source_signed = vanilla.classify(first, record=True)[0]
-    target_distance, _, _, _, _, target_signed = surface(moved, target_body, normals(target_body))
+    collision = target_body if contact_body is None else contact_body
+    target_distance, _, _, _, _, target_signed = surface(moved, collision, normals(collision))
     eligible = source_signed >= -.1
     new_clipping = eligible & (target_signed < -.1)
     body_relative = np.isin(labels[parent[cloth]], ('body-relative', 'articulated-shell'))
@@ -153,7 +158,7 @@ def local_refinement(control, selected, refinement_edge, waist=None):
         return control
     edges = np.full(len(triangles), np.inf)
     edges[selected] = refinement_edge
-    refined_points, refined_triangles, parent, barycentric = refine(position, triangles, edges, locked_edges=waist.segments if waist else None)
+    refined_points, refined_triangles, parent, barycentric = refine(position, triangles, edges, shared_faces=True, locked_edges=waist.segments if waist else None)
     return (refined_points, refined_triangles, source_faces[parent],
             barycentric @ source_barycentric[parent])
 
@@ -174,7 +179,7 @@ def build_control(reference, zones, atlas, rings, waist=None):
     source_body = atlas["mappedPosition"][faces]
     target_body = atlas["targetPosition"][faces]
     initial, _ = initial_mesh(reference, labels, atlas["vanilla"].triangles, near_body_edge=10., waist=waist)
-    selected, audit = check_ring_clearance(initial, labels, source_body, target_body, rings, 8., waist, atlas["vanilla"])
+    selected, audit = check_ring_clearance(initial, labels, source_body, target_body, rings, 8., waist, atlas["vanilla"], contact_surface(atlas))
     positions, triangles, parents, barycentrics = local_refinement(initial, selected, 8., waist)
     if not np.allclose(positions[triangles], barycentrics @ reference["sourcePosition"][parents],
                        rtol=0, atol=.001):

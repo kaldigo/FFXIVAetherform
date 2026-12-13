@@ -56,7 +56,7 @@ def from_native(native, original):
 
 
 def prepare_rings(config, atlas):
-    """Use complete stock sections for rings and skin-only triangles for clearance."""
+    """Use complete stock sections for rings and resolve ambiguous skin cuts separately."""
     import json
     from pathlib import Path
     from reference_surface import load_snapshot, field
@@ -78,5 +78,13 @@ def prepare_rings(config, atlas):
         charts.append(field(data, mesh, 4)[ids, :2])
     geometry = np.concatenate(skin) if skin else np.empty((0, 3, 3))
     chart = np.concatenate(charts) if charts else np.empty((0, 3, 2))
-    atlas["vanilla"] = CoverageSurface(stock[mask], uv, geometry, chart)
+    # Rings use torso/legs only. Test original penetration against matching
+    # vanilla extremities too, without treating their separate UVs as missing skin.
+    limbs = native.get("sourceContactExtras", [])
+    surface = stock[mask]
+    if limbs:
+        surface = np.concatenate((surface, np.asarray(limbs, dtype=float)))
+    atlas["vanilla"] = CoverageSurface(
+        surface, uv, geometry, chart, full_reference=stock,
+        enclosure=atlas["mappedPosition"][atlas["bodyTriangles"]])
     return from_native(native, stock)

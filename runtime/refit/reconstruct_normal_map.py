@@ -151,9 +151,8 @@ def run(args,normal_field=None):
     target=field.sample(parent,bc);valid=field.valid[parent]
     target[~valid]=geometric(v,t)[~valid]
     authored=field.sample(np.repeat(parent,3),d['sourceBarycentric'].reshape(-1,3),False).reshape(-1,3,3)
-    directions=np.zeros_like(v)
-    for k in range(3):np.add.at(directions,t[:,k],authored[:,k]*areas(v[t])[:,None])
-    directions=unit(directions)
+    from garment_topology import physical_directions, physical_corner_normals
+    directions, reverse = physical_directions(d, v, authored)
     candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'height_pins',getattr(args,'fixed_vertices',None)),getattr(args,'height_regularizer',None),getattr(args,'spacing',None),
                                clearance_rows=getattr(args,'clearance_rows',None))
     adjust_lining = getattr(args, "adjust_lining", None)
@@ -162,7 +161,8 @@ def run(args,normal_field=None):
     area_ratio=areas(candidate[t])/areas(v[t])
     old=geometric(v,t);new=geometric(candidate,t)
     flips=np.sum(old*new,axis=-1)<=0
-    result=dict(d);result.update(position=candidate,normal=normals(candidate,t)[t],
+    corner_normal = physical_corner_normals(candidate, t, reverse)
+    result=dict(d);result.update(position=candidate,normal=corner_normal,
                                 normalMapTarget=target,normalMapTargetValid=valid,
                                 controlPosition=v,method=np.array('joint normal-map integration'))
     np.savez_compressed(out/'normal-map-reference.npz',**result)

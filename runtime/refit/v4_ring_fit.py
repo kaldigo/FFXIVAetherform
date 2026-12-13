@@ -3,7 +3,7 @@ import numpy as np
 
 from v4_adaptive_source import body_guide
 from v4_body_rings import predict
-from v4_deformation import arap, positional_pairs, signed_samples
+from v4_deformation import contact_surface, arap, positional_pairs, signed_samples
 from v4_shared_drape import SharedPanel, compile_driver, contact_pass, find_pairs, route_compiled, solve_drape_contacts, wrap_shared
 from zone_constraints import compile_constraints
 from v4_ring_contact import clearance, samples_for
@@ -35,6 +35,7 @@ def fit_base(mesh, analysis, atlas, rings, index_maps=None):
         candidate = plain
 
     source_gap = atlas["vanilla"].gap(mesh["flatPosition"][triangles[cloth]].mean(axis=1))
+    target = contact_surface(atlas)
     target_gap = signed_samples(candidate[triangles[cloth]].mean(axis=1), target)
     sample_faces = cloth[(source_gap >= -.25) & (target_gap < 1.3)]
     samples = samples_for(sample_faces, mesh["flatPosition"], triangles, atlas["vanilla"])
@@ -59,9 +60,7 @@ def fit_contours(mesh, cloth_materials, index_maps, plain):
 
 def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps=None):
     """Return the provisional fitted and draped garment before attachment/contact auditing."""
-    faces = atlas["bodyTriangles"]
-    source = atlas["mappedPosition"][faces]
-    target = atlas["targetPosition"][faces]
+    target = contact_surface(atlas)
     groups = find_pairs(mesh["sourcePosition"], zones)
     if groups:
         return fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups)
@@ -121,6 +120,7 @@ def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, gr
     triangles = mesh["triangles"]
     weld = np.unique(np.c_[mesh["flatPosition"], rest].round(4), axis=0, return_inverse=True)[1][triangles]
     source_gap = atlas["vanilla"].gap(mesh["flatPosition"][triangles[cloth]].mean(axis=1))
+    target = contact_surface(atlas)
     fitted_gap = signed_samples(pair.emit(initial)[triangles[cloth]].mean(axis=1), target)
     sample_faces = cloth[(source_gap >= -.25) & (fitted_gap < 1.3)]
     samples = samples_for(sample_faces, mesh["flatPosition"], triangles, atlas["vanilla"])

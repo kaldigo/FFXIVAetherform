@@ -377,6 +377,42 @@ class SharedPanel:
         return operator @ self.map, goal - operator @ self.offsets(driver)
 
 
+def redirect_carriers(zones, replacements, native):
+    """Project removed supports onto surviving sheets without creating a dependency loop."""
+    # Install fixed links first. Each redirect then sees every retained dependency
+    # and all earlier redirects, including links through other sheets.
+    parents = {z['id']: z['carrier']['zone'] for z in zones
+               if z.get('carrier') and z['carrier']['zone'] not in replacements}
+
+    def available(child, host):
+        seen = {child}
+        while host not in seen:
+            if host not in parents:
+                return True
+            seen.add(host)
+            host = parents[host]
+        return False
+
+    for zone in zones:
+        carrier = zone.get('carrier')
+        if not carrier or carrier['zone'] not in replacements:
+            continue
+        child = zone['id']
+        choices = [host for host in replacements[carrier['zone']]
+                   if host not in replacements and available(child, host)]
+        if not choices:
+            raise ValueError(f'No independent shared drape carrier for zone {child}')
+        if len(choices) > 1:
+            support = np.asarray(zone['support']['points'])
+            if not len(support):
+                support = native[zone['sourceFaces']].mean(axis=1)
+            host = min(choices, key=lambda h: np.median(closest_surface(
+                support, native[zones[h]['sourceFaces']])[0]))
+        else:
+            host = choices[0]
+        parents[child] = carrier['zone'] = host
+
+
 def compile_driver(pair, mesh, analysis, source, groups):
     _, full_graph, _ = compile_constraints(source, analysis, mesh)
     driver = {'position': mesh['position'][pair.active_vertices], 'triangles': pair.driver_triangles}
@@ -386,18 +422,7 @@ def compile_driver(pair, mesh, analysis, source, groups):
     reduced = deepcopy(analysis)
     replacements = {follower: group['host_zones'] for group in groups for follower in group['follower_zones']}
     native = mesh['sourcePosition']
-    for zone in reduced['zones']:
-        carrier = zone.get('carrier')
-        if carrier and carrier['zone'] in replacements:
-            choices = replacements[carrier['zone']]
-            if len(choices) == 1:
-                carrier['zone'] = choices[0]
-            else:
-                support = np.asarray(zone['support']['points'])
-                if not len(support):
-                    support = native[zone['sourceFaces']].mean(axis=1)
-                carrier['zone'] = min(choices, key=lambda host: np.median(closest_surface(
-                    support, native[analysis['zones'][host]['sourceFaces']])[0]))
+    redirect_carriers(reduced['zones'], replacements, native)
     pending, ordered = list(graph['order']), []
     while pending:
         ready = [z for z in pending if not reduced['zones'][z].get('carrier') or
@@ -630,7 +655,20 @@ def solve_handoff(**context):
     host_enabled=host_move&~held
     proposed=proposed_full[outer].copy()
     proposed[host_move]=start[host_move]
-    proposed[host_enabled]+=weight[host_enabled,None]*(raw_full[outer[host_enabled]]-start[host_enabled])
+    # Carry the displacement at the last held row down each hanging panel.
+    faces = shared.driver_triangles[driver_faces]
+    boundary = faces[host_enabled[faces].any(1) & held[faces].any(1)]
+    anchors_at_edge = np.unique(boundary[held[boundary]])
+    anchors_at_edge = anchors_at_edge[driver_rest[anchors_at_edge,1] >= bottom]
+    supported = raw_full[outer].copy()
+    if len(anchors_at_edge) >= 3:
+        xz = driver_rest[:,[0,2]]
+        dist, idx = cKDTree(xz[anchors_at_edge]).query(xz[host_enabled], k=min(12,len(anchors_at_edge)))
+        kernel = np.exp(-0.5*(dist/22.)**2)
+        shift = start[anchors_at_edge]-supported[anchors_at_edge]
+        carry = (kernel[:,:,None]*shift[idx]).sum(1)/np.maximum(kernel.sum(1)[:,None],1e-12)
+        supported[host_enabled] += carry
+    proposed[host_enabled]+=weight[host_enabled,None]*(supported[host_enabled]-start[host_enabled])
     proposed[held]=start[held]
     rimmed,_,rim_vertices=fair_rim(driver_rest,proposed,shared.driver_triangles[driver_faces],host_vertices,held)
     proposed[host_enabled]+=weight[host_enabled,None]*(rimmed[host_enabled]-proposed[host_enabled])
