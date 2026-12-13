@@ -100,7 +100,7 @@ public sealed partial class Plugin
         try
         {
             if(published)RemoveAppearance(source);
-            string[] candidates=assets.Manifest.OverlayMaterials.Concat(FaceMaterials()).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
+            string[] candidates=assets.Manifest.OverlayMaterials.Concat(UsesPores(preset)?FaceMaterials():faceMaterials??[]).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
                 .Concat(assets.Manifest.HighlightTips.Keys).Concat(AppearanceTarget.Includes(options.EarCollections,source)&&options.ReplacementEars?assets.Manifest.Models.Keys:[])
                 .Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
             var (resolveCode,resolved,_)=pi.GetIpcSubscriber<Guid,string[],string[],(int,string[],string[][])>("Penumbra.ResolvePaths").InvokeFunc(source,candidates,[]);
@@ -118,7 +118,7 @@ public sealed partial class Plugin
             }
             // Mask any previously applied native overlay, including traditional
             // redirects, when the next preset disables it.
-            foreach(string game in assets.Manifest.OverlayMaterials.Concat(FaceMaterials()).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys))).Distinct()
+            foreach(string game in assets.Manifest.OverlayMaterials.Concat(UsesPores(preset)?FaceMaterials():faceMaterials??[]).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys))).Distinct()
                 .Where(game=>appearancePublished.GetValueOrDefault(source)?.ContainsKey(game)==true))
                 if(Read(game) is {} bytes)result[game]=assets.Store(bytes,Path.GetExtension(game));
             if(UsesPores(preset))

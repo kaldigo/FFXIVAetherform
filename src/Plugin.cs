@@ -53,6 +53,10 @@ public sealed partial class Plugin : IDalamudPlugin
     private string status = "";
     private int[] draft;
 
+    // Keep game-dependent resolution separate from collection publication.
+    private readonly Func<string> currentLayout;
+    private readonly Func<AetherPreset,string,Dictionary<string,string>?> resolveShape;
+
     public Plugin(IDalamudPluginInterface pi, IFramework framework, ICommandManager commands, IPluginLog log, ITextureProvider textures, IDataManager data, IObjectTable objects)
     {
         this.pi = pi;
@@ -61,6 +65,8 @@ public sealed partial class Plugin : IDalamudPlugin
         this.log = log;
         this.textures = textures;
         this.objects = objects;
+        currentLayout=()=>Layout();
+        resolveShape=ShapeFiles;
         gameData=data;
         var folder = pi.AssemblyLocation.DirectoryName!;
         
@@ -275,7 +281,6 @@ public sealed partial class Plugin : IDalamudPlugin
         if(managed&&preset==null){Remove(id);return;}
         if(managed)
         {
-            RemovePhysics(id);
             SyncBody(id,folder,preset!,values.Item2);
             return;
         }
@@ -288,18 +293,38 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private void SyncBody(Guid id,string folder,AetherPreset preset,int priority)
     {
-        string layout=Layout();
-        if(layout==""){RemoveBody(id);return;}
-        string key=layout+string.Join(",",preset.Physics.Skip(7))+JsonSerializer.Serialize(preset.Shapes)+folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
-        if(bodyActive.TryGetValue(id,out var previous)&&previous==(key,priority))return;
+        string layout=currentLayout();
+        if(layout==""){Remove(id);return;}
+        var axes=ShapeRuntime.Axes(layout);
+        string geometry=layout+JsonSerializer.Serialize(axes.Select(x=>ShapeRuntime.Pick(preset.Shapes,layout,x)))+
+            ShapeRuntime.WeightMode(preset.Shapes,layout);
+        string key=geometry+folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
+        string movement=geometry+JsonSerializer.Serialize(ShapeRuntime.Regions(preset.Shapes,layout).Select(x=>ShapeRuntime.Pick(preset.Shapes,layout,x)))+
+            "|"+string.Join(",",preset.Physics.Skip(7));
+        int motionPriority=checked(priority+1);
+        bool sameBody=bodyActive.TryGetValue(id,out var previous)&&previous==(key,priority);
+        bool sameMotion=active.TryGetValue(id,out var prior)&&prior==(movement,motionPriority);
+        if(sameBody&&sameMotion)return;
+        var generated=resolveShape(preset,layout);
+        if(generated==null)
+        {
+            if(!sameBody)Remove(id);
+            return;
+        }
+        if(!sameMotion)
+        {
+            var motion=generated.Where(pair=>pair.Key.EndsWith(".phyb",StringComparison.Ordinal)).ToDictionary();
+            if(motion.Count==0)throw new InvalidDataException("Missing regional movement files.");
+            if(prior.Priority!=motionPriority)RemovePhysics(id);
+            Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,PublishableFiles(motion),"",motionPriority));
+            active[id]=(movement,motionPriority);
+        }
+        if(sameBody)return;
         var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);var files=resolved.Paths(folder);
         foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
-        {
-            var generated=ShapeFiles(preset,layout);
-            if(generated==null){RemoveBody(id);return;}
-            ActivateLayout(resolved,layout);
-            foreach(var pair in generated)files[pair.Key]=pair.Value;
-        }
+        ActivateLayout(resolved,layout);
+        foreach(var pair in generated)
+            if(!pair.Key.EndsWith(".phyb",StringComparison.Ordinal))files[pair.Key]=pair.Value;
         files=MorphBody(preset,files,layout);
         if(previous.Priority!=priority)RemoveBody(id);
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,PublishableFiles(files),resolved.Manipulations(),priority));

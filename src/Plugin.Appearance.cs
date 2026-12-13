@@ -119,7 +119,7 @@ public sealed partial class Plugin
         var captures = new Dictionary<Guid, Dictionary<string,byte[]?>>();
         var allowed = new Dictionary<Guid, HashSet<string>>();
         string[] modelPaths = appearance.Manifest.Models.Keys.ToArray();
-        string[] materialPaths = appearance.Manifest.OverlayMaterials.Concat(FaceMaterials()).Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
+        string[] materialPaths = appearance.Manifest.OverlayMaterials.Concat(profiles.Presets.Items.Values.Any(UsesPores)?FaceMaterials():[]).Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
         try
         {
         foreach (Guid id in currentSettings.Keys)

@@ -149,13 +149,27 @@ try
     void Apply()=>Call(plugin,"ApplyPresets");
     void ResetCalls()=>state.Calls.Clear();
     int Count(string label)=>state.Calls.Count(c=>c==label);
+    // Use the real collection publisher with a resolved V4 fixture. The test host
+    // has neither a local player nor game data for the external shape runtime.
+    Field(plugin,"currentLayout",(Func<string>)(()=>"female"));
+    const string motionPath="chara/human/c0801/skeleton/base/b0001/phy_c0801b0001.phyb";
+    foreach(string style in new[]{"Natural","Soft"})File.WriteAllText(Path.Combine(directory,style+".phyb"),style);
+    Field(plugin,"resolveShape",(Func<object,string,Dictionary<string,string>>)((preset,layout)=>
+    {
+        var shape=(Dictionary<string,string>)Get(preset,"Shapes");
+        return new(){
+            [motionPath]=Path.Combine(directory,shape.GetValueOrDefault("shape:f:butt","Natural")+".phyb"),
+            ["chara/equipment/e0000/model/c0201e0000_top.mdl"]=Path.Combine(directory,shape.GetValueOrDefault("shape:f:breast:size","M")=="L"?"large.mdl":"medium.mdl")
+        };
+    }));
     Call(plugin,"Sync",a,false);Call(plugin,"Sync",b,false);
-    var picks=(int[])Get(Editing(),"Physics");picks[1]=picks[1]==0?1:0;ResetCalls();Apply();
+    ((Dictionary<string,string>)Get(Editing(),"Shapes"))["shape:f:butt"]="Soft";ResetCalls();Apply();
     Check(Count("reload")==0&&Count("option:AF")==0&&Count("enable:AF")==0&&Count("physics-add")==2&&Count("body-add")==0&&Count("redraw")==1,"Physics-only Apply touched the body or missed shared collections.");
-    var editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Chest - Smallclothes"]=["Yiggle - Large"];editedChoices["Chest - Emperor's"]=["Yiggle - Large"];ResetCalls();Apply();
+    Check(new[]{a,b}.All(id=>state.Paths[id][motionPath].EndsWith("Soft.phyb")),"Wrong regional physics published.");
+    ((Dictionary<string,string>)Get(Editing(),"Shapes"))["shape:f:breast:size"]="L";ResetCalls();Apply();
     Check(Count("reload")==0&&Count("option:AF")==0&&new[]{a,b}.All(id=>state.Paths[id]["chara/equipment/e0000/model/c0201e0000_top.mdl"].EndsWith("large.mdl")),"Body Apply reloaded the mod or failed to apply the selected files per collection.");
     Check(File.ReadAllBytes(metadataPath).SequenceEqual(pageFreeMetadata),"Ordinary settings edits rewrote body metadata.");
-    editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Pubes - Raen"]=["Low Patch"];editedChoices["Viera Pubes"]=["Shaven"];Apply();
+    var editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Pubes - Raen"]=["Low Patch"];editedChoices["Viera Pubes"]=["Shaven"];Apply();
     Check(new[]{a,b}.All(id=>state.Paths[id]["hair/Pubes - Raen.mtrl"].EndsWith("Low Patch.mtrl")&&state.Paths[id]["hair/Viera Pubes.mtrl"].EndsWith("Shaven.mtrl")),"Race-specific body-hair choices were coupled during Apply.");
     Prop(Get(Editing(),"Nails"),"Finger1","#FF0000");ResetCalls();Apply();
     Check(Count("reload")==0&&Count("body-add")==2&&Count("physics-add")==0&&File.ReadAllBytes(metadataPath).SequenceEqual(pageFreeMetadata),"Nail colors reloaded body metadata or rebuilt physics.");
@@ -168,10 +182,10 @@ try
     var legacyWardrobe=Call(plugin,"WardrobePreset",a,new Dictionary<string,string>{{"integration:"+stripe,"Sun Dark"},{"integration:"+tuft,"Highlights"}})!;
     Check(JsonSerializer.Serialize(Get(legacyWardrobe,"Integrations"))==legacyBefore,"Old wardrobe keys still select standalone integration options.");
     var beforeRecord=File.ReadAllBytes(Path.Combine(directory,"aetherform-settings.json"));var beforeMetadata=File.ReadAllBytes(metadataPath);string beforeBook=JsonSerializer.Serialize(Get(profiles,"Presets"));var beforeMods=state.Mods.ToDictionary(p=>p.Key,p=>p.Value.Copy());
-    editedChoices=(Dictionary<string,List<string>>)Get(Editing(),"Body");editedChoices["Chest - Smallclothes"]=["Yiggle - Medium"];state.FailCollection=b;bool rejected=false;
+    ((Dictionary<string,string>)Get(Editing(),"Shapes"))["shape:f:breast:size"]="M";state.FailCollection=b;bool rejected=false;
     try{Apply();}catch(InvalidOperationException){rejected=true;}
     Check(rejected&&File.ReadAllBytes(Path.Combine(directory,"aetherform-settings.json")).SequenceEqual(beforeRecord)&&File.ReadAllBytes(metadataPath).SequenceEqual(beforeMetadata)&&JsonSerializer.Serialize(Get(profiles,"Presets"))==beforeBook&&beforeMods.All(p=>state.Mods[p.Key].Same(p.Value)),"A rejected Apply did not restore metadata, preset settings and every affected mod.");
-    Call(plugin,"DiscardPreset");Check(Get(Editing(),"Body") is Dictionary<string,List<string>> restored&&restored["Chest - Smallclothes"].Single()=="Yiggle - Large","Discard kept rejected edits.");
+    Call(plugin,"DiscardPreset");Check(Get(Editing(),"Shapes") is Dictionary<string,string> restored&&restored["shape:f:breast:size"]=="L","Discard kept rejected edits.");
     var editedBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;ResetCalls();Apply();
     Check(!state.Mods[(a,"AF")].Enabled&&state.Mods[(b,"AF")].Enabled&&Count("physics-remove")==1&&((HashSet<Guid>)Get(profiles,"RefitDisabled")).Contains(a),"Disabled collection did not stop its body, physics and refits independently.");
     Check(File.ReadAllBytes(Path.Combine(directory,"finger.mtrl")).SequenceEqual(material),"Apply changed a source material.");
