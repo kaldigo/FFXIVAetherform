@@ -39,15 +39,16 @@ internal static class CustomiseMorphStore
         void Add(string id,string name,Dictionary<string,BodyGeometryMorph.BoneEdit> bones)
         {var morph=new BodyGeometryMorph{SourceId=id,Name=name,Bones=bones};morph.Validate();choices.Add(new(id,name,morph));}
     }
-    internal static Dictionary<string,string> Apply(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,Func<string,byte[]>? readGame=null)
+    internal static Dictionary<string,string> Apply(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,Func<string,byte[]>? readGame=null,string layout="")
     {
         var result=new Dictionary<string,string>(files);if(morph==null)return result;
-        morph.Validate();var matrices=morph.Matrices();Directory.CreateDirectory(cache);
+        morph.Validate();var matrices=layout==""?morph.Matrices():ShapeRefit.Matrices(layout,morph);Directory.CreateDirectory(cache);
         foreach(var (game,path) in files.Where(p=>p.Value.EndsWith(".mdl",StringComparison.OrdinalIgnoreCase)))
         {
+            if(layout is "standard" or "highlander" && !game.Contains(layout=="standard"?"/model/c0101":"/model/c0301"))continue;
             var source=Path.IsPathFullyQualified(path)?File.ReadAllBytes(path):readGame?.Invoke(path)??throw new InvalidDataException("Cannot morph unresolved AF model: "+game);
             string hash=Convert.ToHexStringLower(SHA256.HashData(source));
-            string output=Path.Combine(cache,hash+"-"+morph.Revision+".mdl");
+            string output=Path.Combine(cache,hash+"-"+(layout==""?"":layout+"-")+morph.Revision+".mdl");
             if(!File.Exists(output))
             {
                 Aether.IO.AtomicFile.WriteAllBytes(output,BodyGeometryMorph.Apply(source,matrices));

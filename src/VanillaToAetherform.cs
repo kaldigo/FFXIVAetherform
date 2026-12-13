@@ -26,7 +26,7 @@ internal static class VanillaToAetherform
         return string.Equals(resolved,racial,StringComparison.OrdinalIgnoreCase) || SameFile(resolved,target);
     }
 
-    private static bool SameFile(string resolved, string expected) =>
+    internal static bool SameFile(string resolved, string expected) =>
         Path.IsPathFullyQualified(resolved) &&
         string.Equals(Path.GetFullPath(resolved), Path.GetFullPath(expected), StringComparison.OrdinalIgnoreCase);
 }

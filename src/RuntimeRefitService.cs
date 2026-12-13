@@ -12,6 +12,7 @@ internal sealed class RuntimeRefitService : IDisposable
 {
     internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline,string GeometryMethod="source-zones-neutral-1x")
     {
+        internal ShapeRefit? Selection {get;init;}
         internal Func<string,object[]>? CaptureIndexMaps { get; init; }
     }
     private readonly string config;
@@ -75,7 +76,10 @@ internal sealed class RuntimeRefitService : IDisposable
     {
         bootstrap.Request(Path.GetFileNameWithoutExtension(gamePath),Hash(source));
         if(entry==null||entry.Pipeline.Length==0)throw new IOException("The new refit runtime is preparing or unavailable. Retry when it is ready; no old solver was used.");
-        source=RuntimeSource.RaceSpace(source,race,deformer,skeleton);
+        var selection=entry.Selection;
+        byte[] Space(byte[] model,bool back)=>selection?.ConvertRace(model,race,deformer,skeleton,back)??RuntimeSource.RaceSpace(model,race,deformer,skeleton,back);
+        var original=source;
+        source=Space(source,false);
         string modelName=Path.GetFileNameWithoutExtension(gamePath);
         string job=Path.Combine(config,"runtime-refit-jobs",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(job);
         try
@@ -98,7 +102,13 @@ internal sealed class RuntimeRefitService : IDisposable
                     originals,targets,legOptions,chestOption,legOption,race,slot,nativeBodies}};
             string requestPath=Path.Combine(job,"request.json");Aether.IO.AtomicFile.WriteAllText(requestPath,JsonSerializer.Serialize(request));
             var start=new ProcessStartInfo(entry.Python){WorkingDirectory=entry.Backend,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
-            foreach(string argument in new[]{"-u",Path.Combine(entry.Backend,"run_refit.py"),"run",requestPath})start.ArgumentList.Add(argument);
+            if(selection==null)
+                foreach(string argument in new[]{"-u",Path.Combine(entry.Backend,"run_refit.py"),"run",requestPath})start.ArgumentList.Add(argument);
+            else
+            {
+                string worker=selection.Prepare(job,entry.Backend,snapshot,input,nativeBodies,original,originals,targets,configuration.GetValueOrDefault("indexMaps"));
+                foreach(string argument in new[]{"-I","-B","-u",worker,requestPath})start.ArgumentList.Add(argument);
+            }
             start.Environment["PYTHONPATH"]=string.Join(Path.PathSeparator,entry.PythonPaths);start.Environment["OPENBLAS_NUM_THREADS"]="1";start.Environment["OMP_NUM_THREADS"]="1";
             string native=Path.GetFullPath(Path.Combine(entry.Backend,"..","native"));
             if(Directory.Exists(native))start.Environment["PATH"]=native+Path.PathSeparator+Environment.GetEnvironmentVariable("PATH");
@@ -122,14 +132,14 @@ internal sealed class RuntimeRefitService : IDisposable
                 using var emitted=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","native","native-report.json")));var nativeReport=emitted.RootElement;
                 string modelPath=Path.Combine(job,"output","native","fit.mdl");byte[] bytes=File.ReadAllBytes(modelPath);
                 if(Hash(bytes)!=nativeReport.GetProperty("outputSha256").GetString()||Hash(source)!=nativeReport.GetProperty("sourceSha256").GetString()||!nativeReport.GetProperty("readback").GetProperty("weightsAndSubmeshMasksVerified").GetBoolean())throw new InvalidDataException("Native parent output failed verification");
-                token.ThrowIfCancellationRequested();return RuntimeSource.RaceSpace(bytes,race,deformer,skeleton,true);
+                token.ThrowIfCancellationRequested();return Space(bytes,true);
             }
             if(value.GetProperty("status").GetString()!="exported-game-model")throw new InvalidDataException("Helper did not produce a native model");
             string final=Path.GetFullPath(value.GetProperty("finalModel").GetString()!);
             if(!final.StartsWith(Path.GetFullPath(job)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Helper output escaped job folder");
             byte[] model=File.ReadAllBytes(final);
             if(Hash(model)!=value.GetProperty("outputSha256").GetString()||Hash(source)!=value.GetProperty("sourceSha256").GetString())throw new InvalidDataException("Helper output/input hash mismatch");
-            token.ThrowIfCancellationRequested();return RuntimeSource.RaceSpace(model,race,deformer,skeleton,true);
+            token.ThrowIfCancellationRequested();return Space(model,true);
         }
         catch(OperationCanceledException){throw;}
         catch(Exception ex)

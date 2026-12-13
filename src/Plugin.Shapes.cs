@@ -61,7 +61,7 @@ public sealed partial class Plugin
         if(next!=value&&(layout!=""||next=="Current"))state["shape:mode"]=next;
         if(!ShapeRuntime.Enabled(state)){bodyEditor.Draw(bodyCatalog!,Editing.Body);return;}
         if(layout==""){ImGui.TextWrapped("No testing body for this character.");return;}
-        ImGui.TextWrapped("Exposed body preview. Automatic gear refits are paused. Skin options are under Body detail.");
+        ImGui.TextWrapped("Automatic refits support vanilla tops and bottoms. Skin options are under Body detail.");
         ImGui.TextWrapped(shapes.Status.Length>0?shapes.Status:"First use downloads the runtime and "+(layout=="female"?"387 MB":"1.27 GB")+" of shape and surface files.");
         shapePage.Draw("shapes-"+layout,ShapeGroups(layout,false).ToList(),false);
     }
@@ -78,6 +78,20 @@ public sealed partial class Plugin
         }
         controls.Insert(0,new("shape:mode","Body system","Body shape","Choice",state.GetValueOrDefault("shape:mode","Current"),Modes));
     }
+    private static void ActivateLayout(ManagedBody.Resolved resolved,string layout)
+    {
+        if(layout!="highlander")return;
+        var edits=resolved.Data["Manipulations"]!.AsArray();
+        foreach(var mod in Aetherform.Geometry.ShapeRefit.BodyAvailability())
+        {
+            var node=JsonSerializer.SerializeToNode(mod)!;
+            var target=node["Manipulation"]!;
+            for(int i=edits.Count-1;i>=0;i--)
+                if(edits[i]?["Type"]?.ToString()=="Eqdp"&&edits[i]?["Manipulation"] is {} prior&&
+                    new[]{"Gender","Race","SetId","Slot"}.All(key=>prior[key]?.ToString()==target[key]?.ToString()))edits.RemoveAt(i);
+            edits.Add(node);
+        }
+    }
     private Dictionary<string,string>? ShapeFiles(AetherPreset preset,string layout)
     {
         if(layout=="")return null;
@@ -85,12 +99,18 @@ public sealed partial class Plugin
         return shapes.Resolve(pi.GetPluginConfigDirectory(),layout,preset.Shapes,fits.ShapePython(),
             ()=>gameData.GetFile(template)?.Data??throw new FileNotFoundException(template),downloadLifetime.Token);
     }
-    private HashSet<Guid> DisabledRefits()
+    private (bool Testing,Aetherform.Geometry.ShapeRefit? Fit) CollectionSelection(Guid collection)
     {
-        var result=new HashSet<Guid>(profiles.RefitDisabled);
-        foreach(var (id,key) in profiles.Presets.Assignments)
-            if(key is {} k&&profiles.Presets.Items.TryGetValue(k,out var preset)&&ShapeRuntime.Enabled(preset.Shapes))result.Add(id);
-        if(wardrobeLivePreset!=null&&ShapeRuntime.Enabled(wardrobeLivePreset.Shapes))result.Add(wardrobeLivePresetSource);
-        return result;
+        var preset=wardrobeLivePreset!=null&&collection==wardrobeLivePresetSource?wardrobeLivePreset:
+            profiles.Presets.Assignments.GetValueOrDefault(collection) is {} id?profiles.Presets.Items.GetValueOrDefault(id):null;
+        if(preset==null||!ShapeRuntime.Enabled(preset.Shapes))return (false,null);
+        return (true,SelectedFit(preset,Layout()));
+    }
+    private Aetherform.Geometry.ShapeRefit? SelectedFit(AetherPreset preset,string layout)
+    {
+        var files=ShapeFiles(preset,layout);
+        if(files==null)return null;
+        var path=files.First(p=>p.Key.EndsWith("_top.mdl",StringComparison.Ordinal)).Value;
+        return new(layout,Path.GetDirectoryName(path)!,preset.Customise);
     }
 }

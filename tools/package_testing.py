@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Opt into Aetherform Female or Male on Body. Race and gender select the layout. Change materials on Body detail or in Aetherloom. Exposed body testing only. Automatic garment refits pause for testing presets. Current presets remain available.')
+                Changelog='Equip vanilla tops and bottoms to generate V4 refits for Female, Male and Male Highlander. Fitting rings follow the selected shape and saved Customize+ profile. Aetherloom reuses matching completed fits. Male Large remains excluded.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

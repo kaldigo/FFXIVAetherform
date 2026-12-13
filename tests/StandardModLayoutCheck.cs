@@ -19,6 +19,17 @@ internal static class StandardModLayoutCheck
         Check(RefitModLayout.Size("Small","Medium - A")==RefitModLayout.Size("Small","Medium - C"),"ABC creates duplicate size labels");
         Check(RefitModLayout.Choice("[AL] [AL] Open")=="[AL] Open","AL choice prefix is not idempotent");
         Check(RefitModLayout.Choice("  [AL] Open  ")=="[AL] Open","Leading whitespace duplicates AL prefix");
+        foreach(string layout in new[]{"female","standard","highlander"})
+        {
+            string label="V4 "+layout+" 0123456789abcdef";
+            Check(RefitModLayout.SizeFromPreset(label)==label,"Shape lookup changed the generated key");
+            var bank=RefitModLayout.New("Shapes",Guid.NewGuid().ToString());
+            RefitModLayout.AddSize(bank,label,RefitModLayout.EmptyData(),"shape","revision");
+            RefitModLayout.NormalizeGenerated(bank);
+            Check(RefitModLayout.HasSize(bank,label,"shape","revision"),"Shape normalization lost a saved fit");
+            Check(!RefitModLayout.HasSize(bank,label,"other","revision"),"Reused another shape");
+        }
+        Declines(()=>RefitModLayout.SizeFromPreset("V4 hr3 0123456789abcdef"),"Male Large is held");
         var modifiers=RefitModLayout.New("Modifier combinations",Guid.NewGuid().ToString());
         foreach(var active in new string[][]{[],["Hip Dips"],["Soft Butt"],["Hip Dips","Soft Butt"]})
             RefitModLayout.AddSize(modifiers,RefitModLayout.Size("Medium","Medium - B",active),RefitModLayout.EmptyData(),"shape",string.Join('/',active));

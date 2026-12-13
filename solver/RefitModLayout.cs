@@ -28,8 +28,10 @@ public static partial class RefitModLayout
         var extras=new[]{"Hip Dips","Soft Butt"}.Where(active.Contains);
         return string.Join(" + ",new[]{Read(top)+" | "+Read(bottom)}.Concat(extras));
     }
+    internal static bool ShapeSize(string name)=>Regex.IsMatch(name,@"^V4 (female|standard|highlander) [a-f0-9]{16}$");
     public static string SizeFromPreset(string preset)
     {
+        if(ShapeSize(preset))return preset;
         var labels=preset.Split(" / ");
         if(labels.Length<2)throw new InvalidDataException("A refit size needs both top and bottom labels");
         return Size(labels[0],labels[1],labels.Skip(2));

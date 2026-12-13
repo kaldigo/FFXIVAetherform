@@ -8,6 +8,7 @@
     <DalamudDir Condition="'$(DalamudDir)' == ''">$(AppData)/XIVLauncher/addon/Hooks/dev</DalamudDir>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../runtime/shapes/*.py;../runtime/shapes/*.json" LogicalName="Aetherform.shape.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../assets/geometry-morph-rig.json" LogicalName="Aetherform.geometry-morph-rig.json" />
     <EmbeddedResource Include="SkinRoutes/*.gz" LogicalName="Aetherform.skinroutes.%(Filename).gz" />
     <EmbeddedResource Include="WrapSizes/*.gz" LogicalName="Aetherform.WrapSizes.%(Filename).gz" />

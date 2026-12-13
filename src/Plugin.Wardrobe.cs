@@ -168,8 +168,9 @@ public sealed partial class Plugin
                 if(bodyCatalog!=null&&body!=null)
                 {
                     Guid source=WardrobeSource();var selected=WardrobePreset(source,state);string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
-                    var shape=fits.WardrobeShape(root,body,source,selected.Body,selected.Customise);
-                    ready=!ShapeRuntime.Enabled(selected.Shapes)&&wardrobeMods.Where(p=>WardrobeItem(p.Value,item)&&p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version).Any(p=>
+                    var selectedFit=ShapeRuntime.Enabled(selected.Shapes)?SelectedFit(selected,Layout(state)):null;
+                    var shape=fits.WardrobeShape(root,body,source,selected.Body,selected.Customise,selectedFit);
+                    ready=(!ShapeRuntime.Enabled(selected.Shapes)||selectedFit!=null)&&wardrobeMods.Where(p=>WardrobeItem(p.Value,item)&&p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version).Any(p=>
                         RefitModLayout.SizeGroup(p.Value)["Options"]!.AsArray().OfType<JsonObject>().Any(o=>o["Name"]?.GetValue<string>()==shape.Size&&o["AetherformShape"]?.GetValue<string>()==shape.Shape&&o["Files"] is JsonObject files&&files.Count>0&&files.All(f=>File.Exists(Path.Combine(root,p.Key,f.Value!.GetValue<string>())))));
                 }
                 string status=ready?"Existing refit ready.":controls.Count>0?"Refit pending - settings can be saved.":wardrobeMods.Count==0&&wardrobeScan!=null?"Discovering refit settings...":"No additional settings for this item.";
@@ -212,7 +213,7 @@ public sealed partial class Plugin
             var morphLabels=customiseChoices.ToDictionary(c=>c.Id,c=>c.Name);morphLabels["none"]="None";
             if(preset.Customise is {} savedMorph)morphLabels.TryAdd(savedMorph.SourceId,savedMorph.Name+" (saved)");
             controls.Add(new("customise:preset","Customise+ preset","Integrations","Choice",preset.Customise?.SourceId??"none",morphLabels.Keys.ToArray(),ChoiceLabels:morphLabels));
-            return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision+"|"+Layout(state)+"|"+shapes.Status,Status=ShapeRuntime.Enabled(preset.Shapes)?"Testing body. Automatic garment refits paused. "+shapes.Status:"Settings supplied by Aetherform",Settings=controls});
+            return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision+"|"+Layout(state)+"|"+shapes.Status,Status=ShapeRuntime.Enabled(preset.Shapes)?"Testing body. Automatic refits support vanilla tops and bottoms. "+shapes.Status:"Settings supplied by Aetherform",Settings=controls});
         }
         catch(Exception ex){return JsonSerializer.Serialize(new{Status=ex.Message,Settings=Array.Empty<WardrobeControl>()});}
     }
@@ -253,9 +254,10 @@ public sealed partial class Plugin
                 {
                     if(Layout(state)=="")throw new InvalidDataException("No testing body for this character.");
                     var generated=ShapeFiles(preset,Layout(state))??throw new InvalidDataException("Preparing testing body. "+shapes.Status);
+                    ActivateLayout(resolved,Layout(state));manipulations=resolved.Manipulations();
                     foreach(var pair in generated)files[pair.Key]=pair.Value;
                 }
-                files=MorphBody(preset,files);
+                files=MorphBody(preset,files,ShapeRuntime.Enabled(preset.Shapes)?Layout(state):"");
             }
             else if(overrides)throw new InvalidDataException("Aetherform body settings are not ready.");
             bool preview=context.EndsWith("Preview",StringComparison.Ordinal);Guid target=source;
@@ -281,9 +283,9 @@ public sealed partial class Plugin
                 {
                 if(previewMods!=null && bodyResources!=null)
                     previewMods.Set(body,sourceSettings.TryGetValue(body,out var bodySettings)?bodySettings.Priority:profiles.RefitPriority,bodyResources);
-                if(!ShapeRuntime.Enabled(preset.Shapes))
                 {
-                var shape=fits.WardrobeShape(root,body,source,preset.Body,preset.Customise);
+                var selectedFit=ShapeRuntime.Enabled(preset.Shapes)?SelectedFit(preset,Layout(state)):null;
+                var shape=fits.WardrobeShape(root,body,source,preset.Body,preset.Customise,selectedFit);
                 foreach(var (directory,meta) in wardrobeMods.Where(p=>p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version))
                 {
                     if(sourceSettings.TryGetValue(directory,out var manual)&&RefitOverride.Protected(true,manual.Priority,profiles.RefitPriority))continue;

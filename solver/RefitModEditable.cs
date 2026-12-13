@@ -20,7 +20,7 @@ public static partial class RefitModLayout
             {
                 var option=entries[i]!.AsObject();string name=option["Name"]!.GetValue<string>();if(name=="Original")continue;
                 string label;
-                if(name.Contains(" | "))label=name;
+                if(ShapeSize(name)||name.Contains(" | "))label=name;
                 else
                 {
                     var sizes=Regex.Matches(name,@"\b(XS|Small|Medium|Large)\b",RegexOptions.IgnoreCase);
@@ -73,9 +73,10 @@ public static partial class RefitModLayout
             throw new IOException("Custom mesh choices need size-combination data before another size can be added");
         var stamps=SizeGroup(meta)["Options"]!.AsArray().OfType<JsonObject>().ToDictionary(o=>o["Name"]!.GetValue<string>(),o=>(JsonObject)o.DeepClone());
         // The existing writer retains Studio provenance and retarget sidecars.
-        object? eqdp=output==source?null:GarmentFit.ModelAvailability(output);
+        ushort race=ShapeSize(size)?size.Split(' ')[1] switch{"standard"=>(ushort)101,"highlander"=>(ushort)301,_=>(ushort)201}:(ushort)201;
+        object? eqdp=output==source?null:RacialModelBake.Switch(output,race);
         var saved=BodyRetargetWriter.Save(folder,Sizes,output,body,"Vanilla body",[new(size,File.ReadAllBytes(model),preset)],
-            manipulations:eqdp==null?null:[eqdp],auto:true,fromGame:true,provenance:new("::vanilla","c0201e0000"+slot+".mdl",targets));
+            manipulations:eqdp==null?null:[eqdp],auto:true,fromGame:true,provenance:new("::vanilla",$"c{race:D4}e0000"+slot+".mdl",targets));
         if(!saved.Ok)throw new IOException(saved.Message);
         meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();NormalizeGenerated(meta);
         // The Studio writer serializes its known option fields. Preserve our

@@ -27,7 +27,7 @@ public sealed partial class Plugin
     {
         RefreshCustomise();return JsonSerializer.Serialize(new{Version=1,Status=customiseStatus,Presets=customiseChoices.Select(c=>new{c.Id,c.Name,Revision=c.Morph.Revision,Bones=c.Morph.Bones.Count})});
     }
-    private Dictionary<string,string> MorphBody(AetherPreset preset,IReadOnlyDictionary<string,string> files)=>preset.Customise==null?new(files):CustomiseMorphStore.Apply(MorphCache,files,preset.Customise,path=>gameData.GetFile(path)?.Data??throw new FileNotFoundException(path));
+    private Dictionary<string,string> MorphBody(AetherPreset preset,IReadOnlyDictionary<string,string> files,string layout="")=>preset.Customise==null?new(files):CustomiseMorphStore.Apply(MorphCache,files,preset.Customise,path=>gameData.GetFile(path)?.Data??throw new FileNotFoundException(path),layout);
     private void DrawIntegrations()
     {
         if(!Ready())return;if(!customiseLoaded)RefreshCustomise();

@@ -70,7 +70,7 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles);
+        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles,CollectionSelection);
         InitializeAppearance(config);
         draft = [];
         shell.Close = () => visible = false;
@@ -169,7 +169,7 @@ public sealed partial class Plugin : IDalamudPlugin
             LoadBodyChoices(root);
             if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
                 automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
-            fits.Update(root, body, DisabledRefits(),profiles.RefitPriority);
+            fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
             foreach(var id in active.Keys.Union(bodyActive.Keys).Except(collections.Keys).ToArray()){active.Remove(id);bodyActive.Remove(id);}
             var redraw=new List<Guid>();
             foreach (var id in profiles.Applied.Keys.Where(collections.ContainsKey))
@@ -293,9 +293,10 @@ public sealed partial class Plugin : IDalamudPlugin
         {
             var generated=ShapeFiles(preset,layout);
             if(generated==null){RemoveBody(id);return;}
+            ActivateLayout(resolved,layout);
             foreach(var pair in generated)files[pair.Key]=pair.Value;
         }
-        files=MorphBody(preset,files);
+        files=MorphBody(preset,files,layout);
         if(previous.Priority!=priority)RemoveBody(id);
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,PublishableFiles(files),resolved.Manipulations(),priority));
         bodyActive[id]=(key,priority);

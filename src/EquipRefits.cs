@@ -80,16 +80,17 @@ internal sealed class EquipRefits : IDisposable
 
     private readonly Func<Guid,Dictionary<string,List<string>>?> configuredBody;
     private readonly Func<Guid,Guid> sourceCollection;
+    private readonly Func<Guid,(bool Testing,ShapeRefit? Fit)> configuredSelection;
     private readonly Func<Guid,BodyGeometryMorph?> configuredMorph;
     private readonly Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable;
-    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody,Func<Guid,Guid>? sourceCollection=null,Func<Guid,BodyGeometryMorph?>? configuredMorph=null,Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable=null)
+    public EquipRefits(IDalamudPluginInterface pi, IDataManager data, IObjectTable objects, IPluginLog log, string config,Func<Guid,Dictionary<string,List<string>>?> configuredBody,Func<Guid,Guid>? sourceCollection=null,Func<Guid,BodyGeometryMorph?>? configuredMorph=null,Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable=null,Func<Guid,(bool Testing,ShapeRefit? Fit)>? selection=null)
     {
         this.pi = pi; this.data = data; this.objects = objects; this.log = log;
         classifications = new(config, message => log.Warning("{Message}",message));
         this.configuredBody=configuredBody;
         this.sourceCollection=sourceCollection??(id=>id);
         this.configuredMorph=configuredMorph??(_=>null);
-        this.publishable=publishable;
+        this.publishable=publishable;configuredSelection=selection??(_=>(false,null));
         runtime = new(config,message=>log.Warning("{Message}",message),pi.AssemblyLocation.DirectoryName!,NativeVisibilityStates);
         customFits=new(config,message=>log.Warning("{Message}",message));
         cache = VanillaToAetherform.Cache(config);
@@ -179,9 +180,12 @@ internal sealed class EquipRefits : IDisposable
         if (!valid || id == Guid.Empty) return null;
         id=sourceCollection(id);
         Snapshot? Inactive() { SyncOptions(root,id,null,null); return null; }
-        if(body==null || disabled.Contains(id) || player.Customize[1]!=1) return Inactive();
+        if(body==null || disabled.Contains(id))return Inactive();
+        var (testing,selection)=configuredSelection(id);
+        if(testing?selection==null:player.Customize[1]!=1)return Inactive();
         ushort wearerRace = VanillaToAetherform.Race(player.Customize[0], player.Customize[4]);
         if(wearerRace==0) return Inactive();
+        if(selection!=null&&selection.Race!=201)wearerRace-=100;
         var (code, setting) = pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
             (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp").InvokeFunc(id, body, "", false, false, 0);
         if (code != 0 || setting is not { Item1: true } effective) return Inactive();
@@ -197,14 +201,33 @@ internal sealed class EquipRefits : IDisposable
             if (slot is "_top" or "_dwn") labels[slot] = selected;
         }
         var morph=configuredMorph(id);
-        var supplied=CustomiseMorphStore.RefitTargets(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph,wearerRace,path=>Resolved(id,path),publishable);
-        if(supplied==null)return Inactive();
-        targets=supplied;
-        var legs = bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
         var rigs=rigResources.Capture(path=>Resolved(id,path));
-        var shape = Hash("Vanilla/Aetherform/native-skin-v2|" + rigs.Revision + "|" + gameVersion + "|" + string.Join('|', legs) + "|" +
-            string.Join('|', targets.Select(t => t.Key + t.Value + File.GetLastWriteTimeUtc(t.Value).Ticks)));
-        var preset=string.Join(" / ",new[]{labels["_top"],labels["_dwn"]}.Concat(legs));
+        string shape,preset;string[] legs;
+        if(selection!=null)
+        {
+            targets=ShapeTargets(selection);
+            var published=publishable?.Invoke(targets)??targets;
+            foreach(var (part,file) in published)
+            {
+                if(!VanillaToAetherform.SameFile(Resolved(id,selection.Bare(part)),file))return Inactive();
+                string racial=VanillaToAetherform.Bare(part,wearerRace);
+                string actual=Resolved(id,racial);
+                if(!actual.Equals(racial,StringComparison.OrdinalIgnoreCase)&&!VanillaToAetherform.SameFile(actual,file))return Inactive();
+            }
+            legs=[];
+            (shape,preset)=ShapeIdentity(selection,rigs.Revision);
+            labels["_top"]=labels["_dwn"]=selection.Layout;
+        }
+        else
+        {
+            var supplied=CustomiseMorphStore.RefitTargets(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph,wearerRace,path=>Resolved(id,path),publishable);
+            if(supplied==null)return Inactive();
+            targets=supplied;
+            legs=bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
+            shape=Hash("Vanilla/Aetherform/native-skin-v2|" + rigs.Revision + "|" + gameVersion + "|" + string.Join('|', legs) + "|" +
+                string.Join('|', targets.Select(t => t.Key + t.Value + File.GetLastWriteTimeUtc(t.Value).Ticks)));
+            preset=string.Join(" / ",new[]{labels["_top"],labels["_dwn"]}.Concat(legs));
+        }
         installed = pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc();
         var (settingsCode,allSettings) = pi.GetIpcSubscriber<Guid,bool,bool,int,
             (int,Dictionary<string,(bool,int,Dictionary<string,List<string>>,bool,bool)>?)>("Penumbra.GetAllModSettings")
@@ -245,6 +268,7 @@ internal sealed class EquipRefits : IDisposable
             customFits.Request(path);
             var slot = m.Groups["slot"].Value;
             ushort race = ushort.Parse(m.Groups["race"].Value);
+            if(selection!=null&&(slot is not ("_top" or "_dwn")||m.Groups["set"].Value=="0279"||Path.IsPathFullyQualified(actual)))continue;
             if (Path.IsPathFullyQualified(actual))
             {
                 if (race is not (201 or 401 or 601 or 801 or 1001 or 1401 or 1601 or 1801)) continue;
@@ -276,14 +300,19 @@ internal sealed class EquipRefits : IDisposable
             }
             if (!targets.ContainsKey(slot)) continue;
             if (!actual.Equals(path, StringComparison.OrdinalIgnoreCase) || !Vanilla(id, path)) continue;
-            if (race != 101 && race is not (201 or 401 or 601 or 801 or 1001 or 1401 or 1601 or 1801)) continue;
-            string output = race == 101 ? path.Replace("/c0101e", "/c0201e") : path;
+            if(selection!=null&&selection.Race!=201)
+            {
+                if(race!=101&&race!=selection.Race&&race!=wearerRace)continue;
+            }
+            else if (race != 101 && race is not (201 or 401 or 601 or 801 or 1001 or 1401 or 1601 or 1801)) continue;
+            string output = race == 101 ? path.Replace("/c0101e", $"/c{selection?.Race??201:D4}e") : path;
             if (output != path && !Vanilla(id, output)) continue;
             // Snapshot the equipped material variant before leaving the game thread.
             var prefix = $"chara/equipment/e{m.Groups["set"].Value}/material/";
             var worn = materials.Where(x => x.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)).ToArray();
             var entry = runtime.Get(path) with
             {
+                Selection=selection,
                 CaptureIndexMaps = assets => RefitIndexMaps.Capture(data.GameData, worn, assets,
                     message => log.Warning("{Message}", message))
             };
@@ -297,8 +326,20 @@ internal sealed class EquipRefits : IDisposable
     private static string Option(string preset,string shape,string slot,string revision,bool family=false) =>
         RefitModLayout.SizeFromPreset(preset);
 
-    internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected,BodyGeometryMorph? morph=null)
+    private Dictionary<string,string> ShapeTargets(ShapeRefit fit)
     {
+        var files=new[]{"_top","_dwn"}.ToDictionary(fit.Bare,s=>Path.Combine(fit.Body,s+".mdl"));
+        var morphed=CustomiseMorphStore.Apply(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),files,fit.Morph,layout:fit.Layout);
+        return new[]{"_top","_dwn"}.ToDictionary(s=>s,s=>morphed[fit.Bare(s)]);
+    }
+    private (string Shape,string Size) ShapeIdentity(ShapeRefit fit,string rig)
+    {
+        string digest=Hash(string.Join("|","shape-v4",fit.Layout,Path.GetFileName(fit.Body),fit.Morph?.Revision,rig,gameVersion,runtime.Generation));
+        return (digest,"V4 "+fit.Layout+" "+digest[..16]);
+    }
+    internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected,BodyGeometryMorph? morph=null,ShapeRefit? selection=null)
+    {
+        if(selection!=null)return ShapeIdentity(selection,rigResources.Capture(path=>Resolved(collection,path)).Revision);
         ReadChoices(Path.Combine(root,body));
         var targets=new Dictionary<string,string>();var labels=new Dictionary<string,string>();
         foreach(var (slot,group) in Groups)
@@ -595,7 +636,7 @@ internal sealed class EquipRefits : IDisposable
                     Write(output,result);
                 }
                 var variants=new List<VariantFit>();
-                var bundle=item.CustomRevision.Length==0?null:request.Custom.Match(item.Path,"vanilla",Game(item.Path));
+                var bundle=item.Runtime?.Selection!=null||item.CustomRevision.Length==0?null:request.Custom.Match(item.Path,"vanilla",Game(item.Path));
                 if(bundle!=null) foreach(var variant in bundle.Recipe.Variants)
                 {
                     queue.Detail("Option: " + variant.Name);
@@ -652,6 +693,34 @@ internal sealed class EquipRefits : IDisposable
     {
         token.ThrowIfCancellationRequested();
         var selected=new Dictionary<string,string>();var originals=new Dictionary<string,string>();
+        if(item.Runtime?.Selection is {} selection)
+        {
+            byte[] ReadRig(string path)=>request.Rig.Read(path,Game);
+            byte[]? pbd=null;
+            if(selection.Race==301||item.Race!=selection.Race)pbd=ReadRig("chara/xls/boneDeformer/human.pbd");
+            byte[] Skeleton(ushort code)=>ReadRig($"chara/human/c{code:D4}/skeleton/base/b0001/skl_c{code:D4}b0001.sklb");
+            foreach(string slot in new[]{"_top","_dwn"})
+            {
+                // Match the provenance of the inherited skin, including the upper
+                // when a Highlander wears a c0101 garment.
+                bool inherited=selection.Race==301&&(slot=="_dwn"||item.Race==101);
+                var file=Path.Combine(cache,Hash(gameVersion+request.Rig.Revision+selection.Bare(slot)+inherited)+".mdl");
+                if(!File.Exists(file))
+                {
+                    var model=inherited
+                        ?selection.ConvertRace(Game(VanillaToAetherform.Bare(slot,101)),101,pbd,Skeleton(301))
+                        :Game(selection.Bare(slot));
+                    Write(file,model);
+                }
+                originals[slot]=file;
+            }
+            var worker=item.Runtime;
+            if(selection.Race==301&&item.Race==101)
+                worker=worker with{Selection=selection with{RegistrationBody=Game(VanillaToAetherform.Bare(item.Slot,101))}};
+            return runtime.Generate(worker,item.Path,Game(item.Path),item.Slot,item.Race,originals,request.Targets,[],
+                pbd,item.Race==selection.Race?null:Skeleton(item.Race==101?selection.Race:item.Race),
+                Path.Combine(cache,"bindings"),null,log,selection.Layout,selection.Layout,token);
+        }
         // Clearance must include the selected hands under cuffs and feet under hems.
         foreach(var slot in Required(item.Slot).Union(new[] { "_glv", "_sho" }.Where(request.Targets.ContainsKey)))
         {

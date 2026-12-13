@@ -78,7 +78,12 @@ public sealed partial class Plugin
         foreach(var preset in after.Items.Values)
         {
             preset.Customise?.Validate();
-            if(preset.Customise!=null)preset.Customise.Matrices();
+            if(preset.Customise!=null)
+            {
+                string layout=ShapeRuntime.Enabled(preset.Shapes)?Layout():"";
+                if(layout=="")preset.Customise.Matrices();
+                else Aetherform.Geometry.ShapeRefit.Matrices(layout,preset.Customise);
+            }
             OverlayList.Validate(preset);
             appearance?.Validate(preset.Overlays);
             if(!bank.Valid(preset.Physics))throw new InvalidDataException("Invalid physics choices in "+preset.Name);

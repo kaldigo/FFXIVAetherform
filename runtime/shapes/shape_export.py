@@ -1,0 +1,194 @@
+"""Native skin, movement and writer adapter for the V4 shape worker."""
+import json,sys,time
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import numpy as np
+from scipy.spatial import cKDTree
+from shape_fit import read,load_snapshot,closest_surface
+from v4_simplification import simplify_export
+from v4_movement_export import apply_movement
+from v4_skin_export import replace_skin,registered
+from uv_fitting_skin import cut_fitting_skin
+from zone_surfaces import read_source
+from garment_zones import analyze,read_body_map
+from context_shape import request
+
+def write(path,obj):
+    path.write_text(json.dumps(obj,separators=(',',':'),allow_nan=False))
+
+def registered_before_bake(mid):
+    paths=request.get('registration')
+    if not paths:return False
+    from reference_surface import field
+    def surfaces(path,mesh_id=None):
+        _,raw,meshes=load_snapshot(path)
+        for m in meshes:
+            if 'b0001' not in m['material'] or (mesh_id is not None and m['id']!=mesh_id):continue
+            t=np.frombuffer(raw,'<u2',m['indexCount'],m['indexOffset']).reshape(-1,3)
+            yield field(raw,m,0)[t,:3]*1000,field(raw,m,4)[t,:2]
+    stock=[dict(position=p,uv=u,skin=True) for xyz,uv in surfaces(paths[1]) for p,u in zip(xyz,uv)]
+    return bool(stock) and any(registered(pos,uv,stock) for pos,uv in surfaces(paths[0],mid))
+
+def male_skin(draw,slot,body,fit,atlas,high,low,refs):
+    mid=draw['mesh']
+    source=np.flatnonzero(high['sourceMesh']==mid)
+    pos,uv=high['sourcePosition'][source],high['sourceUv'][source]
+    if not registered(pos,uv,refs) and not registered_before_bake(mid):raise ValueError('Unregistered male skin')
+    # Carry the render vertices back through the independent fitting mesh
+    # to the neutral atlas. Native skin support is tested in vanilla space.
+    faces=body['triangles']
+    group=body['group']
+    use=np.flatnonzero(group==('top' if slot=='_top' else 'legs'))
+    tri=faces[use]
+    p=body['positions']
+    ids,inv=np.unique(tri.ravel(),return_inverse=True)
+    _,f,b=closest_surface(p[ids],fit['positions'][fit['triangles']])
+    mapped=np.einsum('ij,ijk->ik',b,atlas['mappedPosition'][fit['triangles'][f]])
+    neutral=mapped[inv].reshape(-1,3,3)
+    # Register visible geometry and use its actual UV islands for the cut.
+    chart=body['uv'][tri]
+    prior=low['position'][low['triangles'][low['sourcePart']==mid]]
+    cloth=low['position'][low['triangles'][low['sourcePart']!=mid]]
+    distance=closest_surface(neutral.mean(1),pos)[0]
+    evidence=closest_surface(p[tri].mean(1),prior)[0]
+    keep=(distance<3.)|(evidence<4.)
+    if not np.any(keep):raise ValueError('No corresponding native skin')
+    n=body['normals'][tri]
+    if len(cloth):
+        cut=cut_fitting_skin(chart[keep],chart,p[tri],n,chart,cloth,prior=prior)
+        parent,bc=cut['parent'],cut['bary']
+        points,normals,tex=(cut[k] for k in ('position','normal','uv'))
+    else:
+        parent=np.flatnonzero(keep)
+        bc=np.broadcast_to(np.eye(3),(len(parent),3,3))
+        points,normals,tex=p[tri[parent]],n[parent],chart[parent]
+    if not len(parent) or (np.linalg.det(bc)<=0).any():raise ValueError('Bad skin cut')
+    # Match source masks in 3D so opposite UV islands remain distinct.
+    anchors=bc@neutral[parent]
+    _,owner,_=closest_surface(anchors.mean(1),pos)
+    sub=high['sourceSubmesh'][source]
+    if set(sub[owner])!=set(sub):raise ValueError('Source skin mask lost')
+    q,inv=np.unique(anchors.reshape(-1,3),axis=0,return_inverse=True)
+    _,nf,nb=closest_surface(q,pos)
+    nf=nf[inv].reshape(-1,3)
+    nb=nb[inv].reshape(-1,3,3)
+    normals=normals/np.maximum(1e-12,np.linalg.norm(normals,axis=2,keepdims=True))
+    # Preserve shared boundary positions exactly at full native vertices.
+    waist=body['torsoRing']
+    d,j=cKDTree(p[waist]).query(points)
+    pinned=(d<.002)&(bc.max(2)>1-1e-9)
+    points[pinned]=p[waist[j[pinned]]]
+    normals[pinned]=body['normals'][waist[j[pinned]]]
+    _,groups=np.unique(points.reshape(-1,3).round(6),axis=0,return_inverse=True)
+    groups=groups.reshape(-1,3)+len(low['position'])
+    off=0 if slot=='_top' else int((group=='top').sum())
+    rows=[]
+    for i in range(len(parent)):
+        corners=[]
+        for j in range(3):
+            src=int(nf[i,j]);bary=nb[i,j]
+            a=(bary@pos[src]).tolist()
+            corners.append(dict(group=int(groups[i,j]),nativeFace=src,bary=bary.tolist(),
+               positionMm=points[i,j].tolist(),sourcePositionMm=a,sourceBodyAnchorMm=a,
+               normal=normals[i,j].tolist(),uv=tex[i,j].tolist(),afFace=int(parent[i])+off,
+               afBary=bc[i,j].tolist(),fittingSkin=True))
+        rows.append(dict(id=i,submesh=int(sub[owner[i]]),shaped=bool((high['sourceShapeFace'][source[nf[i]]]>=0).any()),corners=corners))
+    draw['faces']=rows
+    return dict(replaced=True,triangles=len(rows),supportFaces=int(keep.sum()),waistCorners=int(pinned.sum()))
+
+def export(shape,job,output,movement=None):
+    start=time.perf_counter()
+    output.mkdir(parents=True,exist_ok=False)
+    case=job/'case'
+    key=json.loads((shape/'report.json').read_text())['layout']
+    snapshot=Path(request['snapshot'])
+    s,raw,meshes=load_snapshot(snapshot)
+    slot=Path(s['sourcePath']).stem[-4:]
+    body,fit,ref,atlas=(read(shape/(name+'.npz')) for name in ('body','fitting','fitting-body','atlas'))
+    groups=body.get('group',ref['group'])
+    targets=request['targets']
+    originals=request['originals']
+    native_path=Path(request['nativeBodies'])
+    refs=json.loads(native_path.read_text())['ringReference']
+    features=json.loads((case/'features.json').read_text())
+    low=read(case/'native.npz')
+    high=read(case/'v4-working/reconstruction/normal-map-reference.npz')
+    # Native addresses refer to the selected visible chart, never male fit indices.
+    t=low['triangles'];x=low['position']
+    # Derive the native per-vertex morph using the reconstructed lineage.
+    rest=np.einsum('nij,njk->nik',low['cornerNativeBarycentric'],high['sourcePosition'][low['cornerNativeFace'][:,0]])
+    rows=[];native_positions={};held={}
+    data=dict(source=s['sourcePath'],sourceSha256=s['sha256'],chestOption=key,legOption=key,legOptions=[],
+        originals=originals,targets=targets,nativeBodies=str(native_path),nativePositions=native_positions,
+        heldNative=held,meshes=rows,output=str(output/'fit.mdl'),report=str(output/'native-report.json'))
+    order=np.r_[np.flatnonzero(groups=='top'),np.flatnonzero(groups=='legs')]
+    vis=body['positions'][body['triangles'][order]]
+    skin_parts=set()
+    waist={int(k):v for k,v in json.loads((case/'waist.json').read_text()).items()} if (case/'waist.json').exists() else {}
+    for mesh in meshes:
+        mid=mesh['id']
+        src=np.flatnonzero(high['sourceMesh']==mid)
+        if not len(src):continue
+        ids=np.flatnonzero(low['sourcePart']==mid)
+        is_skin=features['materialRoles'][str(int(low['material'][ids[0]]))]['role']=='skin'
+        draw=dict(mesh=mid,skin=is_skin,faces=[])
+        rows.append(draw)
+        native_tri=np.frombuffer(raw,'<u2',mesh['indexCount'],mesh['indexOffset']).reshape(-1,3)
+        parent=low['cornerNativeFace'][ids]-src[0]
+        weights=low['cornerNativeBarycentric'][ids]
+        face_idx,k,j=np.where(weights>=1-1e-9)
+        vertex=native_tri[parent[face_idx,k],j]
+        accum=np.zeros((mesh['vertexCount'],3));mass=np.zeros(len(accum))
+        np.add.at(accum,vertex,x[t[ids[face_idx],k]])
+        np.add.at(mass,vertex,1)
+        native_positions[mid]=[list(v/w) if w else None for v,w in zip(accum,mass)]
+        held[mid]=[]
+        if is_skin:
+            skin_parts.add(mid)
+            continue
+        unique,inv=np.unique(t[ids].ravel(),return_inverse=True)
+        _,f,b=closest_surface(x[unique],vis)
+        inv=inv.reshape(-1,3)
+        for a,i in enumerate(ids):
+            corners=[]
+            for k,v in enumerate(t[i]):
+                q=inv[a,k]
+                corners.append(dict(group=int(v),nativeFace=int(parent[a,k]),bary=weights[a,k].tolist(),
+                   positionMm=x[v].tolist(),sourcePositionMm=rest[i,k].tolist(),sourceBodyAnchorMm=rest[i,k].tolist(),
+                   normal=low['normal'][i,k].tolist(),uv=low['uv'][i,k].tolist(),afFace=int(f[q]),afBary=b[q].tolist()))
+                if int(v) in waist:
+                    face,corner,_=waist[int(v)]
+                    corners[-1].update(waistPin=True,afFace=face,afBary=np.eye(3)[corner].tolist())
+            draw['faces'].append(dict(id=int(i),submesh=int(low['nativeSubmesh'][i]),
+                                      shaped=bool(low['nativeShapeDomain'][i]>=0),corners=corners))
+    info={}
+    if skin_parts:
+        if len(skin_parts)!=1:raise ValueError('Multiple independent skin parts')
+        draw=next(d for d in rows if d['skin'])
+        if key=='female':
+            cfg=dict(bodyAtlas=str(native_path.with_name('atlas.npz')),skinUvConvention='ffxiv-mirrored-skin')
+            info['skin']=replace_skin(data,cfg,slot,high,low,atlas,ref)
+        else:
+            info['skin']=male_skin(draw,slot,body,fit,atlas,high,low,refs)
+        if not info['skin']['replaced']:raise ValueError(info['skin'])
+        # The worker can add vertices after reconstruction. Allocate skin
+        # groups beyond the final garment range, including overlay splits.
+        base=len(x)
+        skin_ids={}
+        for face in draw['faces']:
+            for corner in face['corners']:
+                corner['group']=skin_ids.setdefault(corner['group'],base+len(skin_ids))
+        if any(c['group']>=base for row in rows if not row['skin']
+               for f in row['faces'] for c in f['corners']):
+            raise ValueError('Overlapping cloth and skin group ranges')
+    info['simplification']=simplify_export(data,low,skin_parts,waist)
+    if movement is None:
+        analysis,geometry=analyze(read_source(snapshot),read_body_map(job/'stock.gz'),infer_body_carriers=False)
+        movement=dict(analysis=analysis,geometry=geometry)
+    info['movement']=apply_movement(data,s,**movement)
+    path=output/'payload.json'
+    write(path,data)
+    print(info,flush=True)
+    info['exportSeconds']=time.perf_counter()-start
+    write(output/'export.json',info)
+    return info

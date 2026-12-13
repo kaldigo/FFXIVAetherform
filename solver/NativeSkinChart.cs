@@ -63,7 +63,11 @@ internal sealed class NativeSkinChart
     {
         var src=SecondSkinWriter.Parse(body);
         int mesh=Enumerable.Range(src.Lod0MeshIndex,src.Lod0MeshCount)
-            .Single(i=>src.MatNames[BitConverter.ToUInt16(body,src.MeshStart+36*i+8)].EndsWith("_bibo.mtrl",StringComparison.OrdinalIgnoreCase));
+            .Single(i=>{
+                string material=src.MatNames[BitConverter.ToUInt16(body,src.MeshStart+36*i+8)];
+                return material.EndsWith("_bibo.mtrl",StringComparison.OrdinalIgnoreCase)
+                    || src.Lod0MeshCount==1 && material.EndsWith("b0001_b.mtrl",StringComparison.OrdinalIgnoreCase);
+            });
         Mesh=mesh;
         int h=src.MeshStart+36*mesh, count=BitConverter.ToUInt16(body,h);
         var fields=src.Decls[mesh];
