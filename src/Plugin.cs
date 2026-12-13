@@ -57,6 +57,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly Func<string> currentLayout;
     private readonly Func<AetherPreset,string,Dictionary<string,string>?> resolveShape;
 
+    private Task<PhysicsBank>? physicsLoad;
     public Plugin(IDalamudPluginInterface pi, IFramework framework, ICommandManager commands, IPluginLog log, ITextureProvider textures, IDataManager data, IObjectTable objects)
     {
         this.pi = pi;
@@ -115,7 +116,9 @@ public sealed partial class Plugin : IDalamudPlugin
             PollBodyRelease();
             if (bank == null)
             {
-                bank = new(payloadDirectory, cacheDirectory);
+                physicsLoad??=Task.Run(()=>new PhysicsBank(payloadDirectory,cacheDirectory),downloadLifetime.Token);
+                if(!physicsLoad.IsCompleted){nextPoll=Environment.TickCount64+250;return;}
+                bank=physicsLoad.GetAwaiter().GetResult();
                 if (!profiles.Presets.Migrated) Select(selected);
             }
             var mods = pi.GetIpcSubscriber<Dictionary<string, string>>("Penumbra.GetModList");
@@ -403,6 +406,7 @@ public sealed partial class Plugin : IDalamudPlugin
             try { bodyUpdate.GetAwaiter().GetResult().Dispose(); } catch (OperationCanceledException) { } catch (Exception ex) { log.Warning(ex,"Body update cancelled while unloading."); }
         downloadLifetime.Dispose();
         fits.Dispose();
-        bank?.Dispose();
+        if(bank!=null)bank.Dispose();
+        else if(physicsLoad!=null)_=physicsLoad.ContinueWith(t=>{if(t.IsCompletedSuccessfully)t.Result.Dispose();else _=t.Exception;},TaskScheduler.Default);
     }
 }

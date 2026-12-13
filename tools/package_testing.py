@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Keeps Miqo’te face markings with Pores, batches redraws, stages body updates off the game thread and reuses preview resources. Enable idle Aetherloom design refits under Refit gear on equip. Equipped items take priority.')
+                Changelog='Restores the female body Legacy tattoo decal coordinates, including refitted skin. Prepares wardrobe overlays, ear models and generated appearance files in the background to reduce update and reconnect stalls. Loads physics resources asynchronously.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

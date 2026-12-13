@@ -91,6 +91,7 @@ public sealed partial class Plugin
     }
     // Resolve clean inputs with only our native overlays suspended. No collection
     // settings are edited and no redraw occurs while these inputs are captured.
+    private readonly Dictionary<string,Task<Dictionary<string,string>>> nativeJobs=[];
     private Dictionary<string,string> NativeWardrobeFiles(Guid source,AetherPreset preset,IReadOnlyDictionary<string,string>? bodyFiles=null)
     {
         var assets=appearance??throw new InvalidDataException("Aetherform appearance assets are still loading.");
@@ -106,24 +107,47 @@ public sealed partial class Plugin
             var (resolveCode,resolved,_)=pi.GetIpcSubscriber<Guid,string[],string[],(int,string[],string[][])>("Penumbra.ResolvePaths").InvokeFunc(source,candidates,[]);
             Check(resolveCode);if(resolved.Length!=candidates.Length)throw new InvalidDataException("Incomplete appearance source resolution.");
             var resolvedPaths=candidates.Zip(resolved).ToDictionary(p=>p.First,p=>p.Second);
+            // Only resolve Penumbra paths on the framework thread.
+            var bodySnapshot=bodyFiles==null?new Dictionary<string,string>():new Dictionary<string,string>(bodyFiles);
+            string jobKey=AppearanceAssets.Hash(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{
+                source,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision})));
+            if(nativeJobs.TryGetValue(jobKey,out var ready))
+            {
+                if(!ready.IsCompleted)throw new InvalidDataException("Preparing appearance resources…");
+                if(ready.IsCompletedSuccessfully)return ready.Result;
+                nativeJobs.Remove(jobKey);
+                ready.GetAwaiter().GetResult();
+            }
+            var previous=appearancePublished.GetValueOrDefault(source)?.Keys.ToHashSet()??[];
+            var faces=UsesPores(preset)?FaceMaterials():faceMaterials??[];
+            string modRoot=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+            string configRoot=pi.GetPluginConfigDirectory();
+            string? bodyDirectory=body;
+            preset=preset.Copy();
+            options=CopyBook(profiles.Presets).Miqote;
+            var token=downloadLifetime.Token;
+            if(nativeJobs.Count>8)
+                foreach(var key in nativeJobs.Where(p=>p.Value.IsCompleted).Select(p=>p.Key).ToArray())nativeJobs.Remove(key);
+            nativeJobs[jobKey]=Task.Run(()=>
+            {
             var captured=new Dictionary<string,byte[]?>();
             byte[]? Read(string game)
             {
                 if(captured.TryGetValue(game,out var cached))return cached;
                 if(game=="shader/sm5/shpk/skin.shpk")return captured[game]=gameData.GetFile(game)?.Data;
-                if(bodyFiles?.TryGetValue(game,out var bodyPath)==true)
+                if(bodySnapshot.TryGetValue(game,out var bodyPath))
                     return captured[game]=Path.IsPathFullyQualified(bodyPath)?File.ReadAllBytes(bodyPath):gameData.GetFile(bodyPath)?.Data;
                 string path=resolvedPaths[game];
                 return captured[game]=Path.IsPathFullyQualified(path)?File.ReadAllBytes(path):gameData.GetFile(path)?.Data;
             }
             // Mask any previously applied native overlay, including traditional
             // redirects, when the next preset disables it.
-            foreach(string game in assets.Manifest.OverlayMaterials.Concat(UsesPores(preset)?FaceMaterials():faceMaterials??[]).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys))).Distinct()
-                .Where(game=>appearancePublished.GetValueOrDefault(source)?.ContainsKey(game)==true))
+            foreach(string game in assets.Manifest.OverlayMaterials.Concat(faces).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys))).Distinct()
+                .Where(game=>previous.Contains(game)))
                 if(Read(game) is {} bytes)result[game]=assets.Store(bytes,Path.GetExtension(game));
             if(UsesPores(preset))
             {
-                foreach(var game in FaceMaterials())Read(game);
+                foreach(var game in faces)Read(game);
             }
             foreach(var pair in assets.Overlays(preset.Overlays,Read,OverlayList.Rows(preset)))result[pair.Key]=pair.Value;
             if(UsesPores(preset))ApplyPores(assets,result,captured);
@@ -138,7 +162,10 @@ public sealed partial class Plugin
                 foreach(var (game,recipe) in assets.Manifest.Models)
                     if(Read(game) is {} original&&AppearanceAssets.Hash(original)==recipe.SourceHash)result[game]=assets.Generate(recipe,original);
             }
-            return result;
+            token.ThrowIfCancellationRequested();
+            return new SyncedResources().Prepare(modRoot,bodyDirectory,configRoot,result);
+            },token);
+            throw new InvalidDataException("Preparing appearance resources…");
         }
         finally
         {

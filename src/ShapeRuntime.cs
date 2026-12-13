@@ -39,7 +39,7 @@ internal sealed partial class ShapeRuntime
         string json=JsonSerializer.Serialize(settings);
         string motion=JsonSerializer.Serialize(Regions(state,layout).Where(x=>x.Key!="weightMode")
             .ToDictionary(x=>x.Key,x=>Pick(state,layout,x)));
-        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("movement-0.12.1-r1"+layout+json+Data.Packs["core.zip"])));
+        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("movement-0.12.1-decal-r2"+layout+json+Data.Packs["core.zip"])));
         string jobKey=key+motion;
         if(jobs.TryGetValue(jobKey,out var job))
         {
@@ -101,7 +101,7 @@ internal sealed partial class ShapeRuntime
             if(!Directory.Exists(output)||!Directory.Exists(physics))
             {
                 using(var zip=Resource("movement.zip"))ZipFile.ExtractToDirectory(zip,tools);
-                foreach(string script in new[]{"generate107.py","regional.py","stomach.py"})
+                foreach(string script in new[]{"generate107.py","regional.py","stomach.py","legacy.npz"})
                 {
                     using var input=Resource(script);
                     Aether.IO.AtomicFile.Write(Path.Combine(tools,script),outputStream=>input.CopyTo(outputStream));
