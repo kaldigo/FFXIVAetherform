@@ -18,6 +18,7 @@ internal sealed class AetherPreset
     public Guid Id{get;set;}=Guid.NewGuid();
     public string Name{get;set;}="Default";
     public Dictionary<string,List<string>> Body{get;set;}=[];
+    public Dictionary<string,string> Shapes{get;set;}=[];
     public int[] Physics{get;set;}=[];
     public bool Refits{get;set;}=true;
     public NailColors Nails{get;set;}=new();

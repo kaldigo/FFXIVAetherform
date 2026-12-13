@@ -108,7 +108,7 @@ public sealed partial class Plugin
     private void DrawBody()
     {
         if(!Ready())return;
-        bodyEditor.Draw(bodyCatalog!,Editing.Body);
+        DrawShapes();
     }
     private static string Pick(Dictionary<string,List<string>> choices,string group)=>choices.GetValueOrDefault(group)?.FirstOrDefault()??"";
     private void DrawDetails()
@@ -124,6 +124,9 @@ public sealed partial class Plugin
             else choices[group.Name]=[ChoiceControls.Select("##choice",Pick(choices,group.Name),group.Options.Select(o=>new ChoiceOption(o,BodySelection.Clean(o))).ToArray())];
         });
         var groups=new List<AetherglassUI.Group>();
+        bool testing=ShapeRuntime.Enabled(Editing.Shapes);
+        if(testing)groups.AddRange(ShapeGroups(Layout(),true));
+        if(testing&&Layout()!="female"){AppearanceGroups(groups);detailsPage.Draw("male-detail",groups,false);return;}
         var hair=bodyCatalog!.Groups.Where(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)).ToArray();
         if(hair.Length>0)
         {
@@ -131,7 +134,7 @@ public sealed partial class Plugin
                 group.Name.Replace("Pubes - ","",StringComparison.Ordinal).Replace(" Pubes","",StringComparison.Ordinal))).ToArray())));
         }
         var materials=bodyCatalog.Groups.Where(g=>g.Name is "Skin Materials" or "Fur Materials").Select(g=>Control(g,g.Name=="Skin Materials"?"Skin":"Fur")).ToArray();
-        if(materials.Length>0)groups.Add(new("materials","Materials",new Topic("Materials",materials)));
+        if(!testing&&materials.Length>0)groups.Add(new("materials","Materials",new Topic("Materials",materials)));
         var nails=new List<Setting>();
         if(BodySelection.Options(bodyCatalog,"Hands").Length>1)nails.Add(new("nail-shape","Nail shape",()=>
         {
@@ -230,7 +233,8 @@ public sealed partial class Plugin
         }
         var queue=fits.Queue;
         var queueRows=new List<Setting>();
-        if(editBook!=null)queueRows.Add(new("refits-enabled","Refit gear on equip",()=>{bool value=Editing.Refits;if(ImGui.Checkbox("##enabled",ref value))Editing.Refits=value;},Detail:"For collections using the selected preset."));
+        if(editBook!=null&&ShapeRuntime.Enabled(Editing.Shapes))queueRows.Add(new("testing-shape","Gear refits",()=>ImGui.TextWrapped("Paused for the testing body.")));
+        else if(editBook!=null)queueRows.Add(new("refits-enabled","Refit gear on equip",()=>{bool value=Editing.Refits;if(ImGui.Checkbox("##enabled",ref value))Editing.Refits=value;},Detail:"For collections using the selected preset."));
         queueRows.Add(new("processing","Processing",()=>ImGui.TextWrapped(queue.Active?.Name??"No refit processing")));
         if(queue.Detail.Length>0)queueRows.Add(new("progress","Progress",()=>ImGui.TextWrapped(queue.Detail)));
         queueRows.Add(new("queued-count","Queued refits",()=>ImGui.TextUnformatted(queue.Waiting.Length.ToString())));

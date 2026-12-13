@@ -1,0 +1,916 @@
+{
+  "Packs": {
+    "female0.zip": "590fb600b8c612608f5d5c06c6a362ee0782b49cfba9711c48cb28896a8fba75",
+    "male0.zip": "9bcaef7dbe0ef288640edfa119dc02f1cb728a0da0d97cbeb8462da709e66aef",
+    "male1.zip": "b5c783e286cc2abb92b6a8549094db2401f35391d4dbe0aacd13a4a3d961d20a",
+    "core.zip": "67216b11636c62259a674de497dd9c0e46dcd22a07136582ff5d507cc012c853"
+  },
+  "Controls": {
+    "female": [
+      {
+        "Key": "regions:chest",
+        "Label": "Chest",
+        "Choices": [
+          "Classic",
+          "Contour"
+        ],
+        "Default": "Classic",
+        "Surface": false
+      },
+      {
+        "Key": "regions:waist",
+        "Label": "Waist",
+        "Choices": [
+          "Classic",
+          "Cinched",
+          "Low Curve"
+        ],
+        "Default": "Classic",
+        "Surface": false
+      },
+      {
+        "Key": "regions:stomach",
+        "Label": "Stomach",
+        "Choices": [
+          "Classic",
+          "Contour",
+          "Rounded"
+        ],
+        "Default": "Classic",
+        "Surface": false
+      },
+      {
+        "Key": "regions:buff",
+        "Label": "Buff",
+        "Choices": [
+          "Off",
+          "On"
+        ],
+        "Default": "Off",
+        "Surface": false
+      },
+      {
+        "Key": "regions:hip_width",
+        "Label": "Hip width",
+        "Choices": [
+          "Narrow",
+          "Standard",
+          "Intermediate",
+          "Wide",
+          "Extra Wide"
+        ],
+        "Default": "Standard",
+        "Surface": false
+      },
+      {
+        "Key": "regions:hip_dips",
+        "Label": "Hip dips",
+        "Choices": [
+          "Off",
+          "Subtle",
+          "Deep"
+        ],
+        "Default": "Off",
+        "Surface": false
+      },
+      {
+        "Key": "regions:butt_size",
+        "Label": "Butt size",
+        "Choices": [
+          "Small",
+          "Standard",
+          "Plush",
+          "Large"
+        ],
+        "Default": "Standard",
+        "Surface": false
+      },
+      {
+        "Key": "regions:butt_contour",
+        "Label": "Butt contour",
+        "Choices": [
+          "Firm",
+          "Soft"
+        ],
+        "Default": "Firm",
+        "Surface": false
+      },
+      {
+        "Key": "regions:thighs",
+        "Label": "Thighs",
+        "Choices": [
+          "Natural",
+          "Sweep",
+          "Curve",
+          "Contour"
+        ],
+        "Default": "Sweep",
+        "Surface": false
+      },
+      {
+        "Key": "regions:shins",
+        "Label": "Shins",
+        "Choices": [
+          "Full",
+          "Slim"
+        ],
+        "Default": "Full",
+        "Surface": false
+      },
+      {
+        "Key": "regions:crotch_height",
+        "Label": "Crotch height",
+        "Choices": [
+          "Standard",
+          "Raised"
+        ],
+        "Default": "Standard",
+        "Surface": false
+      },
+      {
+        "Key": "regions:nipples",
+        "Label": "Nipples",
+        "Choices": [
+          "Base",
+          "Tapered",
+          "Broad",
+          "Flared"
+        ],
+        "Default": "Base",
+        "Surface": false
+      },
+      {
+        "Key": "regions:nipple_size",
+        "Label": "Nipple size",
+        "Choices": [
+          "Small",
+          "Standard",
+          "Large"
+        ],
+        "Default": "Standard",
+        "Surface": false
+      },
+      {
+        "Key": "regions:areola",
+        "Label": "Areola",
+        "Choices": [
+          "Flush",
+          "Gently Raised",
+          "Puffy"
+        ],
+        "Default": "Gently Raised",
+        "Surface": false
+      },
+      {
+        "Key": "regions:vulva",
+        "Label": "Vulva",
+        "Choices": [
+          "Closed",
+          "Defined",
+          "Full"
+        ],
+        "Default": "Defined",
+        "Surface": false
+      },
+      {
+        "Key": "regions:outer_fullness",
+        "Label": "Outer fullness",
+        "Choices": [
+          "Default",
+          "Puffy"
+        ],
+        "Default": "Default",
+        "Surface": false
+      },
+      {
+        "Key": "regions:pelvic_contour",
+        "Label": "Pelvic contour",
+        "Choices": [
+          "Classic",
+          "Sculpted"
+        ],
+        "Default": "Classic",
+        "Surface": false
+      },
+      {
+        "Key": "breast:family",
+        "Label": "Breast Family",
+        "Choices": [
+          "round",
+          "teardrop",
+          "natural",
+          "lift"
+        ],
+        "Default": "round",
+        "Surface": false
+      },
+      {
+        "Key": "breast:size",
+        "Label": "Breast Size",
+        "Choices": [
+          "XS",
+          "S",
+          "M",
+          "L"
+        ],
+        "Default": "M",
+        "Surface": false
+      },
+      {
+        "Key": "breast:sag",
+        "Label": "Breast Sag",
+        "Choices": [
+          "baseline",
+          "light",
+          "moderate",
+          "lowest"
+        ],
+        "Default": "baseline",
+        "Surface": false
+      },
+      {
+        "Key": "surface:Midlander, Elezen, Miqo - SKIN DETAIL",
+        "Label": "Midlander, Elezen, Miqo - SKIN DETAIL",
+        "Choices": [
+          "Detailed",
+          "Smooth"
+        ],
+        "Default": "Smooth",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Highlander, Roegadyn - SKIN DETAIL",
+        "Label": "Highlander, Roegadyn - SKIN DETAIL",
+        "Choices": [
+          "Detailed",
+          "Smooth"
+        ],
+        "Default": "Smooth",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Au Ra : Raen - SKIN DETAIL",
+        "Label": "Au Ra : Raen - SKIN DETAIL",
+        "Choices": [
+          "Detailed",
+          "Smooth",
+          "No Scales - Detailed",
+          "No Scales - Smooth"
+        ],
+        "Default": "Smooth",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Au Ra : Xaela - SKIN DETAIL",
+        "Label": "Au Ra : Xaela - SKIN DETAIL",
+        "Choices": [
+          "Detailed",
+          "Smooth",
+          "No Scales - Detailed",
+          "No Scales - Smooth"
+        ],
+        "Default": "Smooth",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Viera - SKIN DETAIL",
+        "Label": "Viera - SKIN DETAIL",
+        "Choices": [
+          "Detailed",
+          "Smooth"
+        ],
+        "Default": "Smooth",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Skin Materials",
+        "Label": "Skin Materials (body only)",
+        "Choices": [
+          "Matte",
+          "Pores",
+          "Oily"
+        ],
+        "Default": "Matte",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Muscle - Midlander/Elezen/Miqo'te",
+        "Label": "Muscle - Midlander/Elezen/Miqo'te",
+        "Choices": [
+          "None",
+          "Small",
+          "Buff",
+          "Buff + Veins",
+          "Small + Buff",
+          "Small + Buff + Veins"
+        ],
+        "Default": "None",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Muscle - Highlander/Roegadyn",
+        "Label": "Muscle - Highlander/Roegadyn",
+        "Choices": [
+          "None",
+          "Small",
+          "Buff",
+          "Buff + Veins",
+          "Small + Buff",
+          "Small + Buff + Veins"
+        ],
+        "Default": "None",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Muscle - Raen",
+        "Label": "Muscle - Raen",
+        "Choices": [
+          "None",
+          "Small",
+          "Buff",
+          "Buff + Veins",
+          "Small + Buff",
+          "Small + Buff + Veins",
+          "Scaleless - Small",
+          "Scaleless - Buff",
+          "Scaleless - Buff + Veins",
+          "Scaleless - Small + Buff",
+          "Scaleless - Small + Buff + Veins"
+        ],
+        "Default": "None",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Muscle - Xaela",
+        "Label": "Muscle - Xaela",
+        "Choices": [
+          "None",
+          "Small",
+          "Buff",
+          "Buff + Veins",
+          "Small + Buff",
+          "Small + Buff + Veins",
+          "Scaleless - Small",
+          "Scaleless - Buff",
+          "Scaleless - Buff + Veins",
+          "Scaleless - Small + Buff",
+          "Scaleless - Small + Buff + Veins"
+        ],
+        "Default": "None",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Muscle - Viera",
+        "Label": "Muscle - Viera",
+        "Choices": [
+          "None",
+          "Small",
+          "Buff",
+          "Buff + Veins",
+          "Small + Buff",
+          "Small + Buff + Veins"
+        ],
+        "Default": "None",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Hrothgar",
+        "Label": "Hrothgar",
+        "Choices": [
+          "None",
+          "Small"
+        ],
+        "Default": "None",
+        "Surface": true
+      }
+    ],
+    "standard": [
+      {
+        "Key": "preset",
+        "Label": "Starting preset",
+        "Choices": [
+          "Custom",
+          "TBSE-X",
+          "Slim",
+          "Default",
+          "Twink",
+          "Twunk",
+          "Hunk",
+          "Off-season Hunk",
+          "Off-season Twunk"
+        ],
+        "Default": "Custom",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Muscle mass",
+        "Label": "Muscle mass",
+        "Choices": [
+          "From preset",
+          "Athletic",
+          "Light",
+          "Regular",
+          "Strong"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Muscle definition",
+        "Label": "Muscle definition",
+        "Choices": [
+          "From preset",
+          "Defined",
+          "Soft"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Torso frame",
+        "Label": "Torso frame",
+        "Choices": [
+          "From preset",
+          "Athletic",
+          "Shallow",
+          "Classic",
+          "Hunk"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Pectoral fullness",
+        "Label": "Pectoral fullness",
+        "Choices": [
+          "From preset",
+          "Standard",
+          "Lean",
+          "Full"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Waist width",
+        "Label": "Waist width",
+        "Choices": [
+          "From preset",
+          "Standard",
+          "Narrow",
+          "Wide"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Stomach",
+        "Label": "Stomach",
+        "Choices": [
+          "From preset",
+          "Flat",
+          "Off-season"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Butt size",
+        "Label": "Butt size",
+        "Choices": [
+          "From preset",
+          "Small",
+          "Medium",
+          "Large",
+          "Extra Large"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:State",
+        "Label": "State",
+        "Choices": [
+          "From preset",
+          "Flaccid",
+          "Erect"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Shape",
+        "Label": "Shape",
+        "Choices": [
+          "From preset",
+          "Classic",
+          "Round"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Size",
+        "Label": "Size",
+        "Choices": [
+          "From preset",
+          "Small",
+          "Medium",
+          "Large",
+          "Extra Large"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Coverage",
+        "Label": "Coverage",
+        "Choices": [
+          "From preset",
+          "Cut",
+          "Partial",
+          "Covered",
+          "Loose"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Testicle shape",
+        "Label": "Testicle shape",
+        "Choices": [
+          "From preset",
+          "Natural",
+          "Defined"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Testicle size",
+        "Label": "Testicle size",
+        "Choices": [
+          "From preset",
+          "Small",
+          "Medium",
+          "Large",
+          "Extra Large"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Hang",
+        "Label": "Hang",
+        "Choices": [
+          "From preset",
+          "High",
+          "Standard",
+          "Low"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "surface:Base textures",
+        "Label": "Base textures",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Midlander, Elezen, Miqo'te",
+        "Label": "Midlander, Elezen, Miqo'te",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Highlander",
+        "Label": "Highlander",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Au Ra",
+        "Label": "Au Ra",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Viera",
+        "Label": "Viera",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      }
+    ],
+    "highlander": [
+      {
+        "Key": "preset",
+        "Label": "Starting preset",
+        "Choices": [
+          "Custom",
+          "TBSE-X",
+          "Slim",
+          "Default",
+          "Twink",
+          "Twunk",
+          "Hunk",
+          "Off-season Hunk",
+          "Off-season Twunk"
+        ],
+        "Default": "Custom",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Muscle mass",
+        "Label": "Muscle mass",
+        "Choices": [
+          "From preset",
+          "Athletic",
+          "Light",
+          "Regular",
+          "Strong"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Muscle definition",
+        "Label": "Muscle definition",
+        "Choices": [
+          "From preset",
+          "Defined",
+          "Soft"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Torso frame",
+        "Label": "Torso frame",
+        "Choices": [
+          "From preset",
+          "Athletic",
+          "Shallow",
+          "Classic",
+          "Hunk"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Pectoral fullness",
+        "Label": "Pectoral fullness",
+        "Choices": [
+          "From preset",
+          "Standard",
+          "Lean",
+          "Full"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Waist width",
+        "Label": "Waist width",
+        "Choices": [
+          "From preset",
+          "Standard",
+          "Narrow",
+          "Wide"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Stomach",
+        "Label": "Stomach",
+        "Choices": [
+          "From preset",
+          "Flat",
+          "Off-season"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Butt size",
+        "Label": "Butt size",
+        "Choices": [
+          "From preset",
+          "Small",
+          "Medium",
+          "Large",
+          "Extra Large"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:State",
+        "Label": "State",
+        "Choices": [
+          "From preset",
+          "Flaccid",
+          "Erect"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Shape",
+        "Label": "Shape",
+        "Choices": [
+          "From preset",
+          "Classic",
+          "Round"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Size",
+        "Label": "Size",
+        "Choices": [
+          "From preset",
+          "Small",
+          "Medium",
+          "Large",
+          "Extra Large"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Coverage",
+        "Label": "Coverage",
+        "Choices": [
+          "From preset",
+          "Cut",
+          "Partial",
+          "Covered",
+          "Loose"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Testicle shape",
+        "Label": "Testicle shape",
+        "Choices": [
+          "From preset",
+          "Natural",
+          "Defined"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Testicle size",
+        "Label": "Testicle size",
+        "Choices": [
+          "From preset",
+          "Small",
+          "Medium",
+          "Large",
+          "Extra Large"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "choice:Hang",
+        "Label": "Hang",
+        "Choices": [
+          "From preset",
+          "High",
+          "Standard",
+          "Low"
+        ],
+        "Default": "From preset",
+        "Surface": false
+      },
+      {
+        "Key": "surface:Base textures",
+        "Label": "Base textures",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Midlander, Elezen, Miqo'te",
+        "Label": "Midlander, Elezen, Miqo'te",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Highlander",
+        "Label": "Highlander",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Au Ra",
+        "Label": "Au Ra",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      },
+      {
+        "Key": "surface:Viera",
+        "Label": "Viera",
+        "Choices": [
+          "Type 0",
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 0 Veiny",
+          "Type 1 Veiny",
+          "Type 2 Veiny",
+          "Type 3 Veiny"
+        ],
+        "Default": "Type 0",
+        "Surface": true
+      }
+    ]
+  }
+}

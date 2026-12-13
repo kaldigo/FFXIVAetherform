@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='V4 refits now blend up to eight movement influences, link overlapping garment layers and preserve the gap between hanging panels and skirts. Improved skin coverage, cuffs, nails and mesh simplification. Please check sitting, crouching and ground transitions.')
+                Changelog='Opt into Aetherform Female or Male on Body. Race and gender select the layout. Change materials on Body detail or in Aetherloom. Exposed body testing only. Automatic garment refits pause for testing presets. Current presets remain available.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

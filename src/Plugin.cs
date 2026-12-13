@@ -169,7 +169,7 @@ public sealed partial class Plugin : IDalamudPlugin
             LoadBodyChoices(root);
             if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
                 automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
-            fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
+            fits.Update(root, body, DisabledRefits(),profiles.RefitPriority);
             foreach(var id in active.Keys.Union(bodyActive.Keys).Except(collections.Keys).ToArray()){active.Remove(id);bodyActive.Remove(id);}
             var redraw=new List<Guid>();
             foreach (var id in profiles.Applied.Keys.Where(collections.ContainsKey))
@@ -282,10 +282,19 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private void SyncBody(Guid id,string folder,AetherPreset preset,int priority)
     {
-        string key=folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
+        bool testing=ShapeRuntime.Enabled(preset.Shapes);
+        string layout=testing?Layout():"";
+        if(testing&&layout==""){RemoveBody(id);return;}
+        string key=layout+JsonSerializer.Serialize(preset.Shapes)+folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
         if(bodyActive.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);var files=resolved.Paths(folder);
         foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
+        if(testing)
+        {
+            var generated=ShapeFiles(preset,layout);
+            if(generated==null){RemoveBody(id);return;}
+            foreach(var pair in generated)files[pair.Key]=pair.Value;
+        }
         files=MorphBody(preset,files);
         if(previous.Priority!=priority)RemoveBody(id);
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,PublishableFiles(files),resolved.Manipulations(),priority));

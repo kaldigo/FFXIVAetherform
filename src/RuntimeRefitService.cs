@@ -31,6 +31,7 @@ internal sealed class RuntimeRefitService : IDisposable
     private static string Hash(byte[] value)=>Convert.ToHexStringLower(SHA256.HashData(value));
     private static string Hash(string value)=>Hash(Encoding.UTF8.GetBytes(value));
     internal Entry Get(string gamePath)=>backendEntry??new(SolverRevision,"","",[],"");
+    internal string ShapePython(){bootstrap.Request("shape","");Poll();return backendEntry?.Python??"";}
     internal void Poll()
     {
         long now=Environment.TickCount64;if(now-checkedAt<5000)return;checkedAt=now;

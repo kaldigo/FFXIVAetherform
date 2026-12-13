@@ -27,6 +27,7 @@ internal sealed class EquipRefits : IDisposable
     private readonly string cache;
     private readonly string familyCache;
     private readonly ClassificationStore classifications;
+    internal string ShapePython()=>runtime.ShapePython();
     private readonly RuntimeRefitService runtime;
     private readonly RefitRigResources rigResources=new();
     private readonly CustomFitStore customFits;

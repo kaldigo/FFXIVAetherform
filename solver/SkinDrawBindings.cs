@@ -7,7 +7,7 @@ namespace Aetherform.Geometry;
 // bone indices remain valid, including those referenced by unedited LODs.
 internal static class SkinDrawBindings
 {
-    internal static byte[] Add(byte[] model,byte[] body,string material,IReadOnlyDictionary<int,string[]> perMesh,IReadOnlySet<int>? skinMeshes=null)
+    internal static byte[] Add(byte[] model,byte[] body,string material,IReadOnlyDictionary<int,string[]> perMesh,IReadOnlySet<int>? skinMeshes=null,IReadOnlyDictionary<string,byte[]>? extraBounds=null)
     {
         var src=SecondSkinWriter.Parse(model);
         var native=SecondSkinWriter.Parse(body);
@@ -42,6 +42,7 @@ internal static class SkinDrawBindings
             bOffsets.Add(boneNamesEnd+checked((int)bNames.Length));
             bNames.Write(Encoding.UTF8.GetBytes(name));bNames.WriteByte(0);
             int i=Array.IndexOf(native.BoneNames,name);
+            if(i<0 && extraBounds!=null && extraBounds.TryGetValue(name,out var bounds)){boxes.Write(bounds);continue;}
             if(i<0) throw new InvalidDataException("Missing AF bone bounds for "+name);
             boxes.Write(native.BoneBBoxes,32*i,32);
         }

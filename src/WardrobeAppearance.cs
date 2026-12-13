@@ -25,7 +25,7 @@ internal static class WardrobeAppearance
     internal const string Tips = "appearance:ear-tips";
     internal const string Order = "appearance:overlay-order";
     internal static bool HasChoices(IReadOnlyDictionary<string,string> state) => state.Keys.Any(k => k.StartsWith(Prefix,StringComparison.Ordinal));
-    internal static bool RequiresBody(IReadOnlyDictionary<string,string> state) => state.Keys.Any(k=>k!="$race"&&!k.StartsWith(Prefix,StringComparison.Ordinal)&&!k.StartsWith("integration:aetherform.integration.",StringComparison.Ordinal));
+    internal static bool RequiresBody(IReadOnlyDictionary<string,string> state) => state.Keys.Any(k=>k!="$race"&&k!="$gender"&&k!="$clan"&&!k.StartsWith(Prefix,StringComparison.Ordinal)&&!k.StartsWith("integration:aetherform.integration.",StringComparison.Ordinal));
     internal static void Apply(AetherPreset preset, IReadOnlyDictionary<string,string> state, IEnumerable<OverlayDefinition> definitions)
     {
         var catalogue=definitions.ToArray();
