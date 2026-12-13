@@ -104,8 +104,8 @@ internal sealed partial class ShapeRuntime
                 foreach(string script in new[]{"generate107.py","regional.py","stomach.py"})
                 {
                     using var input=Resource(script);
-                    using var file=File.Create(Path.Combine(tools,script));
-                    input.CopyTo(file);
+                    Aether.IO.AtomicFile.Write(Path.Combine(tools,script),outputStream=>input.CopyTo(outputStream));
+
                 }
             }
             async Task Run(string options,string destination,string? source=null)
