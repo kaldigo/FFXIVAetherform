@@ -19,7 +19,7 @@
     <Reference Include="XivLiveMesh" HintPath="../vendor/proteus/lib/XivLiveMesh.dll" />
     <Reference Include="Dalamud" HintPath="$(DalamudDir)/Dalamud.dll" Private="false"/>
   </ItemGroup>
-  <Target Name="FingerprintResolver" BeforeTargets="PrepareResources">
+  <Target Name="FingerprintResolver" BeforeTargets="AssignTargetPaths">
     <ItemGroup>
       <ResolverInput Include="*.cs;CustomAnchors/*.npz;SkinRoutes/*.gz;WrapSizes/*.gz;*.map.gz;../runtime/shapes/*.py;../runtime/shapes/*.json;../assets/geometry-morph-rig.json;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll;../src/RefitIndexMaps.cs" />
     </ItemGroup>
