@@ -16,6 +16,48 @@ internal static class LodMeshWriter
     private static void U(byte[] b,int at,int value)=>BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(at),checked((ushort)value));
     private static void I(byte[] b,int at,int value)=>BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(at),value);
 
+    // Duplicate only the submesh descriptors required for separate shaped
+    // and unshaped ranges. Replace writes the new ranges and bone maps.
+    internal static byte[] ExpandRanges(byte[] mdl, Dictionary<int,int[]> origins)
+    {
+        if (origins.Count == 0) return mdl;
+        var src = SecondSkinWriter.Parse(mdl);
+        int count = U(mdl, src.Mh+8), cursor = 0;
+        var meta = (byte[])mdl.Clone();
+        using var table = new MemoryStream();
+        foreach (var mesh in Enumerable.Range(0,U(mdl,src.Mh+4))
+                     .Where(i => U(mdl,src.MeshStart+36*i+12)>0)
+                     .OrderBy(i => U(mdl,src.MeshStart+36*i+10)))
+        {
+            int h = src.MeshStart+36*mesh, start = U(mdl,h+10), length = U(mdl,h+12);
+            if (start < cursor || start+length > count)
+                throw new InvalidDataException("Overlapping native submesh ranges");
+            table.Write(mdl,src.SubmeshStart+16*cursor,16*(start-cursor));
+            U(meta,h+10,checked((int)table.Length/16));
+            if (origins.TryGetValue(mesh,out var owners))
+            {
+                if (!owners.Distinct().Order().SequenceEqual(Enumerable.Range(0,length)))
+                    throw new InvalidDataException("Incomplete split submesh coverage");
+                U(meta,h+12,owners.Length);
+                foreach (int owner in owners)
+                    table.Write(mdl,src.SubmeshStart+16*(start+owner),16);
+            }
+            else table.Write(mdl,src.SubmeshStart+16*start,16*length);
+            cursor = start+length;
+        }
+        table.Write(mdl,src.SubmeshStart+16*cursor,16*(count-cursor));
+        int delta = checked((int)table.Length-16*count);
+        U(meta,src.Mh+8,count+delta/16);
+        I(meta,8,I(mdl,8)+delta);
+        ModelAttributeWriter.ShiftOffsets(meta,src.LodStart,delta,-1);
+        using var output = new MemoryStream(mdl.Length+delta);
+        output.Write(meta,0,src.SubmeshStart);
+        table.WriteTo(output);
+        int tail = src.SubmeshStart+16*count;
+        output.Write(meta,tail,meta.Length-tail);
+        return output.ToArray();
+    }
+
     internal static byte[] Replace(byte[] mdl,IReadOnlyList<Draw> draws)
     {
         if(draws.Count==0) return mdl;
@@ -96,6 +138,11 @@ internal static class LodMeshWriter
         }
         if(draws.Any(d=>d.Shapes.Keys.Any(name=>!consumed.Contains((d.Mesh,name)))))
             throw new InvalidDataException("Unmatched shape entry.");
+        // The header counts shape entries across all draws and LODs, including untouched ones.
+        long requiredValues=Enumerable.Range(0,meshes).Sum(j=>edits.TryGetValue(j,out var entry)
+            ? entry.Values.LongLength : (long)I(mdl,meshTable+12*j+4));
+        if(requiredValues>ushort.MaxValue)
+            throw new InvalidDataException($"Refit exceeds the native shape table limit. Requires {requiredValues} entries, maximum {ushort.MaxValue}.");
         using var shapeValues=new MemoryStream();
         using var sw=new BinaryWriter(shapeValues,System.Text.Encoding.UTF8,true);
         for(int j=0;j<meshes;j++)

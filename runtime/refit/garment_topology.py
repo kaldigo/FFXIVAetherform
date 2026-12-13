@@ -39,6 +39,53 @@ def coalesce_nonrendering_aliases(vertices,triangles):
     return vertices[keep],compact[owner[triangles]]
 
 
+def opposite_faces(triangles, domains):
+    """Find unambiguous reverse copies, excluding zero-area index triples."""
+    order = np.argsort(triangles, axis=1)
+    ids = np.take_along_axis(triangles, order, axis=1)
+    keys = np.column_stack((domains, ids))
+    _, first, inverse, counts = np.unique(keys, axis=0, return_index=True,
+                                          return_inverse=True, return_counts=True)
+    inverse = inverse.ravel()
+    last = np.zeros(len(counts), dtype=int)
+    np.maximum.at(last, inverse, np.arange(len(triangles)))
+    a, b = first[counts == 2], last[counts == 2]
+    direction = (order[:, 1] - order[:, 0]) % 3
+    keep = (direction[a] != direction[b]) & (np.diff(ids[a], axis=1) > 0).all(1)
+    return a[keep], b[keep], order
+
+
+def share_reverse_corners(source, triangles, aliases):
+    # Normal seams retain independent corner attributes. Only an exact
+    # opposite triangle in the same native draw shares physical motion.
+    if not source.get('sharedReverseFaces', False):
+        return triangles
+    pos = source['sourcePosition']
+    domains = np.column_stack((source['sourceMesh'], source['sourceMaterial']))
+    a, b, order = opposite_faces(aliases, domains)
+    if not len(a):
+        return triangles
+    area = np.cross(pos[a,1]-pos[a,0], pos[a,2]-pos[a,0])
+    # Allow float32 export noise within an existing position alias, never
+    # proximity alone. Preserve thin shells and all nonzero layer gaps
+    # larger than 0.0001 mm.
+    lhs = pos[a[:, None], order[a]]
+    rhs = pos[b[:, None], order[b]]
+    valid = ((np.linalg.norm(area, axis=1) > 2.e-10) &
+             (np.linalg.norm(lhs-rhs, axis=2).max(axis=1) <= 1.e-4))
+    ordered = np.take_along_axis(triangles, order, axis=1)
+    owner = np.arange(triangles.max()+1)
+    for left, right in zip(ordered[a[valid]].ravel(), ordered[b[valid]].ravel()):
+        while owner[left] != left:
+            left = owner[left]
+        while owner[right] != right:
+            right = owner[right]
+        owner[max(left, right)] = min(left, right)
+    while np.any(owner != owner[owner]):
+        owner = owner[owner]
+    return owner[triangles]
+
+
 def weld_garment(source):
     v,t=weld(source['sourcePosition']);v,t=preserve_nonzero_primitives(source['sourcePosition'],v,t)
     n=source['sourceNormal'].reshape(-1,3);ids=t.ravel();result=t.copy().ravel();vertices=v.tolist()
@@ -57,7 +104,8 @@ def weld_garment(source):
                 if clusters:vertices.append(v[vertex].tolist())
                 clusters.append((n[corner],tags[corner],index));k=len(clusters)-1
             result[corner]=clusters[k][2]
-    return coalesce_nonrendering_aliases(np.array(vertices),result.reshape(t.shape))
+    physical = share_reverse_corners(source, result.reshape(t.shape), t)
+    return coalesce_nonrendering_aliases(np.array(vertices), physical)
 
 
 def native_vertex_ids(native_triangles,control,count):
@@ -65,3 +113,31 @@ def native_vertex_ids(native_triangles,control,count):
     native=native_triangles[parent[valid],corners[valid]];refined=control['triangles'].ravel()[valid];lookup=np.full(count,-1,int);np.maximum.at(lookup,native,refined)
     if (lookup<0).any() or not np.array_equal(lookup[native],refined):raise ValueError('Native vertex aliases disagree with refinement lineage')
     return lookup
+
+
+def physical_directions(source, position, authored):
+    # Opposite render sides both supply height constraints but their
+    # normals cancel if we count both when choosing the displacement axis.
+    from reference_surface import areas, unit
+    t = source['triangles']
+    area = areas(position[t])
+    reverse = np.empty(0, dtype=int)
+    if source.get('sharedReverseFaces', False):
+        _, reverse, _ = opposite_faces(t, source['sourceMesh'][source['sourceFace']])
+        area[reverse] = 0
+    direction = np.zeros_like(position)
+    for k in range(3):
+        np.add.at(direction, t[:, k], authored[:, k]*area[:, None])
+    return unit(direction), reverse
+
+
+def physical_corner_normals(position, triangles, reverse):
+    from clean_reference import normals
+    if not len(reverse):
+        return normals(position, triangles)[triangles]
+    # Split shading indices only. Keep a single position for both sides.
+    shading = triangles.copy()
+    shading[reverse] += len(position)
+    used, index = np.unique(shading, return_inverse=True)
+    index = index.reshape(triangles.shape)
+    return normals(position[used % len(position)], index)[index]

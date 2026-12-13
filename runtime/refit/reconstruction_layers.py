@@ -5,6 +5,7 @@ No anatomical regions or garment identities are used here.
 """
 import json
 from pathlib import Path
+from time import perf_counter
 import numpy as np
 from scipy.sparse import coo_matrix, diags, vstack
 from scipy.sparse.linalg import factorized
@@ -204,6 +205,9 @@ def constrain(flat, triangles, candidate, skin_face, fixed, directions,
     C=C[used];deficit=deficit[used]
     row_norm=np.sqrt(np.asarray(C.multiply(C).sum(1)).ravel())
     C=diags(1/row_norm)@C;deficit=deficit/row_norm
+    from layer_acceleration import infeasible
+    if witness_data is not None and infeasible(C,deficit,tolerance):
+        raise ValueError("Infeasible height constraints")
     rows_count=len(deficit)
     L,mass=operator(flat,triangles)
     skin_vertex=np.zeros(count,bool);skin_vertex[np.unique(triangles[skin_face])]=True
@@ -255,9 +259,8 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     if not skin.any() or skin.all():
         return s,dict(status='No separate skin/clothing layers',constraints=0)
     authored=field.sample(np.repeat(s['sourceFace'],3),s['sourceBarycentric'].reshape(-1,3),False).reshape(-1,3,3)
-    direction=np.zeros_like(flat);area=areas(s['authoredCurveBaseline'][t])
-    for k in range(3):np.add.at(direction,t[:,k],authored[:,k]*area[:,None])
-    direction=unit(direction)
+    from garment_topology import physical_directions, physical_corner_normals
+    direction, reverse = physical_directions(s, s['authoredCurveBaseline'], authored)
     fixed=np.zeros(count,bool);fixed[s['fixedNativeVertex']]=True
     if 'reconstructionHardVertices' in analysis:fixed[np.asarray(analysis['reconstructionHardVertices'],int)]=True
     from reference_surface import boundary_edges
@@ -277,14 +280,24 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     if witness_data is not None and analysis.get('reconstructionControlPolicy')=='analysis-surface-interiors-v3':
         fixed,rim_controls=compatible_rim_controls(s,analysis,fixed,witness_data,settings.get('spacing'),settings.get('tolerance',1e-4))
     bounded_enabled=analysis.get('reconstructionControlPolicy')=='analysis-surface-interiors-v3' and 'reconstructionExplicitProtectedVertices' in analysis
+    from reconstruction_shape_bounds import BoundedRepairStalled
     bounded_failure=None
-    def bounded_repair(w):
+    bounded_stall=None
+    bounded_retried=False
+    layer_times={}
+    def bounded_repair(w,*,detect_stall=False):
         from reconstruction_shape_bounds import constrain as bounded_constrain
         measured=np.zeros(count,bool);measured[s['fixedNativeVertex']]=True;measured[np.asarray(analysis['reconstructionExplicitProtectedVertices'],int)]=True
-        result,info=bounded_constrain(flat,t,before,skin,measured,w,spacing=settings.get('spacing'),smoothing_mm=settings.get('smoothing_mm',3.),cloth_fidelity=settings.get('cloth_fidelity',8.),tolerance=settings.get('tolerance',1e-4))
+        started=perf_counter()
+        try:
+            result,info=bounded_constrain(flat,t,before,skin,measured,w,spacing=settings.get('spacing'),smoothing_mm=settings.get('smoothing_mm',3.),cloth_fidelity=settings.get('cloth_fidelity',8.),tolerance=settings.get('tolerance',1e-4),detect_stall=detect_stall)
+        finally:
+            label='bounded_attempt' if detect_stall else 'full_budget_bounded_repair'
+            layer_times[label]=perf_counter()-started
         info.update(measuredControlsRetained=True,generatedProfilesUsedAsFidelity=True)
         return result,info,measured
     scalar_failure=None;repair_vertices=np.array([],int);vector_failure=None
+    started=perf_counter()
     try:
         new,w,report=constrain(flat,t,before,skin,fixed,direction,witness_data=witness_data,**settings)
         invalid=np.sum(cross(new)*cross(before),axis=1)<=0
@@ -294,13 +307,21 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         scalar_failure=dict(reason=str(problem));w=witness_data
         violated=w['sourceGapMm']-gaps(before,t,w)>settings.get('tolerance',1e-4)
         repair_vertices=np.unique(t[np.r_[w['skinFace'][violated],w['clothFace'][violated]]])
+    finally:
+        layer_times['normal_height_repair']=perf_counter()-started
     if scalar_failure is not None:
         new=None
-        if bounded_enabled:
+        if bounded_enabled and scalar_failure.get("reversedTriangles"):
+            bounded_stall=dict(detector="vector first after scalar fold",iteration=0)
+            print("Vector first",scalar_failure["reversedTriangles"],flush=True)
+        elif bounded_enabled:
             # A feasible bounded 3D repair is preferable to spending the full
             # unrestricted tangent budget on an already failed height solve.
             try:
-                new,report,fixed=bounded_repair(w);report['scalarAttempt']=scalar_failure
+                new,report,fixed=bounded_repair(w,detect_stall=True);report['scalarAttempt']=scalar_failure
+            except BoundedRepairStalled as problem:
+                bounded_stall=problem.diagnostics
+                print('Bounded source repair stalled',bounded_stall,flush=True)
             except ValueError as problem:bounded_failure=str(problem)
     if scalar_failure is not None and new is None:
         if settings.get('spacing') is not None:repair_vertices=np.union1d(repair_vertices,settings['spacing']['vertices'].ravel())
@@ -309,22 +330,31 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         # Fixed controls are still eliminated from every displacement basis.
         for _ in range(3):repair_vertices=np.unique(t[np.isin(t,repair_vertices).any(1)])
         print('source layer vector repair',len(repair_vertices),'vertices',scalar_failure['reason'],flush=True)
+        started=perf_counter()
         try:
             new,w,report=vector_constrain(flat,t,before,skin,fixed,w,directions=direction,repair_vertices=repair_vertices,**settings)
             report['scalarAttempt']=scalar_failure;report['vectorRepairVertices']=int(len(repair_vertices))
         except ValueError as problem:
             if analysis.get('reconstructionControlPolicy')!='analysis-surface-interiors-v3':raise
             vector_failure=str(problem);new=None;report=dict(scalarAttempt=scalar_failure,vectorFailure=vector_failure)
+        finally:
+            layer_times['vector_repair']=perf_counter()-started
     if bounded_enabled:
         from reconstruction_shape_bounds import unsupported_motion
         unsupported=unsupported_motion(s,flat,before,new) if new is not None else np.array([],int)
         invalid=new is not None and (np.sum(cross(new)*cross(before),axis=1)<=0).any()
+        if bounded_stall is not None and new is not None:
+            invalid=invalid or not np.isfinite(new).all() or newly_collapsed_faces(before,new,t).any()
         if new is None or len(unsupported) or invalid:
             if bounded_failure is not None:raise ValueError('Source repair has no valid bounded solution: '+bounded_failure)
             previous=report
             new,report,fixed=bounded_repair(w)
+            bounded_retried=bounded_stall is not None
             report.update(previousRepair=previous,unsupportedMotionVertices=unsupported.tolist())
     if bounded_failure is not None:report['boundedAttemptFailure']=bounded_failure
+    if bounded_stall is not None:
+        report['boundedStall']={**bounded_stall,'retriedWithFullBudget':bounded_retried}
+    report['layerStageSeconds']=layer_times
     if new is None:raise ValueError(vector_failure)
     report['fixedJoinClearance']=join_report
     report['inferredRimCompatibility']=rim_controls
@@ -353,7 +383,7 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
     (out/'layer-report.json').write_text(json.dumps(report,indent=2)+'\n')
     if report['reversedAgainstCandidate'] or collapsed.any():
         raise ValueError('Layer reconstruction introduced invalid triangles')
-    result=dict(s);result['position']=new;result['normal']=normals(new,t)[t]
+    result=dict(s);result['position']=new;result['normal']=physical_corner_normals(new,t,reverse)
     derived=np.asarray(analysis['reconstructionProtectedVertices'],int)
     result['layerDerivedProfileVertex']=derived
     result['layerAdjustedProfileVertex']=derived[move[derived]>1e-6]

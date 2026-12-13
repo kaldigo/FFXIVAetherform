@@ -10,7 +10,7 @@ from transfer_support_analysis import transfer
 from garment_deformation import classify_with_policy
 
 
-def prepare(case,legacy,output):
+def prepare(case,legacy,output, *, movement=None):
     case=Path(case);out=Path(output);out.mkdir(parents=True,exist_ok=False)
     cfg=json.loads((case/'config.json').read_text());g=case/'geometry';run=json.loads((g/'run.json').read_text())
     snapshot,raw,meshes=load_snapshot(cfg['snapshot']);high=dict(np.load(g/'reconstruction/normal-map-reference.npz'));mesh=dict(np.load(run['finalMesh']))
@@ -19,7 +19,7 @@ def prepare(case,legacy,output):
     # are read per emitted corner, so materialize them once for this export.
     with np.load(g/'bindings/bindings.npz') as archive:binding=dict(archive)
     with np.load(cfg['bodyAtlas']) as archive:atlas=dict(archive)
-    preserve=cfg.get('nativeMeshMode')=='preserve-1x'
+    preserve=cfg.get('nativeMeshMode') in ('preserve-1x','preserve-v4')
     low=dict(np.load(case/'native-mesh.npz' if preserve else case/'reduction/mesh.npz'));history=[]
     metadata_ok='nativeSubmesh' in low and 'nativeShapeDomain' in low
     if metadata_ok:
@@ -74,6 +74,7 @@ def prepare(case,legacy,output):
             f,b,amb=lookup(atlas['targetUv'],low['uv'][skin_faces].reshape(-1,2),atlas['mappedPosition'][atlas['bodyTriangles']])
             if amb or (f<0).any():raise ValueError('Final skin render chart unresolved')
             render_face[skin_faces]=f.reshape(-1,3);render_bary[skin_faces]=b.reshape(-1,3,3)
+    waist = {int(k): v for k,v in cfg.get("waistAddresses", {}).items()}
     low_parts=low['sourcePart'];low_tri=low['triangles'];normal=low['normal'];nf=low['cornerNativeFace'];nb=low['cornerNativeBarycentric']
     for m in meshes:
         mid=m['id'];faces=np.flatnonzero(low_parts==mid);mat=np.unique(low['material'][faces]);skin=all(analysis['materialRoles'][str(int(x))]['role']=='skin' for x in mat)
@@ -92,13 +93,29 @@ def prepare(case,legacy,output):
                     ref=targets['afTargetBarycentric'][vertex]@interface_normals[targets['afTargetFace'][vertex]];ref/=np.linalg.norm(ref)
                     emitted_normal=(1-blend)*emitted_normal+blend*ref;emitted_normal/=np.linalg.norm(emitted_normal)
                 corners.append(dict(group=high_vertex,nativeFace=int(nf[face,k]-offset[mid]),bary=nb[face,k].tolist(),sourcePositionMm=high['position'][high_vertex].tolist(),sourceBodyAnchorMm=binding['sourceAnchor'][high_vertex].tolist(),positionMm=low['position'][vertex].tolist(),normal=emitted_normal.tolist(),uv=low['uv'][face,k].tolist(),afFace=int(targets['afTargetFace'][vertex]),afBary=targets['afTargetBarycentric'][vertex].tolist()))
+                if high_vertex in waist:
+                    face_id, corner, native_normal = waist[high_vertex]
+                    if skin:
+                        corners[-1]["normal"] = native_normal
+                    corners[-1].update(waistPin=True, afFace=face_id, afBary=np.eye(3)[corner].tolist())
                 if skin:
                     if render_face[face,k]<0:raise ValueError('Missing skin render address')
                     corners[-1].update(renderAfFace=int(render_face[face,k]),renderAfBary=render_bary[face,k].tolist())
             rows.append(dict(id=int(face),submesh=int(low['nativeSubmesh'][face]),shaped=shape>=0,corners=corners))
         payload['meshes'].append(dict(mesh=mid,skin=skin,faces=rows))
+    if cfg.get('nativeMeshMode') == 'preserve-v4':
+        from v4_skin_export import replace_skin
+        report['fittingSkin'] = replace_skin(payload, cfg, legacy['slot'], high, low, atlas, af)
+        print('Native fitting skin', report['fittingSkin'], flush=True)
+        from v4_simplification import simplify_export
+        skin_parts = native_skin_parts | {d['mesh'] for d in payload['meshes'] if d['skin']}
+        report['simplification'] = simplify_export(payload, low, skin_parts, waist)
+        print('Native simplification', report['simplification'], flush=True)
     payload.update(legacy);payload['output']=str((out/'fit.mdl').resolve());payload['report']=str((out/'native-report.json').resolve())
-    (out/'payload.json').write_text(json.dumps(payload,separators=(',',':'))+'\n');(out/'preparation-report.json').write_text(json.dumps(dict(reduction=history,sourceReplay=report,vertices=len(low['position']),triangles=len(low_tri)),indent=2)+'\n')
+    if movement and cfg.get('nativeMeshMode') == 'preserve-v4':
+        from v4_movement_export import apply_movement
+        report['movement'] = apply_movement(payload, snapshot, **movement)
+    (out/'payload.json').write_text(json.dumps(payload,separators=(',',':'))+'\n');(out/'preparation-report.json').write_text(json.dumps(dict(reduction=history,sourceReplay=report,vertices=len(low['position']),triangles=sum(len(d["faces"]) for d in payload["meshes"])),indent=2)+'\n')
     return out/'payload.json'
 
 

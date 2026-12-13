@@ -62,7 +62,7 @@ def reconstruction_field(source,snapshot,assets,mode='neutral'):
     return field
 
 
-def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral'):
+def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral', *, preserve_source_clearance=False, adjust_lining=None, panel=None):
     out=Path(output)
     if out.exists():raise ValueError('Use a new reconstruction output directory')
     from array_archive import cache_arrays
@@ -98,7 +98,14 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     from garment_contact_contours import contact_spacing
     spacing,paired_spacing_report=contact_spacing(control['position'],contact,spacing)
     fixed=np.zeros(len(baseline),bool);fixed[native_ids]=True
+    pins = analysis.get('waistPins', [])
+    fixed[pins] = True
+    baseline[pins] = control['position'][pins]
     baseline,spacing_report=project_spacing(control['position'],ct,baseline,spacing,fixed)
+    if panel is not None:
+        baseline = panel.scaffold(baseline)
+        panel.base = baseline.copy()
+        panel.free = np.setdiff1d(panel.ids, panel.sewn)
     spacing_report['physicalContactContours']=paired_spacing_report
     (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')
     if skin_bending is None:skin_bending=0. if normal_input=='neutral' else 64.
@@ -108,9 +115,26 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     if skin_bending:
         L,mass=operator(baseline,ct[skin]);regularizer=skin_bending*(L.T@diags(1/mass)@L)
     np.savez_compressed(out/'source-reference.npz',**source)
+    baseline[pins] = control['position'][pins]
     np.savez_compressed(out/'control.npz',position=baseline,triangles=ct,sourceFace=control['sourceFace'],sourceBarycentric=control['sourceBarycentric'])
     args=SimpleNamespace(reference=out/'source-reference.npz',assets=assets,output=out,control=out/'control.npz',position_weight=.0001,fixed_vertices=np.asarray(analysis['reconstructionProtectedVertices'],int),height_regularizer=regularizer,spacing=spacing)
-    integrate(args,field)
+    if panel is not None:
+        args.height_pins = np.union1d(args.fixed_vertices, panel.free)
+    args.adjust_lining = adjust_lining
+    source_clearance = None
+    if preserve_source_clearance:
+        from v4_source_clearance import SourceClearance
+        source_clearance = SourceClearance(control["position"], skin, contact)
+        args.clearance_rows = source_clearance.rows
+    try:
+        integrate(args,field)
+    except ValueError as error:
+        if source_clearance is None:
+            raise
+        (out/'solve-height.npy').unlink(missing_ok=True)
+        (out/'source-clearance-retry.json').write_text(json.dumps({"reason": str(error)}, indent=2))
+        args.clearance_rows = None
+        integrate(args,field)
     (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')
     g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=np.asarray(analysis.get('reconstructionFixedNativeVertices',native_ids),int);g['sourceNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
     g['boundarySpacingVertex']=spacing['vertices'];g['boundarySpacingWeight']=spacing['weights'];g['boundarySpacingOffset']=spacing['offset']
@@ -118,7 +142,8 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     separation={} if layer_separation is None else dict(layer_separation)
     if separation.pop('enabled',True):
         from reconstruction_layers import reconstruct_layers
-        g,layer_report=reconstruct_layers(g,control['position'],analysis,field,out,separation)
+        raw_witnesses = source_clearance.witnesses if source_clearance is not None else None
+        g,layer_report=reconstruct_layers(g,control['position'],analysis,field,out,separation,raw_witnesses)
         report=json.loads((out/'normal-map-report.json').read_text())
         report['uncoupledGeometryError']=report['reconstructedGeometryError']
         report['reconstructedGeometryError']=layer_report.get('normalErrorAfter',report['reconstructedGeometryError'])
@@ -136,6 +161,16 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
         report['reversedMeasuredFaces']=int((reversed_face&g['normalMapTargetValid']).sum())
         (out/'normal-map-report.json').write_text(json.dumps(report,indent=2)+'\n')
         write_obj(out/'vanilla-normal-map.obj',g['position'],ct,g['normal'],g['uv'],g['group'])
+    if preserve_source_clearance:
+        from gap_trial import preserve
+        from garment_topology import physical_corner_normals, opposite_faces
+        skin_mask=np.zeros(len(ct),bool)
+        skin_mask[skin]=True
+        gap_report={}
+        g['position']=preserve(g,control['position'],skin_mask,np.asarray(analysis['sourceSheets']),gap_report)
+        (out/'source-gap.json').write_text(json.dumps(gap_report,indent=2))
+        _,reverse,_=opposite_faces(ct,g['sourceMesh'][g['sourceFace']])
+        g['normal']=physical_corner_normals(g['position'],ct,reverse)
     spacing_error=np.linalg.norm(np.einsum('ni,nij->nj',spacing['weights'],g['position'][spacing['vertices']])-spacing['offset'],axis=1)
     spacing_report['finalMaximumSpacingErrorMm']=float(spacing_error.max(initial=0))
     (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')

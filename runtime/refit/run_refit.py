@@ -58,14 +58,29 @@ def execute(request):
                 (snapshot_path.parent/'materials').mkdir()
                 shutil.copyfile(Path(cfg['assets'])/'materials.json',snapshot_path.parent/'materials/materials.json')
             snapshot_path.write_text(json.dumps(snapshot)+'\n');cfg['snapshot']=str(snapshot_path)
+            resolver = cfg.get('resolver', 'zones')
+            if resolver not in ('zones', 'ring-v4'):
+                raise ValueError('Unknown runtime resolver: ' + str(resolver))
             if route.mode=='runtime':
-                from runtime_solver import bootstrap
-                bootstrap(out/'solver-initialization')
+                if resolver == 'zones':
+                    from runtime_solver import bootstrap
+                    bootstrap(out/'solver-initialization')
                 from runtime_body import prepare as prepare_body
                 cfg=prepare_body(cfg,request['legacy'],out/'body')
                 cfg['nativeMeshMode']='preserve-1x'
             case=out/'new'/model;case.mkdir(parents=True);(case/'config.json').write_text(json.dumps(cfg,indent=2)+'\n')
-            if route.mode=='runtime' and cfg.get('zoneBodyReference'):
+            movement = {}
+            if route.mode == 'runtime' and resolver == 'ring-v4':
+                from runtime_v4 import run_candidate
+                zone_result = run_candidate(cfg, case/'candidate', movement=movement)
+                record['geometryMethod'] = 'ring-v4-adaptive'
+                record['v4Quality'] = zone_result['quality']
+                record['v4Stages'] = zone_result['stages']
+                case = case/'candidate'
+                record['bodyBinding'] = {k:v for k,v in zone_result['bodyBinding'].items()
+                                         if isinstance(v,(str,int,float,bool))}
+                (case/'result.json').write_text(json.dumps(dict(status='v4-native-candidate')))
+            elif route.mode=='runtime' and cfg.get('zoneBodyReference'):
                 from runtime_zones import run as run_zones
                 zone_result=run_zones(cfg,case)
                 record['geometryMethod']='source-zones-neutral-1x'
@@ -78,7 +93,7 @@ def execute(request):
             if result['status']=='failed':raise RuntimeError(result['error'])
             if route.mode=='runtime':
                 from prepare_native_export import prepare as prepare_export
-                payload=prepare_export(case,request['legacy'],out/'native')
+                payload=prepare_export(case,request['legacy'],out/'native', movement=movement)
                 if request.get('nativeParent'):
                     record.update(status='native-export-payload',nativePayload=str(payload.resolve()))
                     if digest(source)!=sha:raise RuntimeError('Source model changed during execution')

@@ -2,7 +2,7 @@
 import numpy as np
 
 
-def split_cells(v,t,bary,parent,midpoints,marked):
+def split_cells(v,t,bary,parent,midpoints,marked, *, shared_faces=False):
     """Emit the same conforming cases in input order using batched gathers."""
     count=1+marked.sum(1);start=np.r_[0,np.cumsum(count[:-1])]
     vertices=np.c_[t,midpoints]
@@ -22,7 +22,10 @@ def split_cells(v,t,bary,parent,midpoints,marked):
         if not len(ids):continue
         left=np.linalg.norm(v[vertices[ids,a]]-v[vertices[ids,n]],axis=1)
         right=np.linalg.norm(v[vertices[ids,m]]-v[vertices[ids,c]],axis=1)
+        # A tie must select the same physical diagonal under reverse winding.
         first=left<=right
+        if shared_faces:
+            first &= (left!=right)|(vertices[ids,a]<vertices[ids,c])
         emit(ids[first],[[m,b,n],[a,m,n],[a,n,c]])
         emit(ids[~first],[[m,b,n],[a,m,c],[m,n,c]])
     return nt,nb,nf
@@ -41,7 +44,7 @@ def interface_membership(points,segments):
     return result
 
 
-def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None):
+def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None, *, locked_edges=None, shared_faces=False):
     if np.any(np.asarray(max_edge)<=0):raise ValueError('Edge limits must be positive')
     interfaces=source_interfaces is not None and len(source_interfaces)>0
     if interfaces:
@@ -57,7 +60,19 @@ def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None):
             limit=np.broadcast_to(np.asarray(limit,float),length.shape).copy()
             limit[protected]=interface_max_edge
         base=len(v);keys=edges[...,0].astype(np.int64)*base+edges[...,1]
+        if locked_edges is not None and len(locked_edges):
+            # An immutable base can be longer than twice the requested spacing.
+            # Its two flanks need a compatible stopping length on both incident faces.
+            floor = np.zeros(len(v))
+            left,right = locked_edges.T
+            span = np.linalg.norm(v[left]-v[right],axis=1)
+            np.maximum.at(floor,left,span)
+            np.maximum.at(floor,right,span)
+            limit = np.maximum(limit, floor[edges].max(axis=2))
         selected_keys=np.unique(keys[length>limit])
+        if locked_edges is not None and len(locked_edges):
+            locked=np.sort(locked_edges,axis=1)
+            selected_keys=np.setdiff1d(selected_keys,locked[:,0]*base+locked[:,1])
         if not len(selected_keys):return v,t,parent,bary
         selected=np.c_[selected_keys//base,selected_keys%base]
         index=np.searchsorted(selected_keys,keys);marked=(index<len(selected_keys))&(selected_keys[np.minimum(index,len(selected_keys)-1)]==keys)
@@ -67,7 +82,7 @@ def refine(v,t,max_edge,source_interfaces=None,interface_max_edge=None):
         added=(v[selected[:,0]]+v[selected[:,1]])/2
         v=np.concatenate((v,added))
         if interfaces:membership=np.concatenate((membership,interface_membership(added,source_interfaces)))
-        t,bary,parent=split_cells(v,t,bary,parent,midpoints,marked)
+        t,bary,parent=split_cells(v,t,bary,parent,midpoints,marked,shared_faces=shared_faces)
     raise ValueError('Edge refinement did not converge')
 
 

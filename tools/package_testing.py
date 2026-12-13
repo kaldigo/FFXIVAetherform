@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Harden shader overlays against missing and malformed sync resources: skip unavailable masks and palettes, reject invalid samples, bound palette colour recovery and avoid sampling unused layers. Preserve existing face/body palettes, live Hair/Highlights colours and native legacy tattoo compositing. The dynamic texture conversion is not included.')
+                Changelog='V4 refits now blend up to eight movement influences, link overlapping garment layers and preserve the gap between hanging panels and skirts. Improved skin coverage, cuffs, nails and mesh simplification. Please check sitting, crouching and ground transitions.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
@@ -45,6 +45,9 @@ def main():
         for name in ['Aetherform.dll','Aetherform.deps.json','AetherglassUI.dll','runtime-refit.json']:z.write(build/name,name)
     with ZipFile(archive) as z:
         verify_plugin_contents(z.namelist())
+        runtime = json.loads((root/'assets/refit-runtime-release.json').read_text(encoding='utf-8-sig'))
+        if json.loads(z.read('runtime-refit.json')) != runtime:
+            raise ValueError('Packaged runtime descriptor differs from the verified runtime release')
         if z.testzip() or json.loads(z.read('Aetherform.json'))!=manifest:raise ValueError('Archive verification failed')
     (out/'testing-release.json').write_text(json.dumps(manifest,indent=2)+'\n')
     (out/'SHA256SUMS.txt').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  Aetherform.zip\n')
@@ -69,3 +72,4 @@ def main():
     print('Published testing assets; stable feed untouched')
 
 if __name__=='__main__':main()
+
