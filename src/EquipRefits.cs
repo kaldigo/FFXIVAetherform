@@ -9,8 +9,9 @@ using Dalamud.Plugin.Services;
 
 namespace Aetherform;
 
-internal sealed class EquipRefits : IDisposable
+internal sealed partial class EquipRefits : IDisposable
 {
+    internal required Action RequestRedraw {get;init;}
     private string synced="";
     private int priority;
     private static readonly Regex Equipment = new(@"^chara/equipment/e(?<set>\d{4})/model/c(?<race>\d{4})e\k<set>(?<slot>_top|_dwn|_glv|_sho)\.mdl$", RegexOptions.Compiled);
@@ -138,6 +139,29 @@ internal sealed class EquipRefits : IDisposable
         classifications.Poll();runtime.Poll();
         var current = Capture(root, body, disabled, out bool drawing);
         if (drawing) return;
+        bool idle=current!=null && (current.Items.Length==0 || current.Key==committed) && LibraryEnabled(current.Collection);
+        if(libraryJob)
+        {
+            bool valid=idle && libraryOwner==current!.Collection && libraryRoot==root && libraryRig==current.Rig.Revision;
+            if(!valid)jobStop?.Cancel();
+            if(!job!.IsCompleted)return;
+            try
+            {
+                var result=job.GetAwaiter().GetResult();
+                if(valid && !jobStop!.IsCancellationRequested)
+                {
+                    Install(result,true);
+                    foreach(var (path,reason) in result.Errors)log.Warning("Library refit skipped {Path}: {Reason}",path,reason);
+                    if(result.Errors.Count!=0)libraryErrors++;
+                    examined.Add(result.Inputs.Key);
+                    AdvanceLibrary();
+                }
+            }
+            catch(OperationCanceledException) when(jobStop!.IsCancellationRequested){}
+            catch(Exception ex){log.Warning(ex,"Could not publish library fit");libraryErrors++;AdvanceLibrary();}
+            finally{libraryJob=false;job=null;jobStop?.Dispose();jobStop=null;jobKey=null;queue.Clear();}
+        }
+        if(!idle)LibraryStatus="";
         if (job != null && jobKey != current?.Key) jobStop?.Cancel();
 
         if (job is { IsCompleted: true })
@@ -156,6 +180,13 @@ internal sealed class EquipRefits : IDisposable
             finally { job = null; jobStop?.Dispose(); jobStop = null; jobKey = null; queue.Clear(); }
         }
         if (current == null) { Status = ""; committed=""; if(job == null) queue.Clear(); return; }
+        if(idle && job==null)
+        {
+            Status="";
+            try{ProcessLibrary(current);}
+            catch(Exception ex){LibraryStatus="Library paused: "+ex.GetBaseException().Message;}
+            return;
+        }
         if (current.Items.Length == 0)
         {
             committed="";
@@ -252,7 +283,7 @@ internal sealed class EquipRefits : IDisposable
             row.Value.Any(path => Equipment.IsMatch(path) && Vanilla(id,path))))
         {
             migrated.Add(id);
-            pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(0,0);
+            RequestRedraw();
             drawing = true;
             return null;
         }
@@ -435,7 +466,7 @@ internal sealed class EquipRefits : IDisposable
             changed |= ApplySettings(collection,dir,selected,fitPriority);
         }
         synced=key;
-        if(changed) pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(0,0);
+        if(changed) RequestRedraw();
         return changed;
     }
 
@@ -762,11 +793,12 @@ internal sealed class EquipRefits : IDisposable
         Aether.IO.AtomicFile.WriteAllBytes(path,bytes);
     }
 
-    private void Install(Batch batch)
+    private void Install(Batch batch,bool background=false)
     {
         var snapshot = batch.Inputs;
         if (batch.Fits.Count == 0 && batch.Exports.Count == 0)
         {
+            if(background)return;
             committed = snapshot.Key;
             Status = batch.Errors.FirstOrDefault().Reason ?? "No refit is needed for this gear.";
             return;
@@ -805,7 +837,7 @@ internal sealed class EquipRefits : IDisposable
             string legacy = Path.Combine(snapshot.Root,"Vanilla to Aetherform " + snapshot.Collection.ToString("N"),
                 "models",Path.GetFileName(fit.Model));
             bool added = RefitModLayout.SaveVanilla(folder,item.Output,item.Path,item.Slot,snapshot.BodyDirectory,
-                option,snapshot.Preset,targets,File.Exists(legacy) ? legacy : fit.Model,snapshot.Shape,item.Revision);
+                option,snapshot.Preset,targets,!background && File.Exists(legacy) ? legacy : fit.Model,snapshot.Shape,item.Revision);
             added|=RefitModLayout.SaveCustom(folder,item.Output,(fit.Variants??[]).Select(v=>new CustomFitOptions.VanillaVariant(v.Id,v.Name,v.Model)).ToArray());
             var morphMeta=JsonNode.Parse(File.ReadAllBytes(meta))!.AsObject();
             var morphOption=RefitModLayout.SizeGroup(morphMeta)["Options"]!.AsArray().OfType<JsonObject>().Single(o=>o["Name"]?.GetValue<string>()==option);
@@ -819,11 +851,12 @@ internal sealed class EquipRefits : IDisposable
             else if (added)
                 PenumbraReload.Run(pi,dir);
             PlaceRefit(snapshot.Root,dir,"vanilla",force:true);
-            ApplySettings(snapshot.Collection,dir,option);
+            if(!background)ApplySettings(snapshot.Collection,dir,option);
         }
+        if(background)return;
         committed = snapshot.Key;
         Status = $"Equipped fits: {batch.Fits.Count}. Standalone mods: {batch.Exports.Count}." + (batch.Errors.Count > 0 ? $" Skipped: {batch.Errors.Count}. See Dalamud log." : "");
-        pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(0,0);
+        RequestRedraw();
     }
 
     private void InstallStandalone(Snapshot snapshot,Export export,Dictionary<string,string> mods)
@@ -925,7 +958,7 @@ internal sealed class EquipRefits : IDisposable
         if (result is not (0 or 1)) throw new InvalidOperationException($"Penumbra refit registration returned {result}.");
     }
 
-    public void Reset() { failures.Reset();jobStop?.Cancel();synced=""; committed=""; if(job == null) queue.Clear(); }
+    public void Reset() { libraryVersion="";libraryPoll=0;LibraryStatus="";failures.Reset();jobStop?.Cancel();synced=""; committed=""; if(job == null) queue.Clear(); }
     public void Dispose()
     {
         stop.Cancel();

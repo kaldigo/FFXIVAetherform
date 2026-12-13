@@ -124,9 +124,9 @@ public sealed partial class Plugin
             if(UsesPores(preset))
             {
                 foreach(var game in FaceMaterials())Read(game);
-                ApplyPores(assets,result,captured);
             }
             foreach(var pair in assets.Overlays(preset.Overlays,Read,OverlayList.Rows(preset)))result[pair.Key]=pair.Value;
+            if(UsesPores(preset))ApplyPores(assets,result,captured);
             if(AppearanceTarget.Includes(options.TailCollections,source))foreach(var pair in assets.Files(assets.Manifest.Tails))result[pair.Key]=pair.Value;
             if(AppearanceTarget.Includes(options.EarCollections,source)&&options.ReplacementEars)
             {

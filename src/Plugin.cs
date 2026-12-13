@@ -76,7 +76,7 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles,CollectionSelection);
+        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles,CollectionSelection){RequestRedraw=RequestPlayerRedraw,LibraryEnabled=LibraryEnabled,LibraryShape=LibraryShape};
         InitializeAppearance(config);
         draft = [];
         shell.Close = () => visible = false;
@@ -93,7 +93,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
 
     private void Open() { visible = true; nextPoll = 0; }
-    private void Reset() { wardrobeContexts.Clear();wardrobeSession=Guid.NewGuid().ToString("N"); active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
+    private void Reset() { stagedPreset=null;previewPlan=null;preparedBodies.Clear();preparingBodies.Clear();pendingCollections.Clear();pendingPlayer=false;redrawLimit=0; wardrobeContexts.Clear();wardrobeSession=Guid.NewGuid().ToString("N"); active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
     private void Save()
     {
         Aether.IO.AtomicFile.WriteAllText(settings,JsonSerializer.Serialize(profiles));
@@ -106,6 +106,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private void Tick(IFramework _)
     {
 
+        try{FlushRedraws();}catch(Exception ex){Report(ex);}
         if (Environment.TickCount64 < nextPoll) return;
         nextPoll = Environment.TickCount64 + 2000;
         CleanupWardrobePreviews();
@@ -142,7 +143,7 @@ public sealed partial class Plugin : IDalamudPlugin
             body = bodies.FirstOrDefault().Directory;
             installedBodyVersion = bodies.FirstOrDefault().Version;
             bodyNeedsUpdate = body != null && (!BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version) ||
-                installedBodyVersion == bodyRelease.Version && (!BodySetup.RequiredSlots(ManagedBody.ReadCatalogue(Path.Combine(root,body))) || !NailExtension.IsPresent(ManagedBody.ReadCatalogue(Path.Combine(root,body)))));
+                installedBodyVersion == bodyRelease.Version && (!BodySetup.RequiredSlots(CachedCatalogue(Path.Combine(root,body))) || !NailExtension.IsPresent(CachedCatalogue(Path.Combine(root,body)))));
             if (bodyUpdate != null)
             {
                 if (!bodyUpdate.IsCompleted) return;
@@ -176,6 +177,11 @@ public sealed partial class Plugin : IDalamudPlugin
             if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
                 automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
             fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
+            if(stagedPreset!=null)
+            {
+                ResumePreset();
+                if(stagedPreset!=null){nextPoll=Environment.TickCount64+500;return;}
+            }
             foreach(var id in active.Keys.Union(bodyActive.Keys).Except(collections.Keys).ToArray()){active.Remove(id);bodyActive.Remove(id);}
             var redraw=new List<Guid>();
             foreach (var id in profiles.Applied.Keys.Where(collections.ContainsKey))
@@ -185,6 +191,7 @@ public sealed partial class Plugin : IDalamudPlugin
             }
             if(redraw.Count>0)RedrawCollections(redraw);
             PollAppearance(root);
+            if(preparingBodies.Count>0 || appearanceJob!=null)nextPoll=Math.Min(nextPoll,Environment.TickCount64+750);
         }
         catch (Exception ex) { Report(ex); nextPoll += 8000; }
     }
@@ -243,7 +250,7 @@ public sealed partial class Plugin : IDalamudPlugin
     {
         if (bodyUpdateSettings == null || body == null) return;
         using var meta = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, body, "meta.json")));
-        var catalog=new BodyConfiguration(ManagedBody.ReadCatalogue(Path.Combine(root,body)));
+        var catalog=new BodyConfiguration(CachedCatalogue(Path.Combine(root,body)));
         var notes=new List<string>();
         foreach(var (id,saved) in bodyUpdateSettings)
         {
@@ -291,10 +298,13 @@ public sealed partial class Plugin : IDalamudPlugin
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,PublishableFiles(files),"",priority));
         active[id]=(key,priority);
     }
-    private void SyncBody(Guid id,string folder,AetherPreset preset,int priority)
+    private SyncedResources? stagedResources;
+    private sealed record PreparedBody(string Key,Task<Dictionary<string,string>> Files,string Manipulations);
+    private readonly Dictionary<Guid,PreparedBody> preparedBodies=[];
+    private void SyncBody(Guid id,string folder,AetherPreset preset,int priority,bool prepareOnly=false)
     {
         string layout=currentLayout();
-        if(layout==""){Remove(id);return;}
+        if(layout==""){if(!prepareOnly)Remove(id);return;}
         var axes=ShapeRuntime.Axes(layout);
         string geometry=layout+JsonSerializer.Serialize(axes.Select(x=>ShapeRuntime.Pick(preset.Shapes,layout,x)))+
             ShapeRuntime.WeightMode(preset.Shapes,layout);
@@ -304,13 +314,43 @@ public sealed partial class Plugin : IDalamudPlugin
         int motionPriority=checked(priority+1);
         bool sameBody=bodyActive.TryGetValue(id,out var previous)&&previous==(key,priority);
         bool sameMotion=active.TryGetValue(id,out var prior)&&prior==(movement,motionPriority);
+        preparingBodies.Remove(id);
         if(sameBody&&sameMotion)return;
         var generated=resolveShape(preset,layout);
         if(generated==null)
         {
-            if(!sameBody)Remove(id);
+            // Do not flash back to vanilla while the next body is being prepared.
+            preparingBodies.Add(id);
             return;
         }
+        PreparedBody? prepared=null;
+        if(!sameBody)
+        {
+            if(!preparedBodies.TryGetValue(id,out prepared)||prepared.Key!=key)
+            {
+                var catalogue=CachedCatalogue(folder);
+                var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);
+                var files=resolved.Paths(folder);
+                foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
+                ActivateLayout(resolved,layout);
+                foreach(var pair in generated)
+                    if(!pair.Key.EndsWith(".phyb",StringComparison.Ordinal))files[pair.Key]=pair.Value;
+                var copy=preset.Copy();
+                string root=Path.GetDirectoryName(folder)!,directory=Path.GetFileName(folder),config=pi.GetPluginConfigDirectory();
+                var token=downloadLifetime.Token;
+                var resources=stagedResources??=new();
+                preparedBodies[id]=prepared=new(key,Task.Run(()=>
+                {
+                    var mapped=CustomiseMorphStore.ApplyForLayout(Path.Combine(config,"geometry-morphs"),files,copy.Customise,
+                        path=>gameData.GetFile(path)?.Data??throw new FileNotFoundException(path),layout);
+                    token.ThrowIfCancellationRequested();
+                    return resources.Prepare(root,directory,config,mapped);
+                },token),resolved.Manipulations());
+            }
+            if(!prepared.Files.IsCompleted){preparingBodies.Add(id);return;}
+            if(!prepared.Files.IsCompletedSuccessfully){preparedBodies.Remove(id);prepared.Files.GetAwaiter().GetResult();}
+        }
+        if(prepareOnly)return;
         if(!sameMotion)
         {
             var motion=generated.Where(pair=>pair.Key.EndsWith(".phyb",StringComparison.Ordinal)).ToDictionary();
@@ -320,17 +360,11 @@ public sealed partial class Plugin : IDalamudPlugin
             active[id]=(movement,motionPriority);
         }
         if(sameBody)return;
-        var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);var files=resolved.Paths(folder);
-        foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
-        ActivateLayout(resolved,layout);
-        foreach(var pair in generated)
-            if(!pair.Key.EndsWith(".phyb",StringComparison.Ordinal))files[pair.Key]=pair.Value;
-        files=MorphBody(preset,files,layout);
         if(previous.Priority!=priority)RemoveBody(id);
-        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,PublishableFiles(files),resolved.Manipulations(),priority));
+        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,prepared!.Files.Result,prepared.Manipulations,priority));
         bodyActive[id]=(key,priority);
     }
-    private void Remove(Guid id){RemoveBody(id);RemovePhysics(id);}
+    private void Remove(Guid id){preparingBodies.Remove(id);preparedBodies.Remove(id);RemoveBody(id);RemovePhysics(id);}
     private void RemoveBody(Guid id)
     {
         if(!bodyActive.TryGetValue(id,out var previous))return;

@@ -9,7 +9,9 @@ sys.path.insert(0,str(home))
 import generate,resolve
 request=json.loads(Path(config).read_text(encoding='utf-8-sig'))
 out=Path(out)
-if len(sys.argv)==5:
+# Cold body and motion share a single interpreter. Cached bodies can
+# still regenerate just the regional physics without rebuilding geometry.
+if len(sys.argv) in (5,7):
     generate.generate(key,request,out)
     if key=='female':
         mode=request['weightMode']
@@ -34,8 +36,13 @@ if len(sys.argv)==5:
             groups[-1]='top'
             m['triangles']=np.vstack((m['triangles'],m['triangles'][:1]))
             generate.target_reference(out/'hair',key,m,groups)
-else:
-    folder=Path(sys.argv[5])
+if len(sys.argv)>5:
+    if len(sys.argv)==7:
+        folder=out
+        request=json.loads(Path(sys.argv[5]).read_text(encoding='utf-8-sig'))
+        out=Path(sys.argv[6])
+    else:
+        folder=Path(sys.argv[5])
     selection=regional.read(folder/'selection.json')
     met=regional.measure(folder)
     out.mkdir()

@@ -46,6 +46,7 @@ public sealed partial class Plugin
     }
     private void DiscardPreset()
     {
+        stagedPreset=null;stageDeadline=0;beforeStage.Clear();
         Guid selection=editBook?.Selected??profiles.Presets.Selected;
         editBook=CopyBook(profiles.Presets);
         if(editBook.Items.ContainsKey(selection))editBook.Selected=selection;
@@ -70,6 +71,21 @@ public sealed partial class Plugin
         foreach(var (group,options) in value.Options)SetOption(collection,directory,group,options);
         Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(collection,directory,"",value.Priority));SetMod(collection,directory,value.Enabled);
     }
+    private PresetBook? stagedPreset;
+    private readonly Dictionary<Guid,PreparedBody> beforeStage=[];
+    private long stageDeadline;
+    private void ResumePreset()
+    {
+        if(stagedPreset is not {} staged)return;
+        stagedPreset=null;
+        if(Environment.TickCount64>stageDeadline){stageDeadline=0;throw new TimeoutException("Body preparation timed out. Check the shape download status and retry.");}
+        if(editBook==null||BookChanges(staged,editBook)!=0)
+        {
+            status="Settings changed during preparation. Apply when ready.";
+            return;
+        }
+        ApplyPresets();
+    }
     private void ApplyPresets()
     {
         if(editBook==null||body==null||bodyCatalog==null||bank==null||Busy)return;
@@ -91,13 +107,27 @@ public sealed partial class Plugin
         }
         bool bodyChanged=PresetPlan.BodyChanged(before,after);
         string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),folder=Path.Combine(root,body);
-        string path=Path.Combine(folder,ManagedBody.FileName);byte[]? oldRecord=File.Exists(path)?File.ReadAllBytes(path):null;
+        string path=Path.Combine(folder,ManagedBody.FileName);
         var oldBody=profiles.Body;var oldPhysics=profiles.Applied;var oldDisabled=profiles.RefitDisabled.ToHashSet();
         var snapshots=new Dictionary<(Guid,string),ModSnapshot>();
         foreach(Guid id in affected)
         {
-            snapshots[(id,body)]=ReadMod(id,body);
+            if(preparedBodies.TryGetValue(id,out var prior)&&prior.Files.IsCompletedSuccessfully && bodyActive.TryGetValue(id,out var live)&&live.Key==prior.Key)
+                beforeStage[id]=prior;
+            var current=ReadMod(id,body);
+            snapshots[(id,body)]=current;
+            if(after.Assignments.GetValueOrDefault(id) is {} assigned)
+                SyncBody(id,folder,after.Items[assigned],current.Priority,true);
         }
+        if(affected.Any(id=>after.Assignments.GetValueOrDefault(id)!=null && preparingBodies.Contains(id)))
+        {
+            stagedPreset=CopyBook(editBook);
+            if(stageDeadline==0)stageDeadline=Environment.TickCount64+3600000;
+            status="Preparing body files…";nextPoll=Environment.TickCount64+250;
+            return;
+        }
+        stageDeadline=0;
+        byte[]? oldRecord=File.Exists(path)?File.ReadAllBytes(path):null;
         var nextBody=oldBody.ToDictionary(p=>p.Key,p=>BodyConfiguration.Copy(p.Value));var nextPhysics=oldPhysics.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
         foreach(Guid id in affected)
         {
@@ -133,7 +163,14 @@ public sealed partial class Plugin
                 else RestoreMod(id,mod,snapshot);
             }
             profiles.Body=oldBody;profiles.Applied=oldPhysics;profiles.RefitDisabled=oldDisabled;profiles.Presets=before;profiles.RefitPriority=before.RefitPriority;
-            foreach(Guid id in affected){Remove(id);if(oldPhysics.ContainsKey(id))Sync(id);}Save();
+            foreach(Guid id in affected)
+            {
+                Remove(id);
+                if(beforeStage.TryGetValue(id,out var prior))preparedBodies[id]=prior;
+                if(oldPhysics.ContainsKey(id))Sync(id);
+            }
+            beforeStage.Clear();
+            Save();
         }
         try{ApplyChanges();}
         catch
@@ -141,6 +178,12 @@ public sealed partial class Plugin
             if(oldRecord==null)Aether.IO.AtomicFile.Delete(path);else Aether.IO.AtomicFile.WriteAllBytes(path,oldRecord);
             Rollback();throw;
         }
-        DiscardPreset();if(bodyChanged)fits.Reset();nextPoll=0;RedrawCollections(affected);status="Applied presets to "+affected.Length+" collection(s).";
+        DiscardPreset();if(bodyChanged)fits.Reset();nextPoll=0;
+        // Overlay changes request their own redraw only after the final materials exist.
+        var changed=affected.Where(id=>before.Assignments.GetValueOrDefault(id)!=after.Assignments.GetValueOrDefault(id) ||
+            after.Assignments.GetValueOrDefault(id) is {} assigned && (!before.Items.TryGetValue(assigned,out var old) ||
+            bodyChanged || !old.Physics.SequenceEqual(after.Items[assigned].Physics)));
+        RedrawCollections(changed);
+        status="Applied presets to "+affected.Length+" collection(s).";
     }
 }

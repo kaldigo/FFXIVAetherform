@@ -114,7 +114,16 @@ internal sealed partial class ShapeRuntime
                 Aether.IO.AtomicFile.WriteAllText(path,options);
                 var info=new ProcessStartInfo(python){UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,WorkingDirectory=root,
                     ArgumentList={"-I","-B",Path.Combine(tools,"generate107.py"),root,layout,path,result}};
+                bool combined=source==null && !Directory.Exists(physics);
+                string motionResult=Path.Combine(temp,"motion");
                 if(source!=null)info.ArgumentList.Add(source);
+                else if(combined)
+                {
+                    string motionInput=Path.Combine(temp,"motion.json");
+                    Aether.IO.AtomicFile.WriteAllText(motionInput,motion);
+                    info.ArgumentList.Add(motionInput);
+                    info.ArgumentList.Add(motionResult);
+                }
                 info.Environment["OPENBLAS_NUM_THREADS"]="1";
                 using var process=Process.Start(info)??throw new IOException("Could not start the shape resolver");
                 using var cancel=token.Register(()=>{try{process.Kill(true);}catch(InvalidOperationException){}});
@@ -125,6 +134,7 @@ internal sealed partial class ShapeRuntime
                 foreach(string slot in new[]{"_top","_dwn"})
                     Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(result,slot+".mdl"),ShapeModel.Build(template,Path.Combine(result,slot)));
                 Directory.Move(result,destination);
+                if(combined)Directory.Move(motionResult,physics);
             }
             if(!Directory.Exists(output))
             {

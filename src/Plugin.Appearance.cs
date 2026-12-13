@@ -79,7 +79,7 @@ public sealed partial class Plugin
             snapshots[id] = JsonSerializer.Serialize(settings.OrderBy(p => p.Key).Select(p => new { Mod=p.Key,p.Value.Enabled,p.Value.Priority,p.Value.Options }));
         }
         string revision = AppearanceAssets.Hash(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new {
-            ResourceRoot=Path.GetFullPath(root), options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => new{p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips}), wardrobeNativeState, wardrobeNativeFiles,
+            ResourceRoot=Path.GetFullPath(root), options, profiles.Presets.Assignments, Overlays = profiles.Presets.Items.ToDictionary(p => p.Key, p => new{p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,Pores=UsesPores(p.Value)}), wardrobeNativeState, wardrobeNativeFiles,
             snapshots, wardrobeRevision, Source = source,
             Body = bodyActive.Select(p => new { Collection=p.Key, Revision=p.Value.Key, p.Value.Priority }).ToArray()
         })));
@@ -97,7 +97,9 @@ public sealed partial class Plugin
                         if(!result.Collections.TryGetValue(source,out var live))result.Collections[source]=live=[];
                         foreach(var pair in wardrobeNativeFiles)live[pair.Key]=pair.Value;
                     }
-                    var redraw=appearanceCollections.Union(result.Collections.Keys).ToArray();
+                    var redraw=appearanceCollections.Union(result.Collections.Keys).Where(id=>
+                        !appearancePublished.TryGetValue(id,out var prior)||!result.Collections.TryGetValue(id,out var next)
+                        ||prior.Count!=next.Count||next.Any(p=>prior.GetValueOrDefault(p.Key)!=p.Value)).ToArray();
                     foreach (Guid id in appearanceCollections.Except(result.Collections.Keys).ToArray()) RemoveAppearance(id);
                     foreach (var (id, paths) in result.Collections)
                     {
@@ -200,8 +202,8 @@ public sealed partial class Plugin
             if (AppearanceTarget.Includes(options.EarCollections,id)) foreach (var pair in Ears(id)) paths[pair.Key] = pair.Value;
             if (book.Assignments.GetValueOrDefault(id) is {} assigned && book.Items.TryGetValue(assigned,out var preset) && inputs.TryGetValue(id,out var captured))
             {
-                if(UsesPores(preset))ApplyPores(assets,paths,captured);
                 foreach (var pair in assets.Overlays(preset.Overlays,path => captured.GetValueOrDefault(path),OverlayList.Rows(preset))) paths[pair.Key] = pair.Value;
+                if(UsesPores(preset))ApplyPores(assets,paths,captured);
             }
             if (paths.Count > 0) result[id] = paths;
         }
@@ -223,8 +225,10 @@ public sealed partial class Plugin
         foreach(var (game,source) in inputs)
         {
             if(!game.EndsWith("_fac_a.mtrl",StringComparison.Ordinal)||source==null)continue;
-            if(AppearanceMaterial.Pores(source) is not {} patched)continue;
-            inputs[game]=patched;
+            // Clan mark cleanup authenticates the unmodified game material.
+            // Change the finish on the composed material, retaining its samplers.
+            var composed=paths.TryGetValue(game,out var file)?File.ReadAllBytes(file):source;
+            if(AppearanceMaterial.Pores(composed) is not {} patched)continue;
             paths[game]=assets.Store(patched,".mtrl");
         }
     }

@@ -23,6 +23,16 @@ public sealed partial class Plugin
         catch(Exception ex){log.Warning(ex,"Could not check the latest body release; retaining the bundled verified release.");}
     }
 
+    private (string Path,DateTime Stamp,System.Text.Json.Nodes.JsonObject Data)? cachedCatalogue;
+    private System.Text.Json.Nodes.JsonObject CachedCatalogue(string folder)
+    {
+        var path=ManagedBody.CataloguePath(folder);
+        var stamp=File.GetLastWriteTimeUtc(path);
+        if(cachedCatalogue is {} prior && prior.Path==path && prior.Stamp==stamp)return prior.Data;
+        var data=ManagedBody.ReadCatalogue(folder);
+        cachedCatalogue=(path,stamp,data);
+        return data;
+    }
     private void LoadBodyChoices(string root)
     {
         if (body == null) { bodyCatalog=null;return; }
@@ -30,7 +40,7 @@ public sealed partial class Plugin
         bool changed=path!=bodyCatalogPath || stamp!=bodyCatalogStamp;
         if(changed)
         {
-            var metadata=ManagedBody.ReadCatalogue(folder);
+            var metadata=CachedCatalogue(folder);
             bodyCatalog=new(metadata);bodyDataRevision=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(metadata.ToJsonString())));
             bodyCatalogPath=path;bodyCatalogStamp=stamp;
         }
@@ -111,14 +121,39 @@ public sealed partial class Plugin
         });
     }
     private void RedrawCollection(Guid collection) => RedrawCollections([collection]);
-    private void RedrawCollections(IEnumerable<Guid> collectionsToRedraw)
+    private readonly HashSet<Guid> pendingCollections=[];
+    private readonly HashSet<Guid> preparingBodies=[];
+    private bool pendingPlayer;
+    private long redrawAfter,redrawLimit;
+    private void RequestPlayerRedraw(){pendingPlayer=true;ScheduleRedraw();}
+    private void RedrawCollections(IEnumerable<Guid> ids)
     {
-        var affected=collectionsToRedraw.ToHashSet();
+        int before=pendingCollections.Count;
+        pendingCollections.UnionWith(ids);
+        if(pendingCollections.Count>before)ScheduleRedraw();
+    }
+    private void ScheduleRedraw()
+    {
+        long now=Environment.TickCount64;
+        if(redrawLimit==0)redrawLimit=now+4500;
+        redrawAfter=now+250;
+    }
+    private void FlushRedraws()
+    {
+        var now=Environment.TickCount64;
+        if(redrawLimit==0 || now<redrawLimit && (now<redrawAfter || appearanceJob!=null || preparingBodies.Overlaps(pendingCollections)))return;
+        var affected=pendingCollections.ToHashSet();
+        bool player=pendingPlayer;
+        pendingPlayer=false;pendingCollections.Clear();redrawLimit=0;
+        if(!pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").HasAction)return;
+        if(player)pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(0,0);
+        if(affected.Count==0)return;
         var read=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5");
         var redraw=pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5");
         foreach(var actor in objects)
         {
             int index=actor.ObjectIndex;
+            if(player&&index==0)continue;
             var assigned=read.InvokeFunc(index);
             if(assigned.Item1 && affected.Contains(assigned.Item3.Item1)) redraw.InvokeAction(index,0);
         }

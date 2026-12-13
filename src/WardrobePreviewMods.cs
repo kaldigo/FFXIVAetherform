@@ -53,6 +53,19 @@ internal sealed class WardrobePreviewMods
     {
         files.Remove(directory);
     }
+    internal sealed record Redirect(string Tag,Dictionary<string,string> Files,string Meta,int Priority);
+    private readonly List<Redirect> published=[];
+    internal Redirect[] Published=>published.ToArray();
+    internal static void Replay(IDalamudPluginInterface pi,Guid source,Guid target,IEnumerable<Redirect> resources)
+    {
+        WardrobeContract.RequirePreviewTarget(source,target);
+        var add=pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5");
+        foreach(var row in resources)
+        {
+            int code=add.InvokeFunc(row.Tag,target,new(row.Files),row.Meta,row.Priority);
+            if(code is not (0 or 1))throw new InvalidDataException("Could not reapply preview resources (code "+code+").");
+        }
+    }
     internal void Publish()
     {
         foreach(var group in files.Resolve().GroupBy(p=>p.Value.Priority))
@@ -61,7 +74,9 @@ internal sealed class WardrobePreviewMods
     }
     private void Add(string suffix,Dictionary<string,string> redirects,string meta,int priority)
     {
-        int code=pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag+" "+suffix,target,publishable(redirects),meta,priority);
+        var row=new Redirect(tag+" "+suffix,publishable(redirects),meta,priority);
+        int code=pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(row.Tag,target,row.Files,meta,priority);
+        published.Add(row);
         if(code is not (0 or 1))throw new InvalidDataException("Penumbra could not install preview resources (code "+code+").");
     }
     internal static string[] CandidatePaths(JsonNode? node)

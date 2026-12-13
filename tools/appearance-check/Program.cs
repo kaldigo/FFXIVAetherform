@@ -5,6 +5,33 @@ using Aetherform;
 
 void Check(bool value,string message) { if (!value) throw new Exception(message); }
 void Reject(Action action,string message) { try { action(); } catch (InvalidDataException) { return; } throw new Exception(message); }
+if(args.Length==3 && args[0]=="--faces")
+{
+    string testRoot=Path.Combine(Path.GetTempPath(),"af-face-check-"+Guid.NewGuid().ToString("N"));
+    try
+    {
+        var assets=new AppearanceAssets(args[1],testRoot);
+        var faces=assets.Manifest.CleanMaterialHashes.Keys.ToDictionary(k=>k,k=>File.ReadAllBytes(Path.Combine(args[2],k)));
+        var faceShader=File.ReadAllBytes(Path.Combine(args[2],"shader/sm5/shpk/skin.shpk"));
+        foreach(string color in new[]{"Highlights","Hair"})
+        {
+            var paths=assets.Overlays(new(){{"clan-marks",new(){Enabled=true,Color=color}}},
+                game=>game=="shader/sm5/shpk/skin.shpk"?faceShader:faces.GetValueOrDefault(game));
+            foreach(var (face,original) in faces)
+            {
+                var marked=File.ReadAllBytes(paths[face]);
+                var pores=AppearanceMaterial.Pores(marked);
+                string clean=AppearanceMaterial.DiffusePath(marked);
+                Check(paths.ContainsKey(clean)&&paths[clean]==assets.Asset(assets.Manifest.CleanDiffuse[face]),"Missing clean face "+face);
+                Check(pores!=null && AppearanceMaterial.DiffusePath(pores)==clean && pores[12]==marked[12]
+                    && pores[12]>original[12] && pores.Zip(marked).Count(p=>p.First!=p.Second)<=4,"Finish lost overlay "+face);
+            }
+            Console.WriteLine($"{faces.Count} clean clan faces retain {color} overlay and Pores.");
+        }
+    }
+    finally{if(Directory.Exists(testRoot))Directory.Delete(testRoot,true);}
+    return;
+}
 if(args.Length==3&&args[0]=="--models")
 {
     string modelRoot=Path.Combine(Path.GetTempPath(),"af-ear-model-check-"+Guid.NewGuid().ToString("N"));

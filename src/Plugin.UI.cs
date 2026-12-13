@@ -224,6 +224,13 @@ public sealed partial class Plugin
         var queue=fits.Queue;
         var queueRows=new List<Setting>();
         if(editBook!=null)queueRows.Add(new("refits-enabled","Refit gear on equip",()=>{bool value=Editing.Refits;if(ImGui.Checkbox("##enabled",ref value))Editing.Refits=value;},Detail:"For collections using the selected preset."));
+        if(editBook!=null)queueRows.Add(new("refit-library","Refit Aetherloom designs for all appearances",()=>{
+            bool value=Editing.LibraryRefits;
+            ImGui.BeginDisabled(!Editing.Refits);
+            if(ImGui.Checkbox("##library-refits",ref value))Editing.LibraryRefits=value;
+            ImGui.EndDisabled();
+        },Detail:"When idle, prepare supported body and leg gear for each saved appearance. Equipped gear takes priority."));
+        if(fits.LibraryStatus.Length>0)queueRows.Add(new("library-progress","Aetherloom",()=>ImGui.TextWrapped(fits.LibraryStatus)));
         queueRows.Add(new("processing","Processing",()=>ImGui.TextWrapped(queue.Active?.Name??"No refit processing")));
         if(queue.Detail.Length>0)queueRows.Add(new("progress","Progress",()=>ImGui.TextWrapped(queue.Detail)));
         queueRows.Add(new("queued-count","Queued refits",()=>ImGui.TextUnformatted(queue.Waiting.Length.ToString())));

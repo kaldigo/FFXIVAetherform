@@ -109,6 +109,9 @@ try
     Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
     foreach(string name in new[]{"active","bodyActive","versions"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
+    Field(plugin,"downloadLifetime",new CancellationTokenSource());
+    foreach(string field in new[]{"pendingCollections","preparingBodies","preparedBodies","beforeStage","wardrobeSets"})
+        Field(plugin,field,Activator.CreateInstance(T("Plugin").GetField(field,flags)!.FieldType));
     var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"failures",New("RefitDeclines"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
     var declined=New("RefitDeclines");Field(fits,"failures",declined);
     long attempt=(long)Get(declined,"Generation");Call(declined,"Add","shape/runtime/source",attempt);
@@ -146,7 +149,20 @@ try
     var pageFreeMetadata=File.ReadAllBytes(metadataPath);
     Call(plugin,"DiscardPreset");
     object Editing()=>Get(plugin,"Editing");
-    void Apply()=>Call(plugin,"ApplyPresets");
+    void Drain()
+    {
+        var pending=(HashSet<Guid>)T("Plugin").GetField("preparingBodies",flags)!.GetValue(plugin)!;
+        for(int attempt=0;pending.Count>0 && attempt<500;attempt++)
+        {
+            Thread.Sleep(10);
+            if(T("Plugin").GetField("stagedPreset",flags)!.GetValue(plugin)!=null)Call(plugin,"ResumePreset");
+            else foreach(var id in pending.ToArray())Call(plugin,"Sync",id,false);
+        }
+        Check(pending.Count==0,"Body publication did not complete.");
+        Field(plugin,"redrawAfter",0L);
+        Call(plugin,"FlushRedraws");
+    }
+    void Apply(){Call(plugin,"ApplyPresets");Drain();}
     void ResetCalls()=>state.Calls.Clear();
     int Count(string label)=>state.Calls.Count(c=>c==label);
     // Use the real collection publisher with a resolved V4 fixture. The test host
@@ -162,7 +178,7 @@ try
             ["chara/equipment/e0000/model/c0201e0000_top.mdl"]=Path.Combine(directory,shape.GetValueOrDefault("shape:f:breast:size","M")=="L"?"large.mdl":"medium.mdl")
         };
     }));
-    Call(plugin,"Sync",a,false);Call(plugin,"Sync",b,false);
+    Call(plugin,"Sync",a,false);Call(plugin,"Sync",b,false);Drain();
     ((Dictionary<string,string>)Get(Editing(),"Shapes"))["shape:f:butt"]="Soft";ResetCalls();Apply();
     Check(Count("reload")==0&&Count("option:AF")==0&&Count("enable:AF")==0&&Count("physics-add")==2&&Count("body-add")==0&&Count("redraw")==1,"Physics-only Apply touched the body or missed shared collections.");
     Check(new[]{a,b}.All(id=>state.Paths[id][motionPath].EndsWith("Soft.phyb")),"Wrong regional physics published.");
@@ -352,7 +368,7 @@ public class ApiProxy:DispatchProxy
 public class GateProxy:DispatchProxy
 {
     public FakePenumbra State=null!;public string Label="";
-    protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name=="get_HasFunction"?true:State.Invoke(Label,args??[]);
+    protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name is "get_HasFunction" or "get_HasAction"?true:State.Invoke(Label,args??[]);
 }
 public class TestActor:DispatchProxy
 {
