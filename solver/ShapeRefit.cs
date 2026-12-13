@@ -8,6 +8,7 @@ namespace Aetherform.Geometry;
 // Body points at the immutable neutral selection, targets at the visible, morphed MDLs.
 public sealed record ShapeRefit(string Layout,string Body,BodyGeometryMorph? Morph)
 {
+    public CustomFitBundle? AnchorBundle {get;init;}
     public byte[]? RegistrationBody {get;init;}
     public ushort Race=>Layout switch{"female"=>201,"standard"=>101,"highlander"=>301,_=>throw new InvalidDataException("Unsupported shape layout")};
     public static IEnumerable<object> BodyAvailability()
@@ -70,7 +71,8 @@ public sealed record ShapeRefit(string Layout,string Body,BodyGeometryMorph? Mor
             }
             registration=[Inspect("unscaled",original),Inspect("stock",RegistrationBody)];
         }
-        var request=new{layout=Layout,registration,body=Body,engine,cache,matrices,stock,snapshot,source=input,indexMaps,originals,targets,nativeBodies,output=Path.Combine(job,"output")};
+        var anchors=Layout=="female"?CustomLower.Prepare(job,AnchorBundle,original):[];
+        var request=new{layout=Layout,anchors,registration,body=Body,engine,cache,matrices,stock,snapshot,source=input,indexMaps,originals,targets,nativeBodies,output=Path.Combine(job,"output")};
         Aether.IO.AtomicFile.WriteAllText(Path.Combine(job,"request.json"),JsonSerializer.Serialize(request));
         return Path.Combine(job,"shape_worker.py");
     }

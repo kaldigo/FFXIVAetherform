@@ -123,6 +123,14 @@ internal sealed class RuntimeRefitService : IDisposable
             if(process.ExitCode!=0)throw new IOException("Analyzed helper failed; see "+diagnostic);
             using var result=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","result.json")));var value=result.RootElement;
             if(value.GetProperty("status").GetString()=="failed")throw new InvalidDataException(value.TryGetProperty("error",out var error)?error.GetString():"Source analysis or refit failed");
+            if(value.GetProperty("status").GetString()=="custom-lower")
+            {
+                if(selection?.AnchorBundle==null || slot!="_dwn" || selection.Layout!="female" ||
+                   value.GetProperty("geometryMethod").GetString()!=entry.GeometryMethod)
+                    throw new InvalidDataException("Unexpected custom anchor response");
+                token.ThrowIfCancellationRequested();
+                return Space(CustomLower.Finish(job,targets[slot]),true);
+            }
             if(value.GetProperty("status").GetString()=="native-export-payload")
             {
                 if(!value.TryGetProperty("geometryMethod",out var method)||method.GetString()!=entry.GeometryMethod)throw new InvalidDataException("Worker did not use the configured refit resolver.");

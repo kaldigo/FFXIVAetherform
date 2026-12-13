@@ -28,6 +28,11 @@ def main():
     cached(shape,lambda dest:prototype.run(layout,body,dest,r['matrices']))
     job=Path(r['output'])
     job.mkdir(parents=True,exist_ok=True)
+    if r.get('anchors'):
+        import custom_lower
+        custom_lower.run(r, shape, HOME/'defaults'/layout, job)
+        (job/'result.json').write_text(json.dumps(dict(status='custom-lower', geometryMethod='ring-v4-adaptive')))
+        return
     cfg=shape_fit.prepare(shape,job,Path(r['source']))
     cfg['indexMaps']=r.get('indexMaps',[])
     runtime_v4.stage_native=shape_fit.stage

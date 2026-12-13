@@ -715,9 +715,13 @@ internal sealed class EquipRefits : IDisposable
                 originals[slot]=file;
             }
             var worker=item.Runtime;
+            var vanilla=Game(item.Path);
+            if(selection.Layout=="female" && item.Race==selection.Race && item.Slot=="_dwn" &&
+               item.CustomRevision.Length!=0 && request.Custom.Match(item.Path,"vanilla",vanilla) is {} authored)
+                worker=worker with{Selection=selection with{AnchorBundle=authored}};
             if(selection.Race==301&&item.Race==101)
                 worker=worker with{Selection=selection with{RegistrationBody=Game(VanillaToAetherform.Bare(item.Slot,101))}};
-            return runtime.Generate(worker,item.Path,Game(item.Path),item.Slot,item.Race,originals,request.Targets,[],
+            return runtime.Generate(worker,item.Path,vanilla,item.Slot,item.Race,originals,request.Targets,[],
                 pbd,item.Race==selection.Race?null:Skeleton(item.Race==101?selection.Race:item.Race),
                 Path.Combine(cache,"bindings"),null,log,selection.Layout,selection.Layout,token);
         }

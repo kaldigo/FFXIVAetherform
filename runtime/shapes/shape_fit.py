@@ -2,7 +2,7 @@
 import json,struct,hashlib,gzip
 from pathlib import Path
 import numpy as np
-from context_shape import request
+from context_shape import request, ENGINE
 import runtime_v4
 from reference_surface import field,load_snapshot
 from uv_clearance import CoverageSurface
@@ -26,6 +26,13 @@ def prepare(shape,job,source):
             np.concatenate(skin) if skin else np.empty((0,3,3)),
             np.concatenate(charts) if charts else np.empty((0,3,2)),
             full_reference=stock,enclosure=atlas['mappedPosition'][atlas['bodyTriangles']])
+        if key=='female' and cfg['slot']=='_top':
+            import garment_rings
+            materials=json.loads((Path(cfg['assets'])/'materials.json').read_text())
+            ref=v4_adaptive_source.native_reference(Path(cfg['snapshot']),materials)
+            cloth=ref['sourcePosition'][np.array(['b0001' not in materials[int(m)]['path'] for m in ref['sourceMaterial']],dtype=bool)]
+            if len(cloth):
+                return garment_rings.make(shape,cloth)
         return read(shape/'rings.npz')
     import waist_interface, v4_ring_fit, v4_adaptive_source
     from shape_guide import pelvis,waist_for
@@ -34,6 +41,12 @@ def prepare(shape,job,source):
     if key!='female':
         v4_ring_fit.body_guide=pelvis
         v4_adaptive_source.body_guide=pelvis
+    else:
+        # One worker process per job. The anchored ring field supplies the
+        # whole guide. A second outward projection reintroduces abdominal detail.
+        import hip_join
+        v4_ring_fit.body_guide=v4_adaptive_source.body_guide=lambda rest,guide,*args:guide
+        runtime_v4.fit_with_drape=hip_join.wrap(runtime_v4.fit_with_drape)
     runtime_v4.prepare_rings=guides
     with gzip.open(job/'stock.gz','wb') as f:
         f.write(b'AFW2'+struct.pack('<4i',stock.size//3,len(stock),0,0))
@@ -41,7 +54,10 @@ def prepare(shape,job,source):
         f.write(np.arange(stock.size//3,dtype='<i4').tobytes())
     return dict(layout=key,shape=str(shape),snapshot=str(snapshot),assets=str(snapshot.parent/'materials'),
         bodyAtlas=str(shape/'atlas.npz'),finalDensityReference=str(shape/'fitting-body.npz'),
-        zoneBodyReference=str(job/'stock.gz'),slot=source.stem[-4:])
+        # Analyze the unmodified female source on the original continuous reference.
+        # The game starter garments obscure support and attachment relationships.
+        # Keep stock geometry for ring construction and clearance.
+        zoneBodyReference=str(ENGINE/'data/zone-body.map.gz' if key=='female' else job/'stock.gz'),slot=source.stem[-4:])
 
 def stage(cfg,case,source,zones,high,rest,mesh,features):
     from garment_shading import corner_normals

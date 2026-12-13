@@ -186,6 +186,14 @@ def export(shape,job,output,movement=None):
         analysis,geometry=analyze(read_source(snapshot),read_body_map(job/'stock.gz'),infer_body_carriers=False)
         movement=dict(analysis=analysis,geometry=geometry)
     info['movement']=apply_movement(data,s,**movement)
+    # Restore render-body normals at the final cut addresses. Preserve
+    # garment shading splits while following the last clearance adjustment.
+    from normal_transfer import update_skin, update_cloth
+    for draw in rows:
+        if not draw['skin']:
+            update_cloth(draw,low['position'])
+        elif key=='female':
+            update_skin(draw,ref)
     path=output/'payload.json'
     write(path,data)
     print(info,flush=True)
