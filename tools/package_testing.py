@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='V4 is now the default for supported characters. Configure regional movement and stomach response, keep Miqo’te ear and tail settings, and choose skin details for the current character. Restores body hair and extends Pores to compatible faces. Male Large remains excluded.')
+                Changelog='Improves skin and clothing normals on refits, smooths chest and abdomen fitting, and reduces gaps at the hip. Restores rigid detail detection on layered garments. The custom 2B bottoms retain their authored skin and shaping.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
