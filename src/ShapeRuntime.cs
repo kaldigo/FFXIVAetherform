@@ -55,17 +55,28 @@ internal sealed class ShapeRuntime
         if(File.Exists(marker)&&File.ReadAllText(marker)==sha)return;
         Status="Downloading "+name+"…";
         using var http=new HttpClient{Timeout=TimeSpan.FromMinutes(60)};
-        string archive=Path.Combine(root,name+".partial");
-        using(var stream=File.Create(archive))
+        string archive=Path.Combine(root,name+"."+Guid.NewGuid().ToString("N")+".partial");
+        try
         {
-            using var input=await http.GetStreamAsync("https://github.com/kaldigo/FFXIVAetherform/releases/download/testing-shapes-v0.4.0.103/"+name,token); await input.CopyToAsync(stream,token);
+            using var input=await http.GetStreamAsync("https://github.com/kaldigo/FFXIVAetherform/releases/download/testing-shapes-v0.4.0.103/"+name,token);
+            using var cancel=token.Register(input.Dispose);
+            Aether.IO.AtomicFile.Write(archive,stream=>
+            {
+                var buffer=new byte[131072];long size=0;int read;
+                while((read=input.Read(buffer,0,buffer.Length))>0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if((size+=read)>750000000)throw new InvalidDataException("Shape archive too large");
+                    stream.Write(buffer,0,read);
+                }
+            });
+            using(var stream=File.OpenRead(archive))
+                if(Convert.ToHexStringLower(await SHA256.HashDataAsync(stream,token))!=sha)throw new InvalidDataException("Checksum failed for "+name);
+            Status="Installing "+name+"…";
+            ZipFile.ExtractToDirectory(archive,root,true);
+            Aether.IO.AtomicFile.WriteAllText(marker,sha);
         }
-        using(var stream=File.OpenRead(archive))
-            if(Convert.ToHexStringLower(await SHA256.HashDataAsync(stream,token))!=sha)throw new InvalidDataException("Checksum failed for "+name);
-        Status="Installing "+name+"…";
-        ZipFile.ExtractToDirectory(archive,root,true);
-        File.Delete(archive);
-        File.WriteAllText(marker,sha);
+        finally{Aether.IO.AtomicFile.Delete(archive);}
     }
     private async Task<Dictionary<string,string>> Build(string root,string layout,string key,string python,byte[] template,string json,CancellationToken token)
     {
@@ -82,7 +93,7 @@ internal sealed class ShapeRuntime
                 Status="Generating "+layout+"…";
                 Directory.CreateDirectory(temp);
                 string path=Path.Combine(temp,"options.json"),result=Path.Combine(temp,"result");
-                File.WriteAllText(path,json);
+                Aether.IO.AtomicFile.WriteAllText(path,json);
                 var info=new ProcessStartInfo(python){UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,WorkingDirectory=root,
                     ArgumentList={"-I","-B",Path.Combine(root,"generate.py"),layout,path,result}};
                 info.Environment["OPENBLAS_NUM_THREADS"]="1";
@@ -92,7 +103,7 @@ internal sealed class ShapeRuntime
                 await process.WaitForExitAsync(token);
                 if(process.ExitCode!=0)throw new InvalidDataException("Shape generation failed. "+error.Trim().Split('\n').Last());
                 foreach(string slot in new[]{"_top","_dwn"})
-                    File.WriteAllBytes(Path.Combine(result,slot+".mdl"),ShapeModel.Build(template,Path.Combine(result,slot)));
+                    Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(result,slot+".mdl"),ShapeModel.Build(template,Path.Combine(result,slot)));
                 Directory.Move(result,output);
             }
             var files=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllBytes(Path.Combine(output,"files.json")))!
