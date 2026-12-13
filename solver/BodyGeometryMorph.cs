@@ -15,7 +15,7 @@ public sealed class BodyGeometryMorph
     public string Name {get;set;}="";
     public Dictionary<string,BoneEdit> Bones {get;set;}=[];
     [JsonIgnore] public string Revision=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
-        "af-geometry-morph-v1|"+RigRevision.Value+"|"+JsonSerializer.Serialize(Bones.OrderBy(p=>p.Key,StringComparer.Ordinal).ToDictionary(p=>p.Key,p=>p.Value)))));
+        "af-geometry-morph-v2|"+ResolverRevision.Value+"|"+RigRevision.Value+"|"+JsonSerializer.Serialize(Bones.OrderBy(p=>p.Key,StringComparer.Ordinal).ToDictionary(p=>p.Key,p=>p.Value)))));
     public sealed record Axis(float X,float Y,float Z)
     {
         [JsonIgnore] public Vector3 Vector=>new(X,Y,Z);

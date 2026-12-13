@@ -24,7 +24,7 @@ internal sealed class RuntimeRefitService : IDisposable
     private long checkedAt;
     private readonly RuntimeBackendBootstrap bootstrap;
     internal string Generation=>revision;
-    private static readonly string SolverRevision=typeof(GarmentFit).Assembly.ManifestModule.ModuleVersionId.ToString();
+    private static readonly string SolverRevision=ResolverRevision.Value;
     internal RuntimeRefitService(string config,Action<string> warning):this(config,warning,Path.GetDirectoryName(typeof(RuntimeRefitService).Assembly.Location)??AppContext.BaseDirectory){}
     internal RuntimeRefitService(string config,Action<string> warning,string pluginDirectory):this(config,warning,pluginDirectory,null){}
     internal RuntimeRefitService(string config,Action<string> warning,string pluginDirectory,Func<string,string,object[]>? visibilityStates){this.config=config;this.pluginDirectory=Path.GetFullPath(pluginDirectory);this.visibilityStates=visibilityStates;this.warning=warning;bootstrap=new(config,warning);Poll();}

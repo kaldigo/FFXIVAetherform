@@ -19,4 +19,21 @@
     <Reference Include="XivLiveMesh" HintPath="../vendor/proteus/lib/XivLiveMesh.dll" />
     <Reference Include="Dalamud" HintPath="$(DalamudDir)/Dalamud.dll" Private="false"/>
   </ItemGroup>
+  <Target Name="FingerprintResolver" BeforeTargets="PrepareResources">
+    <ItemGroup>
+      <ResolverInput Include="*.cs;CustomAnchors/*.npz;SkinRoutes/*.gz;WrapSizes/*.gz;*.map.gz;../runtime/shapes/*.py;../runtime/shapes/*.json;../assets/geometry-morph-rig.json;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll;../src/RefitIndexMaps.cs" />
+    </ItemGroup>
+    <GetFileHash Files="@(ResolverInput)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="ResolverHashes" />
+    </GetFileHash>
+    <GetFileHash Files="ShapeModel.cs;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="BodyModelHashes" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(IntermediateOutputPath)body-model-fingerprint.txt" Lines="@(BodyModelHashes->'%(FileHash)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)resolver-fingerprint.txt" Lines="@(ResolverHashes->'%(FileHash)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)body-model-fingerprint.txt" LogicalName="Aetherform.body-model-fingerprint" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)resolver-fingerprint.txt" LogicalName="Aetherform.resolver-fingerprint" />
+    </ItemGroup>
+  </Target>
 </Project>

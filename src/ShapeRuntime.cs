@@ -31,6 +31,20 @@ internal sealed partial class ShapeRuntime
     private readonly Dictionary<string,Task<Dictionary<string,string>>> jobs=[];
     internal volatile string Status="";
     private long retry;
+    private static readonly string BodyRevision=BodyFingerprint();
+    private static string BodyFingerprint()
+    {
+        using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(Encoding.UTF8.GetBytes(ResolverRevision.BodyModel));
+        var assembly=typeof(ShapeRuntime).Assembly;
+        foreach(var name in assembly.GetManifestResourceNames().Where(n=>n.StartsWith("Aetherform.movement.",StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            using var stream=assembly.GetManifestResourceStream(name)!;
+            hash.AppendData(SHA256.HashData(stream));
+        }
+        hash.AppendData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(Data.Packs.OrderBy(p=>p.Key,StringComparer.Ordinal))));
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
     internal Dictionary<string,string>? Resolve(string config,string layout,Dictionary<string,string> state,string python,Func<byte[]> template,CancellationToken token)
     {
         if(string.IsNullOrEmpty(python)){Status="Preparing the refit runtime…";return null;}
@@ -39,7 +53,7 @@ internal sealed partial class ShapeRuntime
         string json=JsonSerializer.Serialize(settings);
         string motion=JsonSerializer.Serialize(Regions(state,layout).Where(x=>x.Key!="weightMode")
             .ToDictionary(x=>x.Key,x=>Pick(state,layout,x)));
-        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("movement-0.12.1-genital-decal-r3"+layout+json+Data.Packs["core.zip"])));
+        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(BodyRevision+layout+json)));
         string jobKey=key+motion;
         if(jobs.TryGetValue(jobKey,out var job))
         {
