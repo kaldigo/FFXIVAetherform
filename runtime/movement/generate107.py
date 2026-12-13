@@ -23,7 +23,7 @@ if len(sys.argv) in (5,7):
             weights=1/np.maximum(distance,1.e-10)**2
             weights/=weights.sum(axis=1,keepdims=True)
             decal=(source['decal'][ids]*weights[:,:,None]).sum(axis=1)
-        for slot,region in [('_top','top'),('_dwn','legs')]:
+        for slot,region in [('_top','top')]:
             folder=root/slot
             vertices=np.unique(mesh['triangles'][groups==region])
             path=folder/'attributes.bin'
