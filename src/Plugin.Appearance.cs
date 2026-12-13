@@ -119,12 +119,12 @@ public sealed partial class Plugin
         var captures = new Dictionary<Guid, Dictionary<string,byte[]?>>();
         var allowed = new Dictionary<Guid, HashSet<string>>();
         string[] modelPaths = appearance.Manifest.Models.Keys.ToArray();
-        string[] materialPaths = appearance.Manifest.OverlayMaterials.Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
+        string[] materialPaths = appearance.Manifest.OverlayMaterials.Concat(FaceMaterials()).Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
         try
         {
         foreach (Guid id in currentSettings.Keys)
         {
-            bool overlays = profiles.Presets.Assignments.GetValueOrDefault(id) is {} assigned && profiles.Presets.Items.TryGetValue(assigned,out var p) && p.Overlays.Any(o => o.Value.Enabled);
+            bool overlays = profiles.Presets.Assignments.GetValueOrDefault(id) is {} assigned && profiles.Presets.Items.TryGetValue(assigned,out var p) && (p.Overlays.Any(o => o.Value.Enabled)||bodyActive.ContainsKey(id)&&UsesPores(p));
             if (overlays)
             {
                 var inputs = new Dictionary<string,byte[]?>();
@@ -199,11 +199,36 @@ public sealed partial class Plugin
             if (AppearanceTarget.Includes(options.TailCollections,id)) foreach (var pair in tails) paths[pair.Key] = pair.Value;
             if (AppearanceTarget.Includes(options.EarCollections,id)) foreach (var pair in Ears(id)) paths[pair.Key] = pair.Value;
             if (book.Assignments.GetValueOrDefault(id) is {} assigned && book.Items.TryGetValue(assigned,out var preset) && inputs.TryGetValue(id,out var captured))
+            {
+                if(UsesPores(preset))ApplyPores(assets,paths,captured);
                 foreach (var pair in assets.Overlays(preset.Overlays,path => captured.GetValueOrDefault(path),OverlayList.Rows(preset))) paths[pair.Key] = pair.Value;
+            }
             if (paths.Count > 0) result[id] = paths;
         }
         return new(revision,result);
     }
+    private static bool UsesPores(AetherPreset preset)=>preset.Shapes.GetValueOrDefault("shape:f:surface:Skin Materials")=="Pores";
+    private string[]? faceMaterials;
+    private string[] FaceMaterials()=>faceMaterials??=(
+        from race in new[]{"0201","0401","0601","0801","1001","1401","1801"}
+        from clan in new[]{0,100}
+        from face in Enumerable.Range(1,8)
+        let id=(clan+face).ToString("D4")
+        let path=$"chara/human/c{race}/obj/face/f{id}/material/mt_c{race}f{id}_fac_a.mtrl"
+        where gameData.FileExists(path)
+        select path).ToArray();
+
+    private static void ApplyPores(AppearanceAssets assets,Dictionary<string,string> paths,Dictionary<string,byte[]?> inputs)
+    {
+        foreach(var (game,source) in inputs)
+        {
+            if(!game.EndsWith("_fac_a.mtrl",StringComparison.Ordinal)||source==null)continue;
+            if(AppearanceMaterial.Pores(source) is not {} patched)continue;
+            inputs[game]=patched;
+            paths[game]=assets.Store(patched,".mtrl");
+        }
+    }
+
     private void DisposeAppearance()
     {
         if(appearanceLoad!=null)try{appearanceLoad.GetAwaiter().GetResult();}catch(OperationCanceledException){}catch(Exception ex){log.Warning(ex,"Appearance loading ended during unload");}

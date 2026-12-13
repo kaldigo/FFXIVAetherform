@@ -273,7 +273,13 @@ public sealed partial class Plugin : IDalamudPlugin
         string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),folder=Path.Combine(root,body!);
         bool managed=ManagedBody.IsManaged(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,"meta.json")))!.AsObject());
         if(managed&&preset==null){Remove(id);return;}
-        if(managed)SyncBody(id,folder,preset!,values.Item2);else RemoveBody(id);
+        if(managed)
+        {
+            RemovePhysics(id);
+            SyncBody(id,folder,preset!,values.Item2);
+            return;
+        }
+        RemoveBody(id);
         var key=Path.GetFullPath(root)+"|"+string.Join(",",picks);var priority=checked(values.Item2+1);
         if(active.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var files=bank!.Resolve(picks);if(previous.Priority!=priority)RemovePhysics(id);
@@ -282,14 +288,12 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private void SyncBody(Guid id,string folder,AetherPreset preset,int priority)
     {
-        bool testing=ShapeRuntime.Enabled(preset.Shapes);
-        string layout=testing?Layout():"";
-        if(testing&&layout==""){RemoveBody(id);return;}
-        string key=layout+JsonSerializer.Serialize(preset.Shapes)+folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
+        string layout=Layout();
+        if(layout==""){RemoveBody(id);return;}
+        string key=layout+string.Join(",",preset.Physics.Skip(7))+JsonSerializer.Serialize(preset.Shapes)+folder+"|"+JsonSerializer.Serialize(preset.Body)+JsonSerializer.Serialize(preset.Nails)+bodyDataRevision+"|"+preset.Customise?.Revision;
         if(bodyActive.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);var files=resolved.Paths(folder);
         foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
-        if(testing)
         {
             var generated=ShapeFiles(preset,layout);
             if(generated==null){RemoveBody(id);return;}

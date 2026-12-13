@@ -8,7 +8,7 @@ namespace Aetherform;
 
 public sealed partial class Plugin
 {
-    private sealed record WardrobeControl(string Key,string Label,string Group,string Kind,string Value,string[] Choices,bool Enabled=true,int Race=0,Dictionary<string,string>? ChoiceLabels=null);
+    private sealed record WardrobeControl(string Key,string Label,string Group,string Kind,string Value,string[] Choices,bool Enabled=true,int Race=0,Dictionary<string,string>? ChoiceLabels=null,string? Section=null);
     private sealed record WardrobeContext(Guid Collection,bool Preview,string Revision,long Seen);
     private readonly Dictionary<string,WardrobeContext> wardrobeContexts=[];
     private readonly Dictionary<string,string> wardrobeErrors=[];
@@ -76,7 +76,7 @@ public sealed partial class Plugin
             if(state.TryGetValue("part:"+part,out var option))BodySelection.Set(bodyCatalog,preset.Body,part,option);
         if(state.TryGetValue("bodyhair",out var hair))
             foreach(var group in bodyCatalog.Groups.Where(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)))
-                preset.Body[group.Name]=hair=="None"?[]:group.Options.Contains(hair)?[hair]:[];
+                if(group==HairGroup(state))preset.Body[group.Name]=[group.Options.Contains(hair)?hair:"Shaven"];
         foreach(var group in bodyCatalog.Groups)
         {
             if(state.TryGetValue("body:"+group.Name,out var choice))
@@ -99,6 +99,12 @@ public sealed partial class Plugin
         if(appearance==null&&WardrobeAppearance.HasChoices(state))throw new InvalidDataException("Aetherform appearance assets are still loading.");
         WardrobeAppearance.Apply(preset,state,appearance?.Manifest.Overlays??[]);
         foreach(var pair in state.Where(p=>p.Key.StartsWith("shape:",StringComparison.Ordinal)))preset.Shapes[pair.Key]=pair.Value;
+        if(bank!=null)
+        {
+            if(!bank.Valid(preset.Physics))preset.Physics=bank.Defaults;
+            foreach(int i in new[]{7,8})
+                if(state.TryGetValue("shape:motion:"+i,out var pick)&&Array.IndexOf(bank.Index.Areas[i].Values,pick) is int index&&index>=0)preset.Physics[i]=index;
+        }
         ApplyWardrobeMorph(preset,state);
         return preset;
     }
@@ -168,9 +174,9 @@ public sealed partial class Plugin
                 if(bodyCatalog!=null&&body!=null)
                 {
                     Guid source=WardrobeSource();var selected=WardrobePreset(source,state);string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
-                    var selectedFit=ShapeRuntime.Enabled(selected.Shapes)?SelectedFit(selected,Layout(state)):null;
+                    var selectedFit=SelectedFit(selected,Layout(state));
                     var shape=fits.WardrobeShape(root,body,source,selected.Body,selected.Customise,selectedFit);
-                    ready=(!ShapeRuntime.Enabled(selected.Shapes)||selectedFit!=null)&&wardrobeMods.Where(p=>WardrobeItem(p.Value,item)&&p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version).Any(p=>
+                    ready=selectedFit!=null&&wardrobeMods.Where(p=>WardrobeItem(p.Value,item)&&p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version).Any(p=>
                         RefitModLayout.SizeGroup(p.Value)["Options"]!.AsArray().OfType<JsonObject>().Any(o=>o["Name"]?.GetValue<string>()==shape.Size&&o["AetherformShape"]?.GetValue<string>()==shape.Shape&&o["Files"] is JsonObject files&&files.Count>0&&files.All(f=>File.Exists(Path.Combine(root,p.Key,f.Value!.GetValue<string>())))));
                 }
                 string status=ready?"Existing refit ready.":controls.Count>0?"Refit pending - settings can be saved.":wardrobeMods.Count==0&&wardrobeScan!=null?"Discovering refit settings...":"No additional settings for this item.";
@@ -183,22 +189,8 @@ public sealed partial class Plugin
                 return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision,Status=appearance!=null?"Native appearance settings supplied by Aetherform. Body settings are not ready.":"Aetherform appearance assets are still loading.",Settings=controls});
             }
             var preset=WardrobePreset(collection,state);
-            foreach(string part in new[]{"Chest","Legs"})
-            {
-                var choices=BodySelection.Options(bodyCatalog!,part);if(choices.Length>0)controls.Add(new("part:"+part,part=="Chest"?"Chest shape":"Leg shape","Body shape","Choice",BodySelection.Pick(preset.Body,part),choices));
-            }
-            foreach(var group in bodyCatalog!.Groups.Where(g=>g.Page==0&&!BodySelection.IsPart(g.Name)&&g.Name is not ("Required Files" or "Skin Materials" or "Fur Materials")&&!g.Name.Contains("nail Options",StringComparison.Ordinal)))
-            {
-                if(group.Multiple)foreach(var option in group.Options)controls.Add(new("flag:"+group.Name+":"+option,option,"Body shape","Toggle",preset.Body[group.Name].Contains(option)?"true":"false",[]));
-                else controls.Add(new("body:"+group.Name,group.Name,"Body shape","Choice",preset.Body[group.Name].FirstOrDefault()??group.Defaults.FirstOrDefault()??"",group.Options));
-            }
-            foreach(var group in bodyCatalog!.Groups.Where(g=>(g.Page==1||g.Name is "Skin Materials" or "Fur Materials")&&!g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)&&!g.Name.Contains("nail",StringComparison.OrdinalIgnoreCase)))
-            {
-                if(group.Multiple)foreach(var option in group.Options)controls.Add(new("flag:"+group.Name+":"+option,option,"Body detail","Toggle",preset.Body[group.Name].Contains(option)?"true":"false",[]));
-                else controls.Add(new("body:"+group.Name,group.Name,"Body detail","Choice",preset.Body[group.Name].FirstOrDefault()??group.Defaults.FirstOrDefault()??"",group.Options));
-            }
-            var hair=bodyCatalog.Groups.Where(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)).ToArray();
-            if(hair.Length>0)controls.Add(new("bodyhair","Body hair","Body detail","Choice",hair.SelectMany(g=>preset.Body[g.Name]).FirstOrDefault()??"None",hair.SelectMany(g=>g.Options).Prepend("None").Distinct().ToArray()));
+            var hair=HairGroup(state);
+            if(hair!=null)controls.Add(new("bodyhair","Body hair","Body detail","Choice",preset.Body[hair.Name].FirstOrDefault()??"Shaven",hair.Options));
             var nails=BodySelection.Options(bodyCatalog,"Hands");if(nails.Length>0)controls.Add(new("part:Hands","Nail shape","Nails","Choice",BodySelection.Pick(preset.Body,"Hands"),nails));
             foreach(bool fingers in new[]{true,false})
             {
@@ -207,13 +199,13 @@ public sealed partial class Plugin
                 if(groups.Length>0)controls.Add(new("paint:"+key,"Paint "+label,"Nails","Toggle",groups.All(g=>preset.Body[g.Name].Contains("Painted Nails"))?"true":"false",[]));
             }
             foreach(var (key,label,value) in new[]{("Finger1","Fingernails · Colour 1",preset.Nails.Finger1),("Finger2","Fingernails · Colour 2",preset.Nails.Finger2),("Toe1","Toenails · Colour 1",preset.Nails.Toe1),("Toe2","Toenails · Colour 2",preset.Nails.Toe2)})controls.Add(new("nail:"+key,label,"Nails","Color",value,[]));
-            ShapeControls(controls,preset,Layout(state));
+            ShapeControls(controls,preset,Layout(state),state);
             NativeWardrobeControls(controls,preset,collection);
             if(!customiseLoaded)RefreshCustomise();
             var morphLabels=customiseChoices.ToDictionary(c=>c.Id,c=>c.Name);morphLabels["none"]="None";
             if(preset.Customise is {} savedMorph)morphLabels.TryAdd(savedMorph.SourceId,savedMorph.Name+" (saved)");
             controls.Add(new("customise:preset","Customise+ preset","Integrations","Choice",preset.Customise?.SourceId??"none",morphLabels.Keys.ToArray(),ChoiceLabels:morphLabels));
-            return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision+"|"+Layout(state)+"|"+shapes.Status,Status=ShapeRuntime.Enabled(preset.Shapes)?"Testing body. Automatic refits support vanilla tops and bottoms. "+shapes.Status:"Settings supplied by Aetherform",Settings=controls});
+            return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision+"|"+Layout(state)+"|"+shapes.Status,Status="Aetherform V4. "+shapes.Status,Settings=controls});
         }
         catch(Exception ex){return JsonSerializer.Serialize(new{Status=ex.Message,Settings=Array.Empty<WardrobeControl>()});}
     }
@@ -250,14 +242,13 @@ public sealed partial class Plugin
                 preset=WardrobePreset(source,state);string folder=Path.Combine(root,body);
                 var catalogue=ManagedBody.ReadCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);bodyResources=resolved;files=resolved.Paths(folder);manipulations=resolved.Manipulations();
                 foreach(var pair in NailMaterials.Files(folder,catalogue,preset)){var path=Path.Combine(folder,pair.Value!.GetValue<string>());files[pair.Key]=path;nailFiles[pair.Key]=path;}
-                if(ShapeRuntime.Enabled(preset.Shapes))
                 {
-                    if(Layout(state)=="")throw new InvalidDataException("No testing body for this character.");
-                    var generated=ShapeFiles(preset,Layout(state))??throw new InvalidDataException("Preparing testing body. "+shapes.Status);
+                    if(Layout(state)=="")throw new InvalidDataException("No supported body for this character.");
+                    var generated=ShapeFiles(preset,Layout(state))??throw new InvalidDataException("Preparing Aetherform. "+shapes.Status);
                     ActivateLayout(resolved,Layout(state));manipulations=resolved.Manipulations();
                     foreach(var pair in generated)files[pair.Key]=pair.Value;
                 }
-                files=MorphBody(preset,files,ShapeRuntime.Enabled(preset.Shapes)?Layout(state):"");
+                files=MorphBody(preset,files,Layout(state));
             }
             else if(overrides)throw new InvalidDataException("Aetherform body settings are not ready.");
             bool preview=context.EndsWith("Preview",StringComparison.Ordinal);Guid target=source;
@@ -284,7 +275,7 @@ public sealed partial class Plugin
                 if(previewMods!=null && bodyResources!=null)
                     previewMods.Set(body,sourceSettings.TryGetValue(body,out var bodySettings)?bodySettings.Priority:profiles.RefitPriority,bodyResources);
                 {
-                var selectedFit=ShapeRuntime.Enabled(preset.Shapes)?SelectedFit(preset,Layout(state)):null;
+                var selectedFit=SelectedFit(preset,Layout(state));
                 var shape=fits.WardrobeShape(root,body,source,preset.Body,preset.Customise,selectedFit);
                 foreach(var (directory,meta) in wardrobeMods.Where(p=>p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version))
                 {
@@ -299,14 +290,15 @@ public sealed partial class Plugin
                 }
                 }
                 previewMods?.Publish();
-                var native=appearance!=null&&(preview||WardrobeAppearance.HasChoices(state))
+                bool nativeChoices=WardrobeAppearance.HasChoices(state)||state.ContainsKey("shape:f:surface:Skin Materials");
+                var native=appearance!=null&&(preview||nativeChoices)
                     ?NativeWardrobeFiles(source,NativeWardrobePreset(source,state),previewMods?.ResolvedRedirects??files):new Dictionary<string,string>();
                 const int priority=int.MaxValue-512;
-                var overridesFiles=preview&&preset?.Customise==null&&(preset==null||!ShapeRuntime.Enabled(preset.Shapes))?new Dictionary<string,string>(nailFiles):files;
+                var overridesFiles=preview&&preset==null?new Dictionary<string,string>(nailFiles):files;
                 if(preview)foreach(var pair in native)overridesFiles[pair.Key]=pair.Value;
                 if(overridesFiles.Count>0)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,PublishableFiles(overridesFiles),preview?"":manipulations,priority));
                 if(preview)AssignPreviewCollection(target,actor);
-                else {wardrobeLivePreset=preset?.Copy();wardrobeLivePresetSource=source;wardrobeNativeState=WardrobeAppearance.HasChoices(state)?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;}
+                else {wardrobeLivePreset=preset?.Copy();wardrobeLivePresetSource=source;wardrobeNativeState=nativeChoices?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;}
                 wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);
                 CleanupWardrobePreviews();
                 log.Information("Configured wardrobe {Context}: actor {Actor}, source {Source}, target {Target}, enabled source mods {Mods}, snapshot redirects {Snapshot}, body redirects {Files}",context,actor,source,target,sourceSettings.Count(p=>p.Value.Enabled),previewMods?.RedirectCount??0,files.Count);

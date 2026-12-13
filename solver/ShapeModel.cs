@@ -55,6 +55,48 @@ public static class ShapeModel
         // The original torso's first visibility flag must not hide the entire new draw.
         int first=BitConverter.ToUInt16(result,parsed.MeshStart+10);
         Array.Clear(result,parsed.SubmeshStart+16*first+8,4);
+        var hair=Path.Combine(dir,"..","hair","_dwn");
+        return Path.GetFileName(dir)=="_dwn"&&Directory.Exists(hair)?AddHair(result,hair):result;
+    }
+
+    // A separate material draw uses the skin's palette, with its own UV chart.
+    internal static byte[] AddHair(byte[] model,string dir)
+    {
+        var src=SecondSkinWriter.Parse(model);
+        int Read(int at)=>BitConverter.ToUInt16(model,at);
+        void Short(int at,int value)=>BitConverter.GetBytes(checked((ushort)value)).CopyTo(model,at);
+        void Grow(int at,int value)=>BitConverter.GetBytes(BitConverter.ToInt32(model,at)+value).CopyTo(model,at);
+        if(Read(12)!=1||Read(src.Mh+4)!=1||src.Lod0MeshCount!=1)throw new InvalidDataException("Expected one body draw");
+        int parts=Read(src.Mh+8);
+        var mesh=model.AsSpan(src.MeshStart,36).ToArray();
+        BitConverter.GetBytes((ushort)parts).CopyTo(mesh,10);
+        BitConverter.GetBytes((ushort)1).CopyTo(mesh,12);
+        // Unique temporary index offset for the draw writer's shape lookup.
+        BitConverter.GetBytes(1).CopyTo(mesh,16);
+        Short(12,2);Short(src.Mh+4,2);Short(src.Mh+8,parts+1);Short(src.LodStart+2,2);
+        Grow(4,136);Grow(8,52);
+        ModelAttributeWriter.ShiftOffsets(model,src.LodStart,188,-1);
+        using var ms=new MemoryStream();
+        int cursor=0;
+        void Insert(int at,byte[] data){ms.Write(model,cursor,at-cursor);ms.Write(data);cursor=at;}
+        Insert(src.DeclEnd,model.AsSpan(68,136).ToArray());
+        Insert(src.MeshStart+36,mesh);
+        Insert(src.SubmeshStart+16*parts,new byte[16]);
+        ms.Write(model,cursor,model.Length-cursor);
+        var desc=JsonSerializer.Deserialize<Description>(File.ReadAllBytes(Path.Combine(dir,"layout.json")))!;
+        var body=SkinDrawBindings.Add(ms.ToArray(),ms.ToArray(),"/mt_c0201b0001_bibopube.mtrl",new Dictionary<int,string[]>{{1,desc.Bones}});
+        var parsed=SecondSkinWriter.Parse(body);
+        var palette=parsed.BoneTables[BitConverter.ToUInt16(body,parsed.MeshStart+36+14)].Select(i=>parsed.BoneNames[i]).ToList();
+        var map=desc.Bones.Select(n=>checked((byte)palette.IndexOf(n))).ToArray();
+        byte[] Get(string name)=>File.ReadAllBytes(Path.Combine(dir,name));
+        var stream=Get("positions.bin");
+        for(int j=0;j<stream.Length;j+=28)
+            for(int k=j+20;k<j+28;k++)stream[k]=map[stream[k]];
+        var indices=System.Runtime.InteropServices.MemoryMarshal.Cast<byte,ushort>(Get("indices.bin").AsSpan()).ToArray();
+        var draw=new LodMeshWriter.Draw(1,stream.Length/28,[stream,Get("attributes.bin"),[]],indices,[(0,indices.Length)],
+            new Dictionary<string,(ushort,ushort)[]>(),body.AsSpan(68,136).ToArray(),body.AsSpan(parsed.MeshStart+32,4).ToArray());
+        var result=LodMeshWriter.Replace(body,[draw]);
+        if(SecondSkinWriter.Parse(result).Lod0MeshCount!=2)throw new InvalidDataException("Missing body hair draw");
         return result;
     }
 }

@@ -9,7 +9,7 @@ public sealed partial class Plugin
     private Dictionary<string,string> wardrobeNativeFiles=[];
     private Dictionary<string,string> wardrobeNativeBody=[];
     private string wardrobeNativeGlobals="";
-    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
+    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Shapes,p.Value.Physics,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
     private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Session=wardrobeSession,Revision=NativeWardrobeRevision,Ready=appearance!=null,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,CollectionTargets=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
     private string WardrobeOverlayCatalogue(string json)
     {
@@ -71,6 +71,7 @@ public sealed partial class Plugin
         if(appearance==null&&WardrobeAppearance.HasChoices(state))throw new InvalidDataException("Aetherform appearance assets are still loading.");
         var preset=profiles.Presets.Assignments.GetValueOrDefault(source) is {} id&&profiles.Presets.Items.TryGetValue(id,out var existing)?existing.Copy():new();
         WardrobeAppearance.Apply(preset,state,appearance?.Manifest.Overlays??[]);
+        if(state.TryGetValue("shape:f:surface:Skin Materials",out var finish))preset.Shapes["shape:f:surface:Skin Materials"]=finish;
         ApplyWardrobeMorph(preset,state);
         appearance?.Validate(preset.Overlays);
         return preset;
@@ -99,7 +100,7 @@ public sealed partial class Plugin
         try
         {
             if(published)RemoveAppearance(source);
-            string[] candidates=assets.Manifest.OverlayMaterials.Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
+            string[] candidates=assets.Manifest.OverlayMaterials.Concat(FaceMaterials()).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
                 .Concat(assets.Manifest.HighlightTips.Keys).Concat(AppearanceTarget.Includes(options.EarCollections,source)&&options.ReplacementEars?assets.Manifest.Models.Keys:[])
                 .Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
             var (resolveCode,resolved,_)=pi.GetIpcSubscriber<Guid,string[],string[],(int,string[],string[][])>("Penumbra.ResolvePaths").InvokeFunc(source,candidates,[]);
@@ -117,9 +118,14 @@ public sealed partial class Plugin
             }
             // Mask any previously applied native overlay, including traditional
             // redirects, when the next preset disables it.
-            foreach(string game in assets.Manifest.OverlayMaterials.Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys))).Distinct()
+            foreach(string game in assets.Manifest.OverlayMaterials.Concat(FaceMaterials()).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys))).Distinct()
                 .Where(game=>appearancePublished.GetValueOrDefault(source)?.ContainsKey(game)==true))
                 if(Read(game) is {} bytes)result[game]=assets.Store(bytes,Path.GetExtension(game));
+            if(UsesPores(preset))
+            {
+                foreach(var game in FaceMaterials())Read(game);
+                ApplyPores(assets,result,captured);
+            }
             foreach(var pair in assets.Overlays(preset.Overlays,Read,OverlayList.Rows(preset)))result[pair.Key]=pair.Value;
             if(AppearanceTarget.Includes(options.TailCollections,source))foreach(var pair in assets.Files(assets.Manifest.Tails))result[pair.Key]=pair.Value;
             if(AppearanceTarget.Includes(options.EarCollections,source)&&options.ReplacementEars)

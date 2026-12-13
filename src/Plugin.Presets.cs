@@ -80,7 +80,7 @@ public sealed partial class Plugin
             preset.Customise?.Validate();
             if(preset.Customise!=null)
             {
-                string layout=ShapeRuntime.Enabled(preset.Shapes)?Layout():"";
+                string layout=Layout();
                 if(layout=="")preset.Customise.Matrices();
                 else Aetherform.Geometry.ShapeRefit.Matrices(layout,preset.Customise);
             }

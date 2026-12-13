@@ -7,7 +7,7 @@ namespace Aetherform;
 public sealed partial class Plugin
 {
     private readonly WindowShell shell=new();
-    private readonly BodyEditor bodyEditor=new();
+
     private readonly SettingsPage detailsPage=new();
     private readonly SettingsPage physicsPage=new();
     private readonly SettingsPage installationPage=new();
@@ -124,26 +124,19 @@ public sealed partial class Plugin
             else choices[group.Name]=[ChoiceControls.Select("##choice",Pick(choices,group.Name),group.Options.Select(o=>new ChoiceOption(o,BodySelection.Clean(o))).ToArray())];
         });
         var groups=new List<AetherglassUI.Group>();
-        bool testing=ShapeRuntime.Enabled(Editing.Shapes);
-        if(testing)groups.AddRange(ShapeGroups(Layout(),true));
-        if(testing&&Layout()!="female"){AppearanceGroups(groups);detailsPage.Draw("male-detail",groups,false);return;}
-        var hair=bodyCatalog!.Groups.Where(g=>g.Name.Contains("Pubes",StringComparison.OrdinalIgnoreCase)).ToArray();
-        if(hair.Length>0)
-        {
-            groups.Add(new("hair","Body hair",new Topic("Race",hair.Select(group=>Control(group,
-                group.Name.Replace("Pubes - ","",StringComparison.Ordinal).Replace(" Pubes","",StringComparison.Ordinal))).ToArray())));
-        }
-        var materials=bodyCatalog.Groups.Where(g=>g.Name is "Skin Materials" or "Fur Materials").Select(g=>Control(g,g.Name=="Skin Materials"?"Skin":"Fur")).ToArray();
-        if(!testing&&materials.Length>0)groups.Add(new("materials","Materials",new Topic("Materials",materials)));
+        groups.AddRange(ShapeGroups(Layout(),true));
+        if(Layout()!="female"){AppearanceGroups(groups);detailsPage.Draw("male-detail",groups,false);return;}
+        if(HairGroup() is {} hair)
+            groups.Add(new("hair","Body hair",new Topic("Style",Control(hair,"Body hair"))));
         var nails=new List<Setting>();
-        if(BodySelection.Options(bodyCatalog,"Hands").Length>1)nails.Add(new("nail-shape","Nail shape",()=>
+        if(BodySelection.Options(bodyCatalog!,"Hands").Length>1)nails.Add(new("nail-shape","Nail shape",()=>
         {
-            string current=BodySelection.Pick(choices,"Hands");string next=ChoiceControls.Select("##shape",current,BodySelection.Options(bodyCatalog,"Hands").Select(o=>new ChoiceOption(o,BodySelection.Clean(o).Replace(" Nails",""))).ToArray());if(next!=current)BodySelection.Set(bodyCatalog,choices,"Hands",next);
+            string current=BodySelection.Pick(choices,"Hands");string next=ChoiceControls.Select("##shape",current,BodySelection.Options(bodyCatalog!,"Hands").Select(o=>new ChoiceOption(o,BodySelection.Clean(o).Replace(" Nails",""))).ToArray());if(next!=current)BodySelection.Set(bodyCatalog!,choices,"Hands",next);
         }));
         foreach(bool finger in new[]{true,false})
         {
             string prefix=finger?"Fingernail Options":"Toenail Options",label=finger?"fingernails":"toenails";
-            var paintGroups=bodyCatalog.Groups.Where(g=>g.Name.StartsWith(prefix,StringComparison.Ordinal)).ToArray();
+            var paintGroups=bodyCatalog!.Groups.Where(g=>g.Name.StartsWith(prefix,StringComparison.Ordinal)).ToArray();
             if(paintGroups.Length==0)continue;
             bool painted=paintGroups.All(g=>choices[g.Name].Contains("Painted Nails"));
             nails.Add(new(prefix,"Painted "+label,()=>
@@ -166,35 +159,32 @@ public sealed partial class Plugin
     private void DrawPhysics()
     {
         if(!Ready()||bank==null)return;
-        draft=Editing.Physics;
-        var chest=new List<Setting>();var bodyPhysics=new List<Setting>();var earsTail=new List<Setting>();
-        for(int i=0;i<bank.Index.Areas.Length;i++)
+        string layout=Layout();
+        if(layout==""){ImGui.TextWrapped("No supported body for this character.");return;}
+        var state=Editing.Shapes;
+        var rows=ShapeRuntime.Regions(state,layout).Select(axis=>new Setting(axis.Key,axis.Label,()=>
         {
-            int index=i;var area=bank.Index.Areas[i];
-            if(i==0&&bank.HasMotion)
+            string value=ShapeRuntime.Pick(state,layout,axis);
+            var options=axis.Choices.Select(v=>new ChoiceOption(v,ShapeRuntime.Caption(v))).ToArray();
+            string next=ChoiceControls.Select("##motion",value,options);
+            if(next!=value)state[ShapeRuntime.Prefix(layout)+axis.Key]=next;
+        })).ToArray();
+        var groups=new List<AetherglassUI.Group>{new("motion","Body movement",new Topic("Movement",rows))};
+        if(layout=="female"&&CharacterValue(null,"$race",0)==4)
+        {
+            var earsTail=new[]{7,8}.Select(i=>new Setting("motion"+i,bank.Index.Areas[i].Name,()=>
             {
-                var style=bank.ChestStyles.Single(s=>s.Indices.Contains(draft[0]));
-                chest.Add(new("chest","Chest",()=>
-                {
-                    string name=Controls.Choice("##style",style.Name,bank.ChestStyles.Select(s=>s.Name).ToArray());
-                    if(name!=style.Name){style=bank.ChestStyles.Single(s=>s.Name==name);draft[0]=style.Indices[Math.Max(0,Array.IndexOf(style.Variations,"Standard"))];}
-                }));
-                if(style.Indices.Length>1)chest.Add(new("variation","Chest variation",()=>
-                {
-                    int j=Array.IndexOf(style.Indices,draft[0]);string value=Controls.Choice("##variation",style.Variations[j],style.Variations);draft[0]=style.Indices[Array.IndexOf(style.Variations,value)];
-                }));
-                continue;
-            }
-            var row=new Setting(area.Name,area.Name,()=>{var value=Controls.Choice("##choice",area.Values[draft[index]],area.Values);draft[index]=Array.IndexOf(area.Values,value);});
-            if(i<3)chest.Add(row);
-            else if(area.Name.Contains("ear",StringComparison.OrdinalIgnoreCase)||area.Name.Contains("tail",StringComparison.OrdinalIgnoreCase))earsTail.Add(row);
-            else bodyPhysics.Add(row);
+                var values=bank.Index.Areas[i].Values;
+                var value=Controls.Choice("##choice",values[Editing.Physics[i]],values);
+                Editing.Physics[i]=Array.IndexOf(values,value);
+            })).ToArray();
+            groups.Add(new("ears-tail","Ears and tail",new Topic("Motion",earsTail)));
         }
-        var groups=new List<AetherglassUI.Group>();
-        if(chest.Count>0)groups.Add(new("chest","Chest",new Topic("Motion",chest.ToArray())));
-        if(bodyPhysics.Count>0)groups.Add(new("body","Body physics",new Topic("Motion",bodyPhysics.ToArray())));
-        if(earsTail.Count>0)groups.Add(new("ears-tail","Ears and tail",new Topic("Motion",earsTail.ToArray())));
-        groups.Add(new("defaults","Defaults",new Topic("Defaults",new Setting("restore","Restore physics",()=>{if(Controls.ActionButton("Load body defaults"))Editing.Physics=bank.Defaults;}))));
+        groups.Add(new("defaults","Defaults",new Topic("Defaults",new Setting("restore","Restore body movement",()=>
+        {
+            if(Controls.ActionButton("Load body defaults"))
+                foreach(var axis in ShapeRuntime.Regions(state,layout).ToArray())state.Remove(ShapeRuntime.Prefix(layout)+axis.Key);
+        }))));
         physicsPage.Draw("physics-settings",groups,false);
     }
     private void DrawInstallation()

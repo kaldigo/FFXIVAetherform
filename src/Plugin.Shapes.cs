@@ -7,7 +7,34 @@ namespace Aetherform;
 public sealed partial class Plugin
 {
     private readonly ShapeRuntime shapes=new();
-    private static readonly string[] Modes=["Current","Aetherform testing"];
+    private int CharacterValue(Dictionary<string,string>? state,string key,int index)=>
+        int.TryParse(state?.GetValueOrDefault(key),out var v)?v:objects.LocalPlayer is {} p?p.Customize[index]:-1;
+    private string Family(Dictionary<string,string>? state=null)
+    {
+        int clan=CharacterValue(state,"$clan",4);
+        return CharacterValue(state,"$race",0) switch
+        {
+            1 when clan==2=>"Highlander",5=>"Roegadyn",6=>clan==12?"Xaela":"Raen",7=>"Hrothgar",8=>"Viera",_=>"Midlander"
+        };
+    }
+    private BodyConfiguration.Group? HairGroup(Dictionary<string,string>? state=null)=>
+        Layout(state)!="female"?null:bodyCatalog?.Groups.FirstOrDefault(g=>g.Name.Contains("Pubes")&&g.Name.Contains(Family(state)));
+    private IEnumerable<ShapeRuntime.Axis> VisibleAxes(string layout,Dictionary<string,string>? state=null)
+    {
+        string family=Family(state);
+        foreach(var axis in ShapeRuntime.Axes(layout))
+        {
+            if(!axis.Surface){yield return axis;continue;}
+            if(axis.Key=="surface:Skin Materials")
+            {
+                if(family!="Hrothgar")yield return axis with{Label="Skin finish"};
+                continue;
+            }
+            if(layout!="female"&&axis.Key=="surface:Base textures"){yield return axis with{Label="Skin texture"};continue;}
+            if(!axis.Key.Contains(family)&&!(layout!="female"&&family is "Raen" or "Xaela"&&axis.Key=="surface:Au Ra"))continue;
+            yield return axis with{Label=axis.Key.Contains("SKIN DETAIL")?"Skin detail":"Muscle definition"};
+        }
+    }
     private string Layout(Dictionary<string,string>? state=null)
     {
         var player=objects.LocalPlayer;
@@ -28,16 +55,16 @@ public sealed partial class Plugin
         "regions:chest" or "regions:nipples" or "regions:nipple_size" or "regions:areola" or "choice:Pectoral fullness"=>"Chest",
         "regions:waist" or "regions:stomach" or "regions:buff" or "choice:Muscle mass" or "choice:Muscle definition" or "choice:Torso frame" or "choice:Waist width" or "choice:Stomach"=>"Torso",
         "regions:hip_width" or "regions:hip_dips" or "regions:butt_size" or "regions:butt_contour" or "regions:thighs" or "regions:shins" or "choice:Butt size"=>"Hips and legs",
-        "surface:Skin Materials" or "surface:Base textures"=>"Skin materials",
+
         _ when axis.Key.StartsWith("breast:")=>"Chest",
-        _ when axis.Key.StartsWith("surface:Muscle")||axis.Key=="surface:Hrothgar"=>"Muscle definition",
-        _ when axis.Surface=>"Skin detail by race",
+
+        _ when axis.Surface=>"Skin",
         _=>"Pelvis"
     };
     private IEnumerable<AetherglassUI.Group> ShapeGroups(string layout,bool surfaces)
     {
         var state=Editing.Shapes;
-        foreach(var group in ShapeRuntime.Axes(layout).Where(x=>x.Surface==surfaces).GroupBy(Section))
+        foreach(var group in VisibleAxes(layout).Where(x=>x.Surface==surfaces).GroupBy(Section))
         {
             var settings=group.Select(axis=>new Setting(axis.Key,axis.Label.Replace(" - SKIN DETAIL","").Replace("Muscle - ",""),()=>
             {
@@ -52,31 +79,30 @@ public sealed partial class Plugin
     }
     private void DrawShapes()
     {
-        var state=Editing.Shapes;
         string layout=Layout();
         ImGui.TextUnformatted(CharacterSummary());
-        string value=state.GetValueOrDefault("shape:mode","Current");
-        var modes=Modes.Select(o=>new ChoiceOption(o,o=="Current"?"Current body":layout=="female"?"Aetherform Female (testing)":layout==""?"Testing unavailable":"Aetherform Male (testing)")).ToArray();
-        string next=ChoiceControls.Select("##body-system",value,modes);
-        if(next!=value&&(layout!=""||next=="Current"))state["shape:mode"]=next;
-        if(!ShapeRuntime.Enabled(state)){bodyEditor.Draw(bodyCatalog!,Editing.Body);return;}
-        if(layout==""){ImGui.TextWrapped("No testing body for this character.");return;}
+        if(layout==""){ImGui.TextWrapped("No supported body for this character.");return;}
         ImGui.TextWrapped("Automatic refits support vanilla tops and bottoms. Skin options are under Body detail.");
         ImGui.TextWrapped(shapes.Status.Length>0?shapes.Status:"First use downloads the runtime and "+(layout=="female"?"387 MB":"1.27 GB")+" of shape and surface files.");
         shapePage.Draw("shapes-"+layout,ShapeGroups(layout,false).ToList(),false);
     }
 
-    private void ShapeControls(List<WardrobeControl> controls,AetherPreset preset,string layout)
+    private void ShapeControls(List<WardrobeControl> controls,AetherPreset preset,string layout,Dictionary<string,string> character)
     {
         var state=preset.Shapes;
-        if(layout==""&&!ShapeRuntime.Enabled(state))return;
-        if(ShapeRuntime.Enabled(state))
-        {
-            controls.RemoveAll(c=>(layout!="female"&&(c.Group=="Nails"||c.Group=="Body detail"))||c.Group=="Body shape"||c.Key=="body:Skin Materials"||c.Key.Contains("SKIN DETAIL")||c.Key.StartsWith("body:Muscle -"));
-            foreach(var axis in ShapeRuntime.Axes(layout))
-                controls.Add(new(ShapeRuntime.Prefix(layout)+axis.Key,axis.Label,axis.Surface?"Body detail":"Body shape","Choice",ShapeRuntime.Pick(state,layout,axis),axis.Choices));
-        }
-        controls.Insert(0,new("shape:mode","Body system","Body shape","Choice",state.GetValueOrDefault("shape:mode","Current"),Modes));
+        if(layout!="female")controls.RemoveAll(c=>c.Group is "Nails" or "Body detail");
+        foreach(var axis in VisibleAxes(layout,character))
+            controls.Add(new(ShapeRuntime.Prefix(layout)+axis.Key,axis.Label,axis.Surface?"Body detail":"Body shape","Choice",
+                ShapeRuntime.Pick(state,layout,axis),axis.Choices,Section:Section(axis)));
+        foreach(var axis in ShapeRuntime.Regions(state,layout))
+            controls.Add(new(ShapeRuntime.Prefix(layout)+axis.Key,axis.Label,"Movement","Choice",ShapeRuntime.Pick(state,layout,axis),
+                axis.Choices,ChoiceLabels:axis.Choices.ToDictionary(v=>v,ShapeRuntime.Caption),Section:"Body movement"));
+        if(bank!=null&&layout=="female"&&Family(character)=="Midlander"&&CharacterValue(character,"$race",0)==4)
+            foreach(int i in new[]{7,8})
+            {
+                var area=bank.Index.Areas[i];
+                controls.Add(new("shape:motion:"+i,area.Name,"Movement","Choice",area.Values[preset.Physics[i]],area.Values,Section:"Ears and tail"));
+            }
     }
     private static void ActivateLayout(ManagedBody.Resolved resolved,string layout)
     {
@@ -96,14 +122,19 @@ public sealed partial class Plugin
     {
         if(layout=="")return null;
         const string template="chara/equipment/e0000/model/c0101e0000_top.mdl";
-        return shapes.Resolve(pi.GetPluginConfigDirectory(),layout,preset.Shapes,fits.ShapePython(),
+        var generated=shapes.Resolve(pi.GetPluginConfigDirectory(),layout,preset.Shapes,fits.ShapePython(),
             ()=>gameData.GetFile(template)?.Data??throw new FileNotFoundException(template),downloadLifetime.Token);
+        if(generated==null)return null;
+        var files=new Dictionary<string,string>(generated,StringComparer.OrdinalIgnoreCase);
+        const string miqote="chara/human/c0801/skeleton/base/b0001/phy_c0801b0001.phyb";
+        if(bank!=null&&files.TryGetValue(miqote,out var path))files[miqote]=bank.WithMiqoteMotion(path,preset.Physics);
+        return files;
     }
     private (bool Testing,Aetherform.Geometry.ShapeRefit? Fit) CollectionSelection(Guid collection)
     {
         var preset=wardrobeLivePreset!=null&&collection==wardrobeLivePresetSource?wardrobeLivePreset:
             profiles.Presets.Assignments.GetValueOrDefault(collection) is {} id?profiles.Presets.Items.GetValueOrDefault(id):null;
-        if(preset==null||!ShapeRuntime.Enabled(preset.Shapes))return (false,null);
+        if(preset==null)return (false,null);
         return (true,SelectedFit(preset,Layout()));
     }
     private Aetherform.Geometry.ShapeRefit? SelectedFit(AetherPreset preset,string layout)

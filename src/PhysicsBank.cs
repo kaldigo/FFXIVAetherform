@@ -89,6 +89,26 @@ internal sealed class PhysicsBank : IDisposable
     public bool Valid(int[] picks) => picks.Length == Index.Areas.Length &&
         picks.Select((v, i) => v >= 0 && v < Index.Areas[i].Values.Length).All(v => v);
 
+    private readonly Dictionary<(string Path,int Ear,int Tail),string> combined=[];
+    internal string WithMiqoteMotion(string path,int[] picks)
+    {
+        if(!Valid(picks))picks=Defaults;
+        var key=(path,picks[7],picks[8]);
+        if(combined.TryGetValue(key,out var prior)&&File.Exists(prior))return prior;
+        var options=Defaults;
+        options[7]=picks[7];options[8]=picks[8];
+        var source=Resolve(options).Single(p=>p.Key.Contains("/c0801/")).Value;
+        var donor=new MotionFile(File.ReadAllBytes(source));
+        var target=new MotionFile(File.ReadAllBytes(path));
+        target.CopyOptional(7,donor);
+        target.CopyOptional(8,donor);
+        var bytes=target.Encode();
+        var hash=Convert.ToHexStringLower(SHA256.HashData(bytes));
+        var file=Path.Combine(cache,hash+".phyb");
+        Aether.IO.AtomicFile.Ensure(file,()=>bytes,hash);
+        return combined[key]=file;
+    }
+
     public Dictionary<string, string> Resolve(int[] picks)
     {
         if (!Valid(picks)) throw new InvalidDataException("Unknown physics selection.");

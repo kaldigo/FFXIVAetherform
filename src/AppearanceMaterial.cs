@@ -9,6 +9,28 @@ internal static class AppearanceMaterial
     private static ushort U(byte[] b, int p) => BitConverter.ToUInt16(b, p);
     private static void W(byte[] b, int p, int value) => BitConverter.GetBytes(checked((ushort)value)).CopyTo(b, p);
 
+    // The supplied Matte and Pores materials differ only in this scalar.
+    // Leave custom shaders and authored non-default values alone.
+    internal static byte[]? Pores(byte[] b)
+    {
+        if(b.Length<16||!IsSkin(b))return null;
+        int header=16+4*(b[12]+b[13]+b[14])+U(b,8)+b[15]+U(b,6);
+        if(header+12>b.Length)return null;
+        int keys=header+12+8*U(b,header+2),count=U(b,header+4);
+        int data=keys+8*count+12*U(b,header+6);
+        if(data+U(b,header)>b.Length)return null;
+        for(int i=keys;i<keys+8*count;i+=8)
+        {
+            if(BitConverter.ToUInt32(b,i)!=0x4255f2f4 || U(b,i+6)!=4)continue;
+            int offset=data+U(b,i+4);
+            if(offset+4>data+U(b,header)||BitConverter.ToSingle(b,offset)!=63f)return null;
+            var result=(byte[])b.Clone();
+            BitConverter.GetBytes(60f).CopyTo(result,offset);
+            return result;
+        }
+        return null;
+    }
+
     internal static bool IsSkin(byte[] b)
     {
         if(b.Length<16)throw new InvalidDataException("Truncated overlay material.");

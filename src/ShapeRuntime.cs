@@ -7,7 +7,7 @@ using Aetherform.Geometry;
 
 namespace Aetherform;
 
-internal sealed class ShapeRuntime
+internal sealed partial class ShapeRuntime
 {
     internal sealed record Axis(string Key,string Label,string[] Choices,string Default,bool Surface);
     private sealed record Bank(Dictionary<string,string> Packs,Dictionary<string,Axis[]> Controls);
@@ -21,7 +21,7 @@ internal sealed class ShapeRuntime
         return race==1&&clan==2?"highlander":"standard";
     }
     internal static string Prefix(string layout)=>layout=="female"?"shape:f:":"shape:m:";
-    internal static bool Enabled(Dictionary<string,string> state)=>state.GetValueOrDefault("shape:mode")=="Aetherform testing";
+
     internal static string Pick(Dictionary<string,string> state,string layout,Axis axis)
     {
         string value=state.GetValueOrDefault(Prefix(layout)+axis.Key,axis.Default);
@@ -34,9 +34,14 @@ internal sealed class ShapeRuntime
     internal Dictionary<string,string>? Resolve(string config,string layout,Dictionary<string,string> state,string python,Func<byte[]> template,CancellationToken token)
     {
         if(string.IsNullOrEmpty(python)){Status="Preparing the refit runtime…";return null;}
-        string json=JsonSerializer.Serialize(Axes(layout).ToDictionary(x=>x.Key,x=>Pick(state,layout,x)));
-        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(layout+json+Data.Packs["core.zip"])));
-        if(jobs.TryGetValue(key,out var job))
+        var settings=Axes(layout).ToDictionary(x=>x.Key,x=>Pick(state,layout,x));
+        settings["weightMode"]=WeightMode(state,layout);
+        string json=JsonSerializer.Serialize(settings);
+        string motion=JsonSerializer.Serialize(Regions(state,layout).Where(x=>x.Key!="weightMode")
+            .ToDictionary(x=>x.Key,x=>Pick(state,layout,x)));
+        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("movement-0.12.1-r1"+layout+json+Data.Packs["core.zip"])));
+        string jobKey=key+motion;
+        if(jobs.TryGetValue(jobKey,out var job))
         {
             if(job.IsCompletedSuccessfully)return job.Result;
             if(!job.IsFaulted)return null;
@@ -46,7 +51,7 @@ internal sealed class ShapeRuntime
             retry=0;
         }
         var raw=template();
-        jobs[key]=Task.Run(()=>Build(Path.Combine(config,"shapes-103"),layout,key,python,raw,json,token),token);
+        jobs[jobKey]=Task.Run(()=>Build(Path.Combine(config,"shapes-103"),layout,key,python,raw,json,motion,token),token);
         return null;
     }
     private async Task Install(string root,string name,CancellationToken token)
@@ -78,7 +83,7 @@ internal sealed class ShapeRuntime
         }
         finally{Aether.IO.AtomicFile.Delete(archive);}
     }
-    private async Task<Dictionary<string,string>> Build(string root,string layout,string key,string python,byte[] template,string json,CancellationToken token)
+    private async Task<Dictionary<string,string>> Build(string root,string layout,string key,string python,byte[] template,string json,string motion,CancellationToken token)
     {
         await gate.WaitAsync(token);
         string temp=Path.Combine(root,Guid.NewGuid().ToString("N"));
@@ -88,26 +93,53 @@ internal sealed class ShapeRuntime
             foreach(string name in Data.Packs.Keys.Where(n=>n=="core.zip"||n.StartsWith(layout=="female"?"female":"male",StringComparison.Ordinal)))
                 await Install(root,name,token);
             string output=Path.Combine(root,key);
-            if(!Directory.Exists(output))
+            string physics=Path.Combine(root,"motion-"+Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key+motion))));
+            Directory.CreateDirectory(temp);
+            string tools=Path.Combine(temp,"tools");
+            Directory.CreateDirectory(tools);
+            Stream Resource(string name)=>typeof(ShapeRuntime).Assembly.GetManifestResourceStream("Aetherform.movement."+name)??throw new FileNotFoundException(name);
+            if(!Directory.Exists(output)||!Directory.Exists(physics))
             {
-                Status="Generating "+layout+"…";
-                Directory.CreateDirectory(temp);
+                using(var zip=Resource("movement.zip"))ZipFile.ExtractToDirectory(zip,tools);
+                foreach(string script in new[]{"generate107.py","regional.py","stomach.py"})
+                {
+                    using var input=Resource(script);
+                    using var file=File.Create(Path.Combine(tools,script));
+                    input.CopyTo(file);
+                }
+            }
+            async Task Run(string options,string destination,string? source=null)
+            {
                 string path=Path.Combine(temp,"options.json"),result=Path.Combine(temp,"result");
-                Aether.IO.AtomicFile.WriteAllText(path,json);
+                Aether.IO.AtomicFile.WriteAllText(path,options);
                 var info=new ProcessStartInfo(python){UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,WorkingDirectory=root,
-                    ArgumentList={"-I","-B",Path.Combine(root,"generate.py"),layout,path,result}};
+                    ArgumentList={"-I","-B",Path.Combine(tools,"generate107.py"),root,layout,path,result}};
+                if(source!=null)info.ArgumentList.Add(source);
                 info.Environment["OPENBLAS_NUM_THREADS"]="1";
                 using var process=Process.Start(info)??throw new IOException("Could not start the shape resolver");
                 using var cancel=token.Register(()=>{try{process.Kill(true);}catch(InvalidOperationException){}});
                 string error=await process.StandardError.ReadToEndAsync(token);
                 await process.WaitForExitAsync(token);
                 if(process.ExitCode!=0)throw new InvalidDataException("Shape generation failed. "+error.Trim().Split('\n').Last());
+                if(source!=null){Directory.Move(result,destination);return;}
                 foreach(string slot in new[]{"_top","_dwn"})
                     Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(result,slot+".mdl"),ShapeModel.Build(template,Path.Combine(result,slot)));
-                Directory.Move(result,output);
+                Directory.Move(result,destination);
+            }
+            if(!Directory.Exists(output))
+            {
+                Status="Generating "+layout+"…";
+                await Run(json,output);
+            }
+            if(!Directory.Exists(physics))
+            {
+                Status="Resolving movement…";
+                await Run(motion,physics,output);
             }
             var files=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllBytes(Path.Combine(output,"files.json")))!
                 .ToDictionary(p=>p.Key,p=>Path.Combine(root,"surfaces",p.Value),StringComparer.OrdinalIgnoreCase);
+            foreach(var pair in JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllBytes(Path.Combine(physics,"routes.json")))!)
+                files[pair.Key]=Path.Combine(physics,pair.Value);
             string code=layout=="female"?"0201":layout=="highlander"?"0301":"0101";
             foreach(string set in new[]{"0000","0279"})
                 foreach(string slot in new[]{"_top","_dwn"})

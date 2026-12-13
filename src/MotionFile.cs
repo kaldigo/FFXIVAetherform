@@ -76,6 +76,12 @@ internal sealed class MotionFile
         simulations.AddRange(selected);
     }
 
+    internal void CopyOptional(int area,MotionFile donor)
+    {
+        if(donor.simulations.Any(s=>s.Area==area))Replace(area,donor,true,false);
+        else simulations.RemoveAll(s=>s.Area==area);
+    }
+
     public void Replace(int area, MotionFile donor, bool collisions, bool supplementHeight)
     {
         var insert = simulations.FindIndex(s => s.Area == area);
