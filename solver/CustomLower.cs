@@ -21,9 +21,9 @@ public static class CustomLower
             if(input==null) continue;
             var key="anchor"+anchors.Count;
             var path=Path.Combine(job,key);
-            using(var output=File.Create(path+".npz")) input.CopyTo(output);
+            Aether.IO.AtomicFile.Write(path+".npz",output=>input.CopyTo(output));
             var model=CustomFitRecipe.ApplyFinished(original,fit,bundle.Asset);
-            File.WriteAllBytes(path+".mdl",model);
+            Aether.IO.AtomicFile.WriteAllBytes(path+".mdl",model);
             var snapshot=RuntimeSource.Inspect(path+".mdl",path);
             anchors.Add(new{key,snapshot,mesh=fit.Mesh.Sha256,reference=refs[0]});
         }
@@ -62,7 +62,7 @@ public static class CustomLower
         src=SkinDrawBindings.Add(src,File.ReadAllBytes(target),"/mt_c0201b0001_bibo.mtrl",extra,new HashSet<int>{4});
         byte[] result=LodMeshWriter.Replace(src,draws);
         string path=Path.Combine(folder,"fit.mdl");
-        File.WriteAllBytes(path,result);
+        Aether.IO.AtomicFile.WriteAllBytes(path,result);
         string snapshot=RuntimeSource.Inspect(path,Path.Combine(folder,"readback"));
         using var check=JsonDocument.Parse(File.ReadAllBytes(snapshot));
         var meshes=check.RootElement.GetProperty("levels")[0].GetProperty("meshes");
