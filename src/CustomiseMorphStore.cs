@@ -39,7 +39,9 @@ internal static class CustomiseMorphStore
         void Add(string id,string name,Dictionary<string,BodyGeometryMorph.BoneEdit> bones)
         {var morph=new BodyGeometryMorph{SourceId=id,Name=name,Bones=bones};morph.Validate();choices.Add(new(id,name,morph));}
     }
-    internal static Dictionary<string,string> Apply(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,Func<string,byte[]>? readGame=null,string layout="")
+    internal static Dictionary<string,string> Apply(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,Func<string,byte[]>? readGame=null)=>
+        ApplyForLayout(cache,files,morph,readGame,"");
+    internal static Dictionary<string,string> ApplyForLayout(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,Func<string,byte[]>? readGame=null,string layout="")
     {
         var result=new Dictionary<string,string>(files);if(morph==null)return result;
         morph.Validate();var matrices=layout==""?morph.Matrices():ShapeRefit.Matrices(layout,morph);Directory.CreateDirectory(cache);

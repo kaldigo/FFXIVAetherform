@@ -329,7 +329,7 @@ internal sealed class EquipRefits : IDisposable
     private Dictionary<string,string> ShapeTargets(ShapeRefit fit)
     {
         var files=new[]{"_top","_dwn"}.ToDictionary(fit.Bare,s=>Path.Combine(fit.Body,s+".mdl"));
-        var morphed=CustomiseMorphStore.Apply(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),files,fit.Morph,layout:fit.Layout);
+        var morphed=CustomiseMorphStore.ApplyForLayout(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),files,fit.Morph,layout:fit.Layout);
         return new[]{"_top","_dwn"}.ToDictionary(s=>s,s=>morphed[fit.Bare(s)]);
     }
     private (string Shape,string Size) ShapeIdentity(ShapeRefit fit,string rig)
