@@ -39,7 +39,7 @@ internal sealed partial class ShapeRuntime
         string json=JsonSerializer.Serialize(settings);
         string motion=JsonSerializer.Serialize(Regions(state,layout).Where(x=>x.Key!="weightMode")
             .ToDictionary(x=>x.Key,x=>Pick(state,layout,x)));
-        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("movement-0.12.1-decal-r2"+layout+json+Data.Packs["core.zip"])));
+        string key=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("movement-0.12.1-genital-decal-r3"+layout+json+Data.Packs["core.zip"])));
         string jobKey=key+motion;
         if(jobs.TryGetValue(jobKey,out var job))
         {

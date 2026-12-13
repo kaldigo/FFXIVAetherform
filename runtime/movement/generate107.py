@@ -19,31 +19,52 @@ if len(sys.argv) in (5,7):
         if layout!='female' or root.name=='hair':return
         from scipy.spatial import cKDTree
         with np.load(HERE/'legacy.npz') as source:
-            distance,ids=cKDTree(source['uv']).query(mesh['uv'],k=3)
-            weights=1/np.maximum(distance,1.e-10)**2
-            weights/=weights.sum(axis=1,keepdims=True)
-            decal=(source['decal'][ids]*weights[:,:,None]).sum(axis=1)
-        for slot,region in [('_top','top')]:
+            # Use authored Bibo triangles so UV seams remain independent.
+            tri=source['uv'][source['triangles']]
+            delta=tri[:,1:]-tri[:,:1]
+            inverse=np.linalg.pinv(delta)
+            query=mesh['uv']%1
+            _,ids=cKDTree(tri.mean(axis=1)).query(query,k=min(64,len(tri)))
+            local=query[:,None]-tri[ids,0]
+            pair=np.einsum('vki,vkij->vkj',local,inverse[ids])
+            bary=np.concatenate([1-pair.sum(axis=2,keepdims=True),pair],axis=2)
+            bary=np.maximum(bary,0);bary/=bary.sum(axis=2,keepdims=True)
+            closest=np.einsum('vki,vkij->vkj',bary,tri[ids])
+            error=np.linalg.norm(closest-query[:,None],axis=2)
+            best=error.argmin(axis=1);rows=np.arange(len(query))
+            addresses=ids[rows,best];weights=bary[rows,best]
+            decal=np.einsum('vi,vij->vj',weights,source['decal'][source['triangles'][addresses]])
+            decal[error[rows,best]>.002]=0
+        for slot,region in [('_top','top'),('_dwn','legs')]:
             folder=root/slot
             vertices=np.unique(mesh['triangles'][groups==region])
             path=folder/'attributes.bin'
             attrs=np.fromfile(path,'u1').reshape(-1,24)
-            attrs[:,20:24]=decal[vertices].astype('<f2').view('u1')
+            attrs[:,20:24]=(decal[vertices] if region=='top' else np.zeros((len(vertices),2))).astype('<f2').view('u1')
             attrs.tofile(path)
     generate.target_reference=reference
     generate.generate(key,request,out)
     if key=='female':
         mode=request['weightMode']
-        if mode!='Off':
-            meshes={}
-            for name in ('body','fitting'):
-                path=out/(name+'.npz')
-                with np.load(path) as data:
-                    meshes[name]=stomach.apply(dict(data),mode)
-                np.savez_compressed(path,**meshes[name])
-            generate.write(out/'stomach-mode.json',dict(mode=mode))
-            resolve.atlas_pair(meshes,out)
-            generate.target_reference(out,key,meshes['body'],np.load(out/'fitting-body.npz')['group'])
+        meshes={}
+        genital={'iv_kuritto','iv_inshin_l','iv_inshin_r','iv_omanko','iv_koumon','iv_koumon_l','iv_koumon_r'}
+        for name in ('body','fitting'):
+            path=out/(name+'.npz')
+            with np.load(path) as data:
+                mesh=dict(data)
+            # Preserve AF thigh/support weights. The genital contribution follows
+            # the hip, matching the attachment behaviour of both body references.
+            ids=[i for i,bone in enumerate(mesh['bones']) if str(bone) in genital]
+            hip=list(mesh['bones']).index('j_kosi')
+            weights=mesh['weights'].copy()
+            weights[:,hip]+=weights[:,ids].sum(axis=1)
+            weights[:,ids]=0
+            mesh['weights']=weights
+            meshes[name]=stomach.apply(mesh,mode) if mode!='Off' else mesh
+            np.savez_compressed(path,**meshes[name])
+        generate.write(out/'stomach-mode.json',dict(mode=mode))
+        resolve.atlas_pair(meshes,out)
+        generate.target_reference(out,key,meshes['body'],np.load(out/'fitting-body.npz')['group'])
         # The managed hair material has its own UVs. Follow the same skin vertices
         # with their exact packed weights, retaining the original 0.1 mm lift.
         with np.load(out/'body.npz') as data, np.load(HERE/'hair.npz') as layer:

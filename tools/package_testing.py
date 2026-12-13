@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Restores the female body Legacy tattoo decal coordinates, including refitted skin. Prepares wardrobe overlays, ear models and generated appearance files in the background to reduce update and reconnect stalls. Loads physics resources asynchronously.')
+                Changelog='Repairs female genital weight separation under Customize+ hip transforms while preserving AF thigh and support weights. Corrects Legacy tattoo sampling on the lower body. Generated bodies and refits refresh for the corrected weights and decal mapping.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
