@@ -64,7 +64,8 @@ public sealed partial class Plugin
         }
         if(wardrobeNativeState!=null&&source!=Guid.Empty&&wardrobeNativeGlobals!=source+"|"+NativeWardrobeRevision)
         {
-            wardrobeNativeFiles=NativeWardrobeFiles(source,NativeWardrobePreset(source,wardrobeNativeState),wardrobeNativeBody);
+            try{wardrobeNativeFiles=NativeWardrobeFiles(source,NativeWardrobePreset(source,wardrobeNativeState),wardrobeNativeBody);}
+            catch(AppearancePreparingException){appearanceStatus="Preparing appearance resources…";return;}
             wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;
         }
         var options = profiles.Presets.Miqote;

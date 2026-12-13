@@ -352,14 +352,14 @@ public sealed partial class Plugin
                 wardrobeErrors.Remove(context);
                 return "";
             }
-            catch
+            catch(Exception setupError)
             {
                 if(preview)
                 {
                     if(wardrobeContexts.TryGetValue(context,out var failed)&&failed.Collection==target)wardrobeContexts.Remove(context);
                     try{DeleteWardrobeCollection(target);}catch(Exception cleanup){log.Warning(cleanup,"Failed preview collection {Collection} remains journalled for cleanup",target);}
                 }
-                else ReleaseWardrobe(context);
+                else if(setupError is not AppearancePreparingException)ReleaseWardrobe(context);
                 throw;
             }
         }

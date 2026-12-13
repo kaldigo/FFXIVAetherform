@@ -91,6 +91,7 @@ public sealed partial class Plugin
     }
     // Resolve clean inputs with only our native overlays suspended. No collection
     // settings are edited and no redraw occurs while these inputs are captured.
+    private sealed class AppearancePreparingException():Exception("Preparing appearance resources…");
     private readonly Dictionary<string,Task<Dictionary<string,string>>> nativeJobs=[];
     private Dictionary<string,string> NativeWardrobeFiles(Guid source,AetherPreset preset,IReadOnlyDictionary<string,string>? bodyFiles=null)
     {
@@ -113,7 +114,7 @@ public sealed partial class Plugin
                 source,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision})));
             if(nativeJobs.TryGetValue(jobKey,out var ready))
             {
-                if(!ready.IsCompleted)throw new InvalidDataException("Preparing appearance resources…");
+                if(!ready.IsCompleted)throw new AppearancePreparingException();
                 if(ready.IsCompletedSuccessfully)return ready.Result;
                 nativeJobs.Remove(jobKey);
                 ready.GetAwaiter().GetResult();
@@ -165,7 +166,7 @@ public sealed partial class Plugin
             token.ThrowIfCancellationRequested();
             return new SyncedResources().Prepare(modRoot,bodyDirectory,configRoot,result);
             },token);
-            throw new InvalidDataException("Preparing appearance resources…");
+            throw new AppearancePreparingException();
         }
         finally
         {
