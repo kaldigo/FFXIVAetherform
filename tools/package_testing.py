@@ -45,6 +45,9 @@ def main():
         for name in ['Aetherform.dll','Aetherform.deps.json','AetherglassUI.dll','runtime-refit.json']:z.write(build/name,name)
     with ZipFile(archive) as z:
         verify_plugin_contents(z.namelist())
+        runtime = json.loads((root/'assets/refit-runtime-release.json').read_text(encoding='utf-8-sig'))
+        if json.loads(z.read('runtime-refit.json')) != runtime:
+            raise ValueError('Packaged runtime descriptor differs from the verified runtime release')
         if z.testzip() or json.loads(z.read('Aetherform.json'))!=manifest:raise ValueError('Archive verification failed')
     (out/'testing-release.json').write_text(json.dumps(manifest,indent=2)+'\n')
     (out/'SHA256SUMS.txt').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  Aetherform.zip\n')
