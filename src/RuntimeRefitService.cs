@@ -12,6 +12,7 @@ internal sealed class RuntimeRefitService : IDisposable
 {
     internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline,string GeometryMethod="source-zones-neutral-1x")
     {
+        internal Action<string,byte[]?>? SaveLayers {get;init;}
         internal ShapeRefit? Selection {get;init;}
         internal Func<string,object[]>? CaptureIndexMaps { get; init; }
     }
@@ -140,6 +141,18 @@ internal sealed class RuntimeRefitService : IDisposable
                 using var emitted=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","native","native-report.json")));var nativeReport=emitted.RootElement;
                 string modelPath=Path.Combine(job,"output","native","fit.mdl");byte[] bytes=File.ReadAllBytes(modelPath);
                 if(Hash(bytes)!=nativeReport.GetProperty("outputSha256").GetString()||Hash(source)!=nativeReport.GetProperty("sourceSha256").GetString()||!nativeReport.GetProperty("readback").GetProperty("weightsAndSubmeshMasksVerified").GetBoolean())throw new InvalidDataException("Native parent output failed verification");
+                token.ThrowIfCancellationRequested();
+                if(entry.SaveLayers is {} save && selection!=null && slot is "_top" or "_dwn")
+                {
+                    try
+                    {
+                        var layers=LayerDrape.Calculate(source,bytes,File.ReadAllBytes(originals["_dwn"]),
+                            File.ReadAllBytes(targets["_dwn"]),slot=="_top");
+                        save(layers.Profile,layers.Clearance==null?null:Space(layers.Clearance,true));
+                    }
+                    catch(Exception ex) when(ex is not OperationCanceledException)
+                    { warning($"Layer clearance unavailable for {gamePath}: {ex.Message}"); }
+                }
                 token.ThrowIfCancellationRequested();return Space(bytes,true);
             }
             if(value.GetProperty("status").GetString()!="exported-game-model")throw new InvalidDataException("Helper did not produce a native model");

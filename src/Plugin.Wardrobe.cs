@@ -13,6 +13,18 @@ public sealed partial class Plugin
     private readonly Dictionary<string,WardrobeContext> wardrobeContexts=[];
     private readonly Dictionary<string,string> wardrobeErrors=[];
     private WardrobePreviewLedger? wardrobePreviews;
+    // Only rewrite temporary settings we installed ourselves. Preserve all
+    // other gear options and never alter the source collection for a preview.
+    private readonly Dictionary<string,(int Priority,Dictionary<string,List<string>> Options)> liveLayers=[];
+    private bool? SwitchWardrobeLayer(Guid collection,string dir,string size)
+    {
+        if(collection!=wardrobeLivePresetSource||!liveLayers.TryGetValue(dir,out var row))return null;
+        if(row.Options[RefitModLayout.Sizes].FirstOrDefault()==size)return false;
+        var updated=new Dictionary<string,List<string>>(row.Options){[RefitModLayout.Sizes]=[size]};
+        SetWardrobeMod(collection,dir,true,row.Priority,updated);
+        liveLayers[dir]=(row.Priority,updated);
+        return true;
+    }
     private const int WardrobeLock=-414276;
     private const string WardrobeTag="Aetherform wardrobe ";
     private long wardrobeCatalogueAt;
@@ -265,13 +277,14 @@ public sealed partial class Plugin
             {
                 preset=WardrobePreset(source,state);string folder=Path.Combine(root,body);
                 var catalogue=CachedCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);bodyResources=resolved;files=resolved.Paths(folder);manipulations=resolved.Manipulations();
-                foreach(var pair in NailMaterials.Files(folder,catalogue,preset)){var path=Path.Combine(folder,pair.Value!.GetValue<string>());files[pair.Key]=path;nailFiles[pair.Key]=path;}
                 {
                     if(Layout(state)=="")throw new InvalidDataException("No supported body for this character.");
                     var generated=ShapeFiles(preset,Layout(state))??throw new InvalidDataException("Preparing Aetherform. "+shapes.Status);
                     ActivateLayout(resolved,Layout(state));manipulations=resolved.Manipulations();
                     foreach(var pair in generated)files[pair.Key]=pair.Value;
                 }
+                // The generated surface pack also supplies undyed nail materials. Apply paint last.
+                foreach(var pair in NailMaterials.Files(folder,catalogue,preset)){var path=Path.Combine(folder,pair.Value!.GetValue<string>());files[pair.Key]=path;nailFiles[pair.Key]=path;}
                 files=MorphBody(preset,files,Layout(state));
             }
             else if(replay==null && overrides)throw new InvalidDataException("Aetherform body settings are not ready.");
@@ -320,7 +333,13 @@ public sealed partial class Plugin
                     var options=sourceSettings.TryGetValue(directory,out var configured)?configured.Options.ToDictionary(p=>p.Key,p=>p.Value.ToList()):StandaloneRefit.Defaults(meta);
                     options[RefitModLayout.Sizes]=[shape.Size];
                     foreach(var settings in gear.Values)ApplyWardrobeGear(meta,directory,options,settings);
-                    if(preview || gear.Count>0)SetWardrobeMod(target,directory,true,sourceSettings.ContainsKey(directory)?configured.Priority:profiles.RefitPriority,options,previewMods);
+                    if(preview || gear.Count>0)
+                    {
+                        int gearPriority=sourceSettings.ContainsKey(directory)?configured.Priority:profiles.RefitPriority;
+                        SetWardrobeMod(target,directory,true,gearPriority,options,previewMods);
+                        if(!preview&&directory.EndsWith("_top",StringComparison.Ordinal)&&matching["AetherformLayerProfile"]!=null)
+                            liveLayers[directory]=(gearPriority,options);
+                    }
                 }
                 }
                 }
@@ -343,7 +362,7 @@ public sealed partial class Plugin
                     if(published!=null)rows=[..rows,new(tag,published,"",priority)];
                     previewPlan=(planKey,Environment.TickCount64+15000,rows);
                 }
-                else {wardrobeLivePreset=preset?.Copy();wardrobeLivePresetSource=source;wardrobeNativeState=nativeChoices?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;}
+                else {fits.RefreshLayers();wardrobeLivePreset=preset?.Copy();wardrobeLivePresetSource=source;wardrobeNativeState=nativeChoices?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=source+"|"+NativeWardrobeRevision;}
                 wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);
                 CleanupWardrobePreviews();
                 log.Information("Configured wardrobe {Context}: actor {Actor}, source {Source}, target {Target}, enabled source mods {Mods}, snapshot redirects {Snapshot}, body redirects {Files}",context,actor,source,target,sourceSettings.Count(p=>p.Value.Enabled),previewMods?.RedirectCount??0,files.Count);
@@ -418,7 +437,7 @@ public sealed partial class Plugin
     });
     private void ReleaseWardrobe(string context)
     {
-        if(context=="Aetherloom.Live"){wardrobeLivePreset=null;wardrobeLivePresetSource=Guid.Empty;wardrobeNativeState=null;wardrobeNativeFiles.Clear();wardrobeNativeBody.Clear();wardrobeNativeGlobals="";}
+        if(context=="Aetherloom.Live"){liveLayers.Clear();fits.RefreshLayers();wardrobeLivePreset=null;wardrobeLivePresetSource=Guid.Empty;wardrobeNativeState=null;wardrobeNativeFiles.Clear();wardrobeNativeBody.Clear();wardrobeNativeGlobals="";}
         wardrobeErrors.Remove(context);
         if(!wardrobeContexts.Remove(context,out var value))return;
         try

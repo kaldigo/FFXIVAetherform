@@ -174,6 +174,9 @@ try
     {
         var shape=(Dictionary<string,string>)Get(preset,"Shapes");
         return new(){
+            // V4 surfaces include undyed materials at the same paths as custom nail paint.
+            ["game/mt_yafinger.mtrl"]=Path.Combine(directory,"finger.mtrl"),
+            ["game/mt_yatoe.mtrl"]=Path.Combine(directory,"toe.mtrl"),
             [motionPath]=Path.Combine(directory,shape.GetValueOrDefault("shape:f:butt","Natural")+".phyb"),
             ["chara/equipment/e0000/model/c0201e0000_top.mdl"]=Path.Combine(directory,shape.GetValueOrDefault("shape:f:breast:size","M")=="L"?"large.mdl":"medium.mdl")
         };

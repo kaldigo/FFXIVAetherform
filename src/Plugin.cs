@@ -77,7 +77,7 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles,CollectionSelection){RequestRedraw=RequestPlayerRedraw,LibraryEnabled=LibraryEnabled,LibraryShape=LibraryShape};
+        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles,CollectionSelection){RequestRedraw=RequestPlayerRedraw,LibraryEnabled=LibraryEnabled,LibraryShape=LibraryShape,WardrobeLayer=SwitchWardrobeLayer};
         InitializeAppearance(config);
         draft = [];
         shell.Close = () => visible = false;
@@ -334,10 +334,11 @@ public sealed partial class Plugin : IDalamudPlugin
                 var catalogue=CachedCatalogue(folder);
                 var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);
                 var files=resolved.Paths(folder);
-                foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
                 ActivateLayout(resolved,layout);
                 foreach(var pair in generated)
                     if(!pair.Key.EndsWith(".phyb",StringComparison.Ordinal))files[pair.Key]=pair.Value;
+                // The generated surface pack also supplies undyed nail materials. Apply paint last.
+                foreach(var pair in NailMaterials.Files(folder,catalogue,preset))files[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
                 var copy=preset.Copy();
                 string root=Path.GetDirectoryName(folder)!,directory=Path.GetFileName(folder),config=pi.GetPluginConfigDirectory();
                 var token=downloadLifetime.Token;

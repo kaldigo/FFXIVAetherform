@@ -1,0 +1,188 @@
+using System.Numerics;
+using Proteus.Services;
+
+namespace Aetherform.Geometry;
+
+// Compact horizontal sections, indexed by depth below the waist and azimuth.
+// All dimensions are millimetres in the common body space, before racial bake.
+public static class LayerDrape
+{
+    const int Rays=64, Rows=32, Count=Rays*Rows;
+    public const int AlternateProfileLength=Count*4;
+    static readonly Vector2[] Directions=Enumerable.Range(0,Rays)
+        .Select(i=>new Vector2(MathF.Cos(i*MathF.Tau/Rays),MathF.Sin(i*MathF.Tau/Rays))).ToArray();
+    record Draw(Vector3[] P,int[] Faces,int Offset,int Stride,SecondSkinWriter.VElem Field,int Mesh,bool Skin);
+    static Draw[] Read(byte[] bytes)
+    {
+        var src=SecondSkinWriter.Parse(bytes);
+        var list=new List<Draw>();
+        for(int m=src.Lod0MeshIndex;m<src.Lod0MeshIndex+src.Lod0MeshCount;m++)
+        {
+            int h=src.MeshStart+36*m,first=BitConverter.ToInt32(bytes,h+16);
+            var f=src.Decls[m].First(e=>e.Usage==0);
+            int start=src.Vb+BitConverter.ToInt32(bytes,h+20+4*f.Stream)+f.Offset,stride=bytes[h+32+f.Stream];
+            var p=new Vector3[BitConverter.ToUInt16(bytes,h)];
+            var v=new float[4];
+            for(int i=0;i<p.Length;i++)
+            {
+                SecondSkinWriter.ReadTyped(bytes,start+i*stride,f.Type,v);
+                p[i]=1000*new Vector3(v[0],v[1],v[2]);
+            }
+            var faces=new int[BitConverter.ToInt32(bytes,h+4)];
+            for(int i=0;i<faces.Length;i++)faces[i]=BitConverter.ToUInt16(bytes,src.Ib+2*(first+i));
+            list.Add(new(p,faces,start,stride,f,m,src.MatNames[BitConverter.ToUInt16(bytes,h+8)].Contains("b0001",StringComparison.OrdinalIgnoreCase)));
+        }
+        return list.ToArray();
+    }
+    static float Cross(Vector2 a,Vector2 b)=>a.X*b.Y-a.Y*b.X;
+    static float[] Section(IEnumerable<Draw> draws,float waist,float step)
+    {
+        var result=new float[Count];
+        Span<Vector2> line=stackalloc Vector2[2];
+        foreach(var draw in draws)
+        for(int j=0;j<draw.Faces.Length;j+=3)
+        {
+            var a=draw.P[draw.Faces[j]];var b=draw.P[draw.Faces[j+1]];var c=draw.P[draw.Faces[j+2]];
+            int lo=Math.Max(0,(int)MathF.Ceiling((waist-Math.Max(a.Y,Math.Max(b.Y,c.Y)))/step));
+            int hi=Math.Min(Rows-1,(int)MathF.Floor((waist-Math.Min(a.Y,Math.Min(b.Y,c.Y)))/step));
+            for(int row=lo;row<=hi;row++)
+            {
+                var y=waist-row*step;int n=0;
+                for(int k=0;k<3;k++)
+                {
+                    var p=k==0?a:k==1?b:c;var q=k==0?b:k==1?c:a;
+                    if((p.Y<y)==(q.Y<y))continue;
+                    var point=Vector3.Lerp(p,q,(y-p.Y)/(q.Y-p.Y));
+                    line[n++]=new(point.X,point.Z);
+                }
+                if(n!=2)continue;
+                var edge=line[1]-line[0];
+                for(int col=0;col<Rays;col++)
+                {
+                    var dir=Directions[col];float den=Cross(dir,edge);
+                    if(Math.Abs(den)<1e-6f)continue;
+                    float u=Cross(line[0],dir)/den;
+                    if(u<0||u>1)continue;
+                    float r=Cross(line[0],edge)/den;
+                    int index=row*Rays+col;
+                    if(r>result[index]&&r<waist*.37f)result[index]=r;
+                }
+            }
+        }
+        return result;
+    }
+    public sealed record Result(string Profile,byte[]? Clearance);
+    static byte[] Pack(params float[][] fields)=>fields.SelectMany(f=>f.Select(v=>(byte)Math.Clamp(MathF.Round(v),0,255))).ToArray();
+
+    public static Result Calculate(byte[] stock,byte[] fit,byte[] vanillaLegs,byte[] targetLegs,bool top)
+    {
+        var body=Read(targetLegs)[0];var vanilla=Read(vanillaLegs);
+        float y=body.P.Max(p=>p.Y),sy=vanilla.SelectMany(d=>d.P).Max(p=>p.Y);
+        float step=y/84,sourceStep=sy/84;
+        var draws=Read(fit);
+        var cloth=draws.Where(d=>!d.Skin).ToArray();
+        var original=Section(Read(stock).Where(d=>!d.Skin),sy,sourceStep);
+        var natural=Section(cloth,y,step);
+        string profile=Convert.ToBase64String(Pack(original,natural));
+        if(!top||!natural.Skip(4*Rays).Any(x=>x>0))return new(profile,null);
+        var oldBody=Section(vanilla,sy,sourceStep);
+        var newBody=Section([body],y,step);
+        var field=new float[Count];
+        // Preserve the source garment's stand-off. Propagate room at the
+        // seat down the hanging sheet instead of tucking under the seat.
+        for(int i=0;i<Count;i++)
+        {
+            if(original[i]==0||natural[i]==0||oldBody[i]==0||newBody[i]==0)continue;
+            float gap=original[i]-oldBody[i];
+            if(gap<2)continue;
+            field[i]=Math.Clamp(newBody[i]+gap+1-natural[i],0,32);
+        }
+        for(int i=Rays;i<Count;i++)field[i]=Math.Max(field[i],field[i-Rays]-.45f);
+        for(int pass=0;pass<22;pass++)
+        {
+            var tmp=new float[Count];
+            for(int i=0;i<Count;i++)
+            {
+                int left=i%Rays==0?i+Rays-1:i-1,right=i%Rays==Rays-1?i-Rays+1:i+1;
+                tmp[i]=(field[i]*2+field[left]+field[right]+field[i<Rays?i:i-Rays]+field[i>=Count-Rays?i:i+Rays])/6;
+            }
+            field=tmp;
+        }
+        if(field.Max()<1)return new(profile,null);
+        static float Ramp(float v){v=Math.Clamp(v,0,1);return v*v*(3-2*v);}
+        Vector3 Move(Vector3 p)
+        {
+            float row=(y-p.Y)/step;
+            var dir=new Vector2(p.X,p.Z);float r=dir.Length();
+            if(row<=0||r<1||r>=y*.31f)return p;
+            float theta=MathF.Atan2(p.Z,p.X)*Rays/MathF.Tau+Rays;
+            int col=(int)theta%Rays;float u=theta-MathF.Floor(theta);
+            float At(int j)=>field[j*Rays+col]*(1-u)+field[j*Rays+(col+1)%Rays]*u;
+            float sample=Math.Min(row,Rows-1);int k=(int)sample;
+            float d=float.Lerp(At(k),At(Math.Min(k+1,Rows-1)),sample-k)*Ramp(row/7)*Ramp((.31f*y-r)/65)*Ramp(r/75);
+            return p+new Vector3(p.X,0,p.Z)*(d/r);
+        }
+        var layout=SecondSkinWriter.Parse(fit);
+        var components=new float[4];
+        var result=(byte[])fit.Clone();
+        // Skin must remain identical in both options, including shared joins.
+        var skin=draws.Where(d=>d.Skin).SelectMany(d=>d.P).Where(p=>p.Y<y).ToArray();
+        var pinned=skin.Select(p=>Vector3.Round(p*100)).ToHashSet();
+        foreach(var draw in cloth)
+        {
+            var moved=draw.P.Select(Move).ToArray();
+            for(int i=0;i<moved.Length;i++)
+                if(pinned.Contains(Vector3.Round(draw.P[i]*100)))moved[i]=draw.P[i];
+            Vector3 Normal(Vector3[] points,int i)
+            {
+                var a=points[draw.Faces[i]];
+                return Vector3.Cross(points[draw.Faces[i+1]]-a,points[draw.Faces[i+2]]-a);
+            }
+            for(int j=0;j<draw.Faces.Length;j+=3)
+                if(Vector3.Dot(Normal(draw.P,j),Normal(moved,j))<0)return new(profile,null);
+            for(int j=0;j<moved.Length;j++)
+            {
+                if(moved[j]==draw.P[j])continue;
+                // Transport the authored frame through the same continuous
+                // displacement field, preserving UV splits and handedness.
+                var p=draw.P[j];
+                var dx=Move(p+Vector3.UnitX*.5f)-Move(p-Vector3.UnitX*.5f);
+                var dy=Move(p+Vector3.UnitY*.5f)-Move(p-Vector3.UnitY*.5f);
+                var dz=Move(p+Vector3.UnitZ*.5f)-Move(p-Vector3.UnitZ*.5f);
+                var jacobian=new Matrix4x4(dx.X,dx.Y,dx.Z,0,dy.X,dy.Y,dy.Z,0,dz.X,dz.Y,dz.Z,0,0,0,0,1);
+                if(jacobian.GetDeterminant()<=0||!Matrix4x4.Invert(jacobian,out var inverse))return new(profile,null);
+                int h=layout.MeshStart+36*draw.Mesh;
+                foreach(var f in layout.Decls[draw.Mesh])
+                {
+                    if(f.Usage is not (3 or 6))continue;
+                    int at=layout.Vb+BitConverter.ToInt32(fit,h+20+4*f.Stream)+j*fit[h+32+f.Stream]+f.Offset;
+                    SecondSkinWriter.ReadTyped(fit,at,f.Type,components);
+                    var axis=new Vector3(components[0],components[1],components[2]);
+                    if(f.Type==8)axis=axis*2-Vector3.One;
+                    if(axis.LengthSquared()<1e-6f)continue;
+                    axis=Vector3.Normalize(Vector3.TransformNormal(axis,f.Usage==3?Matrix4x4.Transpose(inverse):jacobian));
+                    SecondSkinWriter.WriteNormal(result,at,f.Type,axis.X,axis.Y,axis.Z);
+                }
+                var v=moved[j]/1000;
+                SecondSkinWriter.WriteXYZ(result,draw.Offset+draw.Stride*j,draw.Field.Type,v.X,v.Y,v.Z);
+            }
+        }
+        var alternate=Section(Read(result).Where(d=>!d.Skin),y,step);
+        return new(Convert.ToBase64String(Pack(original,natural,alternate)),result);
+    }
+    public static bool Needed(string? top,string? lower)
+    {
+        if(top?.Length!=AlternateProfileLength||lower?.Length!=((Count*2+2)/3)*4)return false;
+        Span<byte> a=stackalloc byte[Count*3],b=stackalloc byte[Count*2];
+        if(!Convert.TryFromBase64String(top,a,out int n)||n!=a.Length||
+           !Convert.TryFromBase64String(lower,b,out int m)||m!=b.Length)return false;
+        int improved=0;
+        for(int i=0;i<Count;i++)
+        {
+            if(a[i]==0||b[i]==0||a[Count+i]==0||b[Count+i]==0)continue;
+            int gap=a[i]-b[i],now=a[Count+i]-b[Count+i],extra=a[Count*2+i]-a[Count+i];
+            if(now<Math.Min(0,gap)&&extra>=2&&++improved>=3)return true;
+        }
+        return false;
+    }
+}

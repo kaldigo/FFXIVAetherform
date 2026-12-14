@@ -71,6 +71,7 @@ def make(shape,cloth,span=28):
     finally: sp.female_sections=original
     adjust(g,cloth)
     blend(g,float(src.mean()))
+    soften_bridge(g,float(src.mean()))
     return g
 
 def blend(g,root):
@@ -92,3 +93,22 @@ def blend(g,root):
     add[idx]=np.clip(dz,-3,4)*w[idx]
     print('delta correction',add.min(),add.max(),flush=True)
     g['target'][ids,:,2]+=add.reshape(g['target'][ids,:,2].shape)
+
+def soften_bridge(g,root):
+    # Blend displacement across intersecting breast guides above the root.
+    # Keep the lateral coordinates, lower anchor and abdomen unchanged.
+    ids=np.where(np.isin(g['branch'],['torso','lower-breast','upper-breast']))[0]
+    source=g['source'][ids].reshape(-1,3)
+    target=g['target'][ids].reshape(-1,3)
+    delta=target-source
+    x,y,z=source.T
+    weight=smooth((y-max(1198.,root))/18)*smooth((1290-y)/20)*smooth((105-abs(x))/30)*smooth((z-40)/25)
+    rows=np.where(weight>0)[0]
+    front=np.where((z>35)&(y>1180)&(y<1300)&(abs(x)<130))[0]
+    from scipy.spatial.distance import cdist
+    K=np.exp(-.5*cdist(source[rows]/[18,14,25],source[front]/[18,14,25],'sqeuclidean'))
+    correction=(K@delta[front])/K.sum(1)[:,None]-delta[rows]
+    correction[:,0]=0
+    correction=np.clip(correction,[0,-2,-4],[0,2,4])*weight[rows,None]
+    target[rows]+=correction
+    g['target'][ids]=target.reshape(g['target'][ids].shape)

@@ -30,6 +30,28 @@ internal static class RefitStorageCheck
             using(var activeReader=new FileStream(manifest,FileMode.Open,FileAccess.Read,FileShare.Read))RefitModLayout.Write(root,assetMeta);
             Check(unchanged==File.GetLastWriteTimeUtc(manifest),"Refit layout rewrote metadata under an unchanged reader.");
             Check(!RefitStorage.HasManualEdits(assetMeta,root),"Unchanged generated model treated as edited");
+            var model=Path.Combine(root,"one.mdl");
+            var top=new byte[LayerDrape.AlternateProfileLength*3/4];int cells=top.Length/3;
+            var lower=new byte[cells*2];
+            for(int i=0;i<8;i++)
+            {
+                top[i]=155;top[cells+i]=160;top[2*cells+i]=174;
+                lower[i]=150;lower[cells+i]=167;
+            }
+            File.WriteAllText(model+".profile",Convert.ToBase64String(top));
+            File.WriteAllBytes(model+".clearance.mdl",[7,8,9]);
+            var size=RefitModLayout.SizeGroup(assetMeta)["Options"]![0]!.AsObject();
+            Check(LayerOptions.Publish(assetMeta,size,root,"game",model),"Missing alternate drape");
+            Check(!LayerOptions.Publish(assetMeta,size,root,"game",model),"Repeated publish changed the alternate");
+            RefitModLayout.NormalizeGenerated(assetMeta);
+            string? profile=LayerOptions.Read(assetMeta,"Medium | Medium","shape",root);
+            Check(LayerOptions.HasAlternate(assetMeta,"Medium | Medium","shape",root),"Missing saved clearance model");
+            Check(!LayerOptions.HasAlternate(assetMeta,"Medium | Medium","other",root),"Wrong body matched");
+            Check(LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Missed garment overlap");
+            Check(!LayerDrape.Needed(profile,null),"Bare legs requested clearance");
+            for(int i=0;i<8;i++)lower[cells+i]=144;
+            Check(!LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Clear pair requested clearance");
+            Check(!RefitStorage.HasManualEdits(assetMeta,root),"Clearance asset classified as an edit");
             File.WriteAllBytes(Path.Combine(root,"one.mdl"),[4,5,6]);
             Check(RefitStorage.HasManualEdits(assetMeta,root),"Manually edited generated model was not protected");
         }

@@ -269,9 +269,14 @@ internal sealed partial class EquipRefits : IDisposable
         winningFamilySources.Clear();
         resolvedSources.Clear();
         sourceBodyRevision=null;
-        if(SyncOptions(root,id,shape,preset)) { drawing=true; return null; }
         var tree = pi.GetIpcSubscriber<ushort[],Dictionary<string,HashSet<string>>?[]>("Penumbra.GetGameObjectResourcePaths.V5")
             .InvokeFunc([0]).FirstOrDefault();
+        var wornFits=tree?.Where(row=>Path.IsPathFullyQualified(row.Key)&&row.Value.Any(p=>p.EndsWith("_top.mdl",StringComparison.OrdinalIgnoreCase)||p.EndsWith("_dwn.mdl",StringComparison.OrdinalIgnoreCase)))
+            .Select(row=>Path.GetRelativePath(root,row.Key).Split(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)[0])
+            .Where(d=>d.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal)&&
+                (d.EndsWith("_top",StringComparison.Ordinal)||d.EndsWith("_dwn",StringComparison.Ordinal)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if(SyncOptions(root,id,shape,preset,wornFits)) { drawing=true; return null; }
         if (tree == null || !tree.Values.Any(paths => paths.Any(p => p.StartsWith("chara/equipment/", StringComparison.Ordinal) && p.EndsWith(".mdl", StringComparison.Ordinal))))
         {
             drawing = true;
@@ -388,7 +393,36 @@ internal sealed partial class EquipRefits : IDisposable
         return(shape,RefitModLayout.SizeFromPreset(preset));
     }
 
-    private bool SyncOptions(string root,Guid collection,string? shape,string? preset)
+    private readonly Dictionary<string,(string Size,string Profile,bool Alternate)> layerFits=new(StringComparer.OrdinalIgnoreCase);
+    private string lastPair="",activeClearance="";
+    internal Func<Guid,string,string,bool?>? WardrobeLayer { get; init; }
+    internal void RefreshLayers()=>synced="";
+
+    // Size synchronization loads the profiles once. Swapping lower garments
+    // subsequently only compares the two worn profiles and switches a setting.
+    private bool SelectLayers(Guid collection,HashSet<string>? worn,bool refresh=false)
+    {
+        string next="";
+        if(worn!=null)
+        {
+            var bottom=worn.FirstOrDefault(d=>d.EndsWith("_dwn",StringComparison.Ordinal)&&layerFits.ContainsKey(d)&&!ProtectedOverride(d));
+            if(bottom!=null)
+                next=worn.FirstOrDefault(d=>layerFits.TryGetValue(d,out var top)&&top.Alternate&&
+                    LayerDrape.Needed(top.Profile,layerFits[bottom].Profile))??"";
+        }
+        bool changed=false;
+        if(refresh||activeClearance!=next)
+            foreach(var (dir,fit) in layerFits)
+                if(fit.Alternate&&(refresh||dir==activeClearance||dir==next))
+                {
+                    var selected=fit.Size+(dir==next?LayerOptions.Suffix:"");
+                    changed|=WardrobeLayer?.Invoke(collection,dir,selected)??ApplySettings(collection,dir,selected);
+                }
+        activeClearance=next;
+        return changed;
+    }
+
+    private bool SyncOptions(string root,Guid collection,string? shape,string? preset,HashSet<string>? worn=null)
     {
         string key=root+"|"+collection+"|"+shape+"|"+priority+"|"+classifications.Generation+"|"+runtime.Generation;
         bool changed=false;
@@ -423,7 +457,16 @@ internal sealed partial class EquipRefits : IDisposable
             (!GeneratedFit(p.Key) || p.Key.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal)))
             .OrderBy(p=>p.Key).Select(p=>p.Key+p.Value.Priority+JsonSerializer.Serialize(p.Value.Options))));
         key+="|custom:"+customCurrent.CatalogRevision;
-        if(key==synced) return false;
+        string pairKey=worn==null?"":string.Join('|',worn.Order());
+        if(key==synced)
+        {
+            if(lastPair==pairKey)return false;
+            changed=SelectLayers(collection,worn);
+            lastPair=pairKey;
+            if(changed)RequestRedraw();
+            return changed;
+        }
+        layerFits.Clear();
         foreach(string directory in mods.Keys.Where(d=>d.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal)))
             changed|=SyncStandaloneSize(root,collection,directory,shape,preset);
         foreach(var dir in mods.Keys.Where(s=>s.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal) || familyStates.ContainsKey(s)))
@@ -463,8 +506,21 @@ internal sealed partial class EquipRefits : IDisposable
                     break;
                 }
             }
+            if(selected!=null&&shape!=null&&!ProtectedOverride(dir)&&dir.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal))
+            {
+                var folder=Path.Combine(root,dir);
+                var node=JsonNode.Parse(meta.GetRawText())!.AsObject();
+                if(LayerOptions.Read(node,selected,shape,folder) is {} profile)
+                {
+                    bool alternate=dir.EndsWith("_top",StringComparison.Ordinal)&&LayerOptions.HasAlternate(node,selected,shape,folder);
+                    layerFits[dir]=(selected,profile,alternate);
+                    if(alternate)continue;
+                }
+            }
             changed |= ApplySettings(collection,dir,selected,fitPriority);
         }
+        changed|=SelectLayers(collection,worn,true);
+        lastPair=pairKey;
         synced=key;
         if(changed) RequestRedraw();
         return changed;
@@ -662,7 +718,7 @@ internal sealed partial class EquipRefits : IDisposable
                 if (!File.Exists(output))
                 {
                     if (failures.Contains(key)) { errors.Add((item.Path, "Previously declined for this shape. Retry declined fits is available in the refit queue.")); continue; }
-                    var result=SolveVanilla(request,item,token);
+                    var result=SolveVanilla(request,item,token,layerCache:output);
                     token.ThrowIfCancellationRequested();
                     Write(output,result);
                 }
@@ -720,7 +776,7 @@ internal sealed partial class EquipRefits : IDisposable
     }
 
     private byte[] Game(string path) => data.GetFile(path)?.Data ?? throw new FileNotFoundException(path);
-    private byte[] SolveVanilla(Snapshot request,Item item,CancellationToken token,CustomFitBundle? chosen=null,CustomFitVariant? variant=null)
+    private byte[] SolveVanilla(Snapshot request,Item item,CancellationToken token,CustomFitBundle? chosen=null,CustomFitVariant? variant=null,string? layerCache=null)
     {
         token.ThrowIfCancellationRequested();
         var selected=new Dictionary<string,string>();var originals=new Dictionary<string,string>();
@@ -746,6 +802,11 @@ internal sealed partial class EquipRefits : IDisposable
                 originals[slot]=file;
             }
             var worker=item.Runtime;
+            if(layerCache!=null)worker=worker with {SaveLayers=(profile,alternate)=>
+            {
+                if(alternate!=null)Write(layerCache+".clearance.mdl",alternate);
+                Write(layerCache+".profile",Encoding.ASCII.GetBytes(profile));
+            }};
             var vanilla=Game(item.Path);
             if(selection.Layout=="female" && item.Race==selection.Race && item.Slot=="_dwn" &&
                item.CustomRevision.Length!=0 && request.Custom.Match(item.Path,"vanilla",vanilla) is {} authored)
@@ -843,7 +904,8 @@ internal sealed partial class EquipRefits : IDisposable
             var morphOption=RefitModLayout.SizeGroup(morphMeta)["Options"]!.AsArray().OfType<JsonObject>().Single(o=>o["Name"]?.GetValue<string>()==option);
             string priorMorph=morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null";
             morphOption["AetherformGeometryMorph"]=snapshot.Morph==null?null:JsonSerializer.SerializeToNode(snapshot.Morph);
-            if(priorMorph!=(morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null")){ManagedBody.Write(meta,morphMeta);added=true;}
+            bool layersChanged=(background||!File.Exists(legacy))&&LayerOptions.Publish(morphMeta,morphOption,folder,item.Output,fit.Model);
+            if(layersChanged||priorMorph!=(morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null")){ManagedBody.Write(meta,morphMeta);added=true;}
             if (!mods.ContainsKey(dir))
             {
                 Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(dir));
@@ -851,6 +913,7 @@ internal sealed partial class EquipRefits : IDisposable
             else if (added)
                 PenumbraReload.Run(pi,dir);
             PlaceRefit(snapshot.Root,dir,"vanilla",force:true);
+            synced="";
             if(!background)ApplySettings(snapshot.Collection,dir,option);
         }
         if(background)return;
