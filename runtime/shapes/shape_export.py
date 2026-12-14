@@ -186,6 +186,9 @@ def export(shape,job,output,movement=None):
         analysis,geometry=analyze(read_source(snapshot),read_body_map(job/'stock.gz'),infer_body_carriers=False)
         movement=dict(analysis=analysis,geometry=geometry)
     info['movement']=apply_movement(data,s,**movement)
+    if slot=='_top' and key=='female':
+        from chest_motion import follow_chest
+        info['movement']['chestGroups']=follow_chest(data,body)
     # Restore render-body normals at the final cut addresses. Preserve
     # garment shading splits while following the last clearance adjustment.
     from normal_transfer import update_skin, update_cloth

@@ -49,6 +49,10 @@ internal static class RefitStorageCheck
             Check(!LayerOptions.HasAlternate(assetMeta,"Medium | Medium","other",root),"Wrong body matched");
             Check(LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Missed garment overlap");
             Check(!LayerDrape.Needed(profile,null),"Bare legs requested clearance");
+            for(int i=0;i<8;i++)lower[cells+i]=158;
+            Check(LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Missed tight moving pair");
+            for(int i=0;i<8;i++)lower[cells+i]=157;
+            Check(!LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Sufficient movement margin");
             for(int i=0;i<8;i++)lower[cells+i]=144;
             Check(!LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Clear pair requested clearance");
             Check(!RefitStorage.HasManualEdits(assetMeta,root),"Clearance asset classified as an edit");

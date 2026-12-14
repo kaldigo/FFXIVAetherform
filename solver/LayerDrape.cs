@@ -7,6 +7,8 @@ namespace Aetherform.Geometry;
 // All dimensions are millimetres in the common body space, before racial bake.
 public static class LayerDrape
 {
+    // Small allowance for motion and the loss of local clearance during smoothing.
+    const float ClearanceMarginMm=3f;
     const int Rays=64, Rows=32, Count=Rays*Rows;
     public const int AlternateProfileLength=Count*4;
     static readonly Vector2[] Directions=Enumerable.Range(0,Rays)
@@ -95,7 +97,7 @@ public static class LayerDrape
             if(original[i]==0||natural[i]==0||oldBody[i]==0||newBody[i]==0)continue;
             float gap=original[i]-oldBody[i];
             if(gap<2)continue;
-            field[i]=Math.Clamp(newBody[i]+gap+1-natural[i],0,32);
+            field[i]=Math.Clamp(newBody[i]+gap+ClearanceMarginMm-natural[i],0,32);
         }
         for(int i=Rays;i<Count;i++)field[i]=Math.Max(field[i],field[i-Rays]-.45f);
         for(int pass=0;pass<22;pass++)
@@ -181,7 +183,8 @@ public static class LayerDrape
         {
             if(a[i]==0||b[i]==0||a[Count+i]==0||b[Count+i]==0)continue;
             int gap=a[i]-b[i],now=a[Count+i]-b[Count+i],extra=a[Count*2+i]-a[Count+i];
-            if(now<Math.Min(0,gap)&&extra>=2&&++improved>=3)return true;
+            // Include tight positive gaps where movement can consume the margin.
+            if(now<Math.Min((int)ClearanceMarginMm,gap)&&extra>=2&&++improved>=3)return true;
         }
         return false;
     }

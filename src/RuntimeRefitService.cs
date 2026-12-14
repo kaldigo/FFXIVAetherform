@@ -142,6 +142,12 @@ internal sealed class RuntimeRefitService : IDisposable
                 string modelPath=Path.Combine(job,"output","native","fit.mdl");byte[] bytes=File.ReadAllBytes(modelPath);
                 if(Hash(bytes)!=nativeReport.GetProperty("outputSha256").GetString()||Hash(source)!=nativeReport.GetProperty("sourceSha256").GetString()||!nativeReport.GetProperty("readback").GetProperty("weightsAndSubmeshMasksVerified").GetBoolean())throw new InvalidDataException("Native parent output failed verification");
                 token.ThrowIfCancellationRequested();
+                if(selection?.Layout=="female" && slot=="_top" && targets.TryGetValue("_dwn",out var lowerBody))
+                {
+                    try { bytes=SkirtMotion.Apply(bytes,modelPath,lowerBody,job,start,token); }
+                    catch(Exception ex) when(ex is not OperationCanceledException)
+                    { warning($"Skirt motion unavailable for {gamePath}: {ex.Message}"); }
+                }
                 if(entry.SaveLayers is {} save && selection!=null && slot is "_top" or "_dwn")
                 {
                     try

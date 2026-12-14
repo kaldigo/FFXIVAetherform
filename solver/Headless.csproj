@@ -8,6 +8,7 @@
     <DalamudDir Condition="'$(DalamudDir)' == ''">$(AppData)/XIVLauncher/addon/Hooks/dev</DalamudDir>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="skirt_samples.npz" LogicalName="Aetherform.skirt_samples.npz" />
     <EmbeddedResource Include="CustomAnchors/*.npz" LogicalName="Aetherform.anchor.%(Filename).npz" />
     <EmbeddedResource Include="../runtime/shapes/*.py;../runtime/shapes/*.json" LogicalName="Aetherform.shape.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../assets/geometry-morph-rig.json" LogicalName="Aetherform.geometry-morph-rig.json" />
@@ -21,7 +22,7 @@
   </ItemGroup>
   <Target Name="FingerprintResolver" BeforeTargets="AssignTargetPaths">
     <ItemGroup>
-      <ResolverInput Include="*.cs;CustomAnchors/*.npz;SkinRoutes/*.gz;WrapSizes/*.gz;*.map.gz;../runtime/shapes/*.py;../runtime/shapes/*.json;../assets/geometry-morph-rig.json;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll;../src/RefitIndexMaps.cs" />
+      <ResolverInput Include="*.cs;skirt_samples.npz;CustomAnchors/*.npz;SkinRoutes/*.gz;WrapSizes/*.gz;*.map.gz;../runtime/shapes/*.py;../runtime/shapes/*.json;../assets/geometry-morph-rig.json;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll;../src/RefitIndexMaps.cs" />
     </ItemGroup>
     <GetFileHash Files="@(ResolverInput)" Algorithm="SHA256">
       <Output TaskParameter="Items" ItemName="ResolverHashes" />
