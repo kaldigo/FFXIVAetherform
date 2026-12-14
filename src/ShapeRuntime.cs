@@ -115,7 +115,7 @@ internal sealed partial class ShapeRuntime
             if(!Directory.Exists(output)||!Directory.Exists(physics))
             {
                 using(var zip=Resource("movement.zip"))ZipFile.ExtractToDirectory(zip,tools);
-                foreach(string script in new[]{"generate107.py","regional.py","stomach.py","legacy.npz"})
+                foreach(string script in new[]{"generate107.py","leg_boundaries.py","regional.py","stomach.py","legacy.npz"})
                 {
                     using var input=Resource(script);
                     Aether.IO.AtomicFile.Write(Path.Combine(tools,script),outputStream=>input.CopyTo(outputStream));
@@ -147,6 +147,9 @@ internal sealed partial class ShapeRuntime
                 if(source!=null){Directory.Move(result,destination);return;}
                 foreach(string slot in new[]{"_top","_dwn"})
                     Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(result,slot+".mdl"),ShapeModel.Build(template,Path.Combine(result,slot)));
+                // Keep the solver chart stable. Only the in-game draw needs EQP cuts.
+                Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(result,"visible_dwn.mdl"),
+                    ShapeModel.Build(template,Path.Combine(result,"_dwn"),visibleLegs:true));
                 Directory.Move(result,destination);
                 if(combined)Directory.Move(motionResult,physics);
             }
@@ -167,7 +170,7 @@ internal sealed partial class ShapeRuntime
             string code=layout=="female"?"0201":layout=="highlander"?"0301":"0101";
             foreach(string set in new[]{"0000","0279"})
                 foreach(string slot in new[]{"_top","_dwn"})
-                    files[$"chara/equipment/e{set}/model/c{code}e{set}{slot}.mdl"]=Path.Combine(output,slot+".mdl");
+                    files[$"chara/equipment/e{set}/model/c{code}e{set}{slot}.mdl"]=Path.Combine(output,slot=="_dwn"?"visible_dwn.mdl":slot+".mdl");
             if(files.Values.Any(x=>!File.Exists(x)))throw new IOException("Incomplete shape installation");
             Status="Shape ready.";
             return files;

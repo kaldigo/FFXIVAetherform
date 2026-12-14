@@ -8,7 +8,7 @@ public static class ShapeModel
 {
 
     internal sealed record Description(string Material,string[] Bones,Dictionary<string,float[]> Bounds);
-    public static byte[] Build(byte[] raw,string dir)
+    public static byte[] Build(byte[] raw,string dir,bool visibleLegs=false)
     {
         var Bounds=new Dictionary<string,byte[]>();
         var desc=JsonSerializer.Deserialize<Description>(File.ReadAllBytes(Path.Combine(dir,"layout.json")))!;
@@ -28,7 +28,7 @@ public static class ShapeModel
         decl[10]=decl[18]=17;decl[17]=20;
         var palette=src.BoneTables[BitConverter.ToUInt16(body,h+14)].Select(i=>src.BoneNames[i]).ToList();
         var map=desc.Bones.Select(n=>checked((byte)palette.IndexOf(n))).ToArray();
-        byte[] Get(string name)=>File.ReadAllBytes(Path.Combine(dir,name));
+        byte[] Get(string name)=>File.ReadAllBytes(Path.Combine(dir,visibleLegs?"visible-"+name:name));
         var stream=Get("positions.bin");
         int count=stream.Length/28;
         for(int i=0;i<count;i++)
@@ -45,6 +45,20 @@ public static class ShapeModel
         var ranges=new (int,int)[BitConverter.ToUInt16(body,h+12)];
         ranges[0]=(0,indices.Length);
         for(int i=1;i<ranges.Length;i++)ranges[i]=(indices.Length,0);
+        if(visibleLegs)
+        {
+            var counts=Get("counts.bin");
+            if(counts.Length!=12||ranges.Length<3||count>ushort.MaxValue)throw new InvalidDataException("Leg visibility layout");
+            int start=0;
+            for(int i=0;i<3;i++)
+            {
+                int size=BitConverter.ToInt32(counts,i*4);
+                if(size<=0||size%3!=0)throw new InvalidDataException("Leg visibility range");
+                ranges[i]=(start,size);
+                start=checked(start+size);
+            }
+            if(start!=indices.Length)throw new InvalidDataException("Leg index count");
+        }
         var draw=new LodMeshWriter.Draw(0,count,[stream,Get("attributes.bin"),[]],indices,ranges,
             new Dictionary<string,(ushort,ushort)[]>(),decl,[28,24,0,body[h+35]]);
         var result=LodMeshWriter.Replace(body,[draw]);
@@ -55,6 +69,23 @@ public static class ShapeModel
         // The original torso's first visibility flag must not hide the entire new draw.
         int first=BitConverter.ToUInt16(result,parsed.MeshStart+10);
         Array.Clear(result,parsed.SubmeshStart+16*first+8,4);
+        if(visibleLegs)
+        {
+            // The stock torso template has three seven-character attribute
+            // names. Reuse its slots without changing the string offsets.
+            int table=parsed.MeshStart+36;
+            int names=parsed.DeclEnd+8;
+            if(BitConverter.ToUInt16(result,parsed.Mh+6)!=3)throw new InvalidDataException("Unexpected leg template");
+            for(int i=0;i<3;i++)
+            {
+                int at=names+BitConverter.ToInt32(result,table+4*i);
+                var old=System.Text.Encoding.ASCII.GetString(result,at,7);
+                if(old is not ("atr_nek" or "atr_hij" or "atr_ude"))throw new InvalidDataException("Unexpected template attribute "+old);
+                if(i<2)System.Text.Encoding.ASCII.GetBytes(i==0?"atr_hiz":"atr_sne").CopyTo(result,at);
+            }
+            for(int i=0;i<ranges.Length;i++)
+                BitConverter.GetBytes(i==1?1:i==2?2:0).CopyTo(result,parsed.SubmeshStart+16*(first+i)+8);
+        }
         var hair=Path.Combine(dir,"..","hair","_dwn");
         return Path.GetFileName(dir)=="_dwn"&&Directory.Exists(hair)?AddHair(result,hair):result;
     }

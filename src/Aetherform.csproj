@@ -20,6 +20,7 @@
     <EmbeddedResource Include="../assets/tiramisu-sources.bin" LogicalName="Aetherform.tiramisu-sources"/>
     <EmbeddedResource Include="../assets/motion.json.gz" LogicalName="Aetherform.motion.json.gz"/>
     <EmbeddedResource Include="../assets/mark.png" LogicalName="Aetherform.mark.png"/>
+    <EmbeddedResource Include="../runtime/shapes/leg_boundaries.py" LogicalName="Aetherform.movement.leg_boundaries.py" />
     <EmbeddedResource Include="../runtime/movement/*" LogicalName="Aetherform.movement.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../assets/shapes.json" LogicalName="Aetherform.shapes"/>
     <EmbeddedResource Include="../assets/body-release.json" LogicalName="Aetherform.body-release.json"/>

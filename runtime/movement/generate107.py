@@ -107,6 +107,8 @@ if len(sys.argv) in (5,7):
             groups[-1]='top'
             m['triangles']=np.vstack((m['triangles'],m['triangles'][:1]))
             generate.target_reference(out/'hair',key,m,groups)
+    from leg_boundaries import bare
+    bare(out/'_dwn',key)
 if len(sys.argv)>5:
     if len(sys.argv)==7:
         folder=out

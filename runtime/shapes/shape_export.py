@@ -131,6 +131,9 @@ def export(shape,job,output,movement=None):
         if not len(src):continue
         ids=np.flatnonzero(low['sourcePart']==mid)
         is_skin=features['materialRoles'][str(int(low['material'][ids[0]]))]['role']=='skin'
+        # Boot skin is an authored foot fragment outside the torso/leg atlas.
+        # Retain its native material, UV and bone binding.
+        if slot=='_sho':is_skin=False
         draw=dict(mesh=mid,skin=is_skin,faces=[])
         rows.append(draw)
         native_tri=np.frombuffer(raw,'<u2',mesh['indexCount'],mesh['indexOffset']).reshape(-1,3)
@@ -171,6 +174,10 @@ def export(shape,job,output,movement=None):
         else:
             info['skin']=male_skin(draw,slot,body,fit,atlas,high,low,refs)
         if not info['skin']['replaced']:raise ValueError(info['skin'])
+        if slot=='_dwn':
+            from leg_boundaries import replacement
+            replacement(draw,s,request['body'],order,key)
+            info['skin']['triangles']=len(draw['faces'])
         # The worker can add vertices after reconstruction. Allocate skin
         # groups beyond the final garment range, including overlay splits.
         base=len(x)
