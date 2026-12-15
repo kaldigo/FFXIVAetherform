@@ -101,6 +101,8 @@ public sealed partial class Plugin : IDalamudPlugin
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Subscribe(Reset);
         bodyReleaseCheck=background.Track(BodySetup.AvailableRelease(downloadLifetime.Token));
         RegisterWardrobe();
+        pi.GetIpcProvider<string[]>("Aetherform.GetSyncResourceRoots.V1")
+            .RegisterFunc(()=>SyncResources.Roots(config,appearance?.Root));
         pi.GetIpcProvider<long>("Aetherform.GetSyncRevision.V1").RegisterFunc(GetSyncRevision);
         framework.Update += Tick;
     }
@@ -437,6 +439,7 @@ public sealed partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenConfigUi -= Open;
         Recover(()=>commands.RemoveHandler("/aetherform"));
         Recover(()=>pi.GetIpcProvider<long>("Aetherform.GetSyncRevision.V1").UnregisterFunc());
+        Recover(()=>pi.GetIpcProvider<string[]>("Aetherform.GetSyncResourceRoots.V1").UnregisterFunc());
         Recover(DisposeWardrobe);
         Recover(DisposeAppearance);
         foreach (var id in active.Keys.Union(bodyActive.Keys).ToArray())

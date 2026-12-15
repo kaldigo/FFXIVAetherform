@@ -104,6 +104,24 @@ internal sealed class SyncRevision
     }
 }
 
+// Only existing local assets are candidates. No presets, peer-provided paths,
+// executable tools, or instructions to generate a missing file cross this IPC.
+internal static class SyncResources
+{
+    internal static string[] Roots(string config,string? catalogue)
+    {
+        var roots=new List<string>();
+        if(catalogue!=null)roots.Add(catalogue);
+        roots.Add(Path.Combine(config,"appearance","generated"));
+        roots.Add(Path.Combine(config,"physics"));
+        roots.Add(Path.Combine(config,"geometry-morphs"));
+        roots.Add(Path.Combine(config,"refits","Vanilla","Aetherform"));
+        roots.Add(Path.Combine(config,"refits","YAB-Rue","Aetherform"));
+        roots.Add(Path.Combine(config,"shapes-103"));
+        return roots.ToArray();
+    }
+}
+
 internal sealed class RedrawQueue
 {
     private readonly HashSet<Guid> pending=[];

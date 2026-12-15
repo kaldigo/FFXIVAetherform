@@ -13,6 +13,12 @@ internal static class PluginWorkCheck
             return ignoreTemporary;
         }
         Check(ModSettings.Read(a,"AF",true,Read)&&!ModSettings.Read(a,"AF",false,Read),"Temporary settings leaked into persistent snapshot");
+        var root=Path.GetFullPath("af-test-config");
+        var catalogue=Path.Combine(root,"appearance","assets","example");
+        var roots=SyncResources.Roots(root,catalogue);
+        Check(roots.Length==7&&roots[0]==catalogue&&roots.All(path=>path.StartsWith(root+Path.DirectorySeparatorChar)),
+            "Unexpected sync resource scope");
+        Check(!SyncResources.Roots(root,null).Contains(catalogue),"Unloaded catalogue exposed");
         var sync=new SyncRevision();
         var initial=sync.Read(a,false);
         Check(initial>0&&sync.Read(a,true)<0,"Busy publication exposed to sync");
