@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Coordinates player appearance updates with AetherSync so capture can wait for body, appearance and equipped refit work to settle. Adds optional local diagnostics for tracking appearance changes and redraws.')
+                Changelog='Lets compatible AetherSync clients find existing local appearance, shape, physics, morph and clothing files for exact content matching. No new models are generated during sync.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
