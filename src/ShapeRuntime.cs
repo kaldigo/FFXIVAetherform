@@ -28,6 +28,7 @@ internal sealed partial class ShapeRuntime
         return axis.Choices.Contains(value)?value:axis.Default;
     }
     private readonly SemaphoreSlim gate=new(1);
+    internal PluginWork? Workers { get; set; }
     private readonly Dictionary<string,Task<Dictionary<string,string>>> jobs=[];
     internal volatile string Status="";
     private long retry;
@@ -65,7 +66,8 @@ internal sealed partial class ShapeRuntime
             retry=0;
         }
         var raw=template();
-        jobs[jobKey]=Task.Run(()=>Build(Path.Combine(config,"shapes-103"),layout,key,python,raw,json,motion,token),token);
+        var task=Task.Run(()=>Build(Path.Combine(config,"shapes-103"),layout,key,python,raw,json,motion,token),token);
+        jobs[jobKey]=Workers?.Track(task)??task;
         return null;
     }
     private async Task Install(string root,string name,CancellationToken token)

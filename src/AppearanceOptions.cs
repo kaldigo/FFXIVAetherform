@@ -9,6 +9,11 @@ internal enum OverlayMethod { Texture, Shader }
 // Legacy scopes remain readable for migration. Active targets are persistent IDs.
 internal sealed class MiqoteOptions
 {
+    internal MiqoteOptions Copy()=>new()
+    {
+        Tails=Tails,Ears=Ears,ReplacementEars=ReplacementEars,HighlightTips=HighlightTips,
+        TailCollections=TailCollections?.ToList(),EarCollections=EarCollections?.ToList()
+    };
     public AppearanceScope Tails { get; set; }
     public AppearanceScope Ears { get; set; }
     public List<Guid>? TailCollections { get; set; }

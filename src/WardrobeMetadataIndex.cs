@@ -5,13 +5,19 @@ namespace Aetherform;
 
 // Writers may replace an unchanged manifest when responding to a collection event.
 // Timestamps identify files to reread, not changes to the appearance itself.
-internal sealed class WardrobeMetadataIndex
+internal sealed partial class WardrobeMetadataIndex
 {
     private sealed record Cached(long Stamp,long Length,string Hash);
     private readonly Dictionary<string,Cached> files=new(StringComparer.OrdinalIgnoreCase);
     internal string Revision(string root,IEnumerable<string> directories)
     {
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result=Revision(root,directories,seen);
+        foreach(var path in files.Keys.Where(p=>!seen.Contains(p)).ToArray())files.Remove(path);
+        return result;
+    }
+    private string Revision(string root,IEnumerable<string> directories,HashSet<string> seen)
+    {
         var signature=new StringBuilder();
         foreach(string directory in directories.Order(StringComparer.Ordinal))
         {
@@ -34,7 +40,6 @@ internal sealed class WardrobeMetadataIndex
                 signature.Append(Path.GetFileName(file)).Append('\0').Append(hash).Append('\0');
             }
         }
-        foreach(string file in files.Keys.Where(file=>!seen.Contains(file)).ToArray())files.Remove(file);
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(signature.ToString())));
     }
 }

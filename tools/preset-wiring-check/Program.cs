@@ -108,9 +108,10 @@ try
     var plugin=RuntimeHelpers.GetUninitializedObject(T("Plugin"));var profiles=New("Profiles");Prop(profiles,"Presets",book);
     Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
-    foreach(string name in new[]{"active","bodyActive","versions"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
+    foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
     Field(plugin,"downloadLifetime",new CancellationTokenSource());
-    foreach(string field in new[]{"pendingCollections","preparingBodies","preparedBodies","beforeStage","wardrobeSets"})
+    Field(plugin,"log",DispatchProxy.Create(T("Plugin").GetField("log",flags)!.FieldType,typeof(SilentLog)));
+    foreach(string field in new[]{"preparingBodies","preparedBodies","beforeStage","wardrobeSets"})
         Field(plugin,field,Activator.CreateInstance(T("Plugin").GetField(field,flags)!.FieldType));
     var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"failures",New("RefitDeclines"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
     var declined=New("RefitDeclines");Field(fits,"failures",declined);
@@ -147,6 +148,10 @@ try
     var refitTargets=(Dictionary<string,Dictionary<string,string>>)fits.GetType().GetField("choices",flags)!.GetValue(fits)!;
     Check(refitTargets["_top"]["Yiggle - Large"].EndsWith("large.mdl"),"Refits lost their body-model targets when native settings pages were removed.");
     var pageFreeMetadata=File.ReadAllBytes(metadataPath);
+    long MetadataReads()=>(long)T("Plugin").GetField("metadataReads",flags)!.GetValue(plugin)!;
+    var reads=MetadataReads();
+    for(int n=0;n<20;n++)Call(plugin,"LoadBodyChoices",root);
+    Check(reads==MetadataReads(),"Unchanged body metadata was parsed again.");
     Call(plugin,"DiscardPreset");
     object Editing()=>Get(plugin,"Editing");
     void Drain()
@@ -159,7 +164,7 @@ try
             else foreach(var id in pending.ToArray())Call(plugin,"Sync",id,false);
         }
         Check(pending.Count==0,"Body publication did not complete.");
-        Field(plugin,"redrawAfter",0L);
+        Field(T("Plugin").GetField("redrawQueue",flags)!.GetValue(plugin)!,"after",0L);
         Call(plugin,"FlushRedraws");
     }
     void Apply(){Call(plugin,"ApplyPresets");Drain();}
@@ -204,10 +209,26 @@ try
     ((Dictionary<string,string>)Get(Editing(),"Shapes"))["shape:f:breast:size"]="M";state.FailCollection=b;bool rejected=false;
     try{Apply();}catch(InvalidOperationException){rejected=true;}
     Check(rejected&&File.ReadAllBytes(Path.Combine(directory,"aetherform-settings.json")).SequenceEqual(beforeRecord)&&File.ReadAllBytes(metadataPath).SequenceEqual(beforeMetadata)&&JsonSerializer.Serialize(Get(profiles,"Presets"))==beforeBook&&beforeMods.All(p=>state.Mods[p.Key].Same(p.Value)),"A rejected Apply did not restore metadata, preset settings and every affected mod.");
+    state.FailCollection=b;state.RejectRestore=true;rejected=false;
+    try{Apply();}catch(InvalidOperationException ex){rejected=ex.Message.Contains("error 5");}
+    Check(rejected&&!state.RejectRestore&&JsonSerializer.Serialize(Get(profiles,"Presets"))==beforeBook&&
+        new[]{a,b}.All(id=>state.Paths[id]["chara/equipment/e0000/model/c0201e0000_top.mdl"].EndsWith("large.mdl")),
+        "Recovery failure interrupted rollback or replaced the primary exception.");
     Call(plugin,"DiscardPreset");Check(Get(Editing(),"Shapes") is Dictionary<string,string> restored&&restored["shape:f:breast:size"]=="L","Discard kept rejected edits.");
     var editedBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;ResetCalls();Apply();
     Check(!state.Mods[(a,"AF")].Enabled&&state.Mods[(b,"AF")].Enabled&&Count("physics-remove")==1&&((HashSet<Guid>)Get(profiles,"RefitDisabled")).Contains(a),"Disabled collection did not stop its body, physics and refits independently.");
     Check(File.ReadAllBytes(Path.Combine(directory,"finger.mtrl")).SequenceEqual(material),"Apply changed a source material.");
+    var switchBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;
+    var originalId=(Guid)Get(Editing(),"Id");
+    var targetId=(Guid)Get(Call(switchBook,"Add","Switch target",Editing())!,"Id");
+    Call(plugin,"SelectPreset",originalId);
+    Prop(Get(Editing(),"Nails"),"Finger1","#123ABC");
+    var switchResult=Call(plugin,"ApplyAndSwitch",targetId)!.ToString();
+    Check(switchResult=="Preparing"&&(Guid)Get(Editing(),"Id")==originalId,"Switched before publication");
+    Drain();
+    Check((Guid)Get(Editing(),"Id")==targetId,"Successful publication did not finish the requested switch");
+    Call(plugin,"SelectPreset",originalId);
+    Console.WriteLine("Apply and switch waited for staged body publication.");
     // Exercise the real global contract and source suspension used by native
     // wardrobe previews. No renderer or game assets are needed at this boundary.
     Field(plugin,"appearance",RuntimeHelpers.GetUninitializedObject(T("AppearanceAssets")));
@@ -279,17 +300,21 @@ try
     Field(plugin,"collections",new Dictionary<Guid,string>());
     Field(plugin,"appearanceCollections",new HashSet<Guid>());Field(plugin,"appearancePublished",new Dictionary<Guid,Dictionary<string,string>>());
     Field(plugin,"wardrobeCatalogueAt",long.MaxValue);Field(plugin,"wardrobeRevision","test");
-    Field(plugin,"appearanceRevision","");Field(plugin,"appearancePending","");Field(plugin,"wardrobeNativeFiles",new Dictionary<string,string>());
+    Field(plugin,"nextInputCheck",long.MaxValue);Field(plugin,"wardrobeNativeFiles",new Dictionary<string,string>());
     Field(plugin,"downloadLifetime",new CancellationTokenSource());
     Field(plugin,"log",DispatchProxy.Create(T("Plugin").GetField("log",flags)!.FieldType,typeof(SilentLog)));
-    Call(plugin,"PollAppearance",root);
-    var jobField=T("Plugin").GetField("appearanceJob",flags)!;
-    ((Task)jobField.GetValue(plugin)!).GetAwaiter().GetResult();
-    var resultType=jobField.FieldType.GetGenericArguments()[0];
+    Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Personal"}});
+    Prop(miqote,"TailCollections",new List<Guid>{a});
+    var jobs=(IDictionary)T("Plugin").GetField("appearanceJobs",flags)!.GetValue(plugin)!;
+    void WaitForBuilds(){foreach(object build in jobs.Values)((Task)Get(build,"Task")).GetAwaiter().GetResult();}
+    Call(plugin,"PollAppearance",root);WaitForBuilds();
+    var initial=jobs[a]!;
+    var resultType=Get(initial,"Task").GetType().GetGenericArguments()[0];
     var failedJob=typeof(Task).GetMethods().Single(m=>m.Name=="FromException"&&m.IsGenericMethod).MakeGenericMethod(resultType).Invoke(null,[new IOException("Transient appearance generation failure")])!;
-    jobField.SetValue(plugin,failedJob);Call(plugin,"PollAppearance",root);
-    Check(jobField.GetValue(plugin) is Task retry&&!ReferenceEquals(retry,failedJob),"Failed appearance generation remained stuck on the pending revision.");
-    ((Task)jobField.GetValue(plugin)!).GetAwaiter().GetResult();
+    jobs[a]=New("Plugin+Build",Get(initial,"Key"),failedJob);
+    Call(plugin,"PollAppearance",root);Call(plugin,"PollAppearance",root);
+    Check(jobs[a]!=null&&!ReferenceEquals(Get(jobs[a]!,"Task"),failedJob),"Failed appearance generation remained stuck on the pending revision.");
+    WaitForBuilds();
     Console.WriteLine("Identical-revision appearance generation retries after failure.");
     // Run actual publication with independent multi-collection targets and a live
     // wardrobe overlay. The fake deliberately has no temporary actor binding API.
@@ -300,21 +325,52 @@ try
     Prop(catalogueManifest,"Hashes",new Dictionary<string,string>{{"tail.mdl","fixture"},{"ear.mdl","fixture"}});
     Field(catalogueAssets,"<Root>k__BackingField",root);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Personal"},{b,"Other collection"},{unselected,"Untargeted"}});
-    Field(plugin,"appearanceJob",null);Field(plugin,"appearanceRevision","");Field(plugin,"appearancePending","");
+    jobs.Clear();Field(plugin,"wardrobeLivePresetSource",a);
     Field(plugin,"wardrobeNativeState",new Dictionary<string,string>{{"appearance:overlay-order","[]"}});
     Field(plugin,"wardrobeNativeFiles",new Dictionary<string,string>{{"chara/live-overlay.mtrl",Path.Combine(root,"overlay.mtrl")}});
-    Field(plugin,"wardrobeNativeGlobals",a+"|"+(string)Get(plugin,"NativeWardrobeRevision"));
+    Field(plugin,"wardrobeNativeGlobals",Call(plugin,"LiveRevision",a));
     state.Mods[(a,"Proteus")]=new(true,10,[],false);
-    ResetCalls();Call(plugin,"PollAppearance",root);((Task)jobField.GetValue(plugin)!).GetAwaiter().GetResult();Call(plugin,"PollAppearance",root);
+    ResetCalls();Call(plugin,"PollAppearance",root);WaitForBuilds();Call(plugin,"PollAppearance",root);
     Check(state.Overrides[(a,"Aetherform appearance")].ContainsKey("chara/test-tail.mdl")&&!state.Overrides[(a,"Aetherform appearance")].ContainsKey("chara/test-ear.mdl"),"Tail selection enabled ears in an unselected collection.");
     Check(state.Overrides[(b,"Aetherform appearance")].ContainsKey("chara/test-tail.mdl")&&state.Overrides[(b,"Aetherform appearance")].ContainsKey("chara/test-ear.mdl"),"Multiple selected collections lost tail/ear resources.");
     Check(!state.Overrides.ContainsKey((unselected,"Aetherform appearance")),"Appearance resources leaked into an unselected collection.");
     Check(state.Overrides[(a,"Aetherform appearance")].ContainsKey("chara/live-overlay.mtrl"),"Aetherloom overlays were not published to the persistent player collection.");
     state.Invoke("Penumbra.TrySetMod.V5",[a,"Proteus","",true]);
     int redrawCount=Count("redraw");for(int poll=0;poll<10;poll++)Call(plugin,"PollAppearance",root);
-    Check(jobField.GetValue(plugin)==null&&Count("redraw")==redrawCount,"Steady collection targets kept publishing or redrawing.");
+    Check(jobs.Count==0&&Count("redraw")==redrawCount,"Steady collection targets kept publishing or redrawing.");
     Check(state.Mods[(a,"Proteus")].Enabled,"The persistent player collection stopped accepting Proteus settings.");
     Console.WriteLine("Multiple collection publication, persistent Proteus-compatible player settings, live overlays, untargeted isolation and ten idle polls without redraws passed.");
+    Prop(miqote,"TailCollections",new List<Guid>{a});
+    ResetCalls();Call(plugin,"PollAppearance",root);
+    Check(jobs.Count==1&&jobs.Contains(b),"One collection change rebuilt unrelated appearances.");
+    WaitForBuilds();Call(plugin,"PollAppearance",root);
+    Check(!state.Overrides[(b,"Aetherform appearance")].ContainsKey("chara/test-tail.mdl")&&Count("physics-add")==1,"Unchanged collection republished.");
+    state.FailCollection=a;
+    try{suspend.Invoke(plugin,[a,(Func<int>)(()=>0)]);throw new Exception("Restore failure was hidden");}
+    catch(TargetInvocationException ex)when(ex.InnerException is InvalidOperationException){}
+    Check(!state.Overrides.ContainsKey((a,"Aetherform appearance")),"Restore failure not injected");
+    Call(plugin,"PollAppearance",root);
+    Check(state.Overrides.ContainsKey((a,"Aetherform appearance"))&&jobs.Count==0,"Same-revision publication did not recover");
+    // A collection without an assigned body must use a stable native job key.
+    const string liveContext="Aetherloom.Live";
+    string ApplyLive()=>(string)Call(plugin,"ApplyWardrobe",liveContext,0,
+        """{"$race":"4","$gender":"1","$clan":"7","appearance:overlay-order":"[]"}""","{}")!;
+    var contexts=(IDictionary)T("Plugin").GetField("wardrobeContexts",flags)!.GetValue(plugin)!;
+    var natives=(IDictionary)T("Plugin").GetField("nativeJobs",flags)!.GetValue(plugin)!;
+    string pendingReply=ApplyLive();
+    Check(pendingReply.Contains("Preparing")&&contexts.Count==0&&natives.Count==1,"Live context was mutated during preparation: "+pendingReply);
+    foreach(Task nativeJob in natives.Values)nativeJob.GetAwaiter().GetResult();
+    string appliedReply=ApplyLive();
+    Check(appliedReply==""&&contexts.Contains(liveContext),"Prepared live request did not complete: "+appliedReply);
+    var cachedFiles=(Dictionary<string,string>)T("Plugin").GetField("wardrobeNativeFiles",flags)!.GetValue(plugin)!;
+    Check(cachedFiles.ContainsKey("chara/test-tail.mdl"),"Missing native tail");
+    Call(plugin,"ReleaseWardrobe",liveContext);
+    Check(!contexts.Contains(liveContext)&&ApplyLive()==""&&natives.Count==1,"Identical live request missed the cache");
+    Check(((Dictionary<string,string>)T("Plugin").GetField("wardrobeNativeFiles",flags)!.GetValue(plugin)!).ContainsKey("chara/test-tail.mdl"),"Release cleared the cached native result");
+    Console.WriteLine("Live preparation, release and identical reapply without an assigned preset passed.");
+    Field(plugin,"wardrobeNativeFiles",cachedFiles);Call(plugin,"ResetWardrobe");
+    Check(cachedFiles.Count==1&&T("Plugin").GetField("wardrobeNativeState",flags)!.GetValue(plugin)==null,"Session reset mutated the cached result or retained live state.");
+    Console.WriteLine("Selective appearance publication and wardrobe session invalidation passed.");
     string morphCache=Path.Combine(root,"morph-targets"),top=Path.Combine(root,"body-top.mdl"),bottom=Path.Combine(root,"body-bottom.mdl");
     File.WriteAllText(top,"identity-morph top fixture");File.WriteAllText(bottom,"identity-morph bottom fixture");
     var originalTargets=new Dictionary<string,string>{{"_top",top},{"_dwn",bottom}};
@@ -404,7 +460,7 @@ public sealed record Mod(bool Enabled,int Priority,Dictionary<string,List<string
 public sealed class FakePenumbra(string root,Guid actorCollection,string metadata)
 {
     public string ConfigRoot=>root+"-private";
-    public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public readonly Dictionary<Guid,Dictionary<string,string>> Paths=[];public readonly Dictionary<(Guid,string),Dictionary<string,string>> Overrides=[];public Guid? FailCollection;public bool FailReload;public bool RequireDetachedReload;
+    public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public readonly Dictionary<Guid,Dictionary<string,string>> Paths=[];public readonly Dictionary<(Guid,string),Dictionary<string,string>> Overrides=[];public Guid? FailCollection;public bool FailReload;public bool RejectRestore;public bool RequireDetachedReload;
     private void Merge(Guid id)
     {
         var merged=new Dictionary<string,string>();foreach(var pair in Overrides.Where(p=>p.Key.Item1==id))foreach(var file in pair.Value)merged[file.Key]=file.Value;
@@ -412,6 +468,8 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
     }
     public object? Invoke(string label,object?[] args)
     {
+        if(label=="Penumbra.ResolvePaths")return (0,(string[])args[1]!,Array.Empty<string[]>());
+        if(label=="Penumbra.RemoveAllTemporaryModSettings.V5")return 0;
         if(label=="Penumbra.GetModDirectory")return root;
         if(label=="Penumbra.GetAvailableModSettings.V5")return (IReadOnlyDictionary<string,(string[],int)>)JsonNode.Parse(File.ReadAllBytes(metadata))!["Groups"]!.AsArray().ToDictionary(g=>g!["Name"]!.GetValue<string>(),g=>(g!["Options"]!.AsArray().Select(o=>o!["Name"]!.GetValue<string>()).ToArray(),0));
         if(label=="Penumbra.GetCollections.V5")return Mods.Keys.Select(k=>k.Item1).Distinct().Append(Guid.Empty).ToDictionary(id=>id,id=>id.ToString());
@@ -449,7 +507,7 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
             }
             var updated=state.Copy();updated.Options[group]=options;Mods[key]=updated with{Inherited=false};Calls.Add("option:"+key.Item2);return 0;
         }
-        if(label=="Penumbra.TrySetMod.V5"){Mods[key]=state with{Enabled=(bool)args[3]!,Inherited=false};Calls.Add("enable:"+key.Item2);return 0;}
+        if(label=="Penumbra.TrySetMod.V5"){if(RejectRestore){RejectRestore=false;return 7;}Mods[key]=state with{Enabled=(bool)args[3]!,Inherited=false};Calls.Add("enable:"+key.Item2);return 0;}
         if(label=="Penumbra.TrySetModPriority.V5"){Mods[key]=state with{Priority=(int)args[3]!,Inherited=false};return 0;}
         if(label=="Penumbra.TryInheritMod.V5")
         {

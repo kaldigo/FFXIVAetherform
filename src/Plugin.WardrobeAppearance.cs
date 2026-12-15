@@ -9,6 +9,32 @@ public sealed partial class Plugin
     private Dictionary<string,string> wardrobeNativeFiles=[];
     private Dictionary<string,string> wardrobeNativeBody=[];
     private string wardrobeNativeGlobals="";
+    private InputFiles nativeInputs=new();
+    private long inputRevision,nextInputCheck;
+    private Task<bool>? inputCheck;
+    private string LiveRevision(Guid source)
+    {
+        var book=profiles.Presets;
+        var options=book.Miqote;
+        var preset=book.Assignments.GetValueOrDefault(source) is {} id?book.Items.GetValueOrDefault(id):null;
+        bool ears=options.ReplacementEars&&AppearanceTarget.Includes(options.EarCollections,source);
+        return JsonSerializer.Serialize(new {source,inputRevision,wardrobeRevision,body,bodyDataRevision,
+            ready=appearance!=null,customiseCatalogueRevision,preset,
+            tails=AppearanceTarget.Includes(options.TailCollections,source),ears,tips=ears&&(preset?.HighlightTips??options.HighlightTips)});
+    }
+    private void CheckNativeInputs()
+    {
+        if(inputCheck is {IsCompleted:true} check)
+        {
+            inputCheck=null;
+            if(check.GetAwaiter().GetResult()){inputRevision++;nativeJobs.Clear();nativeInputs=new();previewPlan=null;}
+        }
+        if(inputCheck!=null||nativeInputs.Empty||Environment.TickCount64<nextInputCheck)return;
+        nextInputCheck=Environment.TickCount64+5000;
+        var inputs=nativeInputs;
+        var token=downloadLifetime.Token;
+        inputCheck=background.Track(Task.Run(()=>inputs.Changed(token),token));
+    }
     private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Shapes,p.Value.Physics,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
     private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Session=wardrobeSession,Revision=NativeWardrobeRevision,Ready=appearance!=null,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,CollectionTargets=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
     private string WardrobeOverlayCatalogue(string json)
@@ -69,7 +95,7 @@ public sealed partial class Plugin
     private AetherPreset NativeWardrobePreset(Guid source,IReadOnlyDictionary<string,string> state)
     {
         if(appearance==null&&WardrobeAppearance.HasChoices(state))throw new InvalidDataException("Aetherform appearance assets are still loading.");
-        var preset=profiles.Presets.Assignments.GetValueOrDefault(source) is {} id&&profiles.Presets.Items.TryGetValue(id,out var existing)?existing.Copy():new();
+        var preset=profiles.Presets.Assignments.GetValueOrDefault(source) is {} id&&profiles.Presets.Items.TryGetValue(id,out var existing)?existing.Copy():new AetherPreset{Id=Guid.Empty};
         WardrobeAppearance.Apply(preset,state,appearance?.Manifest.Overlays??[]);
         if(state.TryGetValue("shape:f:surface:Skin Materials",out var finish))preset.Shapes["shape:f:surface:Skin Materials"]=finish;
         ApplyWardrobeMorph(preset,state);
@@ -82,10 +108,9 @@ public sealed partial class Plugin
         try{if(published)RemoveAppearance(source);return read();}
         finally
         {
-            if(published&&appearancePublished.TryGetValue(source,out var files))
+            if(published&&!appearanceCollections.Contains(source)&&appearancePublished.TryGetValue(source,out var files))
             {
-                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,PublishableFiles(files),"",AppearancePriority));
-                appearanceCollections.Add(source);
+                PublishAppearance(source,files);
             }
         }
     }
@@ -98,10 +123,8 @@ public sealed partial class Plugin
         var assets=appearance??throw new InvalidDataException("Aetherform appearance assets are still loading.");
         var options=profiles.Presets.Miqote;
         var result=new Dictionary<string,string>();
-        bool published=appearanceCollections.Contains(source);
-        try
+        return WithoutNativeAppearance(source,()=>
         {
-            if(published)RemoveAppearance(source);
             string[] candidates=assets.Manifest.OverlayMaterials.Concat(UsesPores(preset)?FaceMaterials():faceMaterials??[]).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
                 .Concat(assets.Manifest.HighlightTips.Keys).Concat(AppearanceTarget.Includes(options.EarCollections,source)&&options.ReplacementEars?assets.Manifest.Models.Keys:[])
                 .Append("shader/sm5/shpk/skin.shpk").Distinct().ToArray();
@@ -110,36 +133,37 @@ public sealed partial class Plugin
             var resolvedPaths=candidates.Zip(resolved).ToDictionary(p=>p.First,p=>p.Second);
             // Only resolve Penumbra paths on the framework thread.
             var bodySnapshot=bodyFiles==null?new Dictionary<string,string>():new Dictionary<string,string>(bodyFiles);
+            var previous=appearancePublished.GetValueOrDefault(source)?.Keys.ToHashSet()??[];
+            string modRoot=ModRoot();
             string jobKey=AppearanceAssets.Hash(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{
-                source,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision})));
+                source,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision,previous=previous.Order(),modRoot,body,inputRevision})));
             if(nativeJobs.TryGetValue(jobKey,out var ready))
             {
                 if(!ready.IsCompleted)throw new AppearancePreparingException();
-                if(ready.IsCompletedSuccessfully)return ready.Result;
+                if(ready.IsCompletedSuccessfully)return new Dictionary<string,string>(ready.Result);
                 nativeJobs.Remove(jobKey);
                 ready.GetAwaiter().GetResult();
             }
-            var previous=appearancePublished.GetValueOrDefault(source)?.Keys.ToHashSet()??[];
             var faces=UsesPores(preset)?FaceMaterials():faceMaterials??[];
-            string modRoot=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
             string configRoot=pi.GetPluginConfigDirectory();
             string? bodyDirectory=body;
             preset=preset.Copy();
-            options=CopyBook(profiles.Presets).Miqote;
+            options=options.Copy();
             var token=downloadLifetime.Token;
             if(nativeJobs.Count>8)
                 foreach(var key in nativeJobs.Where(p=>p.Value.IsCompleted).Select(p=>p.Key).ToArray())nativeJobs.Remove(key);
-            nativeJobs[jobKey]=Task.Run(()=>
+            var inputs=nativeInputs;
+            nativeJobs[jobKey]=background.Track(Task.Run(()=>
             {
             var captured=new Dictionary<string,byte[]?>();
             byte[]? Read(string game)
             {
+                token.ThrowIfCancellationRequested();
                 if(captured.TryGetValue(game,out var cached))return cached;
-                if(game=="shader/sm5/shpk/skin.shpk")return captured[game]=gameData.GetFile(game)?.Data;
-                if(bodySnapshot.TryGetValue(game,out var bodyPath))
-                    return captured[game]=Path.IsPathFullyQualified(bodyPath)?File.ReadAllBytes(bodyPath):gameData.GetFile(bodyPath)?.Data;
-                string path=resolvedPaths[game];
-                return captured[game]=Path.IsPathFullyQualified(path)?File.ReadAllBytes(path):gameData.GetFile(path)?.Data;
+                if(game=="shader/sm5/shpk/skin.shpk")return captured[game]=ReadGameFile(game);
+                string path=bodySnapshot.TryGetValue(game,out var bodyPath)?bodyPath:resolvedPaths[game];
+                if(Path.IsPathFullyQualified(path))inputs.Observe(path);
+                return captured[game]=Path.IsPathFullyQualified(path)?File.ReadAllBytes(path):ReadGameFile(path);
             }
             // Mask any previously applied native overlay, including traditional
             // redirects, when the next preset disables it.
@@ -165,16 +189,8 @@ public sealed partial class Plugin
             }
             token.ThrowIfCancellationRequested();
             return new SyncedResources().Prepare(modRoot,bodyDirectory,configRoot,result);
-            },token);
+            },token));
             throw new AppearancePreparingException();
-        }
-        finally
-        {
-            if(published&&appearancePublished.TryGetValue(source,out var files))
-            {
-                Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(AppearanceTag,source,PublishableFiles(files),"",AppearancePriority));
-                appearanceCollections.Add(source);
-            }
-        }
+        });
     }
 }

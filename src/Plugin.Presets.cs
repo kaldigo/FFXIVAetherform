@@ -11,12 +11,7 @@ public sealed partial class Plugin
     private AetherPreset Editing=>editBook!.Items[editBook.Selected];
     private static PresetBook CopyBook(PresetBook book)=>JsonSerializer.Deserialize<PresetBook>(JsonSerializer.Serialize(book))!;
     private bool Busy=>download!=null||bodyUpdate!=null||installing!=null;
-    private int Changes=>editBook==null?0:BookChanges(profiles.Presets,editBook);
-    private static int BookChanges(PresetBook saved,PresetBook draftBook)
-    {
-        int changes=saved.Items.Keys.Union(draftBook.Items.Keys).Count(id=>!saved.Items.TryGetValue(id,out var before)||!draftBook.Items.TryGetValue(id,out var after)||before.Revision!=after.Revision);
-        return changes+(saved.RefitPriority!=draftBook.RefitPriority?1:0)+(JsonSerializer.Serialize(saved.Miqote)!=JsonSerializer.Serialize(draftBook.Miqote)?1:0)+saved.Assignments.Keys.Union(draftBook.Assignments.Keys).Count(id=>saved.Assignments.GetValueOrDefault(id)!=draftBook.Assignments.GetValueOrDefault(id));
-    }
+    private int Changes=>editBook==null?0:PresetPlan.Changes(profiles.Presets,editBook);
     private void InitializePresets()
     {
         if(bodyCatalog==null||bank==null)return;
@@ -46,49 +41,62 @@ public sealed partial class Plugin
     }
     private void DiscardPreset()
     {
-        stagedPreset=null;stageDeadline=0;beforeStage.Clear();
+        CancelStage();
         Guid selection=editBook?.Selected??profiles.Presets.Selected;
         editBook=CopyBook(profiles.Presets);
         if(editBook.Items.ContainsKey(selection))editBook.Selected=selection;
-        draft=Editing.Physics;
     }
     private void SelectPreset(Guid id)
     {
         if(!editBook!.Items.ContainsKey(id))id=editBook.Items.Keys.First();
-        editBook.Selected=id;draft=Editing.Physics;
+        editBook.Selected=id;
     }
     private ModSnapshot ReadMod(Guid collection,string directory)
     {
-        var result=pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,(int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp").InvokeFunc(collection,directory,"",true,false,0);
-        Check(result.Item1);
-        return result.Item2 is {} value?new(value.Item1,value.Item2,BodyConfiguration.Copy(value.Item3),value.Item4):new(false,0,[],true);
+        var value=ReadSettings(collection,directory,true);
+        return value is {} v?new(v.Enabled,v.Priority,BodyConfiguration.Copy(v.Options),v.Inherited):new(false,0,[],true);
     }
     private void SetMod(Guid collection,string directory,bool enabled)=>Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(collection,directory,"",enabled));
-    private void SetOption(Guid collection,string directory,string group,IReadOnlyList<string> values)=>Check(pi.GetIpcSubscriber<Guid,string,string,string,IReadOnlyList<string>,int>("Penumbra.TrySetModSettings.V5").InvokeFunc(collection,directory,"",group,values));
-    private void RestoreMod(Guid collection,string directory,ModSnapshot value)
+    private void CancelStage()
     {
-        if(value.Inherited){Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TryInheritMod.V5").InvokeFunc(collection,directory,"",true));return;}
-        foreach(var (group,options) in value.Options)SetOption(collection,directory,group,options);
-        Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(collection,directory,"",value.Priority));SetMod(collection,directory,value.Enabled);
+        if(stagedPreset!=null)preparingBodies.ExceptWith(stagedPreset.Assignments.Keys);
+        stagedPreset=null;stageDeadline=0;beforeStage.Clear();switchAfterApply=null;
     }
+    private Guid? switchAfterApply;
+    private enum ApplyResult { Blocked, Preparing, Applied }
     private PresetBook? stagedPreset;
     private readonly Dictionary<Guid,PreparedBody> beforeStage=[];
     private long stageDeadline;
     private void ResumePreset()
     {
         if(stagedPreset is not {} staged)return;
-        stagedPreset=null;
-        if(Environment.TickCount64>stageDeadline){stageDeadline=0;throw new TimeoutException("Body preparation timed out. Check the shape download status and retry.");}
-        if(editBook==null||BookChanges(staged,editBook)!=0)
+        if(Environment.TickCount64>stageDeadline){CancelStage();throw new TimeoutException("Body preparation timed out. Check the shape download status and retry.");}
+        if(editBook==null||PresetPlan.Changes(staged,editBook)!=0)
         {
-            status="Settings changed during preparation. Apply when ready.";
+            CancelStage();status="Settings changed during preparation. Apply when ready.";
             return;
         }
-        ApplyPresets();
+        var target=switchAfterApply;
+        preparingBodies.ExceptWith(staged.Assignments.Keys);
+        stagedPreset=null;
+        try
+        {
+            var result=ApplyPresets();
+            if(result==ApplyResult.Applied && target.HasValue)SelectPreset(target.Value);
+            if(result==ApplyResult.Blocked)CancelStage();
+        }
+        catch{CancelStage();throw;}
     }
-    private void ApplyPresets()
+    private ApplyResult ApplyAndSwitch(Guid target)
     {
-        if(editBook==null||body==null||bodyCatalog==null||bank==null||Busy)return;
+        var result=ApplyPresets();
+        if(result==ApplyResult.Applied)SelectPreset(target);
+        if(result==ApplyResult.Preparing)switchAfterApply=target;
+        return result;
+    }
+    private ApplyResult ApplyPresets()
+    {
+        if(editBook==null||body==null||bodyCatalog==null||bank==null||Busy||stagedPreset!=null)return ApplyResult.Blocked;
         var before=profiles.Presets;var after=CopyBook(editBook);
         var affected=PresetPlan.Affected(before,after,collections.Keys);
         foreach(var preset in after.Items.Values)
@@ -124,7 +132,7 @@ public sealed partial class Plugin
             stagedPreset=CopyBook(editBook);
             if(stageDeadline==0)stageDeadline=Environment.TickCount64+3600000;
             status="Preparing body files…";nextPoll=Environment.TickCount64+250;
-            return;
+            return ApplyResult.Preparing;
         }
         stageDeadline=0;
         byte[]? oldRecord=File.Exists(path)?File.ReadAllBytes(path):null;
@@ -153,37 +161,32 @@ public sealed partial class Plugin
         }
         void Rollback()
         {
+            profiles.Body=oldBody;profiles.Applied=oldPhysics;profiles.RefitDisabled=oldDisabled;profiles.Presets=before;profiles.RefitPriority=before.RefitPriority;
+            Recover(Save);
+            Recover(()=>{if(oldRecord==null)Aether.IO.AtomicFile.Delete(path);else Aether.IO.AtomicFile.WriteAllBytes(path,oldRecord);});
             foreach(var ((id,mod),snapshot) in snapshots)
             {
-                if(mod==body)
-                {
-                    if(snapshot.Inherited)Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TryInheritMod.V5").InvokeFunc(id,mod,"",true));
-                    else {Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id,mod,"",snapshot.Priority));SetMod(id,mod,snapshot.Enabled);}
-                }
-                else RestoreMod(id,mod,snapshot);
+                if(snapshot.Inherited)Recover(()=>Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TryInheritMod.V5").InvokeFunc(id,mod,"",true)));
+                else Recover(()=>SetMod(id,mod,snapshot.Enabled));
             }
-            profiles.Body=oldBody;profiles.Applied=oldPhysics;profiles.RefitDisabled=oldDisabled;profiles.Presets=before;profiles.RefitPriority=before.RefitPriority;
             foreach(Guid id in affected)
             {
-                Remove(id);
+                Recover(()=>Remove(id));
                 if(beforeStage.TryGetValue(id,out var prior))preparedBodies[id]=prior;
-                if(oldPhysics.ContainsKey(id))Sync(id);
+                if(oldPhysics.ContainsKey(id))Recover(()=>Sync(id));
             }
-            beforeStage.Clear();
-            Save();
+            CancelStage();
+            RedrawCollections(affected);
         }
         try{ApplyChanges();}
-        catch
-        {
-            if(oldRecord==null)Aether.IO.AtomicFile.Delete(path);else Aether.IO.AtomicFile.WriteAllBytes(path,oldRecord);
-            Rollback();throw;
-        }
+        catch{Rollback();throw;}
         DiscardPreset();if(bodyChanged)fits.Reset();nextPoll=0;
         // Overlay changes request their own redraw only after the final materials exist.
         var changed=affected.Where(id=>before.Assignments.GetValueOrDefault(id)!=after.Assignments.GetValueOrDefault(id) ||
             after.Assignments.GetValueOrDefault(id) is {} assigned && (!before.Items.TryGetValue(assigned,out var old) ||
-            bodyChanged || !old.Physics.SequenceEqual(after.Items[assigned].Physics)));
+            !PresetPlan.SameBody(old,after.Items[assigned]) || !old.Physics.SequenceEqual(after.Items[assigned].Physics)));
         RedrawCollections(changed);
         status="Applied presets to "+affected.Length+" collection(s).";
+        return ApplyResult.Applied;
     }
 }

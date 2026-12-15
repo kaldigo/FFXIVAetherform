@@ -63,7 +63,7 @@ public sealed partial class Plugin
     {
         if(editBook==null){ImGui.TextWrapped(status.Length==0?"Loading Aetherform…":status);return;}
         PresetFooter.Draw(new(editBook.Selected.ToString(),editBook.Items.Values.Select(p=>new ChoiceOption(p.Id.ToString(),p.Name)).ToArray(),Changes,
-            value=>{var id=Guid.Parse(value);if(Changes>0)pendingPreset=id;else SelectPreset(id);},ApplyPresets,DiscardPreset){Busy=Busy||body==null});
+            value=>{var id=Guid.Parse(value);if(Changes>0)pendingPreset=id;else SelectPreset(id);},()=>ApplyPresets(),DiscardPreset){Busy=Busy||body==null||stagedPreset!=null});
     }
     private void DrawPresetPrompts()
     {
@@ -85,7 +85,11 @@ public sealed partial class Plugin
             try
             {
                 ImGui.TextUnformatted("Apply or discard your changes before switching presets.");
-                if(Controls.ActionButton("Apply and switch")){var id=pendingPreset!.Value;ApplyPresets();SelectPreset(id);pendingPreset=null;ImGui.CloseCurrentPopup();}
+                if(Controls.ActionButton("Apply and switch"))
+                {
+                    var result=ApplyAndSwitch(pendingPreset!.Value);
+                    if(result!=ApplyResult.Blocked){pendingPreset=null;ImGui.CloseCurrentPopup();}
+                }
                 ImGui.SameLine();if(Controls.ActionButton("Discard and switch")){var id=pendingPreset!.Value;DiscardPreset();SelectPreset(id);pendingPreset=null;ImGui.CloseCurrentPopup();}
                 ImGui.SameLine();if(Controls.ActionButton("Cancel")){pendingPreset=null;ImGui.CloseCurrentPopup();}
             }

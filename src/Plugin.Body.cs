@@ -23,20 +23,33 @@ public sealed partial class Plugin
         catch(Exception ex){log.Warning(ex,"Could not check the latest body release; retaining the bundled verified release.");}
     }
 
-    private (string Path,DateTime Stamp,System.Text.Json.Nodes.JsonObject Data)? cachedCatalogue;
+    private sealed record BodyDescriptor(DateTime Stamp,JsonObject Metadata,string Catalogue,bool Managed);
+    private readonly Dictionary<string,BodyDescriptor> descriptors=new(StringComparer.OrdinalIgnoreCase);
+    private BodyDescriptor Describe(string folder)
+    {
+        string path=Path.Combine(folder,"meta.json");
+        var stamp=File.GetLastWriteTimeUtc(path);
+        if(descriptors.TryGetValue(folder,out var prior)&&prior.Stamp==stamp)return prior;
+        metadataReads++;
+        var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
+        bool managed=ManagedBody.IsManaged(meta);
+        return descriptors[folder]=new(stamp,meta,managed?Path.Combine(folder,ManagedBody.FileName):path,managed);
+    }
+    private (string Path,DateTime Stamp,JsonObject Data)? cachedCatalogue;
     private System.Text.Json.Nodes.JsonObject CachedCatalogue(string folder)
     {
-        var path=ManagedBody.CataloguePath(folder);
+        var descriptor=Describe(folder);
+        var path=descriptor.Catalogue;
         var stamp=File.GetLastWriteTimeUtc(path);
         if(cachedCatalogue is {} prior && prior.Path==path && prior.Stamp==stamp)return prior.Data;
-        var data=ManagedBody.ReadCatalogue(folder);
+        var data=descriptor.Managed?JsonNode.Parse(File.ReadAllBytes(path))!["Catalogue"]!.AsObject():ManagedBody.Clean(descriptor.Metadata);
         cachedCatalogue=(path,stamp,data);
         return data;
     }
     private void LoadBodyChoices(string root)
     {
-        if (body == null) { bodyCatalog=null;return; }
-        string folder=Path.Combine(root,body);string path=ManagedBody.CataloguePath(folder);var stamp=File.GetLastWriteTimeUtc(path);
+        if (body == null) { bodyCatalog=null;bodyCatalogPath="";return; }
+        string folder=Path.Combine(root,body);string path=Describe(folder).Catalogue;var stamp=File.GetLastWriteTimeUtc(path);
         bool changed=path!=bodyCatalogPath || stamp!=bodyCatalogStamp;
         if(changed)
         {
@@ -62,9 +75,9 @@ public sealed partial class Plugin
     private void SetBodyChoices(Guid collection,IReadOnlyDictionary<string,List<string>> desired)
     {
         string folder=Path.Combine(pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),body!);
-        if(ManagedBody.IsManaged(JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,"meta.json")))!.AsObject()))return;
+        if(Describe(folder).Managed)return;
         var mapped=desired.ContainsKey(BodySelection.Smallclothes)
-            ?BodySelection.ToMod(new BodyConfiguration(JsonNode.Parse(File.ReadAllBytes(Path.Combine(pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),body!,"meta.json")))!.AsObject()),desired)
+            ?BodySelection.ToMod(new BodyConfiguration(Describe(folder).Metadata),desired)
             :desired;
         foreach(var (group,values) in mapped)
             Check(pi.GetIpcSubscriber<Guid,string,string,string,IReadOnlyList<string>,int>("Penumbra.TrySetModSettings.V5")
@@ -81,7 +94,8 @@ public sealed partial class Plugin
     private void ConvertBodyLayout(string root,bool reload)
     {
         if(body==null)return;string folder=Path.Combine(root,body),path=Path.Combine(folder,"meta.json"),record=Path.Combine(folder,ManagedBody.FileName);
-        var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();if(ManagedBody.IsManaged(meta))return;
+        var descriptor=Describe(folder);if(descriptor.Managed)return;
+        var meta=descriptor.Metadata;
         var catalogue=ManagedBody.Clean(meta);var controls=new BodyConfiguration(catalogue);
         foreach(var preset in profiles.Presets.Items.Values){preset.Body=controls.Migrate(preset.Body).Choices;BodySelection.Unify(controls,preset.Body);}
         byte[]? old=File.Exists(record)?File.ReadAllBytes(record):null;
@@ -94,12 +108,12 @@ public sealed partial class Plugin
         foreach(var (id,preset) in profiles.Presets.Assignments)
             if(preset.HasValue&&collections.ContainsKey(id))
             {profiles.Body[id]=BodyConfiguration.Copy(profiles.Presets.Items[preset.Value].Body);profiles.Applied[id]=[..profiles.Presets.Items[preset.Value].Physics];}
-        Save();versions.Clear();bodyCatalogStamp=default;foreach(Guid id in active.Keys.Union(bodyActive.Keys).ToArray())Remove(id);
+        Save();descriptors.Clear();bodyCatalogStamp=default;foreach(Guid id in active.Keys.Union(bodyActive.Keys).ToArray())Remove(id);
     }
     private void RecordBodyChoices(string root)
     {
         if(body==null)return;string folder=Path.Combine(root,body);
-        ManagedBody.Write(Path.Combine(folder,ManagedBody.FileName),ManagedBody.Record(ManagedBody.ReadCatalogue(folder),profiles.Presets));
+        ManagedBody.Write(Path.Combine(folder,ManagedBody.FileName),ManagedBody.Record(CachedCatalogue(folder),profiles.Presets));
     }
     private void FinishBodyUpdate(string root,BodyModUpdate update)
     {
@@ -109,53 +123,34 @@ public sealed partial class Plugin
         var originalBook=CopyBook(profiles.Presets);
         update.Complete(()=>{ConvertBodyLayout(root,false);ReloadBody();RestoreBodySettings(root);RecordBodyChoices(root);foreach(var id in profiles.Applied.Keys.Where(collections.ContainsKey))Sync(id);},()=>
         {
-            ReloadBody();
+            descriptors.Clear();cachedCatalogue=null;bodyCatalogPath="";
+            profiles.Body=originalProfiles;profiles.Applied=originalPhysics;profiles.Presets=originalBook;bodyUpdateSettings=null;
+            Recover(Save);
+            Recover(ReloadBody);
             if(originalSettings!=null) foreach(var (id,saved) in originalSettings)
             {
                 if(!collections.ContainsKey(id))continue;
-                SetBodyChoices(id,saved.Options);
-                Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id,body!,"",saved.Priority));
-                Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(id,body!,"",saved.Enabled));
+                Recover(()=>SetBodyChoices(id,saved.Options));
+                Recover(()=>Check(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(id,body!,"",saved.Priority)));
+                Recover(()=>SetMod(id,body!,saved.Enabled));
             }
-            foreach(var id in active.Keys.Union(bodyActive.Keys).ToArray())Remove(id);profiles.Body=originalProfiles;profiles.Applied=originalPhysics;profiles.Presets=originalBook;bodyUpdateSettings=null;Save();
+            foreach(var id in active.Keys.Union(bodyActive.Keys).ToArray())Recover(()=>Remove(id));
         });
     }
     private void RedrawCollection(Guid collection) => RedrawCollections([collection]);
-    private readonly HashSet<Guid> pendingCollections=[];
     private readonly HashSet<Guid> preparingBodies=[];
-    private bool pendingPlayer;
-    private long redrawAfter,redrawLimit;
-    private void RequestPlayerRedraw(){pendingPlayer=true;ScheduleRedraw();}
-    private void RedrawCollections(IEnumerable<Guid> ids)
-    {
-        int before=pendingCollections.Count;
-        pendingCollections.UnionWith(ids);
-        if(pendingCollections.Count>before)ScheduleRedraw();
-    }
-    private void ScheduleRedraw()
-    {
-        long now=Environment.TickCount64;
-        if(redrawLimit==0)redrawLimit=now+4500;
-        redrawAfter=now+250;
-    }
+    private readonly RedrawQueue redrawQueue=new();
+    private void RequestPlayerRedraw()=>redrawQueue.Player(Environment.TickCount64);
+    private void RedrawCollections(IEnumerable<Guid> ids)=>redrawQueue.Collections(ids,Environment.TickCount64);
     private void FlushRedraws()
     {
-        var now=Environment.TickCount64;
-        if(redrawLimit==0 || now<redrawLimit && (now<redrawAfter || appearanceJob!=null || preparingBodies.Overlaps(pendingCollections)))return;
-        var affected=pendingCollections.ToHashSet();
-        bool player=pendingPlayer;
-        pendingPlayer=false;pendingCollections.Clear();redrawLimit=0;
-        if(!pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").HasAction)return;
-        if(player)pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(0,0);
-        if(affected.Count==0)return;
-        var read=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5");
+        if(!redrawQueue.Due(Environment.TickCount64))return;
         var redraw=pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5");
-        foreach(var actor in objects)
-        {
-            int index=actor.ObjectIndex;
-            if(player&&index==0)continue;
-            var assigned=read.InvokeFunc(index);
-            if(assigned.Item1 && affected.Contains(assigned.Item3.Item1)) redraw.InvokeAction(index,0);
-        }
+        if(!redraw.HasAction)return;
+        var read=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5");
+        redrawQueue.Flush(objects.Select(actor=>(int)actor.ObjectIndex),
+            index=>{var result=read.InvokeFunc(index);return result.Item1?result.Item3.Item1:null;},
+            id=>!preparingBodies.Contains(id)&&!appearanceJobs.ContainsKey(id)&&!waitingForAppearance.Contains(id),
+            index=>{redraw.InvokeAction(index,0);redraws++;});
     }
 }

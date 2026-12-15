@@ -41,7 +41,6 @@ public sealed partial class Plugin : IDalamudPlugin
     private bool bodyNeedsUpdate;
     private sealed record BodySettings(bool Enabled, int Priority, Dictionary<string, List<string>> Options);
     private Dictionary<Guid, BodySettings>? bodyUpdateSettings;
-    private readonly Dictionary<string, (DateTime LastWrite, string? Version)> versions = [];
     private Guid selected;
     private Guid? installing;
     private readonly CancellationTokenSource downloadLifetime = new();
@@ -51,7 +50,19 @@ public sealed partial class Plugin : IDalamudPlugin
     private Guid downloadCollection;
     private long deadline, nextPoll;
     private string status = "";
-    private int[] draft;
+    private readonly PluginWork background=new();
+    private readonly ServiceAccess serviceAccess=new();
+    private byte[]? ReadGameFile(string path)=>serviceAccess.Read(()=>gameData.GetFile(path)?.Data);
+    private void Recover(Action restore)=>Recovery.Attempt(restore,ex=>log.Warning(ex,"Incomplete Aetherform recovery"));
+    private readonly record struct ModState(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary);
+    private ModState? ReadSettings(Guid id,string directory,bool persistent=false)
+    {
+        var read=pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
+            (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp");
+        var result=ModSettings.Read(id,directory,persistent,read.InvokeFunc);
+        Check(result.Item1);
+        return result.Item2 is {} v?new ModState(v.Item1,v.Item2,v.Item3,v.Item4,v.Item5):null;
+    }
 
     // Keep game-dependent resolution separate from collection publication.
     private readonly Func<string> currentLayout;
@@ -77,9 +88,9 @@ public sealed partial class Plugin : IDalamudPlugin
         profiles = File.Exists(settings) ? JsonSerializer.Deserialize<Profiles>(File.ReadAllText(settings))! : new();
         payloadDirectory = File.Exists(Path.Combine(folder, "physics.zip")) ? folder : Path.Combine(config, "payload");
         cacheDirectory = Path.Combine(config, "physics");
-        fits = new(pi, data, objects, log, config, CollectionBody,AppearanceSource,CollectionMorph,PublishableFiles,CollectionSelection){RequestRedraw=RequestPlayerRedraw,LibraryEnabled=LibraryEnabled,LibraryShape=LibraryShape,WardrobeLayer=SwitchWardrobeLayer};
+        fits = new(pi, data, objects, log, config, CollectionBody,static id=>id,CollectionMorph,PublishableFiles,CollectionSelection){RequestRedraw=RequestPlayerRedraw,LibraryEnabled=LibraryEnabled,LibraryShape=LibraryShape,WardrobeLayer=SwitchWardrobeLayer};
+        shapes.Workers=background;
         InitializeAppearance(config);
-        draft = [];
         shell.Close = () => visible = false;
         installationPage.SetCollapsed("advanced",true);
         installationPage.SetCollapsed("migration",true);
@@ -88,38 +99,55 @@ public sealed partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenMainUi += Open;
         pi.UiBuilder.OpenConfigUi += Open;
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Subscribe(Reset);
-        bodyReleaseCheck=BodySetup.AvailableRelease(downloadLifetime.Token);
+        bodyReleaseCheck=background.Track(BodySetup.AvailableRelease(downloadLifetime.Token));
         RegisterWardrobe();
         framework.Update += Tick;
     }
 
+    private string ModRoot()=>pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
     private void Open() { visible = true; nextPoll = 0; }
-    private void Reset() { stagedPreset=null;previewPlan=null;preparedBodies.Clear();preparingBodies.Clear();pendingCollections.Clear();pendingPlayer=false;redrawLimit=0; wardrobeContexts.Clear();wardrobeSession=Guid.NewGuid().ToString("N"); active.Clear();bodyActive.Clear(); appearanceCollections.Clear();appearancePublished.Clear(); appearanceRevision=appearancePending="";fits.Reset(); nextPoll = 0; }
+    private void Reset()
+    {
+        CancelStage();descriptors.Clear();cachedCatalogue=null;bodyCatalogPath="";
+        preparedBodies.Clear();preparingBodies.Clear();redrawQueue.Clear();
+        ResetWardrobe();
+        active.Clear();bodyActive.Clear();ResetAppearance();
+        fits.Reset();nextPoll=0;
+    }
     private void Save()
     {
         Aether.IO.AtomicFile.WriteAllText(settings,JsonSerializer.Serialize(profiles));
     }
-    private void Select(Guid id)
-    {
-        selected = id;
-        draft = profiles.Applied.TryGetValue(id, out var picks) && bank?.Valid(picks) == true ? [.. picks] : bank?.Defaults ?? [];
-    }
     private void Tick(IFramework _)
+    {
+        if(!diagnostics){UpdatePlugin();return;}
+        long start=System.Diagnostics.Stopwatch.GetTimestamp();
+        long allocated=GC.GetAllocatedBytesForCurrentThread();
+        try{UpdatePlugin();}
+        finally
+        {
+            double ms=System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            if(ms>=2)log.Debug("Aetherform update {Elapsed} ms, {Bytes} bytes, {Jobs} workers, {Reads} metadata reads, {Redraws} redraws",
+                ms,GC.GetAllocatedBytesForCurrentThread()-allocated,background.Count,metadataReads,redraws);
+        }
+    }
+    private readonly bool diagnostics=Environment.GetEnvironmentVariable("AETHERFORM_DIAGNOSTICS")=="1";
+    private long metadataReads,redraws;
+    private void UpdatePlugin()
     {
 
         try{FlushRedraws();}catch(Exception ex){Report(ex);}
         if (Environment.TickCount64 < nextPoll) return;
         nextPoll = Environment.TickCount64 + 2000;
-        CleanupWardrobePreviews();
         try
         {
+            CleanupWardrobePreviews();
             PollBodyRelease();
             if (bank == null)
             {
                 physicsLoad??=Task.Run(()=>new PhysicsBank(payloadDirectory,cacheDirectory),downloadLifetime.Token);
                 if(!physicsLoad.IsCompleted){nextPoll=Environment.TickCount64+250;return;}
                 bank=physicsLoad.GetAwaiter().GetResult();
-                if (!profiles.Presets.Migrated) Select(selected);
             }
             var mods = pi.GetIpcSubscriber<Dictionary<string, string>>("Penumbra.GetModList");
             if (!mods.HasFunction) { collections.Clear(); active.Clear();bodyActive.Clear(); fits.Reset(); body = null; installedBodyVersion = null; bodyNeedsUpdate = false; return; }
@@ -127,9 +155,10 @@ public sealed partial class Plugin : IDalamudPlugin
             if (!collections.ContainsKey(selected))
             {
                 var player = pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
-                Select(player.Item1 ? AppearanceSource(player.Item3.Item1) : Guid.Empty);
+                selected=player.Item1?player.Item3.Item1:Guid.Empty;
             }
-            var root = pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+            var root = ModRoot();
+            if(bodyUpdate is {IsCompleted:false})return;
             bool EnabledBody(string directory)
             {
                 var result = pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
@@ -149,12 +178,12 @@ public sealed partial class Plugin : IDalamudPlugin
                 installedBodyVersion == bodyRelease.Version && (!BodySetup.RequiredSlots(CachedCatalogue(Path.Combine(root,body))) || !NailExtension.IsPresent(CachedCatalogue(Path.Combine(root,body)))));
             if (bodyUpdate != null)
             {
-                if (!bodyUpdate.IsCompleted) return;
                 var completed = bodyUpdate; bodyUpdate = null;
                 using var update = completed.GetAwaiter().GetResult();
                 body = updatingBody!; updatingBody = null;
+                descriptors.Clear();cachedCatalogue=null;
                 FinishBodyUpdate(root,update);
-                versions.Clear();LoadBodyChoices(root);fits.Reset();
+                descriptors.Clear();LoadBodyChoices(root);fits.Reset();
                 if (!automaticBodyUpdate && collections.ContainsKey(downloadCollection)) Enable(downloadCollection);
                 RedrawCollections(collections.Keys);
                 automaticBodyUpdate=false;
@@ -170,6 +199,7 @@ public sealed partial class Plugin : IDalamudPlugin
                     status = "Body downloaded. Select a collection to install it.";
                 else if (body != null && !bodyNeedsUpdate) { if(!automaticBodyUpdate) Enable(downloadCollection); automaticBodyUpdate=false; }
                 else Import(package, downloadCollection);
+                if(bodyUpdate!=null)return;
             }
             if (installing is Guid target)
             {
@@ -185,16 +215,21 @@ public sealed partial class Plugin : IDalamudPlugin
                 ResumePreset();
                 if(stagedPreset!=null){nextPoll=Environment.TickCount64+500;return;}
             }
-            foreach(var id in active.Keys.Union(bodyActive.Keys).Except(collections.Keys).ToArray()){active.Remove(id);bodyActive.Remove(id);}
-            var redraw=new List<Guid>();
+            foreach(var id in active.Keys.Union(bodyActive.Keys).Union(preparingBodies).Union(preparedBodies.Keys).Except(collections.Keys).ToArray())
+            {active.Remove(id);bodyActive.Remove(id);preparingBodies.Remove(id);preparedBodies.Remove(id);}
+
             foreach (var id in profiles.Applied.Keys.Where(collections.ContainsKey))
             {
-                if (bank.Valid(profiles.Applied[id])) {active.TryGetValue(id,out var prior);bodyActive.TryGetValue(id,out var priorBody);Sync(id);if((active.TryGetValue(id,out var now)&&prior!=now)||(bodyActive.TryGetValue(id,out var nowBody)&&priorBody!=nowBody))redraw.Add(id);}
-                else Remove(id);
+                var prior=active.GetValueOrDefault(id);
+                var priorBody=bodyActive.GetValueOrDefault(id);
+                try{if(bank.Valid(profiles.Applied[id]))Sync(id);else Remove(id);}
+                finally
+                {
+                    if(prior!=active.GetValueOrDefault(id)||priorBody!=bodyActive.GetValueOrDefault(id))RedrawCollection(id);
+                }
             }
-            if(redraw.Count>0)RedrawCollections(redraw);
             PollAppearance(root);
-            if(preparingBodies.Count>0 || appearanceJob!=null)nextPoll=Math.Min(nextPoll,Environment.TickCount64+750);
+            if(preparingBodies.Count>0 || appearanceJobs.Count>0 || waitingForAppearance.Count>0)nextPoll=Math.Min(nextPoll,Environment.TickCount64+750);
         }
         catch (Exception ex) { Report(ex); nextPoll += 8000; }
     }
@@ -202,12 +237,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private string? BodyVersion(string path)
     {
         if (!File.Exists(path)) return null;
-        var modified = File.GetLastWriteTimeUtc(path);
-        if (versions.TryGetValue(path, out var cached) && cached.LastWrite == modified) return cached.Version;
-        using var meta = JsonDocument.Parse(File.ReadAllBytes(path));
-        var installed = meta.RootElement.TryGetProperty("Version", out var version) && version.ValueKind == JsonValueKind.String ? version.GetString() : null;
-        versions[path] = (modified, installed);
-        return installed;
+        return Describe(Path.GetDirectoryName(path)!).Metadata["Version"]?.GetValue<string>();
     }
 
     private void Install(bool automatic=false)
@@ -215,7 +245,7 @@ public sealed partial class Plugin : IDalamudPlugin
         automaticBodyUpdate=automatic;
         if (body != null && !bodyNeedsUpdate) { Enable(selected); return; }
         downloadCollection = selected;
-        download = BodySetup.GetPackage(payloadDirectory, bodyRelease, downloadLifetime.Token);
+        download = background.Track(BodySetup.GetPackage(payloadDirectory, bodyRelease, downloadLifetime.Token));
         status = "Preparing body package...";
         nextPoll = 0;
     }
@@ -225,19 +255,16 @@ public sealed partial class Plugin : IDalamudPlugin
         if (bodyNeedsUpdate && body != null)
         {
             bodyUpdateSettings = [];
-            var read = pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
-                (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp");
             foreach (var id in collections.Keys)
             {
-                var result = read.InvokeFunc(id, body, "", false, false, 0);
-                if (result.Item1 == 0 && result.Item2 is { Item4: false } value)
-                    bodyUpdateSettings[id] = new(value.Item1, value.Item2,
-                        value.Item3.ToDictionary(p => p.Key, p => p.Value.ToList()));
+                if (ReadSettings(id,body,true) is {Inherited:false,Temporary:false} value)
+                    bodyUpdateSettings[id] = new(value.Enabled, value.Priority,
+                        value.Options.ToDictionary(p => p.Key, p => p.Value.ToList()));
             }
         }
         if (bodyNeedsUpdate && body != null)
         {
-            string root = pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+            string root = ModRoot();
             updatingBody = body;
             string directory = body;
             var token = downloadLifetime.Token;
@@ -252,7 +279,6 @@ public sealed partial class Plugin : IDalamudPlugin
     private void RestoreBodySettings(string root)
     {
         if (bodyUpdateSettings == null || body == null) return;
-        using var meta = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, body, "meta.json")));
         var catalog=new BodyConfiguration(CachedCatalogue(Path.Combine(root,body)));
         var notes=new List<string>();
         foreach(var (id,saved) in bodyUpdateSettings)
@@ -275,10 +301,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private void Sync(Guid id, bool requireBody = false)
     {
-        var read = pi.GetIpcSubscriber<Guid,string,string,bool,bool,int,
-            (int,(bool,int,Dictionary<string,List<string>>,bool,bool)?)>("Penumbra.GetCurrentModSettingsWithTemp");
-        var settingsResult = body == null ? default : read.InvokeFunc(id, body, "", false, false, 0);
-        if (settingsResult.Item1 != 0 || settingsResult.Item2 is not { Item1: true } values)
+        if(body==null||ReadSettings(id,body) is not {Enabled:true} values)
         {
             Remove(id);
             if (requireBody) throw new InvalidOperationException("Enable the Aetherform body in this collection first.");
@@ -286,16 +309,16 @@ public sealed partial class Plugin : IDalamudPlugin
         }
         var picks = profiles.Applied[id];
         var preset=profiles.Presets.Assignments.GetValueOrDefault(id) is {} presetId?profiles.Presets.Items[presetId]:null;
-        string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),folder=Path.Combine(root,body!);
-        bool managed=ManagedBody.IsManaged(System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,"meta.json")))!.AsObject());
+        string root=ModRoot(),folder=Path.Combine(root,body!);
+        bool managed=Describe(folder).Managed;
         if(managed&&preset==null){Remove(id);return;}
         if(managed)
         {
-            SyncBody(id,folder,preset!,values.Item2);
+            SyncBody(id,folder,preset!,values.Priority);
             return;
         }
         RemoveBody(id);
-        var key=Path.GetFullPath(root)+"|"+string.Join(",",picks);var priority=checked(values.Item2+1);
+        var key=Path.GetFullPath(root)+"|"+string.Join(",",picks);var priority=checked(values.Priority+1);
         if(active.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var files=bank!.Resolve(picks);if(previous.Priority!=priority)RemovePhysics(id);
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,PublishableFiles(files),"",priority));
@@ -307,7 +330,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private void SyncBody(Guid id,string folder,AetherPreset preset,int priority,bool prepareOnly=false)
     {
         string layout=currentLayout();
-        if(layout==""){if(!prepareOnly)Remove(id);return;}
+        if(layout==""){preparingBodies.Remove(id);if(!prepareOnly)Remove(id);return;}
         var axes=ShapeRuntime.Axes(layout);
         string geometry=layout+JsonSerializer.Serialize(axes.Select(x=>ShapeRuntime.Pick(preset.Shapes,layout,x)))+
             ShapeRuntime.WeightMode(preset.Shapes,layout);
@@ -343,13 +366,13 @@ public sealed partial class Plugin : IDalamudPlugin
                 string root=Path.GetDirectoryName(folder)!,directory=Path.GetFileName(folder),config=pi.GetPluginConfigDirectory();
                 var token=downloadLifetime.Token;
                 var resources=stagedResources??=new();
-                preparedBodies[id]=prepared=new(key,Task.Run(()=>
+                preparedBodies[id]=prepared=new(key,background.Track(Task.Run(()=>
                 {
                     var mapped=CustomiseMorphStore.ApplyForLayout(Path.Combine(config,"geometry-morphs"),files,copy.Customise,
-                        path=>gameData.GetFile(path)?.Data??throw new FileNotFoundException(path),layout);
+                        path=>{token.ThrowIfCancellationRequested();return ReadGameFile(path)??throw new FileNotFoundException(path);},layout);
                     token.ThrowIfCancellationRequested();
                     return resources.Prepare(root,directory,config,mapped);
-                },token),resolved.Manipulations());
+                },token)),resolved.Manipulations());
             }
             if(!prepared.Files.IsCompleted){preparingBodies.Add(id);return;}
             if(!prepared.Files.IsCompletedSuccessfully){preparedBodies.Remove(id);prepared.Files.GetAwaiter().GetResult();}
@@ -368,7 +391,11 @@ public sealed partial class Plugin : IDalamudPlugin
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,prepared!.Files.Result,prepared.Manipulations,priority));
         bodyActive[id]=(key,priority);
     }
-    private void Remove(Guid id){preparingBodies.Remove(id);preparedBodies.Remove(id);RemoveBody(id);RemovePhysics(id);}
+    private void Remove(Guid id)
+    {
+        preparingBodies.Remove(id);preparedBodies.Remove(id);
+        try{RemoveBody(id);}finally{RemovePhysics(id);}
+    }
     private void RemoveBody(Guid id)
     {
         if(!bodyActive.TryGetValue(id,out var previous))return;
@@ -392,21 +419,23 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     public void Dispose()
     {
-        DisposeWardrobe();
-        downloadLifetime.Cancel();
-        DisposeAppearance();
+        Recover(downloadLifetime.Cancel);
+        serviceAccess.Close();
         framework.Update -= Tick;
-        pi.GetIpcSubscriber<object>("Penumbra.Initialized").Unsubscribe(Reset);
+        Recover(()=>pi.GetIpcSubscriber<object>("Penumbra.Initialized").Unsubscribe(Reset));
         pi.UiBuilder.Draw -= Draw;
         pi.UiBuilder.OpenMainUi -= Open;
         pi.UiBuilder.OpenConfigUi -= Open;
-        commands.RemoveHandler("/aetherform");
+        Recover(()=>commands.RemoveHandler("/aetherform"));
+        Recover(DisposeWardrobe);
+        Recover(DisposeAppearance);
         foreach (var id in active.Keys.Union(bodyActive.Keys).ToArray())
             try { Remove(id); } catch (Exception ex) { Report(ex); }
         if (bodyUpdate != null)
             try { bodyUpdate.GetAwaiter().GetResult().Dispose(); } catch (OperationCanceledException) { } catch (Exception ex) { log.Warning(ex,"Body update cancelled while unloading."); }
-        downloadLifetime.Dispose();
-        fits.Dispose();
+        var lifetime=downloadLifetime;
+        _=background.Drain().ContinueWith(t=>{_=t.Exception;lifetime.Dispose();},TaskScheduler.Default);
+        Recover(fits.Dispose);
         if(bank!=null)bank.Dispose();
         else if(physicsLoad!=null)_=physicsLoad.ContinueWith(t=>{if(t.IsCompletedSuccessfully)t.Result.Dispose();else _=t.Exception;},TaskScheduler.Default);
     }
