@@ -8,6 +8,34 @@ descriptor=json.loads((root/'assets/refit-runtime-release.json').read_text())
 assert hashlib.sha256(archive.read_bytes()).hexdigest()==descriptor['package']['sha256']
 with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
     target=Path(temporary)
+    # ShapeRefit.Prepare extracts these modules beside the worker. The job
+    # directory comes before the reusable engine on the Python import path.
+    job=target/'shape-job'
+    job.mkdir()
+    solver=root/'src/bin/Release/net10.0-windows/Proteus.Refit.dll'
+    import os
+    subprocess.run(['pwsh','-NoProfile','-NonInteractive','-Command',"""
+        $ErrorActionPreference='Stop'
+        $assembly=[Reflection.Assembly]::LoadFile($env:AF_CHECK_SOLVER)
+        $prefix='Aetherform.shape.'
+        foreach($resource in $assembly.GetManifestResourceNames()){
+            if(!$resource.StartsWith($prefix) -or !$resource.EndsWith('.py')){continue}
+            $name=$resource.Substring($prefix.Length)
+            if($name -ne [IO.Path]::GetFileName($name)){throw 'Invalid module path'}
+            $stream=$assembly.GetManifestResourceStream($resource)
+            $file=[IO.File]::Create((Join-Path $env:AF_CHECK_JOB $name))
+            try{$stream.CopyTo($file)}finally{$file.Dispose();$stream.Dispose()}
+        }
+    """],check=True,env=dict(os.environ,AF_CHECK_JOB=str(job),AF_CHECK_SOLVER=str(solver)))
+    import xml.etree.ElementTree as ET
+    modules=ET.parse(root/'solver/Headless.csproj').findall('.//RuntimeModule[@Include]')
+    embedded={Path(m.attrib['Include']).name for m in modules if m.attrib['Include'].endswith('.py')}
+    shapes={s.name for s in (root/'runtime/shapes').glob('*.py')}
+    assert embedded and not embedded & shapes
+    assert {s.name for s in job.glob('*.py')}==embedded | shapes
+    for name in embedded | shapes:
+        source=root/'runtime'/('refit' if name in embedded else 'shapes')/name
+        assert (job/name).read_bytes()==source.read_bytes(), 'Embedded worker differs from source: '+name
     with ZipFile(archive) as zip:
         assert zip.testzip() is None
         for entry in zip.infolist():
@@ -15,6 +43,8 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
         zip.extractall(target)
         for source in (root/'runtime/refit').glob('*.py'):
             packaged=zip.read('engine/'+source.name).decode('utf-8').replace('\r\n','\n')
+            if source.name in embedded:
+                packaged=(job/source.name).read_text(encoding='utf-8')
             assert source.read_text(encoding='utf-8')==packaged,'Runtime source differs from release source: '+source.name
         for source in [*(root/'tools/zone-analysis').glob('zone_*.py'),root/'tools/zone-analysis/garment_zones.py']:
             packaged=zip.read('engine/'+source.name).decode('utf-8').replace('\r\n','\n')
@@ -31,6 +61,8 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
     assert not list((target/'engine/data').rglob('*.mdl'))
     command="import json,numpy,scipy,PIL,psutil;from pathlib import Path;import runtime_zones,zone_refit;numpy.testing.assert_allclose([1],[1]);c=json.load(open('data/runtime-pipeline.json'));assert all(Path(c[k]).is_file() for k in ('densityReference','bodyAtlas','finalDensityReference','zoneBodyReference'));assert not {'snapshot','assets','constructionSource'}&c.keys();print('Relocated generic runtime imports and shared body assets passed; no gear whitelist')"
     subprocess.run([str(target/'python/python.exe'),'-c',command],cwd=target/'engine',check=True)
+    command="import sys;from pathlib import Path;job=Path(sys.argv[1]);sys.path.insert(0,str(job));import runtime_v4,residual_patch,v4_ring_contact;assert all(Path(m.__file__).parent==job for m in (runtime_v4,residual_patch,v4_ring_contact))"
+    subprocess.run([str(target/'python/python.exe'),'-c',command,str(job)],cwd=target/'engine',check=True)
     # Start a fresh process, exactly as the plugin does: install the job-local
     # solver before any zone modules can capture unconfigured function aliases.
     command="import json,tempfile;from pathlib import Path;from runtime_solver import configure,bootstrap;c=json.load(open('data/runtime-pipeline.json'));c.update({k:str(Path(c[k]).resolve()) for k in ('densityReference','bodyAtlas','finalDensityReference','zoneBodyReference')});case=Path(tempfile.mkdtemp());bootstrap(case);from runtime_body import prepare;configure(c,case);import zone_refit,reference_surface,osqp;assert Path(reference_surface.__file__).is_relative_to(case);assert Path(zone_refit.__file__).is_relative_to(case);assert (case/'solver-overlay/zone_continuation.py').is_file();print('Relocated full solver initialization and compiled dependencies passed')"
