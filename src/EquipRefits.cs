@@ -59,6 +59,7 @@ internal sealed partial class EquipRefits : IDisposable
     private sealed record Export(string Directory, FamilyRefit.Input Source, int Priority);
     private sealed record Batch(Snapshot Inputs, List<Fit> Fits, List<Export> Exports, List<(string Item, string Reason)> Errors);
     private Task<Batch>? job;
+    internal bool PreparingEquipped => job!=null&&!libraryJob;
     private CancellationTokenSource? jobStop;
     private string? jobKey;
     private readonly CancellationTokenSource stop = new();
@@ -578,6 +579,9 @@ internal sealed partial class EquipRefits : IDisposable
         }
         if((current?.Item1??false)!=(option!=null))
         { Ok(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(collection,dir,"",option!=null)); changed=true; }
+        if(changed&&AppearanceTrace.Enabled)AppearanceTrace.Record("refit-settings",()=>new {
+            collection=AppearanceTrace.Digest(collection.ToString()),mod=AppearanceTrace.Digest(dir),
+            optionKey=AppearanceTrace.Digest(option),enabled=option!=null,fitPriority});
         return changed;
     }
 
@@ -915,9 +919,18 @@ internal sealed partial class EquipRefits : IDisposable
                 PenumbraReload.Run(pi,dir);
             PlaceRefit(snapshot.Root,dir,"vanilla",force:true);
             synced="";
-            if(!background)ApplySettings(snapshot.Collection,dir,option);
+            if(!background)
+            {
+                ApplySettings(snapshot.Collection,dir,option);
+                if(AppearanceTrace.Enabled)AppearanceTrace.Record("refit-selected",()=>new {
+                    collection=AppearanceTrace.Digest(snapshot.Collection.ToString()),
+                    game=AppearanceTrace.Game(item.Output),slot=item.Slot,revision=AppearanceTrace.Digest(item.Revision),
+                    optionKey=AppearanceTrace.Digest(option)});
+            }
         }
         if(background)return;
+        AppearanceTrace.Record("refits",()=>new {collection=AppearanceTrace.Digest(snapshot.Collection.ToString()),
+            revision=AppearanceTrace.Digest(snapshot.Key),count=batch.Fits.Count,errors=batch.Errors.Count,exports=batch.Exports.Count});
         committed = snapshot.Key;
         Status = $"Equipped fits: {batch.Fits.Count}. Standalone mods: {batch.Exports.Count}." + (batch.Errors.Count > 0 ? $" Skipped: {batch.Errors.Count}. See Dalamud log." : "");
         RequestRedraw();

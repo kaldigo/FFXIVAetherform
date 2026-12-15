@@ -29,6 +29,7 @@ public sealed partial class Plugin
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5")
             .InvokeFunc(AppearanceTag,id,files,"",AppearancePriority));
         appearanceCollections.Add(id);
+        AppearanceTrace.Published(id,"appearance",files,AppearancePriority);
     }
     private readonly HashSet<Guid> appearanceCollections = [];
     private readonly Dictionary<Guid,Dictionary<string,string>> appearancePublished = [];
@@ -60,6 +61,7 @@ public sealed partial class Plugin
         if (!appearanceCollections.Contains(collection)) return;
         Check(pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5").InvokeFunc(AppearanceTag, collection, AppearancePriority));
         appearanceCollections.Remove(collection);
+        AppearanceTrace.Record("removed",()=>new {collection=AppearanceTrace.Digest(collection.ToString()),layer="appearance"});
     }
     private void PollAppearance(string root)
     {
@@ -92,6 +94,7 @@ public sealed partial class Plugin
             catch(Exception ex)
             {
                 error=ex.GetBaseException().Message;
+                AppearanceTrace.Record("appearance-failed",()=>new {collection=AppearanceTrace.Digest(id.ToString()),error=ex.GetType().Name});
                 log.Warning(ex,"Appearance update failed for {Collection}",id);
             }
         }
@@ -131,6 +134,7 @@ public sealed partial class Plugin
         {
             if(!job.Task.IsCompleted)return;
             appearanceJobs.Remove(id);
+            AppearanceTrace.Record("appearance-job",()=>new {collection=AppearanceTrace.Digest(id.ToString()),current=job.Key==key,failed=job.Task.IsFaulted});
             if(job.Key==key)
             {
                 var result=job.Task.GetAwaiter().GetResult();

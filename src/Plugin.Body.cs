@@ -140,6 +140,24 @@ public sealed partial class Plugin
     private void RedrawCollection(Guid collection) => RedrawCollections([collection]);
     private readonly HashSet<Guid> preparingBodies=[];
     private readonly RedrawQueue redrawQueue=new();
+    private readonly SyncRevision syncRevision=new();
+
+    // Read synchronously on the framework thread. Do not wait on workers or
+    // include preview collections and background library generation.
+    private long GetSyncRevision()
+    {
+        var read=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5");
+        if(!read.HasFunction)return 0;
+        var result=read.InvokeFunc(0);
+        if(!result.Item1)return 0;
+        var id=result.Item3.Item1;
+        bool pending=redrawQueue.PendingForPlayer(id)||preparingBodies.Contains(id)
+            ||appearanceJobs.ContainsKey(id)||waitingForAppearance.Contains(id)||fits.PreparingEquipped;
+        var revision=syncRevision.Read(id,pending);
+        if(AppearanceTrace.Enabled)AppearanceTrace.Record("actor",()=>new {index=0,found=true,
+            collection=AppearanceTrace.Digest(id.ToString()),revision,pending});
+        return revision;
+    }
     private void RequestPlayerRedraw()=>redrawQueue.Player(Environment.TickCount64);
     private void RedrawCollections(IEnumerable<Guid> ids)=>redrawQueue.Collections(ids,Environment.TickCount64);
     private void FlushRedraws()
@@ -149,8 +167,23 @@ public sealed partial class Plugin
         if(!redraw.HasAction)return;
         var read=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5");
         redrawQueue.Flush(objects.Select(actor=>(int)actor.ObjectIndex),
-            index=>{var result=read.InvokeFunc(index);return result.Item1?result.Item3.Item1:null;},
-            id=>!preparingBodies.Contains(id)&&!appearanceJobs.ContainsKey(id)&&!waitingForAppearance.Contains(id),
-            index=>{redraw.InvokeAction(index,0);redraws++;});
+            index=>{
+                var result=read.InvokeFunc(index);
+                if(index==0&&AppearanceTrace.Enabled)AppearanceTrace.Record("actor",()=>new {index,found=result.Item1,
+                    collection=AppearanceTrace.Digest(result.Item3.Item1.ToString())});
+                return result.Item1?result.Item3.Item1:null;
+            },
+            id=>{
+                bool bodyPending=preparingBodies.Contains(id),building=appearanceJobs.ContainsKey(id),waiting=waitingForAppearance.Contains(id);
+                if(AppearanceTrace.Enabled)AppearanceTrace.Record("readiness",()=>new {
+                    collection=AppearanceTrace.Digest(id.ToString()),bodyPending,building,waiting,appearanceRevision,workers=background.Count});
+                return !bodyPending&&!building&&!waiting;
+            },
+            index=>{
+                redraw.InvokeAction(index,0);
+                redraws++;
+                if(index==0)syncRevision.Redrawn();
+                AppearanceTrace.Record("redraw-request",()=>new {index,appearanceRevision});
+            });
     }
 }

@@ -101,6 +101,7 @@ public sealed partial class Plugin : IDalamudPlugin
         pi.GetIpcSubscriber<object>("Penumbra.Initialized").Subscribe(Reset);
         bodyReleaseCheck=background.Track(BodySetup.AvailableRelease(downloadLifetime.Token));
         RegisterWardrobe();
+        pi.GetIpcProvider<long>("Aetherform.GetSyncRevision.V1").RegisterFunc(GetSyncRevision);
         framework.Update += Tick;
     }
 
@@ -109,7 +110,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private void Reset()
     {
         CancelStage();descriptors.Clear();cachedCatalogue=null;bodyCatalogPath="";
-        preparedBodies.Clear();preparingBodies.Clear();redrawQueue.Clear();
+        preparedBodies.Clear();preparingBodies.Clear();redrawQueue.Clear();syncRevision.Reset();
         ResetWardrobe();
         active.Clear();bodyActive.Clear();ResetAppearance();
         fits.Reset();nextPoll=0;
@@ -120,6 +121,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     private void Tick(IFramework _)
     {
+        syncRevision.Tick();
         if(!diagnostics){UpdatePlugin();return;}
         long start=System.Diagnostics.Stopwatch.GetTimestamp();
         long allocated=GC.GetAllocatedBytesForCurrentThread();
@@ -321,7 +323,9 @@ public sealed partial class Plugin : IDalamudPlugin
         var key=Path.GetFullPath(root)+"|"+string.Join(",",picks);var priority=checked(values.Priority+1);
         if(active.TryGetValue(id,out var previous)&&previous==(key,priority))return;
         var files=bank!.Resolve(picks);if(previous.Priority!=priority)RemovePhysics(id);
-        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,PublishableFiles(files),"",priority));
+        var published=PublishableFiles(files);
+        Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,published,"",priority));
+        AppearanceTrace.Published(id,"physics",published,priority);
         active[id]=(key,priority);
     }
     private SyncedResources? stagedResources;
@@ -383,12 +387,15 @@ public sealed partial class Plugin : IDalamudPlugin
             var motion=generated.Where(pair=>pair.Key.EndsWith(".phyb",StringComparison.Ordinal)).ToDictionary();
             if(motion.Count==0)throw new InvalidDataException("Missing regional movement files.");
             if(prior.Priority!=motionPriority)RemovePhysics(id);
-            Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,PublishableFiles(motion),"",motionPriority));
+            var published=PublishableFiles(motion);
+            Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(Tag,id,published,"",motionPriority));
+            AppearanceTrace.Published(id,"physics",published,motionPriority);
             active[id]=(movement,motionPriority);
         }
         if(sameBody)return;
         if(previous.Priority!=priority)RemoveBody(id);
         Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(BodyTag,id,prepared!.Files.Result,prepared.Manipulations,priority));
+        AppearanceTrace.Published(id,"body",prepared.Files.Result,priority,prepared.Manipulations);
         bodyActive[id]=(key,priority);
     }
     private void Remove(Guid id)
@@ -399,12 +406,14 @@ public sealed partial class Plugin : IDalamudPlugin
     private void RemoveBody(Guid id)
     {
         if(!bodyActive.TryGetValue(id,out var previous))return;
-        var remove=pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5");if(remove.HasFunction)Check(remove.InvokeFunc(BodyTag,id,previous.Priority));bodyActive.Remove(id);
+        var remove=pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5");if(remove.HasFunction){Check(remove.InvokeFunc(BodyTag,id,previous.Priority));AppearanceTrace.Record("removed",()=>new {collection=AppearanceTrace.Digest(id.ToString()),layer="body"});}
+        bodyActive.Remove(id);
     }
     private void RemovePhysics(Guid id)
     {
         if(!active.TryGetValue(id,out var previous))return;
-        var remove=pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5");if(remove.HasFunction)Check(remove.InvokeFunc(Tag,id,previous.Priority));active.Remove(id);
+        var remove=pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5");if(remove.HasFunction){Check(remove.InvokeFunc(Tag,id,previous.Priority));AppearanceTrace.Record("removed",()=>new {collection=AppearanceTrace.Digest(id.ToString()),layer="physics"});}
+        active.Remove(id);
     }
     private static void Check(int result)
     {
@@ -427,6 +436,7 @@ public sealed partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenMainUi -= Open;
         pi.UiBuilder.OpenConfigUi -= Open;
         Recover(()=>commands.RemoveHandler("/aetherform"));
+        Recover(()=>pi.GetIpcProvider<long>("Aetherform.GetSyncRevision.V1").UnregisterFunc());
         Recover(DisposeWardrobe);
         Recover(DisposeAppearance);
         foreach (var id in active.Keys.Union(bodyActive.Keys).ToArray())

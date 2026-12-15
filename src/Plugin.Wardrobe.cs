@@ -367,6 +367,7 @@ public sealed partial class Plugin
                     }
                 }
                 if(published!=null)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,published,preview?"":manipulations,priority));
+                if(published!=null)AppearanceTrace.Published(target,preview?"preview":"wardrobe",published,priority,preview?"":manipulations);
                 if(preview)
                 {
                     AssignPreviewCollection(target,actor);
@@ -463,7 +464,11 @@ public sealed partial class Plugin
         }
         Cleanup(()=>Check(pi.GetIpcSubscriber<Guid,int,int>("Penumbra.RemoveAllTemporaryModSettings.V5").InvokeFunc(value.Collection,WardrobeLock)));
         Cleanup(()=>Check(pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5").InvokeFunc(WardrobeTag+context,value.Collection,int.MaxValue-512)));
-        if(cleaned)wardrobeContexts.Remove(context);
+        if(cleaned)
+        {
+            wardrobeContexts.Remove(context);
+            AppearanceTrace.Record("removed",()=>new {collection=AppearanceTrace.Digest(value.Collection.ToString()),layer="wardrobe"});
+        }
         nextPoll=0;RequestPlayerRedraw();
     }
 }

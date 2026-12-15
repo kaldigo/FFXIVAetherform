@@ -13,7 +13,18 @@ internal static class PluginWorkCheck
             return ignoreTemporary;
         }
         Check(ModSettings.Read(a,"AF",true,Read)&&!ModSettings.Read(a,"AF",false,Read),"Temporary settings leaked into persistent snapshot");
+        var sync=new SyncRevision();
+        var initial=sync.Read(a,false);
+        Check(initial>0&&sync.Read(a,true)<0,"Busy publication exposed to sync");
+        sync.Redrawn();sync.Tick();
+        Check(sync.Read(a,false)<0,"Premature capture after redraw");
+        sync.Tick();
+        var ready=sync.Read(a,false);
+        Check(ready>initial&&ready==sync.Read(a,false)&&sync.Read(b,false)>ready,"Capture revision stability");
         var queue=new RedrawQueue();
+        queue.Collections([b],10);
+        Check(!queue.PendingForPlayer(a)&&queue.PendingForPlayer(b),"Unrelated collection blocked player capture");
+        queue.Clear();
         queue.Player(100);queue.Collections([a,b],100);
         var calls=new List<int>();
         Guid? Collection(int i)=>i==2?b:a;
@@ -28,6 +39,7 @@ internal static class PluginWorkCheck
         catch(IOException){failed=true;}
         queue.Flush([0,1,2],Collection,_=>true,calls.Add);
         Check(failed&&calls.SequenceEqual([2,0,1])&&!queue.Due(11000),"Redraw retry lost a request or repeated successes");
+        Check(!queue.PendingForPlayer(a),"Completed redraw still blocking sync");
         var access=new ServiceAccess();
         Check(access.Read(()=>true),"Service unavailable before unload");
         access.Close();

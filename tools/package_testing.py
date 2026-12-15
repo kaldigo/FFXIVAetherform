@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fixes wardrobe reapplication, preset switching and recovery after failed updates. Reduces repeated appearance processing and redraws, improves plugin unload handling and preserves persistent collection settings during body updates.')
+                Changelog='Coordinates player appearance updates with AetherSync so capture can wait for body, appearance and equipped refit work to settle. Adds optional local diagnostics for tracking appearance changes and redraws.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

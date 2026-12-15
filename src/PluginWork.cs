@@ -87,12 +87,31 @@ internal static class ModSettings
         =>read(id,mod,"",false,persistent,0);
 }
 
+// Framework-thread only. Reserve zero for ordinary non-participating capture.
+// A local redraw, reset or collection switch invalidates an in-flight capture.
+internal sealed class SyncRevision
+{
+    private Guid? current;
+    private long revision=1;
+    private int settling;
+    internal void Reset(){current=null;settling=0;revision++;}
+    internal void Redrawn(){revision++;settling=2;}
+    internal void Tick(){if(settling>0)settling--;}
+    internal long Read(Guid collection,bool preparing)
+    {
+        if(current!=collection){current=collection;revision++;}
+        return preparing||settling>0 ? -1 : revision;
+    }
+}
+
 internal sealed class RedrawQueue
 {
     private readonly HashSet<Guid> pending=[];
     private readonly Dictionary<int,Guid> retry=[];
     private bool player;
     private long after;
+    internal bool PendingForPlayer(Guid collection) =>
+        player || pending.Contains(collection) || retry.TryGetValue(0,out var prior)&&prior==collection;
     internal void Clear(){pending.Clear();retry.Clear();player=false;after=0;}
     internal void Player(long now){if(!player){player=true;after=now+250;}}
     internal void Collections(IEnumerable<Guid> ids,long now)

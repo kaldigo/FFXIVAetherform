@@ -108,7 +108,7 @@ try
     var plugin=RuntimeHelpers.GetUninitializedObject(T("Plugin"));var profiles=New("Profiles");Prop(profiles,"Presets",book);
     Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
-    foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
+    foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","syncRevision","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
     Field(plugin,"downloadLifetime",new CancellationTokenSource());
     Field(plugin,"log",DispatchProxy.Create(T("Plugin").GetField("log",flags)!.FieldType,typeof(SilentLog)));
     foreach(string field in new[]{"preparingBodies","preparedBodies","beforeStage","wardrobeSets"})
@@ -189,6 +189,10 @@ try
     Call(plugin,"Sync",a,false);Call(plugin,"Sync",b,false);Drain();
     ((Dictionary<string,string>)Get(Editing(),"Shapes"))["shape:f:butt"]="Soft";ResetCalls();Apply();
     Check(Count("reload")==0&&Count("option:AF")==0&&Count("enable:AF")==0&&Count("physics-add")==2&&Count("body-add")==0&&Count("redraw")==1,"Physics-only Apply touched the body or missed shared collections.");
+    Check((long)Call(plugin,"GetSyncRevision")!<0,"AF exposed player state during redraw");
+    var revision=T("Plugin").GetField("syncRevision",flags)!.GetValue(plugin)!;
+    Call(revision,"Tick");Call(revision,"Tick");
+    Check((long)Call(plugin,"GetSyncRevision")!>0,"AF did not release the committed revision");
     Check(new[]{a,b}.All(id=>state.Paths[id][motionPath].EndsWith("Soft.phyb")),"Wrong regional physics published.");
     ((Dictionary<string,string>)Get(Editing(),"Shapes"))["shape:f:breast:size"]="L";ResetCalls();Apply();
     Check(Count("reload")==0&&Count("option:AF")==0&&new[]{a,b}.All(id=>state.Paths[id]["chara/equipment/e0000/model/c0201e0000_top.mdl"].EndsWith("large.mdl")),"Body Apply reloaded the mod or failed to apply the selected files per collection.");
