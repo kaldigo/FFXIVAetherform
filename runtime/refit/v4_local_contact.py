@@ -448,11 +448,13 @@ def crossing_change_safe(tri, start, end, old, new, stats):
 
 
 
-def repair(mesh, source, features, zones, atlas, before, addresses, links, drape_report):
+def repair(mesh, source, features, zones, atlas, before, addresses, links, drape_report, *, include_addresses=False):
+    def result(p, report, ids):
+        return (p, report, ids) if include_addresses else (p, report)
     groups = drape_report["shared_groups"]
     c = Contact(mesh, source, zones, addresses, groups, links[2])
     if not len(c.targets):
-        return mesh["position"], before
+        return result(mesh["position"], before, addresses)
 
     active = drape_report.get("driver", {}).get("draped_groups", [])
     decision = contact_decision(source["sourcePosition"], c.native_zones, active)
@@ -542,13 +544,13 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
         if not len(remaining) or (not changed and sweep>=2):
             break
     if np.array_equal(p, c.p):
-        return c.p, before
+        return result(c.p, before, addresses)
     if binding is not None:
         chosen, addr, full = binding
         drift = np.linalg.norm(((p-initial)[chosen]-addr@(p-initial))[full], axis=1).max(initial=0.)
         stats["binding_drift_mm"] = float(drift)
         if drift >= 1.e-8:
-            return c.p, before
+            return result(c.p, before, addresses)
     final = packed(p)
     measured, new = audit({**mesh, "position": final}, source, features, zones, atlas, with_addresses=True)
     safe = crossing_change_safe(c.tri, c.p, final, addresses, new, stats)
@@ -559,4 +561,4 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
                 measured["deepest_body_probe_mm"] <= before["deepest_body_probe_mm"]+.05 and
                 new["body_centres"] <= addresses["body_centres"])
     stats.update(accepted=bool(accepted), candidate=measured)
-    return (p, measured) if accepted else (c.p, before)
+    return result(p, measured, new) if accepted else result(c.p, before, addresses)

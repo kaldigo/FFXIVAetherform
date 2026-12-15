@@ -71,21 +71,27 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
         previous=np.load(checkpoint)
         if previous.shape==height.shape:previous[boundary]=0
         if previous.shape==height.shape and ratios(previous)[0][valid].min()>.05:height=previous
-    def objective(x):
+    def objective(x, *, energy_only=False):
         h=np.zeros(count);h[ids]=x*scale
         ratio,q=ratios(h);gap=ratio-floor
-        base=float(h@(matrix@h)-2*h@rhs);gradient=2*(matrix@h-rhs)
+        applied=matrix@h
+        base=float(h@applied-2*h@rhs)
         z=gap[valid]/(1-floor)
         # A C2 quadratic extension below the barrier threshold gives line
         # searches a usable restoring gradient even for an infeasible trial.
         epsilon=.05;safe=np.maximum(z,epsilon);dz=z-epsilon
         penalty=np.where(z>=epsilon,-np.log(safe)+z-1,
                          -np.log(epsilon)+epsilon-1+(1-1/epsilon)*dz+.5*dz*dz/epsilon**2)
-        derivative=np.where(z>=epsilon,1-1/safe,1-1/epsilon+dz/epsilon**2)
         energy=base+mu*np.sum(area[valid]*penalty)
         if clearance_rows is not None:
             deficit = np.maximum(required-clearance@h, 0.)
             energy += clearance_weight*float(deficit@deficit)
+        # Backtracking only tests energy. Assemble derivatives once per Newton step.
+        if energy_only:
+            return float(energy)
+        gradient=2*(applied-rhs)
+        derivative=np.where(z>=epsilon,1-1/safe,1-1/epsilon+dz/epsilon**2)
+        if clearance_rows is not None:
             gradient -= (2.*clearance_weight)*(clearance.T@deficit)
         coeff=np.zeros(len(t));coeff[valid]=mu*area[valid]*derivative/(1-floor)/double_area[valid]
         g1=np.cross(q[:,2]-q[:,0],rest_norm);g2=np.cross(rest_norm,q[:,1]-q[:,0]);g0=-g1-g2
@@ -114,7 +120,7 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
         step=np.zeros(count);step[ids]=spsolve(hessian[ids][:,ids].tocsc(),-gradient[ids])
         alpha=1.
         for _ in range(40):
-            trial=height+alpha*step;trial_energy,_=objective(trial[ids]/scale)
+            trial=height+alpha*step;trial_energy=objective(trial[ids]/scale,energy_only=True)
             if trial_energy<=energy+1e-4*alpha*(gradient@step) and ratios(trial)[0][valid].min()>.05:break
             alpha*=.5
         else:message='Line search failed';break
@@ -124,7 +130,7 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
         print('normal solve Newton',nit+1,'maximum step mm',round(max_step,7),'energy',round(trial_energy,5),flush=True)
         if max_step<.001 and abs(trial_energy-energy)<1e-8*max(abs(energy),1.):
             success=True;message='Position and objective tolerances reached';nit+=1;break
-    result=SimpleNamespace(x=height[ids]/scale,success=success,message=message,nit=nit,fun=objective(height[ids]/scale)[0])
+    result=SimpleNamespace(x=height[ids]/scale,success=success,message=message,nit=nit,fun=objective(height[ids]/scale,energy_only=True))
     height=np.zeros(count);height[ids]=result.x*scale
     ratio,_=ratios(height)
     print('orientation solve',result.message,'iterations',result.nit,'minimum measured signed-area ratio',ratio[valid].min(),flush=True)
@@ -136,12 +142,12 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
     return v+height[:,None]*directions
 
 
-def run(args,normal_field=None):
+def run(args,normal_field=None,*,arrays=None):
     if args.position_weight<=0:raise ValueError('Position weight must be positive')
-    d=dict(np.load(args.reference));out=Path(args.output);out.mkdir(parents=True,exist_ok=True)
+    d=dict(np.load(args.reference) if arrays is None else arrays[0]);out=Path(args.output);out.mkdir(parents=True,exist_ok=True)
     field=normal_field if normal_field is not None else NormalField(d,args.assets)
     if args.control:
-        control=np.load(args.control);v,t=control['position'],control['triangles'];d['sourceFace']=control['sourceFace'];d['sourceBarycentric']=control['sourceBarycentric']
+        control=np.load(args.control) if arrays is None else arrays[1];v,t=control['position'],control['triangles'];d['sourceFace']=control['sourceFace'];d['sourceBarycentric']=control['sourceBarycentric']
         d['flatPosition']=v;d['triangles']=t
         d['uv']=np.einsum('fci,fij->fcj',d['sourceBarycentric'],field.uv[d['sourceFace']])
         d['weights']=np.einsum('fci,fij->fcj',d['sourceBarycentric'],field.weights[d['sourceFace']])
@@ -165,8 +171,9 @@ def run(args,normal_field=None):
     result=dict(d);result.update(position=candidate,normal=corner_normal,
                                 normalMapTarget=target,normalMapTargetValid=valid,
                                 controlPosition=v,method=np.array('joint normal-map integration'))
-    np.savez_compressed(out/'normal-map-reference.npz',**result)
-    write_obj(out/'vanilla-normal-map.obj',candidate,t,result['normal'],d['uv'],d['group'])
+    if arrays is None:
+        np.savez_compressed(out/'normal-map-reference.npz',**result)
+        write_obj(out/'vanilla-normal-map.obj',candidate,t,result['normal'],d['uv'],d['group'])
     move=np.linalg.norm(candidate-v,axis=1)
     density_path=out/'density-report.json'
     density=json.loads(density_path.read_text()) if density_path.exists() else None
@@ -189,6 +196,7 @@ def run(args,normal_field=None):
                 texturePaths=[x['path'] for x in field.textures],
                 scope='Base normal textures at mip 0, neutral customization, material normal strength; no tile-detail normal blending or game PBR lighting.')
     (out/'normal-map-report.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+    return result
 
 
 if __name__=='__main__':

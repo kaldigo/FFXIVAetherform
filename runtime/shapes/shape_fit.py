@@ -9,6 +9,35 @@ from uv_clearance import CoverageSurface
 from shape_prototype import read,vanilla
 from compare_af_bases import closest_surface
 
+def include_extremities(shape, slot, atlas, bounds):
+    """Continue clearance through the shaped wrist and ankle boundaries."""
+    if 'contactExtras' in atlas:
+        return
+    part = {'_dwn':'feet','_sho':'feet','_top':'hands','_glv':'hands'}.get(slot)
+    if not part:
+        return
+    path = shape / (part+'.npz')
+    if not path.is_file():
+        return
+    with np.load(path) as model:
+        faces = model['positions'][model['triangles']]
+    lo, hi = bounds
+    keep = ((faces.max(1) >= lo-35.) & (faces.min(1) <= hi+35.)).all(1)
+    slot = '_sho' if part == 'feet' else '_glv'
+    if keep.any() and slot in request['stock']:
+        info,raw,meshes=load_snapshot(Path(request['stock'][slot]))
+        stock=[]
+        for m in meshes:
+            if 'b0001' in m['material']:
+                idx=np.frombuffer(raw,'<u2',m['indexCount'],m['indexOffset']).reshape(-1,3)
+                stock.append(field(raw,m,0)[idx,:3]*1000)
+        if not stock:
+            return
+        atlas['sourceContactExtras']=np.concatenate(stock)
+        atlas['contactExtras'] = faces[keep]
+        atlas.pop('contactBody',None)
+
+
 def prepare(shape,job,source):
     key=json.loads((shape/'report.json').read_text())['layout']
     stock,uv,mask,slots=vanilla(key)
@@ -21,8 +50,11 @@ def prepare(shape,job,source):
         t=np.frombuffer(raw,'<u2',m['indexCount'],m['indexOffset']).reshape(-1,3)
         skin.append(field(raw,m,0)[t,:3]*1000)
         charts.append(field(raw,m,4)[t,:2])
+    points = np.vstack([field(raw,m,0)[:,:3] for m in meshes])*1000
+    bounds = points.min(0), points.max(0)
     def guides(cfg,atlas):
-        atlas['vanilla']=CoverageSurface(stock[mask],uv[mask],
+        include_extremities(shape,cfg['slot'],atlas,bounds)
+        atlas['vanilla']=CoverageSurface(np.concatenate([stock[mask],atlas.get('sourceContactExtras',np.empty((0,3,3)))]),uv[mask],
             np.concatenate(skin) if skin else np.empty((0,3,3)),
             np.concatenate(charts) if charts else np.empty((0,3,2)),
             full_reference=stock,enclosure=atlas['mappedPosition'][atlas['bodyTriangles']])
@@ -68,7 +100,7 @@ def stage(cfg,case,source,zones,high,rest,mesh,features):
     authored=np.array([features['materialRoles'][str(int(i))]['role']!='skin' for i in h['sourceMaterial'][h['sourceFace']]])
     out={**h,**mesh,'normal':corner_normals(h,mesh['position'],authored)}
     low=preserve_mesh(h,out)
-    np.savez_compressed(case/'native.npz',**low)
+    np.savez(case/'native.npz',**low)
     (case/'features.json').write_text(json.dumps(features))
     (case/'waist.json').write_text(json.dumps(cfg.get('waistAddresses',{})))
     return dict(authored=int(authored.sum()),skin=int((~authored).sum()))

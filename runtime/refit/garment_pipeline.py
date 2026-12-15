@@ -49,7 +49,7 @@ def validate_analysis_mesh(mesh,analysis):
 
 
 def export(folder,mesh,name='garment.obj'):
-    folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);np.savez_compressed(folder/'mesh.npz',**mesh)
+    folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);np.savez(folder/'mesh.npz',**mesh)
     t=mesh['triangles'];write_obj(folder/name,mesh['position'],t,normals(mesh['position'],t)[t],mesh['uv'],mesh['group'])
 
 
@@ -60,6 +60,18 @@ def reconstruction_field(source,snapshot,assets,mode='neutral'):
     if mode=='neutral':field.strength=[0. for _ in strength]
     field.settings=dict(getattr(field,'settings',{}),reconstructionNormalInput=mode,sourceMaterialNormalStrengths=strength,textureNormalInfluence=0. if mode=='neutral' else 1.,authoredGeometryNormalsRetained=True,textureAssetsRead=mode!='neutral')
     return field
+
+
+def needs_panel_projection(spans, offsets, has_skin):
+    """Do not pin a generated panel on the wrong side of its source contact."""
+    # Skin clearance can absorb small changes in spacing. A reversal of
+    # layer order must be corrected before the panel becomes a constraint.
+    tolerance = .002
+    budget = 1. if has_skin else tolerance
+    error = np.linalg.norm(spans - offsets, axis=1)
+    signed = np.einsum("ij,ij->i", spans, offsets)
+    reversed_gap = signed < -tolerance * np.linalg.norm(offsets, axis=1)
+    return bool((error > budget).any() or reversed_gap.any())
 
 
 def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral', *, preserve_source_clearance=False, adjust_lining=None, panel=None):
@@ -103,7 +115,16 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     baseline[pins] = control['position'][pins]
     baseline,spacing_report=project_spacing(control['position'],ct,baseline,spacing,fixed)
     if panel is not None:
-        baseline = panel.scaffold(baseline)
+        proposed = panel.scaffold(baseline)
+        # Generated panel curvature cannot overwrite measured sheet gaps
+        # or the waist. Check it before the free panel is used as height pins.
+        proposed[pins] = control['position'][pins]
+        ids = spacing['vertices']
+        spans = np.einsum('ni,nij->nj',spacing['weights'],proposed[ids])
+        if needs_panel_projection(spans, spacing['offset'], len(skin) > 0):
+            proposed[fixed] = baseline[fixed]
+            proposed,spacing_report = project_spacing(control['position'],ct,proposed,spacing,fixed)
+        baseline = proposed
         panel.base = baseline.copy()
         panel.free = np.setdiff1d(panel.ids, panel.sewn)
     spacing_report['physicalContactContours']=paired_spacing_report
@@ -114,36 +135,56 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     regularizer=None
     if skin_bending:
         L,mass=operator(baseline,ct[skin]);regularizer=skin_bending*(L.T@diags(1/mass)@L)
-    np.savez_compressed(out/'source-reference.npz',**source)
     baseline[pins] = control['position'][pins]
-    np.savez_compressed(out/'control.npz',position=baseline,triangles=ct,sourceFace=control['sourceFace'],sourceBarycentric=control['sourceBarycentric'])
+    # The integration pass consumes the same arrays and returns its mesh
+    # directly. Only the completed reconstruction is a runtime artifact.
+    arrays = source, dict(position=baseline,triangles=ct,sourceFace=control['sourceFace'],
+                          sourceBarycentric=control['sourceBarycentric'])
+    if not preserve_source_clearance:
+        np.savez(out/'source-reference.npz',**source)
+        np.savez(out/'control.npz',**arrays[1])
     args=SimpleNamespace(reference=out/'source-reference.npz',assets=assets,output=out,control=out/'control.npz',position_weight=.0001,fixed_vertices=np.asarray(analysis['reconstructionProtectedVertices'],int),height_regularizer=regularizer,spacing=spacing)
     if panel is not None:
         args.height_pins = np.union1d(args.fixed_vertices, panel.free)
     args.adjust_lining = adjust_lining
     source_clearance = None
-    if preserve_source_clearance:
+    if preserve_source_clearance and 0 < len(skin) < len(ct):
         from v4_source_clearance import SourceClearance
         source_clearance = SourceClearance(control["position"], skin, contact)
         args.clearance_rows = source_clearance.rows
     try:
-        integrate(args,field)
+        g=integrate(args,field,arrays=arrays)
     except ValueError as error:
         if source_clearance is None:
             raise
         (out/'solve-height.npy').unlink(missing_ok=True)
         (out/'source-clearance-retry.json').write_text(json.dumps({"reason": str(error)}, indent=2))
         args.clearance_rows = None
-        integrate(args,field)
+        g=integrate(args,field,arrays=arrays)
     (out/'input-manifest.json').write_text(json.dumps(dict(inputHashes={str(x):digest(x) for x in [source_path,control_path,analysis_path,snapshot,Path(assets)/'materials.json']},skinBendingWeightMm2=skin_bending),indent=2)+'\n')
-    g=dict(np.load(out/'normal-map-reference.npz'));g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=np.asarray(analysis.get('reconstructionFixedNativeVertices',native_ids),int);g['sourceNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
+    g['authoredCurveBaseline']=baseline;g['fixedNativeVertex']=np.asarray(analysis.get('reconstructionFixedNativeVertices',native_ids),int);g['sourceNativeVertex']=native_ids;g['fixedProfileVertex']=np.asarray(analysis['reconstructionProtectedVertices'],int)
     g['boundarySpacingVertex']=spacing['vertices'];g['boundarySpacingWeight']=spacing['weights'];g['boundarySpacingOffset']=spacing['offset']
     g['contactContourPolicy']=np.array(json.dumps(contact))
     separation={} if layer_separation is None else dict(layer_separation)
+    if preserve_source_clearance and (panel is not None or not len(skin)):
+        # A generated curvature guide can itself be folded. Resolve that
+        # before treating its directions and hard contacts as measurements.
+        def area_vectors(points):
+            a,b,c=points[ct].transpose(1,0,2)
+            return np.cross(b-a,c-a)
+        native=area_vectors(control['position'])
+        reversed_faces=np.einsum('ij,ij->i',native,area_vectors(g['position']))<=0
+        if reversed_faces.any():
+            from reconstruction_layers import retain_source_contacts
+            g['position'],retained=retain_source_contacts(
+                control['position'],ct,g['position'],spacing,None,1.e-4,panel)
+            print('Restored source orientation before layer constraints',retained,flush=True)
+    layer_report={}
     if separation.pop('enabled',True):
         from reconstruction_layers import reconstruct_layers
         raw_witnesses = source_clearance.witnesses if source_clearance is not None else None
-        g,layer_report=reconstruct_layers(g,control['position'],analysis,field,out,separation,raw_witnesses)
+        g,layer_report=reconstruct_layers(g,control['position'],analysis,field,out,separation,raw_witnesses,
+                                          source_contacts=preserve_source_clearance,panel=panel)
         report=json.loads((out/'normal-map-report.json').read_text())
         report['uncoupledGeometryError']=report['reconstructedGeometryError']
         report['reconstructedGeometryError']=layer_report.get('normalErrorAfter',report['reconstructedGeometryError'])
@@ -160,14 +201,20 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
         report['reversedAgainstFlat']=int(reversed_face.sum())
         report['reversedMeasuredFaces']=int((reversed_face&g['normalMapTargetValid']).sum())
         (out/'normal-map-report.json').write_text(json.dumps(report,indent=2)+'\n')
-        write_obj(out/'vanilla-normal-map.obj',g['position'],ct,g['normal'],g['uv'],g['group'])
+        if not preserve_source_clearance:write_obj(out/'vanilla-normal-map.obj',g['position'],ct,g['normal'],g['uv'],g['group'])
     if preserve_source_clearance:
         from gap_trial import preserve
         from garment_topology import physical_corner_normals, opposite_faces
         skin_mask=np.zeros(len(ct),bool)
         skin_mask[skin]=True
         gap_report={}
+        from reconstruction_layers import retain_source_contacts
         g['position']=preserve(g,control['position'],skin_mask,np.asarray(analysis['sourceSheets']),gap_report)
+        if len(spacing['vertices']):
+            delta=np.einsum('ni,nij->nj',spacing['weights'],g['position'][spacing['vertices']])-spacing['offset']
+            if np.max(np.linalg.norm(delta,axis=1))>.002:
+                g['position'],gap_report['retainedVertices']=retain_source_contacts(
+                    control['position'],ct,g['position'],spacing,raw_witnesses if layer_report else None,1.e-4,panel)
         (out/'source-gap.json').write_text(json.dumps(gap_report,indent=2))
         _,reverse,_=opposite_faces(ct,g['sourceMesh'][g['sourceFace']])
         g['normal']=physical_corner_normals(g['position'],ct,reverse)
@@ -175,7 +222,7 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     spacing_report['finalMaximumSpacingErrorMm']=float(spacing_error.max(initial=0))
     (out/'boundary-spacing-report.json').write_text(json.dumps(spacing_report,indent=2)+'\n')
     if spacing_error.max(initial=0)>.002:raise ValueError('Normal reconstruction changed source sheet contact spacing')
-    np.savez_compressed(out/'normal-map-reference.npz',**g)
+    np.savez(out/'normal-map-reference.npz',**g)
     return g
 
 
@@ -218,7 +265,7 @@ def refit(source_path,binding_path,analysis_path,output,uv_path=None,extension_r
         if uv.shape!=g['uv'].shape:raise ValueError('Mapped UV shape differs')
         mesh['uv']=uv
     export(out,mesh)
-    np.savez_compressed(out/'attachments.npz',sourceAnchor=a['sourceAnchor'],effectiveTargetAnchor=effective,previousEffectiveTargetAnchor=a['effectiveTargetAnchor'],sourceOffset=offset,transportedOffset=carried,bodyRotation=R,uvBackedVertex=fixed,edgeVertex=edge,initialBodyRotationPosition=initial,constrainedBodyRotationPosition=constrained_initial,contactBeforePosition=contact_before,contactFixedVertex=contact_fixed,contactAdjustedVertex=contact_changed,**pack(clearance))
+    np.savez(out/'attachments.npz',sourceAnchor=a['sourceAnchor'],effectiveTargetAnchor=effective,previousEffectiveTargetAnchor=a['effectiveTargetAnchor'],sourceOffset=offset,transportedOffset=carried,bodyRotation=R,uvBackedVertex=fixed,edgeVertex=edge,initialBodyRotationPosition=initial,constrainedBodyRotationPosition=constrained_initial,contactBeforePosition=contact_before,contactFixedVertex=contact_fixed,contactAdjustedVertex=contact_changed,**pack(clearance))
     report=dict(inputHashes={str(x):digest(x) for x in [source_path,binding_path,analysis_path]+([] if uv_path is None else [uv_path])},featureCurves=reports,uvPositionErrorMm=stats(np.linalg.norm(result[fixed]-initial[fixed],axis=1)),offsetLengthErrorMm=stats(abs(np.linalg.norm(result-effective,axis=1)-np.linalg.norm(offset,axis=1))),lineSearch=history,movementFromInitialMm=stats(np.linalg.norm(result-initial,axis=1)))
     report['transferClearance']=clearance_report
     report['contactContours']=contact_report
@@ -251,7 +298,7 @@ def postprocess(mesh_path,reference_path,binding_path,analysis_path,output,radiu
     movement=np.linalg.norm(result-q,axis=1)
     energy=lambda v:float(np.sum(mass[:,None]*((L@v-expected)/mass[:,None]-low)**2))
     g['position']=result;export(out,g)
-    np.savez_compressed(out/'postprocess.npz',before=q,displacement=result-q,movementMm=movement,protectedVertex=pin,uvBackedVertex=a['uvBackedVertex'],sourceExcessCurvature=excess,lowFrequencyMorphCurvature=low)
+    np.savez(out/'postprocess.npz',before=q,displacement=result-q,movementMm=movement,protectedVertex=pin,uvBackedVertex=a['uvBackedVertex'],sourceExcessCurvature=excess,lowFrequencyMorphCurvature=low)
     report=dict(inputHashes={str(x):digest(x) for x in [mesh_path,reference_path,binding_path,analysis_path]},protectedVertices=int(pin.sum()),protectedMovementMm=stats(movement[pin]),movementAllMm=stats(movement),movementFreeMm=stats(movement[free]),excessCurvatureEnergyBefore=energy(q),excessCurvatureEnergyAfter=energy(result),lineSearch=history,minimumTriangleAreaMm2=float(areas(result[t]).min()),note='Free vertices may change offset lengths; protected features remain exact. Review any analysis warnings before production use.')
     report['transferClearance']=clearance_report
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n');return g,report

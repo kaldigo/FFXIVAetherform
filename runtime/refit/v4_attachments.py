@@ -106,25 +106,26 @@ def move_attachments(base_position, binding, mode, settled):
     return position, per_group
 
 
-def ordinary_bindings(topo, zones, analysis, groups, hanging):
+def ordinary_bindings(topo, zones, analysis, groups, hanging, routed=()):
     # A sheet may have a support on another assembly. It already received
     # its deformation from its own driver and must not be transported twice.
     used={z for g in groups for z in g['host_zones']+g['follower_zones']}
+    excluded = used.union(routed)
     all_bindings=[]
     attachments={}
     for group in groups:
         host=set(group['host_zones'])
         assembly=host|set(group['follower_zones'])
-        if not any(row.get('carrier',{}).get('zone') in assembly for row in analysis['zones']):
+        if not any(row['id'] not in excluded and row.get('carrier',{}).get('zone') in assembly for row in analysis['zones']):
             continue
-        all_bind, attached=bind_attachments(topo,zones,analysis,assembly,sorted(host),True,True,used)
+        all_bind, attached=bind_attachments(topo,zones,analysis,assembly,sorted(host),True,True,excluded)
         attachments.update(attached)
         if all_bind:
             all_bindings.append((sorted(host),all_bind))
     for z in sorted(set(hanging)-used):
-        if not any(row.get('carrier',{}).get('zone') == z for row in analysis['zones']):
+        if not any(row['id'] not in excluded and row.get('carrier',{}).get('zone') == z for row in analysis['zones']):
             continue
-        all_bind,attached=bind_attachments(topo,zones,analysis,{z},[z],True,True,used)
+        all_bind,attached=bind_attachments(topo,zones,analysis,{z},[z],True,True,excluded)
         attachments.update(attached)
         if all_bind:
             all_bindings.append(([z],all_bind))
@@ -174,7 +175,11 @@ def transport(mesh, fit, prefit, analysis, atlas, report):
                 uv=mesh["uv"], sourceFace=mesh["sourceFace"], sourceBarycentric=mesh["sourceBarycentric"])
     carriers = {zone.get("carrier", {}).get("zone") for zone in analysis["zones"]}
     carriers.discard(None)
-    bindings, _ = ordinary_bindings(topo, zones, analysis, groups, carriers)
+    # The ordinary drape already moves routed children and resolves
+    # contact for them. Rebinding those children discards that solution.
+    # The waist handoff uses a separate transition for trim offsets.
+    routed = () if store.get("automatic_handoff") else report["drape"].get("routedZones", ())
+    bindings, _ = ordinary_bindings(topo, zones, analysis, groups, carriers, routed)
     hanging = report["drape"]["hangingZones"]
     handled = {z for group in groups for z in group["host_zones"]+group["follower_zones"]}
     live = {tuple(sorted(group["host_zones"])) for group in store["draped_groups"]}

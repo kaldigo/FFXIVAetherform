@@ -162,8 +162,18 @@ def solve(x, t, a, W, idx, names, M, C):
     length = length[length > 0.05]
     nodes, pairs = np.unique(edges.ravel(), return_inverse=True)
     pairs = pairs.reshape(-1, 2)
-    # Exact sum of squared displacement gradients across the pose bank.
-    # Store normal equations for local edge pairs, without a dense global matrix.
+    # Rows outside the movement kernel have identically zero added motion.
+    # Keep their edge penalties on active neighbours before dropping those
+    # rows from the pose bank and the off-diagonal blocks.
+    scale = 1 / np.maximum(length, 3) ** 2
+    degree = np.bincount(pairs.ravel(), np.repeat(scale, 2), minlength=len(nodes))
+    active = kernel[nodes].getnnz(axis=1) > 0
+    keep = active[pairs].all(1)
+    compact = np.cumsum(active) - 1
+    nodes, pairs = nodes[active], compact[pairs[keep]]
+    degree, scale = degree[active], scale[keep]
+    if not len(nodes):
+        return W
     if len(nodes) * len(K) > 240000 or len(pairs) * len(K) ** 2 > 13000000:
         raise ValueError("Skirt motion budget exceeded")
     C0 = kernel[nodes]
@@ -177,10 +187,7 @@ def solve(x, t, a, W, idx, names, M, C):
         ]
     )
     R = R.transpose(1, 2, 0, 3).reshape(len(nodes), len(K), -1) / np.sqrt(len(M) - 1)
-    scale = 1 / np.maximum(length, 3) ** 2
-    diag = (R @ R.transpose(0, 2, 1)) * np.bincount(
-        pairs.ravel(), np.repeat(scale, 2), minlength=len(nodes)
-    )[:, None, None]
+    diag = (R @ R.transpose(0, 2, 1)) * degree[:, None, None]
     ids = np.arange(len(nodes))
     mat = bsr_matrix(
         (diag, ids, np.arange(len(nodes) + 1)), shape=(len(nodes) * len(K),) * 2

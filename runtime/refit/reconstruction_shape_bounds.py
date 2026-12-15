@@ -122,8 +122,6 @@ def constrain(flat,t,candidate,skin,fixed,w,spacing=None,smoothing_mm=3.,cloth_f
     L,mass=operator(flat,t);sv=np.zeros(count,bool);sv[np.unique(t[skin])]=True
     Q=(B.T@kron(diags(mass*np.where(sv,1.,cloth_fidelity))+smoothing_mm**2*L,eye(3),format='csc')@B).tocsc();Q/=max(float(np.median(Q.diagonal())),1e-6)
     checkpoint=BoundedProgress(tolerance,maximum_iterations) if detect_stall else None
-    state={};x,iterations,primal,dual=quadratic(Q,C,bound,tolerance,maximum_iterations,state,checkpoint=checkpoint)
-    result=candidate+(B@x).reshape(-1,3)
     # The integrated scaffold supplies the orientation, as in the ordinary
     # source-layer solver. Curvature can legitimately rotate its slopes past
     # the original flat facets. Blending toward those facets can itself fold
@@ -132,6 +130,20 @@ def constrain(flat,t,candidate,skin,fixed,w,spacing=None,smoothing_mm=3.,cloth_f
     def valid(p):
         cross=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])
         return bool((np.einsum('ni,ni->n',cross,original)[area>1e-18]>.05*area[area>1e-18]).all())
+    # The previous long solve often exhausted its budget before using
+    # this same constrained projection. Try it directly from zero correction,
+    # with all normalized rows and the same final geometric checks.
+    from quadratic_feasibility import feasible_polish
+    state={}
+    x,projection=feasible_polish(Q,C,bound,np.zeros(Q.shape[0]),time_limit=10.,
+                                 feasibility_tolerance=max(1.e-9,min(1.e-7,tolerance*.001)))
+    result=candidate+(B@x).reshape(-1,3)
+    if projection['applied'] and projection['maximumViolation']<tolerance and valid(result):
+        iterations,primal,dual=0,projection['maximumViolation'],None
+        state['feasibilityProjection']=projection
+    else:
+        x,iterations,primal,dual=quadratic(Q,C,bound,tolerance,maximum_iterations,state,checkpoint=checkpoint)
+        result=candidate+(B@x).reshape(-1,3)
     fraction=1.
     if not valid(result):raise ValueError('Shape-bounded source reconstruction reverses the integrated scaffold')
     # Validate the actual retained point, including spacing and box bounds.

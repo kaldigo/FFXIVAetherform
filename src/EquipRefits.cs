@@ -787,11 +787,11 @@ internal sealed partial class EquipRefits : IDisposable
             byte[]? pbd=null;
             if(selection.Race==301||item.Race!=selection.Race)pbd=ReadRig("chara/xls/boneDeformer/human.pbd");
             byte[] Skeleton(ushort code)=>ReadRig($"chara/human/c{code:D4}/skeleton/base/b0001/skl_c{code:D4}b0001.sklb");
-            foreach(string slot in new[]{"_top","_dwn"})
+            foreach(string slot in new[]{"_top","_dwn","_glv","_sho"})
             {
                 // Match the provenance of the inherited skin, including the upper
                 // when a Highlander wears a c0101 garment.
-                bool inherited=selection.Race==301&&(slot=="_dwn"||item.Race==101);
+                bool inherited=selection.Race==301&&(slot!="_top"||item.Race==101);
                 var file=Path.Combine(cache,Hash(gameVersion+request.Rig.Revision+selection.Bare(slot)+inherited)+".mdl");
                 if(!File.Exists(file))
                 {

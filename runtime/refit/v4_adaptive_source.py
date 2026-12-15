@@ -113,14 +113,42 @@ def initial_mesh(reference, labels, source_body, near_body_edge, waist=None):
             limits[faces] = np.minimum(limits[faces], 12.)
     limits = gradual_edge_limits(limits, face_incidence)
     vertices, triangles = weld_garment(reference)
+    # Plan the subdivision from the actual draw and morph domains. Shape
+    # keys address index occurrences, not unique vertices. Preserve the
+    # stock triangulation, refining less only where a draw is under pressure.
+    parent=np.arange(len(triangles))
+    bary=None
+    locked=None
     if waist is not None:
         from waist_interface import split_control
         split = waist.initialize(vertices, triangles)
         if split.pins:
-            v,t,parent,bary = split_control(split, vertices, triangles)
-            p,f,i,b = refine(v,t,limits[parent], shared_faces=True, locked_edges=waist.segments)
-            return (p,f,parent[i],b @ bary[i]), limits
-    return refine(vertices, triangles, limits, shared_faces=True), limits
+            vertices,triangles,parent,bary=split_control(split,vertices,triangles)
+            locked=waist.segments
+    scale=np.ones(len(limits))
+    mesh=reference['sourceMesh']
+    shaped=reference['sourceShapeFace']>=0
+    for iteration in range(4):
+        p,t,i,b=refine(vertices,triangles,(limits*scale)[parent],shared_faces=True,locked_edges=locked)
+        faces=parent[i]
+        if iteration==3:break
+        changed=False
+        for mid in np.unique(mesh):
+            native=mesh==mid
+            if skin[native].all():continue
+            draw=native[faces]
+            morph=draw & shaped[faces]
+            # Leave space for render splits, morph copies and local contact refinement.
+            # Opposite render sheets share position IDs but split in the
+            # encoded stream. Count both sides before choosing edge length.
+            vertices_needed = max(len(np.unique(t[draw])), draw.sum()/2)
+            copies = max(len(np.unique(t[morph])), morph.sum()/2)
+            pressure = max(morph.sum()/19000., (vertices_needed+copies)/46500.)
+            if pressure<=1:continue
+            changed=True
+            scale[native]*=max(1.08,np.sqrt(pressure)*1.06)
+        if not changed:break
+    return (p,t,faces,b if bary is None else b @ bary[i]),scale
 
 
 def check_ring_clearance(control, labels, source_body, target_body, rings, refinement_edge, waist, vanilla, contact_body=None):
@@ -173,14 +201,45 @@ def build_control(reference, zones, atlas, rings, waist=None):
         source_faces = np.asarray(zone["sourceFaces"], dtype=np.int64)
         labels[source_faces] = zone.get("effectiveModel", zone["model"])
         sheets[source_faces] = zone["sheet"]
+    # Zone recovery excludes zero-area primitives. Keep original native
+    # indices for every visible face and reject missing live faces.
+    if not labels.all():
+        a,b,c=reference['sourcePosition'].transpose(1,0,2)
+        inactive=np.linalg.norm(np.cross(b-a,c-a),axis=1)<=1e-10
+        labels[inactive & (labels=='')]='inactive'
     if not len(labels) or not labels.all():
         raise ValueError("Zone analysis must cover the native faces")
     faces = atlas["bodyTriangles"]
     source_body = atlas["mappedPosition"][faces]
     target_body = atlas["targetPosition"][faces]
-    initial, _ = initial_mesh(reference, labels, atlas["vanilla"].triangles, near_body_edge=10., waist=waist)
+    reference["reverseSheets"] = sheets
+    initial, scale = initial_mesh(reference, labels, atlas["vanilla"].triangles, near_body_edge=10., waist=waist)
+    if np.any(labels=='inactive'):
+        p,t,parent,bc=initial
+        active=labels[parent]!='inactive'
+        if not active.any():raise ValueError('No renderable source faces')
+        ids=np.unique(t[active])
+        if len(ids)!=len(p):raise ValueError('Isolated non-rendering source vertex')
+        initial=p,t[active],parent[active],bc[active]
     selected, audit = check_ring_clearance(initial, labels, source_body, target_body, rings, 8., waist, atlas["vanilla"], contact_surface(atlas))
-    positions, triangles, parents, barycentrics = local_refinement(initial, selected, 8., waist)
+    # The clearance-driven pass can double shape-bearing triangles even
+    # when the initial subdivision fits. Replan only those draws, before
+    # reconstruction or fitting. Native faces, domains and pins stay intact.
+    mesh=reference['sourceMesh']
+    shaped=reference['sourceShapeFace']>=0
+    max_triangles=(np.iinfo(np.uint16).max+1)//3
+    requested=initial[2][selected]
+    for attempt in range(5):
+        positions, triangles, parents, barycentrics = local_refinement(
+            initial, selected, 8.*scale[requested], waist)
+        counts=np.bincount(mesh[parents[shaped[parents]]])
+        over=np.flatnonzero(counts>max_triangles)
+        if not len(over) or attempt==4:
+            break
+        for mid in over:
+            scale[mesh==mid]*=max(1.12,np.sqrt(counts[mid]/max_triangles)*1.08)
+    audit['largest_budget_scale']=float(scale.max())
+    audit['largest_shape_domain']=int(counts.max(initial=0))
     if not np.allclose(positions[triangles], barycentrics @ reference["sourcePosition"][parents],
                        rtol=0, atol=.001):
         raise ValueError("Adaptively refined mesh has inconsistent native addresses")
@@ -188,13 +247,24 @@ def build_control(reference, zones, atlas, rings, waist=None):
                 sourceBarycentric=barycentrics), sheets, audit
 
 
-def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None, waist=None):
+def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None, waist=None, strict_reverse=False):
     """Run adaptive tessellation and neutral reconstruction on one runtime source."""
     output = Path(output)
     prepared = output / "prepared"
     prepared.mkdir(parents=True)
     materials = json.loads((Path(assets) / "materials.json").read_text(encoding="utf-8"))
     reference = native_reference(snapshot, materials)
+    # Pairing uses only the native geometry and zones. Resolve it before
+    # refinement and reuse the same candidates for the driver support check.
+    from v4_shared_drape import find_pairs
+    drape_pairs = find_pairs(reference["sourcePosition"], zones)
+    # Only close linings are ambiguous with reverse copies. Leave ordinary
+    # hanging layers with a real offset on their original topology policy.
+    if drape_pairs and drape_pairs[0]["p95_attachment_distance_mm"] <= 3.:
+        main = drape_pairs[0]
+        reference["reverseDriver"] = np.array([main["host_sheet"], main["follower_sheet"],
+                                               len(drape_pairs)])
+    reference["strictReverse"] = np.array(strict_reverse)
     control, sheets, audit = build_control(reference, zones, atlas, rings, waist)
     panel = None
     if panels is not None:
@@ -204,8 +274,8 @@ def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None
             panels.append(panel)
     reference_path = prepared / "source-reference.npz"
     control_path = prepared / "control.npz"
-    np.savez_compressed(reference_path, **reference)
-    np.savez_compressed(control_path, **control)
+    np.savez(reference_path, **reference)
+    np.savez(control_path, **control)
     features = analyze(reference, control, materials)
     if waist is not None and len(waist.ids):
         waist.check(control["triangles"])
@@ -213,6 +283,7 @@ def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None
         features["reconstructionProtectedVertices"] = np.union1d(
             np.asarray(features["reconstructionProtectedVertices"],int),waist.ids).tolist()
     features["sourceSheets"] = sheets.tolist()
+    features["sourceDrapePairs"] = drape_pairs
     analysis_path = output / "analysis.json"
     save_analysis(analysis_path, features, reference_path, control_path)
     from v4_lining_clearance import adjust_lining, build_witnesses

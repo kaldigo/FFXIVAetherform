@@ -101,14 +101,15 @@ public static class AnalyzedWriter
         for(int mesh=layout.Lod0MeshIndex;mesh<layout.Lod0MeshIndex+layout.Lod0MeshCount;mesh++)
         {
             int h=layout.MeshStart+36*mesh,first=BitConverter.ToUInt16(data,h+10),count=BitConverter.ToUInt16(data,h+12);
+            // Empty ranges share the next draw offset and must precede its indices.
             var records=Enumerable.Range(0,count).Select(i=>data.AsSpan(layout.SubmeshStart+16*(first+i),16).ToArray())
-                .OrderBy(r=>BitConverter.ToUInt32(r,0)).ToArray();
+                .OrderBy(r=>BitConverter.ToUInt32(r,0)).ThenBy(r=>BitConverter.ToUInt32(r,4)).ToArray();
             long end=BitConverter.ToUInt32(data,h+16),limit=end+BitConverter.ToUInt32(data,h+4);
             for(int i=0;i<records.Length;i++)
             {
                 long start=BitConverter.ToUInt32(records[i],0),length=BitConverter.ToUInt32(records[i],4);
                 if(start<end || start+length>limit || length%3!=0)
-                    throw new InvalidDataException("Overlapping or out-of-range native submesh index span");
+                    throw new InvalidDataException($"Overlapping or out-of-range native submesh index span in mesh {mesh}, record {i}, start {start}, length {length}, expected {end} to {limit}");
                 end=start+length;records[i].CopyTo(data,layout.SubmeshStart+16*(first+i));
             }
         }
@@ -497,7 +498,7 @@ public static class AnalyzedWriter
             var owners=rangeOrigins.GetValueOrDefault(d.Mesh) ?? Enumerable.Range(0,count).ToArray();
             count=owners.Length;
             if(count!=BitConverter.ToUInt16(output,newHeader+12))throw new InvalidDataException("Native submesh count changed");
-            var submeshOrder=draws.Single(draw=>draw.Mesh==d.Mesh).Submeshes.Select((span,i)=>(span.First,i)).OrderBy(x=>x.First).Select(x=>x.i).ToArray();
+            var submeshOrder=draws.Single(draw=>draw.Mesh==d.Mesh).Submeshes.Select((span,i)=>(span.First,span.Item2,i)).OrderBy(x=>x.First).ThenBy(x=>x.Item2).Select(x=>x.i).ToArray();
             for(int i=0;i<count;i++)if(BitConverter.ToUInt32(original,source.SubmeshStart+16*(start+owners[submeshOrder[i]])+8)!=BitConverter.ToUInt32(output,check.SubmeshStart+16*(newStart+i)+8))throw new InvalidDataException("Native submesh attribute masks changed");
         }
         if(positionError>1.0||normalError>.025)throw new InvalidDataException("Native encoding exceeds the fitted geometry/frame error budget");

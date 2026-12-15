@@ -134,6 +134,10 @@ def export(shape,job,output,movement=None):
         # Boot skin is an authored foot fragment outside the torso/leg atlas.
         # Retain its native material, UV and bone binding.
         if slot=='_sho':is_skin=False
+        if is_skin and key=='female' and slot in ('_dwn','_top'):
+            # A custom skin has no reliable vanilla chart for UV cutting.
+            # Use the fitted native draw, preserving its original material.
+            is_skin=registered(high['sourcePosition'][src],high['sourceUv'][src],refs)
         draw=dict(mesh=mid,skin=is_skin,faces=[])
         rows.append(draw)
         native_tri=np.frombuffer(raw,'<u2',mesh['indexCount'],mesh['indexOffset']).reshape(-1,3)

@@ -70,7 +70,12 @@ def mesh_arrays(s, data, mesh, bone_names):
             incident=ids[np.any(ids==vertex,axis=1)].ravel()
             good=vertex_normal[incident];good=good[np.linalg.norm(good,axis=1)>=1e-12]
             if np.linalg.norm(replacement)<1e-12 and len(good):replacement=good[0]
-            if np.linalg.norm(replacement)<1e-12:raise ValueError('Source face has neither a usable normal nor geometric direction')
+            if np.linalg.norm(replacement)<1e-12:
+                # An isolated padding vertex has no visible corner. Reject
+                # unset directions on any incident renderable triangle.
+                if np.any(geometric[np.any(ids==vertex,axis=1)]!=0):
+                    raise ValueError('Source face has neither a usable normal nor geometric direction')
+                replacement=np.array([0.,1.,0.])
             vertex_normal[vertex]=replacement
         raw_normal=vertex_normal[ids]
     n = unit(raw_normal)

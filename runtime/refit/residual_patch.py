@@ -32,18 +32,31 @@ def split_opposed_panels(final, neutral, t, fz, ext, owner, alias, locked):
     for zone in nearby:
         ids = np.unique(q[fz == zone])
         sign = np.sign(np.median(neutral[owner[ids], 0]))
-        ids = ids[distance[owner[ids]] < 40.]
+        ids = ids[distance[owner[ids]] < 80.]
         if not sign or np.any(side[ids] == -sign):
             return final
         side[ids] = sign
     moving = np.flatnonzero(side)
     if not len(moving) or np.intersect1d(moving, locked).size:
         return final
-    overlap = -np.min(side[moving] * final[owner[moving], 0])
-    shift = np.ceil((overlap + .01) * 10.) / 10.
-    if not 0. < shift <= 5.:
+    # Minimum shared displacement with a bounded slope. A uniform shift
+    # through the entire overlap also moves well-separated cloth into skin.
+    from scipy.spatial.distance import cdist
+    knots = owner[moving]
+    need = .025 - side[moving] * final[knots, 0]
+    seeds = np.flatnonzero(need > 0.)
+    if not len(seeds) or need.max() > 8.:
         return final
-    offset = side * shift * np.clip((40. - distance[owner]) / 20., 0., 1.)
+    offset = np.zeros(len(owner))
+    for start in range(0, len(seeds), 128):
+        ids = seeds[start:start+128]
+        dist = cdist(final[knots], final[knots[ids]])
+        offset[moving] = np.maximum(offset[moving], (need[ids] - .145*dist).max(1))
+    # If the whole assembly is inside the displacement field it can
+    # translate rigidly without distorting any of its triangles.
+    if (offset[moving] > 0.).all() and all(np.all(side[ids]) for ids in sides):
+        offset[moving] = need.max()
+    offset *= side
     y = final.copy()
     y[:, 0] += offset[alias]
     return y
@@ -98,6 +111,21 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
         locked=np.union1d(locked,alias[atlas['waist'].ids])
     ref=normal(neutral[t])
     q=alias[t]
+    # Include the adjacent body samples that the final audit will measure.
+    # Only build rows around vertices involved in unresolved contacts.
+    body_rows=None
+    if atlas and 'targetPosition' in atlas:
+        from v4_deformation import surface,normals
+        cells=t[np.isin(q,np.unique(q[np.r_[flags,ext.ravel()]])).any(1)&~skin]
+        if len(cells):
+            body=contact_surface(atlas)
+            centres=final[cells].mean(1)
+            _,_,_,_,n,d=surface(centres,body,normals(body))
+            near=(d>=-.1)&(d<2.)
+            if near.any():
+                body_rows=(alias[cells[near]],np.repeat(n[near,None,:]/3,3,axis=1),
+                           np.minimum(0.,-.095-d[near]))
+
     def pairs_changed(y):
         changed=np.flatnonzero((y[t]!=final[t]).any((1,2)))
         hits=new_layer_pairs(y,t,weld,neutral,neutral,changed)
@@ -113,23 +141,27 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
         local[free]=np.arange(len(free))
         y=x.copy()
         for k in range(7):
-            rows=[];cols=[];vals=[];bounds=[]
-            def add(I,G,B):
-                n=len(I)
-                v=local[I]
-                sel=v>=0
-                R=np.broadcast_to(np.arange(len(bounds),len(bounds)+n)[:,None],v.shape)
-                rows.extend(np.repeat(R[sel],3))
-                cols.extend((3*v[sel,None]+np.arange(3)).ravel())
-                vals.extend(G[sel].ravel())
-                bounds.extend(B)
+            # Keep whole numeric blocks. Boxing every coordinate in a
+            # Python list dominates memory on dense contact patches.
+            matrices = []
+            limits = []
+            def add(I, G, B):
+                v = local[I]
+                sel = v >= 0
+                row = np.repeat(np.nonzero(sel)[0], 3)
+                col = (3*v[sel, None] + np.arange(3)).ravel()
+                matrices.append(coo_matrix((G[sel].ravel(), (row, col)),
+                                           shape=(len(I), len(free)*3)).tocsr())
+                limits.append(B)
+            if body_rows is not None and x is final:
+                add(*body_rows)
             if len(targets):
                 a,b=y[t[targets]].transpose(1,0,2,3)
                 axis=axes(a,b)
                 gap=gaps(a,b,axis)
                 gap[np.linalg.norm(axis,axis=2)<.98]=-np.inf
                 ia,ib=targets.T
-                if mode==0:
+                if mode in (0,3):
                     prior=neutral[t[targets]].transpose(1,0,2,3)
                     ax=axes(*prior);g=gaps(*prior,ax)
                     vec=ax[np.arange(len(ia)),g.argmax(1)]
@@ -146,10 +178,38 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
                     best=sep.argmax(1)
                     n[keep]=origins[np.arange(len(best)),best]
                     margin_mm[keep]=np.clip(sep.max(1)*.1,.00012,.00025)
-                I=np.stack([np.repeat(t[ia],3,axis=1),np.tile(t[ib],(1,3))],axis=2).reshape(-1,2)
-                N=np.repeat(n,9,axis=0)
-                B=np.repeat(margin_mm,9)-((x[I[:,0]]-x[I[:,1]])*N).sum(1)
-                add(alias[I],np.stack([N,-N],1),B)
+                if mode in (2,3) and not guard:
+                    # Linearise the separating axis along with the points.
+                    # A face is free to tilt while the vertices on its other side separate.
+                    choice=gap.argmax(1)
+                    idx=np.arange(len(choice))
+                    typ=choice%11
+                    idx1=np.where(typ<2,3*typ,(typ-2)//3)
+                    idx2=np.where(typ<2,3*typ+1,3+(typ-2)%3)
+                    corners=np.concatenate([a,b],1)
+                    edges=np.concatenate([np.roll(a,-1,axis=1)-a,np.roll(b,-1,axis=1)-b],1)
+                    u,v=edges[idx,idx1],edges[idx,idx2]
+                    cross_uv=np.cross(u,v)
+                    sign=np.sum(cross_uv*n,1)
+                    support=np.concatenate([t[ia],t[ib]],1)
+                    left=np.argmin((a*n[:,None]).sum(2),axis=1)
+                    right=3+np.argmax((b*n[:,None]).sum(2),axis=1)
+                    vec=corners[idx,left]-corners[idx,right]
+                    h=(vec*n).sum(1)
+                    tangent=(vec-h[:,None]*n)/np.where(abs(sign)>1.e-8,sign,1.)[:,None]
+                    tangent[abs(sign)<1.e-8]=0
+                    du,dv=np.cross(v,tangent),np.cross(tangent,u)
+                    grad=np.zeros_like(corners)
+                    for k0,val in [(left,n),(right,-n),(idx1,-du),(idx1//3*3+(idx1+1)%3,du),(idx2,-dv),(idx2//3*3+(idx2+1)%3,dv)]:
+                        grad[idx,k0]+=val
+                    offset=(grad*(corners-x[support])).sum((1,2))
+                    add(alias[support],grad,margin_mm-h+offset)
+
+                else:
+                    I=np.stack([np.repeat(t[ia],3,axis=1),np.tile(t[ib],(1,3))],axis=2).reshape(-1,2)
+                    N=np.repeat(n,9,axis=0)
+                    B=np.repeat(margin_mm,9)-((x[I[:,0]]-x[I[:,1]])*N).sum(1)
+                    add(alias[I],np.stack([N,-N],1),B)
             if len(ff):
                 v=y[t[ff]]
                 n=ref[ff]
@@ -159,7 +219,11 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
                 scale=np.maximum(np.linalg.norm(grad,axis=(1,2)),1.e-10)
                 B=(goal-area+((v-x[t[ff]])*grad).sum((1,2)))/scale
                 add(q[ff],grad/scale[:,None,None],B)
-            C=coo_matrix((vals,(rows,cols)),shape=(len(bounds),len(free)*3)).tocsr()
+            from scipy.sparse import vstack
+            C = matrices[0] if len(matrices) == 1 else vstack(matrices, format="csr")
+            bounds = np.concatenate(limits)
+            matrices.clear()
+            limits.clear()
             def objective(u):
                 short=np.minimum(C@u-bounds,0.)
                 return .5*(u@u+1.e4*(short@short)),u+1.e4*(C.T@short)
@@ -170,23 +234,93 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
 
         return y
 
-    # Keep the existing complete solve as the first choice.
-    targets,ff=ext,flags
-    for k in range(8):
-        y=packed(solve(final,targets,ff))
-        extra=pairs_changed(y)
-        bad=np.setdiff1d(np.flatnonzero(flags_for(y)),flags)
-        delta=np.linalg.norm(y-final,axis=1)
-        print('Local solve',k,'remaining',cross(y).sum(),flags_for(y).sum(),'new',len(extra),'step',delta.max(),flush=True)
-        if not len(extra) and not len(bad):
-            if delta.max()<=2. and not flags_for(y).any() and not cross(y).any():
-                return y
-            break
-        nt=np.unique(np.vstack([targets,extra]),axis=0)
-        nf=np.union1d(ff,bad)
-        if len(nt)==len(targets) and len(nf)==len(ff):
-            break
-        targets,ff=nt,nf
+    # Include any existing contacts that the proposed repair would expose.
+    def revealed(y):
+        from v4_quality import sight
+        old = addresses['crossings']
+        hidden = old[np.setdiff1d(np.arange(len(old)), addresses['exterior'])]
+        if not len(hidden):
+            return hidden
+        a,b = y[t[hidden]].transpose(1,0,2,3)
+        lines,length = segments(a,b)
+        ids = np.flatnonzero((length>=.5)&strict_crossing(a,b))
+        if not len(ids):
+            return hidden[:0]
+        w=np.array([.15,.5,.85])[None,:,None]
+        points=(1-w)*lines[ids,0,None]+w*lines[ids,1,None]
+        return hidden[ids[(sight(y[t],points.reshape(-1,3)).reshape(-1,3)>=0).any(1)]]
+
+    def translate_common_face(pairs, base):
+        """Keep a face intact if tilting it exposes a neighbouring intersection."""
+        common = np.intersect1d(pairs[0], pairs[1])
+        common = [face for face in common if np.all((pairs == face).any(1))]
+        if not common:
+            return None
+        # Deterministic equal-area directions. Reject directions in a batch
+        # against both contacts before checking the surrounding mesh.
+        u = np.arange(128) + .5
+        z = 2.*u/len(u) - 1.
+        angle = u * (np.pi * (3.-np.sqrt(5.)))
+        radius = np.sqrt(1.-z*z)
+        sphere = np.column_stack((np.cos(angle)*radius, np.sin(angle)*radius, z))
+        for face in common:
+            group = q[face]
+            if np.intersect1d(group, locked).size:
+                continue
+            moved = np.isin(alias, group)
+            ids = np.flatnonzero(moved)
+            neighbours = t[moved[t].any(1)]
+            current = base[neighbours]
+            sizes = np.linalg.norm(current - np.roll(current, 1, axis=1), axis=2)
+            v = t[pairs]
+            for scale in (.3, .6, 1., 1.5, 1.95):
+                directions = sphere * scale
+                points = packed(base[v] + moved[v][...,None]*directions[:,None,None,None,:])
+                a, b = points.transpose(2,0,1,3,4).reshape(2,-1,3,3)
+                ok = ~strict_crossing(a,b).reshape(len(u),-1).any(1)
+                for shift in directions[ok]:
+                    patch = packed(current + moved[neighbours][...,None]*shift)
+                    lengths = np.linalg.norm(patch - np.roll(patch, 1, axis=1), axis=2)
+                    if (abs(lengths-sizes) > .15*sizes + .0002).any():
+                        continue
+                    y = base.copy()
+                    y[ids] = packed(base[ids]+shift)
+                    if base is not final and (np.linalg.norm(y[ids]-final[ids],axis=1).max()>cap
+                                              or cross(y).any()):
+                        continue
+                    hit, bad = clip(base, y, 1., False, joining=True)
+                    if not len(hit)+len(bad) and not len(pairs_changed(y)) and not len(revealed(y)):
+                        return y
+        return None
+
+    # For small problems try a rotating separation plane before fixed-axis projection.
+    policies=[(0,.15,.003)]
+    if len(ext)<=64 and len(flags)<=64:
+        policies.insert(0,(2,.035,.0005))
+    occluded = None
+    for policy,margin,gap_mm in policies:
+        targets,ff=ext,flags
+        for k in range(12):
+            y=packed(solve(final,targets,ff,mode=policy,margin=margin,gap_mm=gap_mm))
+            extra=pairs_changed(y)
+            bad=np.setdiff1d(np.flatnonzero(flags_for(y)),flags)
+            delta=np.linalg.norm(y-final,axis=1)
+            if delta.max()>2. or len(targets)>512:
+                break
+            if not len(extra) and not len(bad):
+                if delta.max()<=2. and not flags_for(y).any() and not cross(y).any():
+                    extra=revealed(y)
+                    if not len(extra):
+                        return y
+                    if occluded is None:
+                        occluded = np.vstack((ext,extra))
+                else:
+                    break
+            nt=np.unique(np.vstack([targets,extra]),axis=0)
+            nf=np.union1d(ff,bad)
+            if len(nt)==len(targets) and len(nf)==len(ff):
+                break
+            targets,ff=nt,nf
 
     # The local broad phase includes both faces' possible motion. The full
     # packed audit still decides whether the selected result is usable.
@@ -203,9 +337,13 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
     cap=2.
     def blockers(changed):
         fresh=np.array([i for i in changed if i not in cache],int)
-        if len(fresh):
-            dest=tree.query_ball_point(mid[fresh],radius[fresh]+radius.max()+2*cap)
-            for i,j in zip(fresh,dest):
+        # Consume the broad phase before asking for another batch.
+        # One long triangle can otherwise expand every list at once.
+        reach = radius.max()
+        for start in range(0, len(fresh), 64):
+            batch = fresh[start:start+64]
+            dest = tree.query_ball_point(mid[batch], radius[batch]+reach+2*cap)
+            for i,j in zip(batch,dest):
                 j=np.asarray(j,int)
                 j=j[((lo[j]<=hi[i]+2*cap)&(hi[j]>=lo[i]-2*cap)).all(1)]
                 j=j[~np.any(weld[j,:,None]==weld[i,None,:],axis=(1,2))]
@@ -239,7 +377,8 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
             hit=np.array([p for p in np.sort(hit,axis=1) if tuple(p) not in before],int).reshape(-1,2)
             if len(hit):
                 a,b=neutral[t[hit]].transpose(1,0,2,3)
-                hit=hit[~strict_crossing(a,b)]
+                from gap_trial import exempt
+                hit=hit[~exempt(t, hit, strict_crossing(a,b))]
             exposed = short[lengths(trial,short)>=.5]
             if joining and len(exposed):
                 exposed = exposed[strict_crossing(trial[t[exposed[:, 0]]], trial[t[exposed[:, 1]]])]
@@ -266,10 +405,15 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
         best,targets,ff=p,rem,bad
         return True
 
+    if occluded is not None and 2 <= len(occluded) <= 8:
+        y = translate_common_face(occluded, final)
+        if y is not None:
+            return y
+
     if len(ext):
         y = split_opposed_panels(final, neutral, t, fz, ext, owner, alias, locked)
         if y is not final:
-            cap = 5.
+            cap = 8.001
             trial = clip(final, y, 1.)
             if (not cross(trial).any() and not flags_for(trial).any()
                     and panel_shape_safe(final, trial, t, atlas)):
@@ -374,6 +518,61 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
         accept(clip(best, y, 1., joining=True))
         propagate(False, 6, .00005)
         propagate(False, 6, .00005, 0)
+    # Partial progress can uncover a long contact hidden behind a fold.
+    # Include it in the same solve rather than discarding unrelated repairs.
+    exposed = revealed(best)
+    if len(exposed):
+        ext = np.vstack((ext,exposed))
+        targets,ff = unresolved(best)
+        propagate(False, 8, .00025)
+        if len(revealed(best)):
+            local = np.unique(q[exposed])
+            for _ in range(6):
+                y = best.copy()
+                revert = np.isin(alias,local)
+                y[revert] = final[revert]
+                hit,bad=clip(final,y,1.,False)
+                affected=np.r_[hit.ravel(),bad,revealed(y).ravel()]
+                if not len(affected):
+                    best = y
+                    break
+                local = np.union1d(local,q[affected])
+
+    # Preserve the reference side when refining a distorted fold. Allow
+    # rotation of the separating plane as the surface straightens. Only
+    # commit a complete solution, including newly exposed neighbours.
+    remaining, folds = unresolved(best)
+    # Moving just one corner can transfer an intersection to the next
+    # triangle of a double-sided panel. Clear the entire contact fan from
+    # the accepted fit, preserving unrelated repairs and the shared face.
+    if len(remaining) == 1 and not len(folds):
+        fan = hidden[np.isin(hidden, remaining).any(1)]
+        if len(fan):
+            fan = fan[strict_crossing(best[t[fan[:, 0]]], best[t[fan[:, 1]]])]
+            if 1 <= len(fan) <= 7:
+                y = translate_common_face(np.vstack((remaining, fan)), best)
+                if y is not None:
+                    return y
+    if 0 < len(remaining) + len(folds) <= 32:
+        cap = 3.
+        cache.clear()
+        guards, extra = remaining, folds
+        for _ in range(7):
+            if len(guards) > 512:
+                break
+            y = packed(solve(best, guards, extra, margin=.015, mode=3, gap_mm=.00025))
+            if np.linalg.norm(y-final, axis=1).max() > cap:
+                break
+            hit, bad = clip(best, y, 1., False, joining=True)
+            if not len(hit) + len(bad):
+                hit = np.vstack((pairs_changed(y), revealed(y)))
+            if not len(hit) + len(bad) and not cross(y).any() and not flags_for(y).any():
+                return y
+            updated = np.unique(np.vstack((guards, hit)), axis=0)
+            flags_now = np.union1d(extra, bad)
+            if len(updated) == len(guards) and len(flags_now) == len(extra):
+                break
+            guards, extra = updated, flags_now
     return best
 
 

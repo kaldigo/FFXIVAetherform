@@ -109,43 +109,88 @@ def point_triangle(query,triangles):
     return np.sqrt(np.maximum(best,0)),bc
 
 
-def closest_surface(points,triangles,chunk=128):
+def closest_surface(points,triangles,chunk=512):
     """Exact point-to-triangle minima with a complete bounding-radius search.
 
     Initial nearest-centroid candidates only bound the search. A triangle able
     to beat that bound must have centroid distance <= bound + its radius.
     No fixed-k nearest-centroid approximation is reported as a surface minimum.
     """
+    # Adjacent faces probe the same corners. Keep the first query for
+    # each exact bit pattern, then scatter all outputs in original order.
+    restore = None
+    if len(points) >= 4096 and points.ndim == 2:
+        keys = np.ascontiguousarray(points).view(np.dtype((np.void, 3*points.itemsize))).ravel()
+        _, first, inverse = np.unique(keys, return_index=True, return_inverse=True)
+        if len(first) < len(points):
+            points = points[first]
+            restore = inverse.ravel()
     centre=triangles.mean(axis=1)
     radius=np.linalg.norm(triangles-centre[:,None],axis=2).max(axis=1)
     tree=cKDTree(centre);low=triangles.min(axis=1);high=triangles.max(axis=1)
     distances=[];faces=[];bary=[]
+    # A few long faces should not inflate every nearby point search.
+    bound = radius.max()
+    buckets = []
+    if len(points) >= 4096 and len(radius) >= 512:
+        split = np.percentile(radius, 95)
+        if bound > 1.5*split:
+            for mask in (radius <= split, radius > split):
+                ix = np.flatnonzero(mask)
+                buckets.append((ix, cKDTree(centre[ix]), radius[ix].max()))
     for start in range(0,len(points),chunk):
         p=points[start:start+chunk]
         _,ids=tree.query(p,k=min(16,len(triangles)))
         if ids.ndim==1:ids=ids[:,None]
-        d,b=point_triangle(p[:,None],triangles[ids]);which=d.argmin(axis=1)
-        best=d[np.arange(len(p)),which];face=ids[np.arange(len(p)),which].copy()
-        bc=b[np.arange(len(p)),which].copy()
-        candidates=tree.query_ball_point(p,best+radius.max()+1e-8)
-        rows=np.repeat(np.arange(len(p)),[len(r) for r in candidates]);fs=np.concatenate(candidates).astype(int)
-        keep=np.linalg.norm(p[rows]-centre[fs],axis=1)<=best[rows]+radius[fs]+1e-8
+        # One exact seed suffices for a complete radius search. Only
+        # evaluate the triangles whose box can still beat that seed.
+        face=ids[:,0].copy()
+        best,bc=point_triangle(p,triangles[face])
+        if buckets:
+            parts=[]
+            for ix, sub, reach in buckets:
+                candidates=sub.query_ball_point(p,best+reach+1e-8,return_sorted=False)
+                rows=np.repeat(np.arange(len(p)),list(map(len,candidates)))
+                if len(rows):
+                    parts.append((rows,ix[np.concatenate(candidates).astype(int)]))
+            rows, fs = (np.concatenate(x) for x in zip(*parts))
+        else:
+            candidates=tree.query_ball_point(p,best+bound+1e-8)
+            rows=np.repeat(np.arange(len(p)),list(map(len,candidates)))
+            fs=np.concatenate(candidates).astype(int)
+        limit=(best[rows]+1e-8)**2
+        dist=0.
+        for axis in range(3):
+            q=p[:,axis][rows]
+            dist=dist+np.maximum(np.maximum(low[:,axis][fs]-q,q-high[:,axis][fs]),0)**2
+        keep=(fs!=face[rows]) & (dist<=limit)
         rows,fs=rows[keep],fs[keep]
-        aabb=np.maximum(np.maximum(low[fs]-p[rows],p[rows]-high[fs]),0)
-        keep=np.linalg.norm(aabb,axis=1)<=best[rows]+1e-8
-        rows,fs=rows[keep],fs[keep]
-        ds,bs=point_triangle(p[rows],triangles[fs])
+        if len(rows) > 4*len(p):
+            # A triangle behind the plane tangent to the current distance
+            # sphere cannot improve the closest point. Allow roundoff at ties.
+            seed = np.einsum('ij,ijk->ik',bc,triangles[face])
+            normal = (p-seed)[rows]
+            proj = np.einsum('ij,ikj->ik',normal,triangles[fs]-seed[rows,None,:])
+            keep = proj.max(1) >= -1e-8*(1+best[rows])
+            rows,fs=rows[keep],fs[keep]
         if len(rows):
-            # Candidate rows remain grouped after both culls. Reduce each
-            # group once instead of scanning all candidates for every point.
-            # Keep the first equal minimum and the original strict update.
-            owners,start=np.unique(rows,return_index=True);minimum=np.minimum.reduceat(ds,start)
-            counts=np.diff(np.r_[start,len(rows)]);at_minimum=ds==np.repeat(minimum,counts)
-            first=np.minimum.reduceat(np.where(at_minimum,np.arange(len(rows)),len(rows)),start)
-            improved=minimum<best[owners];i=owners[improved];j=first[improved]
-            best[i]=ds[j];face[i]=fs[j];bc[i]=bs[j]
+            ds,bs=point_triangle(p[rows],triangles[fs])
+            minimum=best.copy()
+            np.minimum.at(minimum,rows,ds)
+            wins=np.flatnonzero((ds==minimum[rows]) & (ds<best[rows]))
+            if len(wins):
+                # Shared edges can tie. Keep the original nearest-16
+                # priority and then the first native triangle.
+                owners=rows[wins]
+                rank=(ids[owners]==fs[wins,None])
+                priority=np.where(rank.any(1),rank.argmax(1),ids.shape[1])
+                order=np.lexsort((fs[wins],priority,owners))
+                selected=order[np.r_[True,np.diff(owners[order])!=0]]
+                i,j=owners[selected],wins[selected]
+                best[i]=ds[j];face[i]=fs[j];bc[i]=bs[j]
         distances.append(best);faces.append(face);bary.append(bc)
-    return np.concatenate(distances),np.concatenate(faces),np.concatenate(bary)
+    result = np.concatenate(distances),np.concatenate(faces),np.concatenate(bary)
+    return result if restore is None else tuple(x[restore] for x in result)
 
 
 def analyze(args):

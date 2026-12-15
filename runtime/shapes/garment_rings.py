@@ -43,7 +43,7 @@ def adjust(g,tri):
 def smooth(t):
     t=np.clip(t,0,1)
     return t*t*(3-2*t)
-def make(shape,cloth,span=28):
+def anchored_base(shape,span=28):
     stock=sp.vanilla('female')[0]
     m=sp.read(shape/'fitting.npz')
     target=m['positions'][m['triangles']]
@@ -69,9 +69,31 @@ def make(shape,cloth,span=28):
     sp.female_sections=anchored
     try: g,_=sp.rings(stock,target,'female')
     finally: sp.female_sections=original
+    return g, float(src.mean())
+
+def make(shape,cloth):
+    # Only the bridge depends on the garment. The shape directory is
+    # already keyed by the resolver, body, transforms and stock geometry.
+    import os,tempfile
+    path=shape/'anchored-rings.npz'
+    if path.exists():
+        with np.load(path) as archive:
+            g=dict(archive)
+        root=float(g.pop('_root'))
+    else:
+        g,root=anchored_base(shape)
+        with tempfile.NamedTemporaryFile(dir=shape,delete=False) as handle:
+            temp=type(path)(handle.name)
+            np.savez(handle,_root=root,**g)
+        try:
+            if not path.exists():os.replace(temp,path)
+        except PermissionError:
+            if not path.exists():raise
+        finally:
+            temp.unlink(missing_ok=True)
     adjust(g,cloth)
-    blend(g,float(src.mean()))
-    soften_bridge(g,float(src.mean()))
+    blend(g,root)
+    soften_bridge(g,root)
     return g
 
 def blend(g,root):

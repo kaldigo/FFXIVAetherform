@@ -58,12 +58,59 @@ def fit_contours(mesh, cloth_materials, index_maps, plain):
     return contour, detected, chart
 
 
+def supported_bindings(mesh, labels, groups):
+    """Recheck the sheet coverage limit on the vertices that actually need a driver.
+
+    Shared vertices already follow the driver. They can hide a distant
+    extension in the area samples. Rotating that extension as lining folds
+    it, so leave unsupported sheets in the ordinary zone solve.
+    """
+    from compare_af_bases import closest_surface
+    from scipy.spatial import cKDTree
+
+    triangles = mesh["triangles"]
+    flat = mesh["flatPosition"]
+    followers = [z for group in groups for z in group["follower_zones"]]
+    active = np.zeros(len(flat), bool)
+    active[triangles[~np.isin(labels, followers)]] = True
+    supported = []
+    for group in groups:
+        ids = np.unique(triangles[np.isin(labels, group["follower_zones"])])
+        free = flat[ids[~active[ids]]]
+        host = triangles[np.isin(labels, group["host_zones"])]
+        if len(free):
+            # A near vertex proves coverage. Resolve ambiguous distances
+            # against full faces using the same 30 mm limit as find_pairs.
+            far = cKDTree(flat[np.unique(host)]).query(free)[0] > 30.
+            if far.any():
+                distances = closest_surface(free, flat[host])[0]
+                # A predominantly coincident backface can conceal an
+                # unrelated flap. Use the shared seam tolerance and the
+                # original 95% test there. Allow ordinary layered panels
+                # their overhang if the driver covers at least 70%.
+                coincident = np.median(distances) <= .08
+                required = .95 if coincident else .70
+                offsets = distances[distances > .08] if coincident else distances
+                if len(offsets) and (offsets <= 30.).mean() < required:
+                    continue
+        supported.append(group)
+    return supported
+
+
 def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps=None):
     """Return the provisional fitted and draped garment before attachment/contact auditing."""
     target = contact_surface(atlas)
-    groups = find_pairs(mesh["sourcePosition"], zones)
+    groups = features.get("sourceDrapePairs")
+    if groups is None:
+        groups = find_pairs(mesh["sourcePosition"], zones)
     if groups:
-        return fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups)
+        face_zones = np.full(len(mesh["sourcePosition"]), -1, dtype=int)
+        for zone in zones["zones"]:
+            face_zones[zone["sourceFaces"]] = zone["id"]
+        labels = face_zones[mesh["sourceFace"]]
+        groups = supported_bindings(mesh, labels, groups)
+    if groups:
+        return fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups, labels)
 
     fitted, cloth, sample_faces, weld, report = fit_base(mesh, features, atlas, rings, index_maps)
     _, graph, _ = compile_constraints(source_model, zones, mesh)
@@ -90,12 +137,8 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
     return final, fitted, dict(report, drape=drape_report, drape_rounds=drape_rounds, shared_groups=[])
 
 
-def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups):
+def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups, labels):
     """Fit each pair to a single driver while keeping its reconstructed layer offsets."""
-    face_zones = np.full(len(mesh["sourcePosition"]), -1, dtype=int)
-    for zone in zones["zones"]:
-        face_zones[zone["sourceFaces"]] = zone["id"]
-    labels = face_zones[mesh["sourceFace"]]
     pair = SharedPanel(mesh, labels, True, groups)
     driver_mesh, graph, driver_analysis = compile_driver(pair, mesh, zones, source_model, groups)
     rest = pair.emit(driver_mesh["position"])

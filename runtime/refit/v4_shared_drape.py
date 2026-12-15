@@ -460,9 +460,21 @@ def corrections(pair, driver, position, reference, rest, weld, samples, body, bo
     stats = dict(body_overlap=int((gap < -.1).sum()), layer_crossings=len(layer), orientation_flags=len(orientation))
     if not any(stats.values()):
         return stats, None
-    rows = (body_rows, layer_contacts(held['layers'], triangles, reference, rest),
+    rows = (body_rows, layer_contacts(held['layers'], triangles, reference, rest, axes=held['axes']),
             orientation_contacts(held['orientation'], position, source_normals, triangles))
     return stats, pair.mapped_contacts(rows, driver)
+
+
+class DivergentContact(RuntimeError):
+    """The shared driver has folded a substantial part of its source."""
+
+
+def diverging(rounds, face_count):
+    latest = rounds[-1]
+    if latest['orientation_flags'] <= .01 * face_count:
+        return False
+    return len(rounds) == 1 or all(latest[k] > 2 * rounds[-2][k]
+                                  for k in ('orientation_flags', 'layer_crossings'))
 
 
 def contact_pass(pair, initial, reference, rest, weld, samples, body, limit, update):
@@ -470,13 +482,15 @@ def contact_pass(pair, initial, reference, rest, weld, samples, body, limit, upd
     rounds = []
     body_normals = normals(body)
     source_normals = normals(rest[pair.triangles])
-    held = dict(body=np.zeros(samples.shape[0], dtype=bool), layers=np.empty((0, 2), dtype=int),
+    held = dict(axes={}, body=np.zeros(samples.shape[0], dtype=bool), layers=np.empty((0, 2), dtype=int),
                 orientation=np.empty(0, dtype=int))
     for _ in range(limit):
         stats, rows = corrections(pair, driver, pair.emit(driver), reference, rest, weld, samples,
                                   body, body_normals, source_normals, held)
         rounds.append(stats)
         print('Shared panel contact', stats, flush=True)
+        if diverging(rounds, len(pair.triangles)):
+            raise DivergentContact(str(stats))
         if rows is None or not rows[0].shape[0]:
             break
         driver = update(driver, rows)
@@ -552,6 +566,8 @@ def infer_transition(points, faces, source_body, support_y):
         use = (y > top-step)&(y <= top)
         if use.sum() >= 3:
             profile.append((float(top-step/2),weighted_quantile(clearance[use],area[use],.25)))
+    if not profile:
+        return None
     h, g = np.asarray(profile).T
     g = median_filter(g,size=3,mode='nearest')
     locks_through = h >= np.median(support_y)
@@ -571,6 +587,84 @@ def infer_transition(points, faces, source_body, support_y):
     if fixed-loose<40.:
         loose = fixed-40.
     return fixed,loose,[[float(y),float(d)] for y,d in zip(h,g)]
+
+
+def crossing_folds(rest, baseline, candidate, triangles, weld, zones=None):
+    """Identify folds introduced by the handoff, ignoring rotations without contact."""
+    from v4_ring_contact import strict_crossing
+    before = face_cross(baseline, triangles)
+    after = face_cross(candidate, triangles)
+    flipped = np.flatnonzero(np.einsum('ij,ij->i', before, after) < 0.)
+    if not len(flipped):
+        return False
+    pairs = new_layer_pairs(candidate, triangles, weld, baseline, rest, flipped)
+    if not len(pairs):
+        return False
+    # The overlay pairs lining and trim later. Test a fold against
+    # its own sheet, where the overlay cannot restore layer order.
+    if zones is not None:
+        pairs = pairs[zones[pairs[:, 0]] == zones[pairs[:, 1]]]
+        if not len(pairs):
+            return False
+    # A vanilla-only exemption can leave earlier fit contacts in this list.
+    a, b = triangles[pairs].transpose(1, 0, 2)
+    return bool((~strict_crossing(baseline[a], baseline[b])).any())
+
+
+def carry_independent(mesh, zones, analysis, hanging, assembly, baseline, proposed, source_body, protected):
+    # A separate hanging sheet may share the waist with a fitted layer.
+    # Carry the fitted displacement into its free length in source space.
+    t, rest = mesh['triangles'], mesh['position']
+    by_id = {z['id']:z for z in analysis['zones']}
+    sheets = {by_id[i]['sheet'] for i in hanging - assembly if not by_id[i].get('carrier')}
+    if not sheets:
+        return
+    liners = [i for i,z in by_id.items() if z.get('effectiveModel',z['model'])=='body-relative']
+    if not liners:
+        return
+    inner = np.unique(t[np.isin(zones,liners)])
+    if not len(inner):
+        return
+    tree = cKDTree(rest[inner])
+    for sheet in sorted(sheets):
+        ids = {i for i in hanging if by_id[i]['sheet']==sheet}
+        faces = t[np.isin(zones, sorted(ids))]
+        vertices = np.unique(faces)
+        points = np.asarray([p for i in sorted(ids) for p in by_id[i].get('support',{}).get('points',[])])
+        if not len(vertices) or not (tree.query(rest[vertices])[0] < 12.).any():
+            continue
+        if len(points)<3 or len(faces)<3 or np.ptp(rest[vertices,1]) < 40.:
+            continue
+        # Sparse decorations may have no measurable row of clearance.
+        transition = infer_transition(mesh['flatPosition'],faces,source_body,points[:,1])
+        if transition is None:
+            continue
+        top,bottom,_ = transition
+        y = rest[vertices,1]
+        band = vertices[(y<=top)&(y>=top-40.)]
+        if len(band)<6 or not (y<bottom).any():
+            continue
+        expanded=set(ids)
+        while True:
+            children={i for i,z in by_id.items() if z.get('carrier',{}).get('zone') in expanded}
+            if children<=expanded:
+                break
+            expanded.update(children)
+        moving=np.unique(t[np.isin(zones,sorted(expanded-assembly))])
+        # Preserve fixed and shared boundaries. Detached trim keeps its
+        # prefit offset until the normal attachment transfer.
+        fixed=np.unique(t[~np.isin(zones,sorted(expanded-assembly))])
+        moving=np.setdiff1d(moving[~protected[moving]],fixed)
+        if not len(moving):
+            continue
+        xz=rest[:,[0,2]]
+        dist,j=cKDTree(xz[band]).query(xz[moving], k=min(36,len(band)))
+        w=np.exp(-.5*(dist/32.)**2)
+        shift=baseline[band]-rest[band]
+        carry=(w[:,:,None]*shift[j]).sum(axis=1)/np.maximum(w.sum(axis=1)[:,None],1.e-12)
+        a=fade((top-rest[moving,1])/(top-bottom))
+        proposed[moving]=baseline[moving]+a[:,None]*(rest[moving]+carry-baseline[moving])
+
 
 
 def solve_handoff(**context):
@@ -606,6 +700,9 @@ def solve_handoff(**context):
         if child <= assembly_zones:
             break
         assembly_zones |= child
+    locked = np.ones(len(rest),bool)
+    locked[pair.active_vertices] = protected
+    carry_independent(mesh,zones,garment,hanging,assembly_zones,baseline,proposed_full,source_body,locked)
     expanded = list(groups)
     expanded[index] = {**group,'follower_zones':sorted(assembly_zones-host)}
     shared=SharedPanel(mesh,zones,True,expanded)
@@ -620,7 +717,10 @@ def solve_handoff(**context):
     body_relative=np.isin(zones,[x['id'] for x in garment['zones']
                                 if x.get('effectiveModel',x['model']) in ('skin','body-relative')])
     support=np.concatenate([np.asarray(analysis['zones'][z]['support']['points']) for z in sorted(host)])
-    top,bottom,_=infer_transition(mesh["flatPosition"],triangles[host_faces],source_body,support[:,1])
+    transition=infer_transition(mesh["flatPosition"],triangles[host_faces],source_body,support[:,1])
+    if transition is None:
+        raise ValueError("No sampled clearance rows for the hanging sheet")
+    top,bottom,_=transition
     print('Automatic source handoff', top, bottom, flush=True)
     at_waist = np.zeros(len(rest),bool)
     at_waist[triangles[assembly&(rest[triangles,1].max(axis=1)>=top)]]=True
@@ -760,6 +860,8 @@ def solve_handoff(**context):
             break
         driver=updated
     final=emit(driver)
+    if crossing_folds(rest, baseline, final, triangles, weld, zones):
+        raise ValueError('Waist handoff introduced a crossing fold')
     anchor_gap=np.linalg.norm(final[outer[anchors[:,0]]]-final[outer[anchors[:,1]]],axis=1)
     snaps=np.ones(len(rest),bool)
     snaps[outer[anchors[:,0]]]=False

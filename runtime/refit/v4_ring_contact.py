@@ -2,7 +2,7 @@
 import numpy as np
 from scipy import sparse
 
-from mesh_crossings import crossing_pairs
+from mesh_crossings import self_crossings
 from v4_deformation import PROBE_BARY, arap, face_cross, normals, sample_operator, signed_samples, surface
 
 
@@ -17,17 +17,11 @@ def strict_crossing(a,b,tol=1e-7):
 
 def new_layer_pairs(position, triangles, weld, reference, source, changed):
     tri = position[triangles]
-    if len(changed) > .6*len(tri):
-        moving = np.zeros(len(tri), dtype=bool)
-        moving[changed] = True
-        pairs = crossing_pairs(tri, tri, self_faces=weld)
-        pairs = pairs[moving[pairs].any(axis=1)]
-    else:
-        overlap = crossing_pairs(tri[changed], tri)
-        pairs = np.c_[changed[overlap[:, 0]], overlap[:, 1]]
-        distinct = ~np.any(weld[pairs[:, 0], :, None] == weld[pairs[:, 1], None, :], axis=(1, 2))
-        pairs = np.unique(np.sort(pairs[distinct], axis=1), axis=0)
-    pairs = pairs[strict_crossing(tri[pairs[:, 0]], tri[pairs[:, 1]])]
+    moving = np.zeros(len(tri), dtype=bool)
+    moving[changed] = True
+    # A strict interior segment hit already satisfies the inclusive test.
+    # Cull shared vertices and stationary pairs before evaluating any edges.
+    pairs = self_crossings(tri, weld, 1e-8, moving=moving, test=strict_crossing)
     prev = reference[triangles]
     rest = source[triangles]
     inherited = (strict_crossing(prev[pairs[:, 0]], prev[pairs[:, 1]]) |
@@ -50,15 +44,23 @@ def separating_axis(pair):
     return gap[best], axes[best]
 
 
-def layer_contacts(pairs, triangles, reference, source):
+def layer_contacts(pairs, triangles, reference, source, *, axes=None):
     """Preserve reference ordering with a separating plane for each crossed pair."""
     operators, directions, margins = [], [], []
     for fa, fb in pairs:
         first, second = triangles[fa], triangles[fb]
-        pair = [first, second]
-        gap, direction = separating_axis(reference[pair])
-        if gap < -1e-7:
-            gap, direction = separating_axis(source[pair])
+        # Reference and source are fixed for the duration of a contact
+        # pass. Reuse only the plane, never the current intersection state.
+        key = (fa, fb)
+        if axes is not None and key in axes:
+            gap, direction = axes[key]
+        else:
+            pair = [first, second]
+            gap, direction = separating_axis(reference[pair])
+            if gap < -1e-7:
+                gap, direction = separating_axis(source[pair])
+            if axes is not None:
+                axes[key] = gap, direction
         if gap < -1e-7:
             continue
         operators.extend(zip(np.repeat(first, 3), np.tile(second, 3)))

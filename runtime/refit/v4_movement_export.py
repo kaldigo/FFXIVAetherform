@@ -23,8 +23,8 @@ def cross(X,t,Y,q):
  return i,j,S,L
 
 def select_clearance(key,x,t,y,q):
- old=selfpairs(x,t);tree=cKDTree(x)
- print(key,'old',len(old),flush=True)
+ tree=cKDTree(x)
+
  d,f,b,h,n,g=surface(x,y[q],normals(y[q]))
  used=np.unique(t)
  ids=used[d[used]<.99999]
@@ -33,7 +33,18 @@ def select_clearance(key,x,t,y,q):
   return x.copy(),d,f,b
  print('under',len(ids),'min',g[d<1.0001].min(),flush=True)
  best=None
+ old=selfpairs(x,t)
  initial=(d,f,b,h,n,g)
+ reference_normals=normals(x[t])
+ body=y[q]
+ body_normals=normals(body)
+ def moved_surface(prev,current,previous):
+  changed=np.any(prev!=current,axis=1)
+  if not changed.any():return previous
+  update=surface(current[changed],body,body_normals)
+  result=tuple(v.copy() for v in previous)
+  for full,part in zip(result,update):full[changed]=part
+  return result
  radii=(6,10,16,24)
  for width in radii:
   d,f,b,h,n,g=initial
@@ -47,7 +58,7 @@ def select_clearance(key,x,t,y,q):
   u/=np.maximum(norm(u)[:,None],1e-12)
   new=x+u*peak[:,None]
   hits=selfpairs(new,t)
-  flips=(normals(new[t])*normals(x[t])).sum(1)<=0
+  flips=(normals(new[t])*reference_normals).sum(1)<=0
   print(radius,len(hits-old),sum(flips),flush=True)
   # Preserve the old widest-radius rollback when no field passed.
   if (hits-old or flips.any()) and (width!=radii[-1] or best is not None):
@@ -56,9 +67,9 @@ def select_clearance(key,x,t,y,q):
    if not hits-old and not flips.any():break
    reject=np.union1d(np.flatnonzero(flips),np.array(list(hits-old),dtype=int))
    frac=np.clip(cKDTree(x[np.unique(t[reject])]).query(x)[0]/8.,0,1)
-   new=x+(new-x)*frac[:,None];hits=selfpairs(new,t);flips=(normals(new[t])*normals(x[t])).sum(1)<=0
+   new=x+(new-x)*frac[:,None];hits=selfpairs(new,t);flips=(normals(new[t])*reference_normals).sum(1)<=0
   if hits-old or flips.any():continue
-  d,f,b,h,n,g=surface(new,y[q],normals(y[q]))
+  d,f,b,h,n,g=moved_surface(x,new,initial)
   for it in range(6):
    sel=np.intersect1d(np.unique(t),np.flatnonzero(d<.999))
    if not len(sel):break
@@ -71,12 +82,12 @@ def select_clearance(key,x,t,y,q):
     u=np.zeros_like(x);np.add.at(u,r,n[sel[c]]*amt[:,None]**4)
     candidate=new+u/np.maximum(norm(u)[:,None],1e-12)*peak[:,None]
     if norm(candidate-x).max()>4:continue
-    if ((normals(candidate[t])*normals(x[t])).sum(1)<=0).any():continue
+    if ((normals(candidate[t])*reference_normals).sum(1)<=0).any():continue
     if selfpairs(candidate,t)-old:continue
     trial=candidate;break
    if np.array_equal(trial,new):break
+   d,f,b,h,n,g=moved_surface(new,trial,(d,f,b,h,n,g))
    new=trial
-   d,f,b,h,n,g=surface(new,y[q],normals(y[q]))
    print('step',it,radius,len(sel),sum(d[np.unique(t)]<.999),flush=True)
   # Vertices can all be clear while a triangle still cuts the body.
   length=float(cross(new,t,y,q)[3].sum())
@@ -136,7 +147,7 @@ def apply_movement(job,src,analysis,geometry):
  fixed={r['group'] for m in job['meshes'] for face in m['faces'] for r in face['corners'] if m['skin'] or m['mesh'] in native_skin or r.get('waistPin')}
  keep=np.isin(groups,list(fixed))
  if np.any(x[keep]!=orig[keep]):
-  x[keep]=orig[keep];d,f,b=closest_surface(x,y[q])
+  x[keep]=orig[keep];d[keep],f[keep],b[keep]=closest_surface(x[keep],y[q])
  W=movement_weights(native,np.einsum('ij,ijk->ik',b,V[q[f]]),d,t,labels,a['zones'])
 
  group_ids=groups;index={k:i for i,k in enumerate(groups)}
@@ -155,26 +166,37 @@ def apply_movement(job,src,analysis,geometry):
   pts=np.array([h for v in zones for h in v.get('support',{}).get('points',[])])
   parts[k]=dict(group=group,role=role.get('effectiveModel',role['model']),area=g['area'][ids].sum(),pts=pts,ids=ids)
  links={}
+ # Only the nearest eligible host contributes to a sheet's weights. Exclude
+ # distant bounds before projecting roots and stop at the first valid host.
+ hosts=list(parts)
+ low=np.array([F[parts[k]['ids']].min((0,1)) for k in hosts])
+ high=np.array([F[parts[k]['ids']].max((0,1)) for k in hosts])
+ samples=np.array([[i,j,7-i-j] for i in range(1,6) for j in range(1,7-i)])/7
  for k,part in parts.items():
   if part['role']!='supported-sheet' or not len(part['pts']):continue
-  ids=part['ids'];pts=part['pts']
-  b=np.array([[i,j,7-i-j] for i in range(1,6) for j in range(1,7-i)])/7
-  probes=(b@F[ids]).reshape(-1,3)
-  mass=np.repeat(g['area'][ids]/len(b),len(b))
-  options=[]
-  for j,host in parts.items():
+  ids,pts=part['ids'],part['pts']
+  gap=np.maximum(np.maximum(low-pts.max(0),pts.min(0)-high),0.)
+  candidates=[]
+  for host_index in np.flatnonzero(norm(gap)<=24.+1.e-8):
+   j=hosts[host_index]
+   host=parts[j]
    if j==k:continue
    if host['role']=='supported-sheet':
     if host['area']<=part['area']:continue
    elif host['role'] not in ('body-relative','articulated-shell'):continue
-   dest=host['ids']
-   dist=float(closest_surface(pts,F[dest])[0].min())
-   if dist>24:continue
+   dist=float(closest_surface(pts,F[host['ids']])[0].min())
+   if dist<=24:candidates.append((dist,j))
+  if not candidates:continue
+  probes=(samples@F[ids]).reshape(-1,3)
+  directions=N[ids].repeat(len(samples),0)
+  mass=np.repeat(g['area'][ids],len(samples))
+  for _,j in sorted(candidates,key=lambda entry:entry[0]):
+   dest=parts[j]['ids']
    d,f,_=closest_surface(probes,F[dest])
-   align=np.abs((N[ids].repeat(len(b),0)*N[dest[f]]).sum(1))
-   overlap=float(mass[(d<=12)&(align>.5)].sum()/mass.sum())
-   if overlap>0:options.append(dict(host=j,root_mm=dist,coverage=overlap))
-  if options:links[k]=options
+   align=np.abs((directions*N[dest[f]]).sum(1))
+   if np.any((d<=12)&(align>.5)&(mass>0)):
+    links[k]=j
+    break
  def pack(w):
   ids=np.argsort(-w,axis=1,kind='stable')[:,:8]
   a=np.take_along_axis(w,ids,1);a*=255/a.sum(1,keepdims=True)
@@ -182,9 +204,8 @@ def apply_movement(job,src,analysis,geometry):
   result=np.zeros_like(w);np.put_along_axis(result,ids,r/255,1)
   return result
  w=W.copy();mapping={}
- for k,candidates in links.items():
-  hosts=[min(candidates,key=lambda v:v['root_mm'])['host']]
-  src=parts[k]['group'];dst=sum([parts[h]['group'] for h in hosts],[])
+ for k,host in links.items():
+  src=parts[k]['group'];dst=parts[host]['group']
   mapping[str(src)]=dst
   tr=t[np.isin(labels,src)]
   ids=np.unique(tr);target=t[np.isin(labels,dst)]

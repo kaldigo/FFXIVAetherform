@@ -249,7 +249,51 @@ def newly_collapsed_faces(reference,result,triangles):
     return (after<=0)|((after<1e-9)&((before>=1e-9)|(after<before*1e-4)))
 
 
-def reconstruct_layers(reference, flat, analysis, field, output, settings=None, witness_data=None):
+def retain_source_contacts(flat, t, candidate, spacing, witnesses, tolerance, panel=None, fixed=None):
+    """Retract generated curvature only where the original constraints require it.
+
+    All witnesses and seam offsets were measured on flat. Retaining an entire
+    violated stencil there is feasible by construction. Repeat for neighboring
+    stencils touched by the change and include any triangle that would fold.
+    """
+    if not np.isfinite(candidate).all():
+        raise ValueError('Nonfinite reconstruction')
+    result = candidate.copy()
+    def cross(p):
+        a,b,c=p[t].transpose(1,0,2)
+        return np.cross(b-a,c-a)
+    initial=cross(flat) if witnesses is None and fixed is None else cross(candidate)
+    area2=np.einsum('ij,ij->i',initial,initial)
+    pinned=np.zeros(len(flat),bool)
+    if fixed is not None:
+        # The generated profile or shared scaffold may have displaced
+        # knots before labeling them fixed. Anchor to the actual native
+        # measurements before restoring neighboring contact offsets.
+        pinned[fixed]=True
+        result[fixed]=flat[fixed]
+    while True:
+        touched=np.zeros(len(flat),bool)
+        if witnesses is not None:
+            bad=witnesses['sourceGapMm']-gaps(result,t,witnesses)>tolerance
+            touched[t[witnesses['skinFace'][bad]]]=True
+            touched[t[witnesses['clothFace'][bad]]]=True
+        if spacing is not None:
+            ids=spacing['vertices']
+            delta=np.einsum('ni,nij->nj',spacing['weights'],result[ids])-spacing['offset']
+            touched[ids[np.linalg.norm(delta,axis=1)>.002]]=True
+        touched[t[np.einsum('ij,ij->i',initial,cross(result))<=.05*area2]]=True
+        if not touched.any():
+            break
+        if not (touched & ~pinned).any():
+            raise ValueError('Native source contact conflicts with orientation or spacing')
+        pinned |= touched
+        result[touched]=flat[touched]
+    if panel is not None:
+        panel.base[pinned]=result[pinned]
+    return result, int(np.any(result!=candidate,axis=1).sum())
+
+
+def reconstruct_layers(reference, flat, analysis, field, output, settings=None, witness_data=None, *, source_contacts=False, panel=None):
     """Shared final constrained phase of actual-normal garment reconstruction."""
     from reconstruct_normal_map import error
     settings={} if settings is None else dict(settings)
@@ -346,10 +390,41 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         if bounded_stall is not None and new is not None:
             invalid=invalid or not np.isfinite(new).all() or newly_collapsed_faces(before,new,t).any()
         if new is None or len(unsupported) or invalid:
-            if bounded_failure is not None:raise ValueError('Source repair has no valid bounded solution: '+bounded_failure)
             previous=report
-            new,report,fixed=bounded_repair(w)
-            bounded_retried=bounded_stall is not None
+            if bounded_failure is None:
+                try:
+                    # After a scalar fold we went straight to vector repair.
+                    # This is the first bounded solve, not a retry. Monitor it
+                    # when the native contact fallback can preserve the joins.
+                    monitor = bool(source_contacts and 'bounded_attempt' not in layer_times)
+                    new,report,fixed=bounded_repair(w,detect_stall=monitor)
+                except BoundedRepairStalled as problem:
+                    if not source_contacts:
+                        raise
+                    bounded_stall=problem.diagnostics
+                    bounded_failure=str(problem)
+                except ValueError as problem:
+                    if not source_contacts:
+                        raise
+                    bounded_failure=str(problem)
+            if bounded_failure is not None:
+                if not source_contacts:
+                    raise ValueError('Source repair has no valid bounded solution: '+bounded_failure)
+                fixed=np.zeros(count,bool)
+                fixed[s['fixedNativeVertex']]=True
+                fixed[np.asarray(analysis.get('waistPins',[]),int)]=True
+                # A failed height guide must not supply flipped reference
+                # faces to contact restoration. Keep a successful guide
+                # untouched when its own layer solve already converged.
+                if panel is None and np.any(np.einsum('ij,ij->i',cross(flat),cross(before)) <= 0):
+                    before, _ = retain_source_contacts(flat,t,before,settings.get('spacing'),None,
+                                                       settings.get('tolerance',1e-4))
+                new, retained=retain_source_contacts(flat,t,before,settings.get('spacing'),w,
+                                                     settings.get('tolerance',1e-4),panel,fixed)
+                report=dict(method='native contact stencils',retainedVertices=retained)
+                if not np.array_equal(new[fixed],flat[fixed]):
+                    raise ValueError('Native contact reconstruction moved a source knot')
+            bounded_retried=bounded_stall is not None and "full_budget_bounded_repair" in layer_times
             report.update(previousRepair=previous,unsupportedMotionVertices=unsupported.tolist())
     if bounded_failure is not None:report['boundedAttemptFailure']=bounded_failure
     if bounded_stall is not None:

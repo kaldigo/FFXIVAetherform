@@ -17,6 +17,7 @@ class CoverageSurface(VanillaSurface):
         self.skin = skin
         self.skin_uv = skin_uv
         self.review = []
+        self._stock_samples = None
         if len(skin):
             self.centres = skin_uv.mean(1)
             self.tree = cKDTree(self.centres)
@@ -46,6 +47,31 @@ class CoverageSurface(VanillaSurface):
     def classify(self, points, record=False):
         if not len(points):
             return np.empty(0),np.empty(0)
+        # The same vanilla face probes are queried by the ring fit, drape
+        # and each subsequent audit. Cache exact XYZ rows for this garment
+        # only. Never cache target-body or deformed clearance.
+        points = np.ascontiguousarray(points)
+        keys = points.view(np.dtype((np.void,points.dtype.itemsize*3))).ravel()
+        cached = self._stock_samples
+        if cached is None or points.dtype != cached[0]:
+            gap,offset,review = self._sample(points)
+        else:
+            _,stock,values = cached
+            index = np.minimum(np.searchsorted(stock,keys),len(stock)-1)
+            missing = stock[index]!=keys
+            gap,offset,review = values[:,index]
+            if missing.any():
+                gap[missing],offset[missing],review[missing] = self._sample(points[missing])
+        if record:
+            marked = np.isfinite(review)
+            if marked.any():
+                self.review.append(np.column_stack((points[marked],review[marked])))
+        if len(keys)>=1024 and (cached is None or len(keys)>len(cached[1])):
+            order = np.argsort(keys)
+            self._stock_samples = points.dtype, keys[order], np.stack((gap,offset,review))[:,order]
+        return gap,offset
+
+    def _sample(self,points):
         distance, f, b = closest_surface(points,self.triangles)
         hit = np.einsum('ni,nij->nj',b,self.triangles[f])
         gap = np.einsum('ni,ni->n',points-hit,self.normal[f])
@@ -73,12 +99,12 @@ class CoverageSurface(VanillaSurface):
         ids = np.flatnonzero((gap < -.1) & (f < len(self.uv)))
         uv = np.einsum('ni,nij->nj',b[ids],self.uv[f[ids]])
         ids = ids[~self.covered(uv,hit[ids])]
-        if record and len(ids):
-            self.review.append(np.column_stack((points[ids],distance[ids])))
+        review = np.full(len(points),np.nan)
+        review[ids] = distance[ids]
         ids = ids[distance[ids]<10.]
         offset[ids] = (1-correction_weight(distance[ids]))*(distance[ids]+.14)
         gap[ids] = 0.
-        return gap,offset
+        return gap,offset,review
 
     def gap(self, points):
         return self.classify(points)[0]

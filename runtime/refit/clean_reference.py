@@ -16,13 +16,20 @@ from scipy.sparse.csgraph import dijkstra
 from reference_surface import areas, unit, write_obj
 
 
-def normals(v,t):
+def normals(v,t,*,corner_fallback=False):
     p=v[t];cross=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]);face=unit(cross)
     result=np.zeros_like(v)
     for k in range(3):
         a=unit(p[:,(k+1)%3]-p[:,k]);b=unit(p[:,(k+2)%3]-p[:,k])
         angle=np.arccos(np.clip(np.sum(a*b,axis=1),-1,1))
         np.add.at(result,t[:,k],face*angle[:,None])
+    if corner_fallback:
+        # Opposing render sheets can cancel at a shared position. Split
+        # shading only at those corners, using each valid face direction.
+        length=np.linalg.norm(result,axis=1)
+        zero=length<1e-12
+        result[~zero]/=length[~zero,None]
+        return np.where(zero[t,None],face[:,None,:],result[t])
     return unit(result)
 
 
