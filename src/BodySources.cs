@@ -36,9 +36,9 @@ internal static class BodySources
                     throw new InvalidDataException("Invalid source asset path.");
                 var target=Path.Combine(stage,path);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(Path.Combine(body,path),target);
+                Aether.IO.AtomicFile.Copy(Path.Combine(body,path),target);
             }
-            File.WriteAllText(Path.Combine(stage,"meta.json"),catalogue.GetRawText());
+            Aether.IO.AtomicFile.WriteAllText(Path.Combine(stage,"meta.json"),catalogue.GetRawText());
             Directory.Move(stage,destination);
             return destination;
         }
