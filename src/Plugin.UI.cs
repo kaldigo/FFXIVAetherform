@@ -32,21 +32,33 @@ public sealed partial class Plugin
             {
                 if(!open)return;
                 shell.Dock=DrawPresetFooter;shell.DockHeight=PresetFooter.Height(ImGui.GetWindowWidth()/(ImGui.GetTextLineHeight()/16f)-32);
-                shell.BackdropSampler=shell.Selected=="overlays"?OverlayBackdrop:null;
-                shell.Draw("Aetherform",wardrobeLivePreset!=null||wardrobeNativeState!=null?"Aetherloom appearance active":"",[
-                    new Destination("body","Body","",DrawBody){DrawIcon=PageIcons.For(PageIcon.Body)},
-                    new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
-                    new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=DrawOverlayIcon},
-                    new Destination("physics","Physics","",DrawPhysics){DrawIcon=PageIcons.For(PageIcon.Physics)},
-                    new Destination("integrations","Integrations","",DrawIntegrations){DrawIcon=PageIcons.For(PageIcon.Integrations)},
-                    new Destination("refits","Installation & refits","",DrawInstallation){DrawIcon=PageIcons.For(PageIcon.Refits)}
-                ],DrawHeaderMark);
+                bool managed=AetherloomAvailable();
+                shell.BackdropSampler=!managed&&shell.Selected=="overlays"?OverlayBackdrop:null;
+                shell.Draw("Aetherform",managed?"Edit appearance in Aetherloom":"",Pages(managed),DrawHeaderMark);
                 DrawPresetPrompts();
             }
             finally{ImGui.End();}
         }
         catch(Exception ex){Report(ex);}
         finally{WindowShell.PopHostStyle();}
+    }
+    // Aetherloom registers this for the window lifetime, even without a live outfit.
+    private Dalamud.Plugin.Ipc.ICallGateSubscriber<string>? loomLibrary;
+    private bool AetherloomAvailable()
+        =>(loomLibrary??=pi.GetIpcSubscriber<string>("Aetherloom.RefitLibrary.V1")).HasFunction;
+
+    private Destination[] Pages(bool managed)
+    {
+        var installation=new Destination("refits","Installation & refits","",()=>DrawInstallation(managed)){DrawIcon=PageIcons.For(PageIcon.Refits)};
+        if(managed)return [installation];
+        return [
+            new Destination("body","Body","",DrawBody){DrawIcon=PageIcons.For(PageIcon.Body)},
+            new Destination("details","Body detail","",DrawDetails){DrawIcon=PageIcons.For(PageIcon.Details)},
+            new Destination("overlays","Overlays","",DrawOverlays){DrawIcon=DrawOverlayIcon},
+            new Destination("physics","Physics","",DrawPhysics){DrawIcon=PageIcons.For(PageIcon.Physics)},
+            new Destination("integrations","Integrations","",DrawIntegrations){DrawIcon=PageIcons.For(PageIcon.Integrations)},
+            installation
+        ];
     }
     private void DrawHeaderMark(Vector2 position,float size)
     {
@@ -191,13 +203,13 @@ public sealed partial class Plugin
         }))));
         physicsPage.Draw("physics-settings",groups,false);
     }
-    private void DrawInstallation()
+    private void DrawInstallation(bool managed)
     {
         var setup=new List<Setting>
         {
             new("version","Installed body",()=>ImGui.TextWrapped(installedBodyVersion??"Not installed"),Detail:"Older body files update automatically.")
         };
-        setup.Add(new("prepared","Generated appearance",()=>
+        if(!managed)setup.Add(new("prepared","Generated appearance",()=>
         {
             if(preparation!=null)
             {
@@ -215,6 +227,7 @@ public sealed partial class Plugin
             }
             if(preparationStatus.Length>0)ImGui.TextWrapped(preparationStatus);
         }));
+        if(managed&&preparationStatus.Length>0)setup.Add(new("preparation-status","Appearance preparation",()=>ImGui.TextWrapped(preparationStatus)));
         if(bodyReleaseCheck!=null||bodyNeedsUpdate)setup.Add(new("update-status","Body update",()=>ImGui.TextWrapped(bodyReleaseCheck!=null?"Checking for updates…":"Available: "+bodyRelease.Version)));
         if(body==null&&collections.Count>0)setup.Add(new("install-target","Initial collection",()=>
         {

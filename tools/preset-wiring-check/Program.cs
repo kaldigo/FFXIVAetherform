@@ -109,6 +109,13 @@ try
     Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
     foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","syncRevision","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
+    string[] VisiblePages()=>((IEnumerable)Call(plugin,"Pages",Call(plugin,"AetherloomAvailable"))!).Cast<object>().Select(page=>(string)Get(page,"Id")).ToArray();
+    var standalonePages=new[]{"body","details","overlays","physics","integrations","refits"};
+    Check(VisiblePages().SequenceEqual(standalonePages),"Standalone editors missing");
+    state.LoomLoaded=true;
+    Check(VisiblePages().SequenceEqual(new[]{"refits"}),"Duplicate appearance editors with Aetherloom loaded");
+    state.LoomLoaded=false;
+    Check(VisiblePages().SequenceEqual(standalonePages),"Standalone editors did not return after unload");
     Field(plugin,"downloadLifetime",new CancellationTokenSource());
     Field(plugin,"log",DispatchProxy.Create(T("Plugin").GetField("log",flags)!.FieldType,typeof(SilentLog)));
     foreach(string field in new[]{"preparingBodies","preparedBodies","beforeStage","wardrobeSets",
@@ -432,7 +439,7 @@ public class ApiProxy:DispatchProxy
 public class GateProxy:DispatchProxy
 {
     public FakePenumbra State=null!;public string Label="";
-    protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name is "get_HasFunction" or "get_HasAction"?true:State.Invoke(Label,args??[]);
+    protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name is "get_HasFunction" or "get_HasAction"?(Label!="Aetherloom.RefitLibrary.V1"||State.LoomLoaded):State.Invoke(Label,args??[]);
 }
 public class TestActor:DispatchProxy
 {
@@ -464,6 +471,7 @@ public sealed record Mod(bool Enabled,int Priority,Dictionary<string,List<string
 }
 public sealed class FakePenumbra(string root,Guid actorCollection,string metadata)
 {
+    public bool LoomLoaded;
     public string ConfigRoot=>root+"-private";
     public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public readonly Dictionary<Guid,Dictionary<string,string>> Paths=[];public readonly Dictionary<(Guid,string),Dictionary<string,string>> Overrides=[];public Guid? FailCollection;public bool FailReload;public bool RejectRestore;public bool RequireDetachedReload;
     private void Merge(Guid id)
