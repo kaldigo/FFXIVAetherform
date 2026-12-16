@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Prepares reusable body, hand, nail colour, physics and overlay options in Penumbra for Aetherloom. Upper and lower body morphs stay together. Use Save in Aetherloom before switching prepared appearances.')
+                Changelog='Migrates prepared appearances into the installed Aetherform body. Keeps managed refits enabled with size options, enables background library fits and hides duplicate appearance controls when Aetherloom is loaded.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
