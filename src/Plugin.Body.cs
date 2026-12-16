@@ -177,7 +177,7 @@ public sealed partial class Plugin
                 bool bodyPending=preparingBodies.Contains(id),building=appearanceJobs.ContainsKey(id),waiting=waitingForAppearance.Contains(id);
                 if(AppearanceTrace.Enabled)AppearanceTrace.Record("readiness",()=>new {
                     collection=AppearanceTrace.Digest(id.ToString()),bodyPending,building,waiting,appearanceRevision,workers=background.Count});
-                return !bodyPending&&!building&&!waiting;
+                return !bodyPending&&!building&&!waiting&&(id!=wardrobeLivePresetSource||!fits.PreparingEquipped);
             },
             index=>{
                 redraw.InvokeAction(index,0);

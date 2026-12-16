@@ -89,7 +89,11 @@ public sealed partial class Plugin
         string? error=null;
         foreach(var id in collections.Keys.Where(id=>id!=Guid.Empty))
         {
-            try{PollCollection(id,root,id==source&&id==wardrobeLivePresetSource);}
+            try
+            {
+                if(Book(id)!=null&&preparedActive.Contains(id))continue;
+                PollCollection(id,root,id==source&&id==wardrobeLivePresetSource);
+            }
             catch(AppearancePreparingException){waitingForAppearance.Add(id);}
             catch(Exception ex)
             {

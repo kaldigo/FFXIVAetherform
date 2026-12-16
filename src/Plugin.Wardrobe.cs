@@ -39,6 +39,7 @@ public sealed partial class Plugin
     }
     private void ResetWardrobe()
     {
+        CancelPreparation();pendingStandalone.Clear();pendingLive.Clear();preparedBooks.Clear();preparedActive.Clear();liveKeys.Clear();liveGear.Clear();standaloneKeys.Clear();
         ClearLiveState();
         wardrobeContexts.Clear();wardrobeErrors.Clear();previewPlan=null;
         wardrobeSession=Guid.NewGuid().ToString("N");
@@ -50,9 +51,11 @@ public sealed partial class Plugin
     {
         try{wardrobePreviews=new(Path.Combine(pi.GetPluginConfigDirectory(),"wardrobe-preview-collections.json"));}
         catch(Exception ex){log.Warning(ex,"Could not open the preview cleanup journal; new preview collections are disabled.");}
+        pi.GetIpcProvider<string,string>(PrepareEndpoint).RegisterFunc(PreparationRequest);
         pi.GetIpcProvider<string,uint,string>("Aetherform.GetWardrobeOptions.V1").RegisterFunc(WardrobeOptions);
         pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").RegisterFunc(ApplyWardrobe);
-        pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").RegisterAction(ReleaseWardrobe);
+        pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").RegisterAction(ReleaseAppearance);
+        pi.GetIpcProvider<object?>("Aetherform.DetachAppearance.V1").RegisterAction(DetachAppearance);
         pi.GetIpcProvider<string>("Aetherform.GetAppearanceCapabilities.V1").RegisterFunc(AppearanceCapabilities);
         pi.GetIpcProvider<string,string>("Aetherform.GetAppearanceOverlayCatalogue.V1").RegisterFunc(WardrobeOverlayCatalogue);
         pi.GetIpcProvider<string>("Aetherform.GetAppearanceGlobals.V1").RegisterFunc(AppearanceGlobals);
@@ -63,6 +66,8 @@ public sealed partial class Plugin
     {
         foreach(var context in wardrobeContexts.Keys.ToArray())ReleaseWardrobe(context);
         Recover(CleanupWardrobePreviews);
+        Recover(()=>pi.GetIpcProvider<object?>("Aetherform.DetachAppearance.V1").UnregisterAction());
+        Recover(()=>pi.GetIpcProvider<string,string>(PrepareEndpoint).UnregisterFunc());
         Recover(()=>pi.GetIpcProvider<string,uint,string>("Aetherform.GetWardrobeOptions.V1").UnregisterFunc());
         Recover(()=>pi.GetIpcProvider<string,int,string,string,string>("Aetherform.ApplyWardrobeContext.V1").UnregisterFunc());
         Recover(()=>pi.GetIpcProvider<string,object?>("Aetherform.ReleaseWardrobeContext.V1").UnregisterAction());
@@ -249,12 +254,12 @@ public sealed partial class Plugin
             var state=JsonSerializer.Deserialize<Dictionary<string,string>>(json)??[];
             var gear=JsonSerializer.Deserialize<Dictionary<uint,Dictionary<string,string>>>(gearJson)??[];
             if(WardrobeAppearance.HasChoices(state)&&appearance==null)throw new InvalidDataException("Aetherform appearance assets are still loading.");
-            if(state.Keys.All(k=>k is "$race" or "$gender" or "$clan") && gear.Count==0 && context.EndsWith("Live",StringComparison.Ordinal)){ReleaseWardrobe(context);return "";}
+            if(state.Keys.All(k=>k is "$race" or "$gender" or "$clan") && gear.Count==0 && context.EndsWith("Live",StringComparison.Ordinal)){ReleaseWardrobe(context);LeavePrepared(WardrobeSource());return "";}
             Guid source=WardrobeSource();ScanWardrobeMods();
             var (code,sourceSettings)=WardrobeContract.EffectiveSettings(source,pi.GetIpcSubscriber<Guid,bool,bool,int,(int,Dictionary<string,(bool Enabled,int Priority,Dictionary<string,List<string>> Options,bool Inherited,bool Temporary)>?)>("Penumbra.GetAllModSettings").InvokeFunc);
             Check(code);if(sourceSettings==null)throw new InvalidDataException("Penumbra settings are unavailable.");
             string snapshot=JsonSerializer.Serialize(sourceSettings.Where(p=>p.Value.Enabled).OrderBy(p=>p.Key).Select(p=>new{Mod=p.Key,p.Value.Priority,p.Value.Options}));
-            string revision=Layout(state)+"|"+source+"|"+json+"|"+gearJson+"|"+LiveRevision(source)+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
+            string revision=preparedGeneration+"|"+Layout(state)+"|"+source+"|"+json+"|"+gearJson+"|"+LiveRevision(source)+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
             if(wardrobeContexts.TryGetValue(context,out var existing)&&existing.Revision==revision)
             {
                 if(existing.Preview)AssignPreviewCollection(existing.Collection,actor);
@@ -268,7 +273,36 @@ public sealed partial class Plugin
             var replay=preview && previewPlan is {} prior && prior.Key==planKey && prior.Until>Environment.TickCount64?prior.Rows:null;
             bool overrides=WardrobeAppearance.RequiresBody(state)||gear.Count>0;
             AetherPreset? preset=null;ManagedBody.Resolved? bodyResources=null;var nailFiles=new Dictionary<string,string>();var files=new Dictionary<string,string>();string manipulations="";
-            if(replay==null && bodyCatalog!=null && body!=null && (overrides || sourceSettings.TryGetValue(body,out var enabledBody)&&enabledBody.Enabled))
+            string? preparedKey=null;
+            bool preparedPreview=false;
+            if(preview&&replay==null&&body!=null&&bodyCatalog!=null&&Book(source) is {} snapshotBook
+                &&(overrides||sourceSettings.TryGetValue(body,out var originalBody)&&originalBody.Enabled))
+            {
+                var candidate=WardrobePreset(source,state);
+                var key=KeyFor(source,candidate,Layout(state));
+                if(snapshotBook.Plans.ContainsKey(key))
+                {
+                    preset=candidate;
+                    bodyResources=ManagedBody.Resolve(CachedCatalogue(Path.Combine(root,body)),preset.Body,BodyVariantCount);
+                    ActivateLayout(bodyResources,Layout(state));
+                    files=snapshotBook.Redirects(Path.Combine(root,AppearanceBook.Folder(source)),key);
+                    preparedPreview=true;
+                }
+            }
+            if(!preview&&body!=null&&bodyCatalog!=null&&appearance!=null&&bank!=null&&
+                (Book(source)!=null||WardrobeAppearance.RequiresBody(state))&&
+                (overrides||sourceSettings.TryGetValue(body,out var configuredBody)&&configuredBody.Enabled))
+            {
+                preset=WardrobePreset(source,state);
+                preparedKey=KeyFor(source,preset,Layout(state));
+                if(Book(source)?.Plans.ContainsKey(preparedKey)!=true)
+                {
+                    if(failedSource==source&&failedPreparation!=null)throw new InvalidOperationException(failedPreparation+" Save to retry.");
+                    StartPreparation(source,[state],false,false);
+                    throw new AppearancePreparingException();
+                }
+            }
+            else if(!preparedPreview&&replay==null && bodyCatalog!=null && body!=null && (overrides || sourceSettings.TryGetValue(body,out var enabledBody)&&enabledBody.Enabled))
             {
                 preset=WardrobePreset(source,state);string folder=Path.Combine(root,body);
                 var catalogue=CachedCatalogue(folder);var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);bodyResources=resolved;files=resolved.Paths(folder);manipulations=resolved.Manipulations();
@@ -282,7 +316,7 @@ public sealed partial class Plugin
                 foreach(var pair in NailMaterials.Files(folder,catalogue,preset)){var path=Path.Combine(folder,pair.Value!.GetValue<string>());files[pair.Key]=path;nailFiles[pair.Key]=path;}
                 files=MorphBody(preset,files,Layout(state));
             }
-            else if(replay==null && overrides)throw new InvalidDataException("Aetherform body settings are not ready.");
+            else if(!preparedPreview&&replay==null && overrides)throw new InvalidDataException("Aetherform body settings are not ready.");
             Guid target=source;
             if(preview && wardrobeRevision.Length==0)throw new InvalidDataException("Waiting for the background Penumbra resource index.");
             if(preview)
@@ -295,6 +329,10 @@ public sealed partial class Plugin
                 catch{Check(pi.GetIpcSubscriber<Guid,int>("Penumbra.DeleteTemporaryCollection.V5").InvokeFunc(target));throw;}
             }
             string tag=WardrobeTag+context;
+            // A prepared appearance does not own any temporary body layer.
+            // A switch with no gear overrides can leave the existing gear state alone.
+            bool optionsOnly=preparedKey!=null&&gear.Count==0&&liveGear.GetValueOrDefault(target)==""
+                &&wardrobeContexts.TryGetValue(context,out var priorLive)&&priorLive.Collection==target;
             var settingsPlan=new List<(string Directory,int Priority,Dictionary<string,List<string>> Options,bool Layer)>();
             bool publishing=false;
             try
@@ -315,7 +353,8 @@ public sealed partial class Plugin
                     sourceSettings.Where(p=>p.Value.Enabled).SelectMany(p=>wardrobePaths.GetValueOrDefault(p.Key)??[]),
                     sourceSettings.ToDictionary(p=>p.Key,p=>p.Value.Priority),tag,PublishableFiles)):null;
                 // Resolve only finished fits compatible with the requested body; no generation or permanent activation here.
-                if(preset!=null && body!=null)
+                if(preview&&preparedActive.Contains(source)&&preset!=null)previewMods?.Remove(AppearanceBook.Folder(source));
+                if(preset!=null && body!=null && (preparedKey==null||gear.Count>0))
                 {
                 if(previewMods!=null && bodyResources!=null)
                     previewMods.Set(body,sourceSettings.TryGetValue(body,out var bodySettings)?bodySettings.Priority:profiles.RefitPriority,bodyResources);
@@ -342,7 +381,7 @@ public sealed partial class Plugin
                 previewMods?.Publish();
                 bool nativeChoices=WardrobeAppearance.HasChoices(state)||state.ContainsKey("shape:f:surface:Skin Materials");
                 var native=new Dictionary<string,string>();
-                if(appearance!=null&&(preview||nativeChoices))
+                if(!preparedPreview&&preparedKey==null&&appearance!=null&&(preview||nativeChoices))
                 {
                     native=NativeWardrobeFiles(source,NativeWardrobePreset(source,state),previewMods?.ResolvedRedirects??files);
                 }
@@ -350,7 +389,7 @@ public sealed partial class Plugin
                 var overridesFiles=preview&&preset==null?new Dictionary<string,string>(nailFiles):files;
                 if(preview)foreach(var pair in native)overridesFiles[pair.Key]=pair.Value;
                 var published=overridesFiles.Count>0?PublishableFiles(overridesFiles):null;
-                if(!preview)
+                if(!preview&&!optionsOnly)
                 {
                     // Do not disturb the last complete context during preparation.
                     if(wardrobeContexts.ContainsKey(context))
@@ -366,6 +405,13 @@ public sealed partial class Plugin
                         if(row.Layer)liveLayers[row.Directory]=(row.Priority,row.Options);
                     }
                 }
+                if(preparedKey!=null)
+                {
+                    SelectPrepared(target,preparedKey);
+                    liveKeys[target]=preparedKey;
+                    liveGear[target]=gear.Count==0?"":gearJson;
+                }
+                else if(!preview&&preparedActive.Contains(target))LeavePrepared(target);
                 if(published!=null)Check(pi.GetIpcSubscriber<string,Guid,Dictionary<string,string>,string,int,int>("Penumbra.AddTemporaryMod.V5").InvokeFunc(tag,target,published,preview?"":manipulations,priority));
                 if(published!=null)AppearanceTrace.Published(target,preview?"preview":"wardrobe",published,priority,preview?"":manipulations);
                 if(preview)
@@ -375,12 +421,12 @@ public sealed partial class Plugin
                     if(published!=null)rows=[..rows,new(tag,published,"",priority)];
                     previewPlan=(planKey,Environment.TickCount64+15000,rows);
                 }
-                else {fits.RefreshLayers();wardrobeLivePreset=preset?.Copy();wardrobeLivePresetSource=source;wardrobeNativeState=nativeChoices?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=LiveRevision(source);}
+                else {fits.RefreshLayers();wardrobeLivePreset=preset?.Copy();wardrobeLivePresetSource=source;wardrobeNativeState=nativeChoices||preparedKey!=null?new(state):null;wardrobeNativeFiles=native;wardrobeNativeBody=new(files);wardrobeNativeGlobals=LiveRevision(source);}
                 wardrobeContexts[context]=new(target,preview,revision,Environment.TickCount64);
                 CleanupWardrobePreviews();
                 log.Information("Configured wardrobe {Context}: actor {Actor}, source {Source}, target {Target}, enabled source mods {Mods}, snapshot redirects {Snapshot}, body redirects {Files}",context,actor,source,target,sourceSettings.Count(p=>p.Value.Enabled),previewMods?.RedirectCount??0,files.Count);
                 if(preview)pi.GetIpcSubscriber<int,int,object>("Penumbra.RedrawObject.V5").InvokeAction(actor,0);
-                else {nextPoll=0;RequestPlayerRedraw();}
+                else {nextPoll=0;if(preparedKey==null||gear.Count>0)RequestPlayerRedraw();}
                 wardrobeErrors.Remove(context);
                 return "";
             }
@@ -463,7 +509,7 @@ public sealed partial class Plugin
             Recovery.Attempt(work,ex=>{cleaned=false;log.Warning(ex,"Could not release wardrobe context {Context}",context);});
         }
         Cleanup(()=>Check(pi.GetIpcSubscriber<Guid,int,int>("Penumbra.RemoveAllTemporaryModSettings.V5").InvokeFunc(value.Collection,WardrobeLock)));
-        Cleanup(()=>Check(pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5").InvokeFunc(WardrobeTag+context,value.Collection,int.MaxValue-512)));
+        if(!liveKeys.ContainsKey(value.Collection))Cleanup(()=>Check(pi.GetIpcSubscriber<string,Guid,int,int>("Penumbra.RemoveTemporaryMod.V5").InvokeFunc(WardrobeTag+context,value.Collection,int.MaxValue-512)));
         if(cleaned)
         {
             wardrobeContexts.Remove(context);

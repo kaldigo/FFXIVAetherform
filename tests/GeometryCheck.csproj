@@ -17,4 +17,5 @@
   <ItemGroup><Compile Include="../src/WardrobeContract.cs" /><Compile Include="../src/WardrobePreviewMap.cs" /><Compile Include="../src/WardrobePreviewLedger.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../src/AppearanceOptions.cs" Link="AppearanceOptions.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../src/PluginWork.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../src/AppearanceBook.cs" /></ItemGroup>
 </Project>

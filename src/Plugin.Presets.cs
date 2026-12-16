@@ -125,7 +125,8 @@ public sealed partial class Plugin
             var current=ReadMod(id,body);
             snapshots[(id,body)]=current;
             if(after.Assignments.GetValueOrDefault(id) is {} assigned)
-                SyncBody(id,folder,after.Items[assigned],current.Priority,true);
+                if(Book(id)==null||!preparedActive.Contains(id))
+                    SyncBody(id,folder,after.Items[assigned],current.Priority,true);
         }
         if(affected.Any(id=>after.Assignments.GetValueOrDefault(id)!=null && preparingBodies.Contains(id)))
         {
@@ -180,6 +181,7 @@ public sealed partial class Plugin
         }
         try{ApplyChanges();}
         catch{Rollback();throw;}
+        foreach(var id in affected)RefreshStandalone(id);
         DiscardPreset();if(bodyChanged)fits.Reset();nextPoll=0;
         // Overlay changes request their own redraw only after the final materials exist.
         var changed=affected.Where(id=>before.Assignments.GetValueOrDefault(id)!=after.Assignments.GetValueOrDefault(id) ||

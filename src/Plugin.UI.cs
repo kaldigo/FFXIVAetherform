@@ -197,6 +197,24 @@ public sealed partial class Plugin
         {
             new("version","Installed body",()=>ImGui.TextWrapped(installedBodyVersion??"Not installed"),Detail:"Older body files update automatically.")
         };
+        setup.Add(new("prepared","Generated appearance",()=>
+        {
+            if(preparation!=null)
+            {
+                if(ImGui.Button("Cancel preparation"))CancelPreparation();
+            }
+            else if(ImGui.Button("Prepare assigned appearance"))
+            {
+                try
+                {
+                    var id=WardrobeSource();
+                    if(profiles.Presets.Assignments.GetValueOrDefault(id)==null)throw new InvalidOperationException("Assign an Aetherform preset first.");
+                    StartPreparation(id,[new()],false,true);
+                }
+                catch(Exception ex){preparationStatus=ex.Message;}
+            }
+            if(preparationStatus.Length>0)ImGui.TextWrapped(preparationStatus);
+        }));
         if(bodyReleaseCheck!=null||bodyNeedsUpdate)setup.Add(new("update-status","Body update",()=>ImGui.TextWrapped(bodyReleaseCheck!=null?"Checking for updates…":"Available: "+bodyRelease.Version)));
         if(body==null&&collections.Count>0)setup.Add(new("install-target","Initial collection",()=>
         {

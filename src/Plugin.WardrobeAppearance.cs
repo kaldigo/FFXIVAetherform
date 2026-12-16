@@ -72,6 +72,10 @@ public sealed partial class Plugin
             var before=profiles.Presets.Miqote;
             try{profiles.Presets.Miqote=next;Save();}catch{profiles.Presets.Miqote=before;throw;}
             if(editBook!=null)DiscardPreset();
+            foreach(var id in preparedActive.ToArray())
+                if(liveKeys.ContainsKey(id)&&wardrobeNativeState!=null&&wardrobeLivePresetSource==id)
+                    pendingLive[id]=new(wardrobeNativeState);
+                else if(standaloneKeys.ContainsKey(id))RefreshStandalone(id);
             return "";
         }
         catch(Exception ex){return ex.Message;}
@@ -118,12 +122,12 @@ public sealed partial class Plugin
     // settings are edited and no redraw occurs while these inputs are captured.
     private sealed class AppearancePreparingException():Exception("Preparing appearance resources…");
     private readonly Dictionary<string,Task<Dictionary<string,string>>> nativeJobs=[];
-    private Dictionary<string,string> NativeWardrobeFiles(Guid source,AetherPreset preset,IReadOnlyDictionary<string,string>? bodyFiles=null)
+    private Dictionary<string,string> NativeWardrobeFiles(Guid source,AetherPreset preset,IReadOnlyDictionary<string,string>? bodyFiles=null,Dictionary<string,string>? cleanInputs=null)
     {
         var assets=appearance??throw new InvalidDataException("Aetherform appearance assets are still loading.");
         var options=profiles.Presets.Miqote;
         var result=new Dictionary<string,string>();
-        return WithoutNativeAppearance(source,()=>
+        Dictionary<string,string> BuildNative()
         {
             string[] candidates=assets.Manifest.OverlayMaterials.Concat(UsesPores(preset)?FaceMaterials():faceMaterials??[]).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
                 .Concat(assets.Manifest.HighlightTips.Keys).Concat(AppearanceTarget.Includes(options.EarCollections,source)&&options.ReplacementEars?assets.Manifest.Models.Keys:[])
@@ -131,12 +135,19 @@ public sealed partial class Plugin
             var (resolveCode,resolved,_)=pi.GetIpcSubscriber<Guid,string[],string[],(int,string[],string[][])>("Penumbra.ResolvePaths").InvokeFunc(source,candidates,[]);
             Check(resolveCode);if(resolved.Length!=candidates.Length)throw new InvalidDataException("Incomplete appearance source resolution.");
             var resolvedPaths=candidates.Zip(resolved).ToDictionary(p=>p.First,p=>p.Second);
+            Book(source);
+            foreach(var game in candidates)
+            {
+                var input=CleanInput(source,game,resolvedPaths[game]);
+                resolvedPaths[game]=input;
+                if(cleanInputs!=null)cleanInputs[game]=input;
+            }
             // Only resolve Penumbra paths on the framework thread.
             var bodySnapshot=bodyFiles==null?new Dictionary<string,string>():new Dictionary<string,string>(bodyFiles);
-            var previous=appearancePublished.GetValueOrDefault(source)?.Keys.ToHashSet()??[];
+            var previous=cleanInputs!=null?new HashSet<string>():appearancePublished.GetValueOrDefault(source)?.Keys.ToHashSet()??[];
             string modRoot=ModRoot();
             string jobKey=AppearanceAssets.Hash(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{
-                source,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision,previous=previous.Order(),modRoot,body,inputRevision})));
+                source,preparing=cleanInputs!=null,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision,previous=previous.Order(),modRoot,body,inputRevision})));
             if(nativeJobs.TryGetValue(jobKey,out var ready))
             {
                 if(!ready.IsCompleted)throw new AppearancePreparingException();
@@ -188,9 +199,10 @@ public sealed partial class Plugin
                     if(Read(game) is {} original&&AppearanceAssets.Hash(original)==recipe.SourceHash)result[game]=assets.Generate(recipe,original);
             }
             token.ThrowIfCancellationRequested();
-            return new SyncedResources().Prepare(modRoot,bodyDirectory,configRoot,result);
+            return cleanInputs!=null?result:new SyncedResources().Prepare(modRoot,bodyDirectory,configRoot,result);
             },token));
             throw new AppearancePreparingException();
-        });
+        }
+        return cleanInputs!=null||preparedActive.Contains(source)?BuildNative():WithoutNativeAppearance(source,BuildNative);
     }
 }

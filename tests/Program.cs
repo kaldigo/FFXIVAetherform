@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 
 if(args.Length==1 && args[0]=="--plugin-work")
 {
-    PluginWorkCheck.Run();return;
+    PluginWorkCheck.Run();PreparedAppearanceChecks.Run();return;
 }
 
 if(args.Length==1 && args[0]=="--wardrobe")

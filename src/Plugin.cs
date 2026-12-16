@@ -140,6 +140,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private void UpdatePlugin()
     {
 
+        AdvancePreparation();
         try{FlushRedraws();}catch(Exception ex){Report(ex);}
         if (Environment.TickCount64 < nextPoll) return;
         nextPoll = Environment.TickCount64 + 2000;
@@ -311,6 +312,7 @@ public sealed partial class Plugin : IDalamudPlugin
             if (requireBody) throw new InvalidOperationException("Enable the Aetherform body in this collection first.");
             return;
         }
+        if(Book(id)!=null&&preparedActive.Contains(id))return;
         var picks = profiles.Applied[id];
         var preset=profiles.Presets.Assignments.GetValueOrDefault(id) is {} presetId?profiles.Presets.Items[presetId]:null;
         string root=ModRoot(),folder=Path.Combine(root,body!);
@@ -430,6 +432,7 @@ public sealed partial class Plugin : IDalamudPlugin
     }
     public void Dispose()
     {
+        unloading=true;CancelPreparation();
         Recover(downloadLifetime.Cancel);
         serviceAccess.Close();
         framework.Update -= Tick;
