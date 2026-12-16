@@ -31,4 +31,5 @@
     <Reference Include="Lumina.Excel" HintPath="$(DalamudDir)/Lumina.Excel.dll" Private="false"/>
   </ItemGroup>
   <ItemGroup><EmbeddedResource Include="../assets/nail-options.zip" LogicalName="Aetherform.nail-options.zip" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../assets/legacy-skin.delta" LogicalName="Aetherform.LegacySkin" /></ItemGroup>
 </Project>

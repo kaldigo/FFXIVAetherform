@@ -20,7 +20,7 @@ public static partial class RefitModLayout
             {
                 var option=entries[i]!.AsObject();string name=option["Name"]!.GetValue<string>();if(name=="Original")continue;
                 string label;
-                if(ShapeSize(name)||name.Contains(" | "))label=name;
+                if(name==NoFit||ShapeSize(name)||name.Contains(" | "))label=name;
                 else
                 {
                     var sizes=Regex.Matches(name,@"\b(XS|Small|Medium|Large)\b",RegexOptions.IgnoreCase);
@@ -68,7 +68,7 @@ public static partial class RefitModLayout
         if(old?["AetherformAssetHashes"] is JsonObject hashes)foreach(var file in hashes)
             if(File.Exists(Path.Combine(folder,file.Key))&&Hash(File.ReadAllBytes(Path.Combine(folder,file.Key)))!=file.Value!.GetValue<string>())
                 throw new IOException("The existing size contains a manually edited asset; it was preserved");
-        if(old==null&&SizeGroup(meta)["Options"]!.AsArray().Count>0&&meta["Groups"]!.AsArray().OfType<JsonObject>().Where(g=>g["Name"]?.GetValue<string>()!=Sizes)
+        if(old==null&&RealSizes(meta)>0&&meta["Groups"]!.AsArray().OfType<JsonObject>().Where(g=>g["Name"]?.GetValue<string>()!=Sizes)
             .Any(ModelChoices))
             throw new IOException("Custom mesh choices need size-combination data before another size can be added");
         var stamps=SizeGroup(meta)["Options"]!.AsArray().OfType<JsonObject>().ToDictionary(o=>o["Name"]!.GetValue<string>(),o=>(JsonObject)o.DeepClone());
@@ -93,7 +93,7 @@ public static partial class RefitModLayout
     {
         string path=Path.Combine(folder,"meta.json");var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();string before=meta.ToJsonString();
         NormalizeGenerated(meta);var groups=meta["Groups"]!.AsArray();string id=StableId("af-custom|"+gamePath);
-        if(variants.Count>0&&SizeGroup(meta)["Options"]!.AsArray().Count>1)throw new InvalidDataException("Custom mesh choices require size-combination data for this multi-size mod");
+        if(variants.Count>0&&RealSizes(meta)>1)throw new InvalidDataException("Custom mesh choices require size-combination data for this multi-size mod");
         var existing=groups.OfType<JsonObject>().FirstOrDefault(g=>g["Name"]?.GetValue<string>()=="Custom fits");
         if(variants.Count==0)
         {

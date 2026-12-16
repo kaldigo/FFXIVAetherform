@@ -276,8 +276,20 @@ try
     var withHair=assets.Overlays(clan,game=>game==hairRoute?hair:Read(game));
     Check(!withHair.ContainsKey(hairRoute)&&withHair.Count==rendered.Count&&rendered.All(p=>withHair.GetValueOrDefault(p.Key)==p.Value),"Unrelated body hair aborted or changed valid skin overlays");
     Console.WriteLine("Passed mixed skin/body-hair candidate regression; body hair without a diffuse sampler is left untouched.");
-    Check(rendered.ContainsKey("shader/sm5/shpk/skin.shpk")&&!rendered.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&rendered.Keys.Any(k=>k.EndsWith(".mtrl")),"Clan marks did not retain native skin shader identity");
-    Check(rendered.Where(p=>p.Key.EndsWith(".mtrl")).All(p=>AppearanceMaterial.IsSkin(File.ReadAllBytes(p.Value))),"Overlay renamed a skin material and bypassed native decal binding");
+    Check(rendered.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk")&&!rendered.ContainsKey("shader/sm5/shpk/skin.shpk")&&rendered.Keys.Any(k=>k.EndsWith(".mtrl")),"Private skin shader was not isolated");
+    Check(rendered.Where(p=>p.Key.EndsWith(".mtrl")).All(p=>AppearanceMaterial.ShaderName(File.ReadAllBytes(p.Value))=="aetherform_skin.shpk"),"Overlay references the wrong shader");
+    var marked=assets.LegacyMaterials(rendered);
+    Check(marked.Remove(AppearanceMaterial.LegacyPath,out var variant)&&File.Exists(variant)&&marked.Count>0&&marked.Keys.All(k=>k.Contains("/obj/body/")),"Legacy tattoo escaped the body");
+    foreach(var (path,file) in marked)
+    {
+        var plain=File.ReadAllBytes(rendered[path]);var decal=File.ReadAllBytes(file);
+        int h=Header(decal),last=h+12+8*(U(decal,h+2)+U(decal,h+4))+12*(U(decal,h+6)-1);
+        Check(decal[12]==plain[12]+1&&BitConverter.ToUInt32(decal,last)==0x84a8d989&&AppearanceMaterial.ShaderName(decal)==AppearanceMaterial.LegacyShader&&decal[last+8]==plain[12]&&
+            Encoding.ASCII.GetString(decal).Contains("chara/common/texture/decal_equip/_stigma.tex")&&
+            !Encoding.ASCII.GetString(plain).Contains("_stigma.tex")&&AppearanceMaterial.WithLegacyDecal(decal)==null&&
+            U(decal,h+4)==U(plain,Header(plain)+4),"Incorrect Legacy tattoo binding");
+    }
+    Check(AppearanceMaterial.WithLegacyDecal(native)==null,"Native material changed");
     var highlightRows=assets.Overlays(new(){{"clan-marks",new(){Enabled=true,Color="Highlights"}}},Read);
     float FirstMode(byte[] m)
     {
@@ -299,7 +311,7 @@ try
     string prefix=Path.GetFullPath(modRoot)+Path.DirectorySeparatorChar;
     Check(combined.Values.All(path=>!path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)),"Sync regression fixture already lives in the mod tree");
     var receiver=published.Where(p=>Path.GetFullPath(p.Value).StartsWith(prefix,StringComparison.OrdinalIgnoreCase)).ToDictionary(p=>p.Key,p=>File.ReadAllBytes(p.Value));
-    Check(receiver.Count==combined.Count&&receiver.ContainsKey("shader/sm5/shpk/skin.shpk"),"Sync capture omitted generated files or the skin shader");
+    Check(receiver.Count==combined.Count&&receiver.ContainsKey(AppearanceMaterial.ShaderPath)&&!receiver.ContainsKey("shader/sm5/shpk/skin.shpk"),"Sync capture omitted generated files or the skin shader");
     foreach(var pair in combined)Check(receiver[pair.Key].SequenceEqual(File.ReadAllBytes(pair.Value)),"Sync publication changed resource bytes: "+pair.Key);
     foreach(var pair in receiver.Where(p=>p.Key.EndsWith(".mtrl")))
     {
@@ -329,10 +341,10 @@ try
     Reject(()=>assets.Overlays(clan,_=>new byte[20]),"Unsupported game shader accepted");
     var fixedChoice=new Dictionary<string,OverlayChoice>{{"clan-marks",new(){Enabled=true,Color="Moon Two-tone"}}};
     var legacy=assets.Overlays(fixedChoice,Read);
-    Check(legacy.ContainsKey("shader/sm5/shpk/skin.shpk")&&!legacy.ContainsKey("shader/sm5/shpk/aetherform_skin.shpk"),"Moon palette lost native skin shader identity");
+    Check(legacy.ContainsKey(AppearanceMaterial.ShaderPath)&&!legacy.ContainsKey("shader/sm5/shpk/skin.shpk"),"Moon palette shader escaped isolation");
     var traditional=new OverlayDefinition{Id="legacy-test",Name="Traditional",Method=OverlayMethod.Texture,TextureOptions=new(){["Preset"]=new(){["chara/aetherform/test-legacy.tex"]=assets.Manifest.Tails.First(p=>p.Key.EndsWith(".tex")).Value}}};
     assets.Manifest.Overlays.Add(traditional);clan[traditional.Id]=new(){Enabled=true,Color="Preset"};
-    var mixed=assets.Overlays(clan,Read);Check(mixed.ContainsKey("chara/aetherform/test-legacy.tex")&&mixed.ContainsKey("shader/sm5/shpk/skin.shpk"),"Traditional and shader overlays cannot coexist");
+    var mixed=assets.Overlays(clan,Read);Check(mixed.ContainsKey("chara/aetherform/test-legacy.tex")&&mixed.ContainsKey(AppearanceMaterial.ShaderPath),"Traditional and shader overlays cannot coexist");
     Console.WriteLine("Passed real catalogue extraction/hashes, native material preservation, custom clan marks, simultaneous independently coloured tattoo layer, shader-version rejection and shader Moon palette rendering.");
 }
 finally

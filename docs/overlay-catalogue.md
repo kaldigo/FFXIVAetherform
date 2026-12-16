@@ -41,8 +41,9 @@ and material multipliers. Native skin detail and decal compatibility remain
 part of the AF pipeline; in-game lighting is a separate visual check.
 Fixed layers compose in their selected order; later fixed ink also covers
 earlier Hair/Highlights at its authored coverage. Dynamic colour is composited beneath
-native decals using their original base and opacity; the native `skin.shpk` name keeps legacy tattoos and face-paint
-resource binding available. Materials without layers use disabled defaults
+decals using their original base and opacity. Generated materials use private
+shader names. The vanilla Legacy Tattoo toggle selects a separate body material
+with a material-bound decal texture. Materials without layers use disabled defaults
 and skip overlay sampling. Decal base/opacity share a float4 input, and the
 compiled input declarations are checked to prevent scalar semantic packing
 from aliasing opacity with the mirrored face UV. Palette textures store premultiplied RGB and recover

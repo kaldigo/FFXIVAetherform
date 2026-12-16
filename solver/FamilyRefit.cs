@@ -54,15 +54,15 @@ public static class FamilyRefit
         var versions=new List<string>();
         foreach(string directory in directories.Where(Directory.Exists))
         {
-            versions.Add(ManifestStamp(directory));
+            versions.AddRange(Directory.EnumerateFiles(directory,"*.json").Select(RefitContent.Digest));
             var catalog=Catalog(directory);
             foreach(string path in catalog.Options.Select(catalog.PathOf).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
             {
                 var file=new FileInfo(path);
-                versions.Add(file.Exists ? path+"|"+file.Length+"|"+file.LastWriteTimeUtc.Ticks : path+"|missing");
+                versions.Add(file.Exists?RefitContent.Digest(path):"missing");
             }
         }
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n',versions))));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n',versions.Order(StringComparer.Ordinal)))));
     }
     public static bool SaveEditable(string folder,string output,string body,string option,string shape,
         Dictionary<string,string> targets,string model,string sourceDirectory,string sourceFile)
@@ -272,7 +272,7 @@ public static class FamilyRefit
         {
             slot,modelRace,input.FamilyHint,input.Revision,input.PreparationKey,input.PinSource,Candidates=candidates.Select(p=>p.File),
             Materials=selected.MatNames.Order(),Attributes=selected.AttrNames,Shapes=selected.Shapes.Keys.Order(),
-            Bodies=input.Bodies.Order(),Targets=targets.OrderBy(p=>p.Key).Select(p=>new {p.Key,p.Value,Stamp=File.GetLastWriteTimeUtc(p.Value).Ticks}),
+            Bodies=BodyRevision(input.Bodies),Targets=RefitContent.Targets(targets),
             LegOptions=legOptions.Order(),Deformer=deformer==null?"":Convert.ToHexString(SHA256.HashData(deformer)),
             Skeleton=skeleton==null?"":Convert.ToHexString(SHA256.HashData(skeleton))
         });

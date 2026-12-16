@@ -28,12 +28,14 @@ missing/damaged files and follows changes to the Penumbra mod directory.
   Traditional overlays do not offer Custom. Two traditional packs which replace
   the same resource differently are rejected instead of silently hiding a layer;
   combine those textures or convert one design to shader masks.
-- Overlay collections use the extended shader under its native `skin.shpk`
-  name. This retains the game's and Penumbra's native skin/decal setup, including
-  the legacy body tattoo. Materials without overlay parameters default to
-  disabled and skip the optional overlay texture samples. Dynamic overlay
-  colour is composited beneath native decals, preserving their opacity and
-  the original dynamic colour calculation before material tint.
+- Generated materials reference `aetherform_skin.shpk`. No new selection redirects
+  the game skin shader. For the local player the vanilla Legacy Tattoo flag
+  (customization byte 12, bit 7) switches between prepared Skin variants.
+  Marked body materials bind the game texture `_stigma.tex` through the private
+  `aetherform_legacy.shpk` variant. This uses Bibo UV2 and no user overlay slot.
+  Face materials never use the tattoo variant. Run `tools/appearance/build_legacy.py`
+  after rebuilding the shader catalogue to regenerate the hash-checked delta.
+  Verify face paint, tattoo visibility and remote redraws in game.
 - Better Miqo’te tails and replacement ears each select zero or more named
   Penumbra collections, independently of physics. No selections means Off.
   Ear tips remain Off / Highlights per preset. Targets use collection IDs, so

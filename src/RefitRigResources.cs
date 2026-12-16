@@ -22,7 +22,7 @@ internal sealed class RefitRigResources
         private Captured(IReadOnlyDictionary<string,Resource> resources)
         {
             this.resources=resources;
-            string input=string.Join('|',resources.OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>p.Key+"|"+p.Value.Actual+"|"+p.Value.Hash));
+            string input=string.Join('|',resources.OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>p.Key+"|"+(p.Value.Bytes==null?"game:"+p.Value.Actual.ToLowerInvariant():p.Value.Hash)));
             Revision=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
         }
         internal byte[] Read(string gamePath,Func<string,byte[]> readGame)

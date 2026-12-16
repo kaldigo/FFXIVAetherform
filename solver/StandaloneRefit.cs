@@ -63,7 +63,7 @@ public static class StandaloneRefit
             .SelectMany(o=>((JsonObject)o["Files"]!).Select(p=>Path.GetFullPath(Path.Combine(directory,p.Value!.GetValue<string>()))))
             .Concat(Objects(meta).Where(o=>o["Image"] is JsonValue).Select(o=>Path.GetFullPath(Path.Combine(directory,o["Image"]!.GetValue<string>()))))
             .Concat(Directory.EnumerateFiles(directory,"*.json")).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase);
-        return Hash(string.Join('\n',paths.Select(p=>new FileInfo(p) is {Exists:true} f ? p+"|"+f.Length+"|"+f.LastWriteTimeUtc.Ticks : p+"|missing")));
+        return Hash(string.Join('\n',paths.Select(p=>Path.GetRelativePath(directory,p)+"|"+(File.Exists(p)?RefitContent.Digest(p):"missing"))));
     }
 
     public static bool IsSupported(string gamePath,out string slot,out ushort race)

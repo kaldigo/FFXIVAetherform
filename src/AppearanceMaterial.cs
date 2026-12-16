@@ -13,7 +13,7 @@ internal static class AppearanceMaterial
     // Leave custom shaders and authored non-default values alone.
     internal static byte[]? Pores(byte[] b)
     {
-        if(b.Length<16||!IsSkin(b))return null;
+        if(b.Length<16||ShaderName(b) is not ("skin.shpk" or PrivateShader))return null;
         int header=16+4*(b[12]+b[13]+b[14])+U(b,8)+b[15]+U(b,6);
         if(header+12>b.Length)return null;
         int keys=header+12+8*U(b,header+2),count=U(b,header+4);
@@ -31,21 +31,28 @@ internal static class AppearanceMaterial
         return null;
     }
 
-    internal static bool IsSkin(byte[] b)
+    internal const string PrivateShader="aetherform_skin.shpk";
+    internal const string ShaderPath="shader/sm5/shpk/"+PrivateShader;
+    internal const string LegacyTexture="chara/common/texture/decal_equip/_stigma.tex";
+    internal const string LegacyShader="aetherform_legacy.shpk";
+    internal const string LegacyPath="shader/sm5/shpk/"+LegacyShader;
+    internal const uint DecalSampler=0x84a8d989; // g_AFLegacyMark
+    internal static bool IsSkin(byte[] b)=>ShaderName(b)=="skin.shpk";
+    internal static string ShaderName(byte[] b)
     {
         if(b.Length<16)throw new InvalidDataException("Truncated overlay material.");
         int start=16+4*(b[12]+b[13]+b[14]),offset=start+U(b,10),end=start+U(b,8);
         if(offset<start||offset>=end||end>b.Length)throw new InvalidDataException("Invalid material shader name.");
         int nul=Array.IndexOf(b,(byte)0,offset,end-offset);
         if(nul<0)throw new InvalidDataException("Invalid material shader name.");
-        return Encoding.UTF8.GetString(b,offset,nul-offset)=="skin.shpk";
+        return Encoding.UTF8.GetString(b,offset,nul-offset);
     }
 
     internal static byte[] Shader(byte[] original,string name)
     {
         int start=16+4*(original[12]+original[13]+original[14]),length=U(original,8),offset=U(original,10);
         string current=Encoding.UTF8.GetString(original,start+offset,Array.IndexOf(original,(byte)0,start+offset)-(start+offset));
-        if(current!="skin.shpk")throw new InvalidDataException("This overlay supports native skin materials only.");
+        if(current!="skin.shpk"&&!(current==PrivateShader&&name==LegacyShader))throw new InvalidDataException("This overlay supports native skin materials only.");
         byte[] text=Encoding.UTF8.GetBytes(name+'\0');using var output=new MemoryStream();
         output.Write(original.AsSpan(0,start+length));output.Write(text);output.Write(original.AsSpan(start+length));
         byte[] b=output.ToArray();W(b,10,length);W(b,8,length+text.Length);W(b,4,b.Length);return b;
@@ -111,6 +118,17 @@ internal static class AppearanceMaterial
         h += 4 + path.Length;
         W(b, h, values + 64); W(b, h + 4, constants + 4); W(b, h + 6, samplers + 1);
         return b;
+    }
+
+    // UV2 and decal composition are already present in the skin shader. Bind
+    // the game texture directly only on opted-in, generated body materials.
+    internal static byte[]? WithLegacyDecal(byte[] b)
+    {
+        if(ShaderName(b)!=PrivateShader)return null;
+        int h=16+4*(b[12]+b[13]+b[14])+U(b,8)+b[15]+U(b,6);
+        int ns=U(b,h+6),sb=h+12+U(b,h+2)*8+U(b,h+4)*8;
+        for(int i=0;i<ns;i++)if(BitConverter.ToUInt32(b,sb+12*i)==DecalSampler)return null;
+        return AddTexture(Shader(b,LegacyShader),LegacyTexture,DecalSampler);
     }
 
     internal static byte[] AddTexture(byte[] original,string path,uint sampler)

@@ -9,6 +9,20 @@ internal static class RefitRigResourcesCheck
         {
             const string game="chara/xls/boneDeformer/human.pbd";string path=Path.Combine(folder,"yas.pbd");File.WriteAllBytes(path,[1,2,3]);
             var cache=new RefitRigResources();var first=cache.Capture(_=>path,[game]);
+            string moved=Path.Combine(folder,"other");
+            Directory.CreateDirectory(moved);
+            string relocated=Path.Combine(moved,"new-name.pbd");
+            File.Copy(path,relocated);
+            if(cache.Capture(_=>relocated,[game]).Revision!=first.Revision)throw new Exception("Rig relocation invalidated a fit");
+            foreach(string part in new[]{"_top.mdl","_dwn.mdl"})
+            {
+                File.Copy(path,Path.Combine(folder,part));
+                File.Copy(path,Path.Combine(moved,part));
+            }
+            var body=Aetherform.Geometry.RefitContent.Body(folder);
+            if(body!=Aetherform.Geometry.RefitContent.Body(moved))throw new Exception("Body location affected size");
+            File.WriteAllBytes(Path.Combine(moved,"_dwn.mdl"),[3,4,5,6]);
+            if(body==Aetherform.Geometry.RefitContent.Body(moved))throw new Exception("Leg change failed to invalidate the fit");
             byte[] ReadGame(string _)=>throw new Exception("Resolved YAS resource fell back to the game file");
             if(!first.Read(game,ReadGame).SequenceEqual(new byte[]{1,2,3}))throw new Exception("Wrong collection rig bytes");
             var copy=first.Read(game,ReadGame);copy[0]=99;
@@ -20,6 +34,6 @@ internal static class RefitRigResourcesCheck
             if(!missing)throw new Exception("Missing resolved rig silently used vanilla");
             Console.WriteLine("Collection-resolved rig bytes, cache invalidation, worker isolation and explicit missing-resource failure passed.");
         }
-        finally{foreach(string file in Directory.GetFiles(folder))File.Delete(file);Directory.Delete(folder);}
+        finally{Directory.Delete(folder,true);}
     }
 }

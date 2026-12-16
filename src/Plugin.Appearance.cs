@@ -91,8 +91,15 @@ public sealed partial class Plugin
         {
             try
             {
-                if(Book(id)!=null&&preparedActive.Contains(id))continue;
-                PollCollection(id,root,id==source&&id==wardrobeLivePresetSource);
+                if(Book(id) is {} prepared&&preparedActive.Contains(id))
+                {
+                    if(id==source)FollowLegacyTattoo(id,prepared);
+                    continue;
+                }
+                // During migration the legacy mod already supplies composed
+                // materials. Do not feed them back through the overlay writer.
+                if(LegacySettings(id) is {Enabled:true})continue;
+                PollCollection(id,root,id==source&&id==wardrobeLivePresetSource,id==source&&LegacyTattooEnabled);
             }
             catch(AppearancePreparingException){waitingForAppearance.Add(id);}
             catch(Exception ex)
@@ -105,10 +112,22 @@ public sealed partial class Plugin
         appearanceStatus=error??(appearanceJobs.Count==0&&waitingForAppearance.Count==0?"":"Preparing appearance resources…");
     }
 
-    private void PollCollection(Guid id,string root,bool live)
+    private void PollCollection(Guid id,string root,bool live,bool marked)
     {
         // A failed restore leaves the last good files available for the next poll.
-        if(appearancePublished.TryGetValue(id,out var previous)&&!appearanceCollections.Contains(id))
+        appearancePublished.TryGetValue(id,out var previous);
+        // A deleted fallback mod invalidates the published paths even when
+        // neither the source inputs nor the preset changed.
+        if(previous!=null&&body==null&&!File.Exists(Path.Combine(root,SyncedResources.FallbackDirectory,"meta.json"))&&
+           previous.Values.Any(path=>path.StartsWith(Path.Combine(root,SyncedResources.FallbackDirectory)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)))
+        {
+            RemoveAppearance(id);
+            appearanceJobs.Remove(id);appearanceVersions.Remove(id);appearancePublished.Remove(id);
+            nativeJobs.Clear();inputRevision++;
+            previous=null;
+            log.Warning("Rebuilding deleted appearance resources for {Collection}",id);
+        }
+        if(previous!=null&&!appearanceCollections.Contains(id))
             PublishAppearance(id,previous);
         if(live&&wardrobeNativeState!=null&&wardrobeNativeGlobals!=LiveRevision(id))
         {
@@ -131,7 +150,7 @@ public sealed partial class Plugin
             }
             return;
         }
-        string key=JsonSerializer.Serialize(new {root,body,tails,ears,tips,native,
+        string key=JsonSerializer.Serialize(new {root,body,tails,ears,tips,native,marked,
             overlays=overlays?preset!.Overlays:null,order=overlays?preset!.OverlayOrder:null,
             pores=overlays&&UsesPores(preset!),active=bodyActive.GetValueOrDefault(id).Key});
         if(appearanceJobs.TryGetValue(id,out var job))
@@ -172,7 +191,7 @@ public sealed partial class Plugin
                 var (code,paths,_)=pi.GetIpcSubscriber<Guid,string[],string[],(int,string[],string[][])>("Penumbra.ResolvePaths").InvokeFunc(id,batch,[]);
                 Check(code);
                 if(paths.Length!=batch.Length)throw new InvalidDataException("Incomplete appearance source resolution.");
-                for(int i=0;i<batch.Length;i++)resolved[batch[i]]=paths[i];
+                for(int i=0;i<batch.Length;i++)resolved[batch[i]]=CleanInput(id,batch[i],paths[i]);
             }
             return true;
         });
@@ -184,7 +203,8 @@ public sealed partial class Plugin
         var task=background.Track(Task.Run(()=>
         {
             var inputs=InputFiles.Signature(resolved,token);
-            if(prior?.Key==key&&prior.Inputs==inputs)return new AppearanceResult(inputs,null);
+            if(prior?.Key==key&&prior.Inputs==inputs&&previous!=null&&
+                previous.Values.All(f=>!Path.IsPathFullyQualified(f)||File.Exists(f)))return new AppearanceResult(inputs,null);
             var files=new Dictionary<string,string>();
             if(tails)foreach(var pair in assets.Files(assets.Manifest.Tails))files[pair.Key]=pair.Value;
             if(ears)
@@ -215,6 +235,7 @@ public sealed partial class Plugin
                 if(UsesPores(snapshot))ApplyPores(assets,files,captured);
             }
             if(native!=null)foreach(var pair in native)files[pair.Key]=pair.Value;
+            if(marked)foreach(var pair in assets.LegacyMaterials(files))files[pair.Key]=pair.Value;
             token.ThrowIfCancellationRequested();
             return new AppearanceResult(inputs,appearanceResources.Prepare(root,directory,config,files));
         },token));

@@ -10,7 +10,20 @@ public sealed partial class Plugin
     private string bodyDataRevision="";
     private readonly Dictionary<int,int> bodyImcVariants=[];
     private string[] bodyMigrationNotes = [];
-    private readonly HashSet<string> automaticBodyAttempts = [];
+    private string repairTarget="";
+    private int repairAttempts;
+    private long retryBodyAt;
+    private bool missingCatalogue;
+    private void RepairBodyIfNeeded()
+    {
+        if(body==null||bodyReleaseCheck!=null||Busy||!bodyNeedsUpdate)return;
+        string key=Path.Combine(ModRoot(),body)+"|"+installedBodyVersion+"|"+bodyRelease.Version;
+        if(repairTarget!=key){repairTarget=key;repairAttempts=0;retryBodyAt=0;}
+        if(repairAttempts>=3||Environment.TickCount64<retryBodyAt)return;
+        repairAttempts++;
+        retryBodyAt=Environment.TickCount64+10000L*repairAttempts;
+        Install(true);
+    }
     private bool automaticBodyUpdate;
     private BodySetup.Release bodyRelease=BodySetup.Package;
     private Task<BodySetup.Release>? bodyReleaseCheck;

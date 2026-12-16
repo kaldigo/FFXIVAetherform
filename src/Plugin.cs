@@ -42,7 +42,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private sealed record BodySettings(bool Enabled, int Priority, Dictionary<string, List<string>> Options);
     private Dictionary<Guid, BodySettings>? bodyUpdateSettings;
     private Guid selected;
-    private Guid? installing;
+    private Guid? installing,importedTarget;
     private readonly CancellationTokenSource downloadLifetime = new();
     private Task<string>? download;
     private Task<BodyModUpdate>? bodyUpdate;
@@ -146,6 +146,12 @@ public sealed partial class Plugin : IDalamudPlugin
         nextPoll = Environment.TickCount64 + 2000;
         try
         {
+            if(installing!=null&&Environment.TickCount64>=deadline)
+            {
+                installing=null;
+                bodyUpdateSettings=null;
+                status="Import timed out. Check Penumbra or retry installation.";
+            }
             CleanupWardrobePreviews();
             PollBodyRelease();
             if (bank == null)
@@ -179,7 +185,17 @@ public sealed partial class Plugin : IDalamudPlugin
                 .ToArray();
             body = bodies.FirstOrDefault().Directory;
             installedBodyVersion = bodies.FirstOrDefault().Version;
-            bodyNeedsUpdate = body != null && (!BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version) ||
+            missingCatalogue=body!=null&&Describe(Path.Combine(root,body)) is {Managed:true} descriptor&&!File.Exists(descriptor.Catalogue);
+            if(missingCatalogue)
+            {
+                cachedCatalogue=null;bodyCatalog=null;bodyCatalogPath="";
+                if(installing is {} imported)
+                {
+                    installing=null;importedTarget=imported;
+                    status="Body imported. Restoring missing body options…";
+                }
+            }
+            bodyNeedsUpdate = body != null && (missingCatalogue||!BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version) ||
                 installedBodyVersion == bodyRelease.Version && (!BodySetup.RequiredSlots(CachedCatalogue(Path.Combine(root,body))) || !NailExtension.IsPresent(CachedCatalogue(Path.Combine(root,body)))));
             if (bodyUpdate != null)
             {
@@ -187,12 +203,23 @@ public sealed partial class Plugin : IDalamudPlugin
                 using var update = completed.GetAwaiter().GetResult();
                 body = updatingBody!; updatingBody = null;
                 descriptors.Clear();cachedCatalogue=null;
-                FinishBodyUpdate(root,update);
+                if(update.CatalogueOnly)
+                {
+                    update.Complete(()=>{_ = new BodyConfiguration(CachedCatalogue(Path.Combine(root,body)));});
+                    bodyUpdateSettings=null;
+                }
+                else FinishBodyUpdate(root,update);
+                missingCatalogue=false;bodyNeedsUpdate=false;
+                repairTarget="";repairAttempts=0;
+                failedPreparation=null;preparationStatus="";
+                migratedSources.Clear();preparedBooks.Clear();preparedActive.Clear();preparedFits.Clear();standaloneKeys.Clear();
                 descriptors.Clear();LoadBodyChoices(root);fits.Reset();
-                if (!automaticBodyUpdate && collections.ContainsKey(downloadCollection)) Enable(downloadCollection);
+                if(importedTarget is {} requested&&collections.ContainsKey(requested))Enable(requested);
+                else if (!automaticBodyUpdate && collections.ContainsKey(downloadCollection)) Enable(downloadCollection);
+                importedTarget=null;
                 RedrawCollections(collections.Keys);
                 automaticBodyUpdate=false;
-                status = "Updated the existing Aetherform body and restored collection settings.";
+                status=update.CatalogueOnly?"Restored the missing Aetherform body catalogue.":"Updated the existing Aetherform body and restored collection settings.";
                 nextPoll = 0; return;
             }
             if (download is { IsCompleted: true } finished)
@@ -209,11 +236,22 @@ public sealed partial class Plugin : IDalamudPlugin
             if (installing is Guid target)
             {
                 if (body != null && !bodyNeedsUpdate) { RestoreBodySettings(root); installing = null; fits.Reset(); Enable(target); }
-                else if (Environment.TickCount64 > deadline) { installing = null; bodyUpdateSettings = null; status = "Import timed out. Check the import in Penumbra."; }
+
             }
+            if(missingCatalogue)
+            {
+                if(installedBodyVersion!=bodyRelease.Version&&BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version))
+                {
+                    status="A newer body is missing its catalogue. Update Aetherform to a matching release.";
+                    return;
+                }
+                RepairBodyIfNeeded();
+                if(!Busy)status=repairAttempts>=3?"Body repair failed three times. Use Update installed body to retry.":"Missing body options. Waiting to retry repair…";
+                return;
+            }
+            if(!bodyNeedsUpdate){repairTarget="";repairAttempts=0;}
             LoadBodyChoices(root);
-            if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
-                automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
+            RepairBodyIfNeeded();
             QueueBodyMigration();
             fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
             if(stagedPreset!=null)
@@ -248,6 +286,12 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void Install(bool automatic=false)
     {
+        if(missingCatalogue&&installedBodyVersion!=bodyRelease.Version&&BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version))
+        {
+            status="Update Aetherform to match the installed body version before repairing.";
+            return;
+        }
+        if(!automatic){repairAttempts=0;retryBodyAt=0;}
         automaticBodyUpdate=automatic;
         if (body != null && !bodyNeedsUpdate) { Enable(selected); return; }
         downloadCollection = selected;
@@ -274,10 +318,12 @@ public sealed partial class Plugin : IDalamudPlugin
             updatingBody = body;
             string directory = body;
             var token = downloadLifetime.Token;
-            bodyUpdate = Task.Run(() => BodyModUpdate.Apply(package, root, directory, payloadDirectory, token));
+            var presets=CopyBook(profiles.Presets);
+            bodyUpdate = Task.Run(() => BodyModUpdate.Apply(package, root, directory, payloadDirectory, token,presets));
             status = "Updating the installed body..."; nextPoll = 0; return;
         }
         Check(pi.GetIpcSubscriber<string,int>("Penumbra.InstallMod.V5").InvokeFunc(package));
+        importedTarget=null;
         installing = collection;
         deadline = Environment.TickCount64 + 300000;
         status = "Import queued. Complete any import prompt in Penumbra.";

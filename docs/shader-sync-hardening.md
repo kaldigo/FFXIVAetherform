@@ -1,4 +1,6 @@
-# Overlay shader sync hardening
+# Overlay shader sync hardening (historical)
+
+This records the shared-shader implementation. See [appearance](appearance.md) for the current private shader paths and Legacy Tattoo binding.
 
 The shader renderer is retained. The abandoned dynamic texture prototype is not included.
 

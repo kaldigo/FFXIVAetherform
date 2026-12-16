@@ -185,6 +185,47 @@ internal sealed class AppearanceAssets
             if(Manifest.Overlays.Count(d=>choices.GetValueOrDefault(d.Id) is {Enabled:true} c&&d.UsesShader(c)&&d.DiffuseMasks.ContainsKey(diffuse))>4)
                 throw new InvalidDataException("Up to four shader overlays can share a material.");
     }
+    private string LegacyShaderFile()
+    {
+        using var resource=typeof(AppearanceAssets).Assembly.GetManifestResourceStream("Aetherform.LegacySkin")
+            ??throw new InvalidDataException("Missing Legacy shader delta.");
+        byte[] original=new byte[32],expected=new byte[32];
+        resource.ReadExactly(original);resource.ReadExactly(expected);
+        string hash=Convert.ToHexString(expected).ToLowerInvariant();
+        string path=Path.Combine(cache,hash+".shpk");
+        EnsureFile(path,()=>
+        {
+            var bytes=File.ReadAllBytes(Asset(Manifest.Shader));
+            if(!SHA256.HashData(bytes).SequenceEqual(original))throw new InvalidDataException("Legacy shader source mismatch.");
+            using var gzip=new GZipStream(resource,CompressionMode.Decompress);
+            var block=new byte[8192];
+            for(int i=0;i<bytes.Length;i+=block.Length)
+            {
+                int count=Math.Min(block.Length,bytes.Length-i);
+                gzip.ReadExactly(block.AsSpan(0,count));
+                for(int j=0;j<count;j++)bytes[i+j]^=block[j];
+            }
+            if(gzip.ReadByte()!=-1||!SHA256.HashData(bytes).SequenceEqual(expected))throw new InvalidDataException("Invalid Legacy shader.");
+            return bytes;
+        },hash);
+        return path;
+    }
+
+    internal Dictionary<string,string> LegacyMaterials(IReadOnlyDictionary<string,string> files)
+    {
+        var result=new Dictionary<string,string>();
+        if(!files.ContainsKey(AppearanceMaterial.ShaderPath))return result;
+        foreach(var (game,path) in files)
+        {
+            if(!game.Contains("/obj/body/",StringComparison.OrdinalIgnoreCase)||
+               !game.EndsWith(".mtrl",StringComparison.OrdinalIgnoreCase)||!Path.IsPathFullyQualified(path))continue;
+            if(AppearanceMaterial.WithLegacyDecal(File.ReadAllBytes(path)) is {} marked)
+                result[game]=Store(marked,".mtrl");
+        }
+        if(result.Count!=0)result[AppearanceMaterial.LegacyPath]=LegacyShaderFile();
+        return result;
+    }
+
     internal Dictionary<string, string> Overlays(Dictionary<string, OverlayChoice> choices, Func<string, byte[]?> read,IEnumerable<string>? order=null)
     {
         Validate(choices);
@@ -203,6 +244,7 @@ internal sealed class AppearanceAssets
         byte[]? shader = read("shader/sm5/shpk/skin.shpk");
         if (shader == null || Hash(shader) != Manifest.ShaderSourceHash)
             throw new InvalidDataException("The installed game skin shader differs from this overlay build. Rebuild the Aetherform overlay extension for this game version.");
+        bool hasPrivateMaterials=false;
         foreach (string material in shaders.SelectMany(d => d.Masks.Keys).Concat(Manifest.MaterialCandidates).Distinct())
         {
             byte[]? source = files.TryGetValue(material, out var legacy) ? File.ReadAllBytes(legacy) : read(material);
@@ -246,8 +288,8 @@ internal sealed class AppearanceAssets
                 string cleanGame = "chara/aetherform/overlays/" + Path.GetFileName(clean);
                 source = AppearanceMaterial.Diffuse(source, cleanGame); files[cleanGame] = Asset(clean);
             }
-            // Keep skin.shpk identity: Penumbra's native skin/decal binding
-            // recognizes this name. Ordinary materials use disabled defaults.
+            hasPrivateMaterials=true;
+            source=AppearanceMaterial.Shader(source,AppearanceMaterial.PrivateShader);
             source=AppearanceMaterial.Overlay(source, game, Manifest.Sampler, Manifest.Parameters, colors);
             for(int i=0;i<Manifest.PaletteSamplers.Length;i++)
             {
@@ -256,7 +298,7 @@ internal sealed class AppearanceAssets
             }
             files[material] = Store(source, ".mtrl"); files[game] = path;
         }
-        files["shader/sm5/shpk/skin.shpk"] = Asset(Manifest.Shader);
+        if(hasPrivateMaterials)files[AppearanceMaterial.ShaderPath]=Asset(Manifest.Shader);
         return files;
     }
 

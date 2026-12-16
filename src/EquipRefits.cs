@@ -272,7 +272,7 @@ internal sealed partial class EquipRefits : IDisposable
             targets=supplied;
             legs=bodySettings.GetValueOrDefault("Leg Options")?.Order().ToArray() ?? [];
             shape=Hash("Vanilla/Aetherform/native-skin-v2|" + rigs.Revision + "|" + gameVersion + "|" + string.Join('|', legs) + "|" +
-                string.Join('|', targets.Select(t => t.Key + t.Value + File.GetLastWriteTimeUtc(t.Value).Ticks)));
+                RefitContent.Targets(targets));
             preset=string.Join(" / ",new[]{labels["_top"],labels["_dwn"]}.Concat(legs));
         }
         installed = pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc();
@@ -386,7 +386,7 @@ internal sealed partial class EquipRefits : IDisposable
     }
     private (string Shape,string Size) ShapeIdentity(ShapeRefit fit,string rig)
     {
-        string digest=Hash(string.Join("|","shape-v4",fit.Layout,Path.GetFileName(fit.Body),fit.Morph?.Revision,rig,gameVersion,runtime.Generation));
+        string digest=Hash(string.Join("|","shape-v4",fit.Layout,RefitContent.Body(fit.Body),fit.Morph?.Revision,rig,gameVersion,runtime.Generation));
         return (digest,"V4 "+fit.Layout+" "+digest[..16]);
     }
     internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected,BodyGeometryMorph? morph=null,ShapeRefit? selection=null)
@@ -404,7 +404,7 @@ internal sealed partial class EquipRefits : IDisposable
         if(morph!=null)targets=CustomiseMorphStore.Apply(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),targets,morph);
         var rig=rigResources.Capture(path=>Resolved(collection,path));
         string shape=Hash("Vanilla/Aetherform/native-skin-v2|"+rig.Revision+"|"+gameVersion+"|"+string.Join('|',legs)+"|"+
-            string.Join('|',targets.Select(t=>t.Key+t.Value+File.GetLastWriteTimeUtc(t.Value).Ticks)));
+            RefitContent.Targets(targets));
         string preset=string.Join(" / ",new[]{labels.GetValueOrDefault("_top",""),labels.GetValueOrDefault("_dwn","")}.Concat(legs));
         return(shape,RefitModLayout.SizeFromPreset(preset));
     }
@@ -722,7 +722,7 @@ internal sealed partial class EquipRefits : IDisposable
                     var input=family with {File=model.File,Settings=CustomFitOptions.NormalizeKnown(model.Settings,request.Custom),
                         PinSource=custom!=null,PreparationKey=custom==null?"":custom.Bundle.Revision+custom.Variant.Id,
                         Prepare=request.Custom.Revision([model.GamePath]).Length==0?null:bytes=>request.Custom.Prepare(model.GamePath,"family",bytes,custom?.Bundle,custom?.Variant)};
-                    string key=Hash("standalone-model-v1|"+request.Shape+family.Revision+model.GamePath+model.File+JsonSerializer.Serialize(model.Settings));
+                    string key=Hash("standalone-model-v1|"+request.Shape+family.Revision+model.GamePath+RefitContent.Digest(model.File)+JsonSerializer.Serialize(model.Settings.OrderBy(p=>p.Key,StringComparer.Ordinal)));
                     string output=Path.Combine(familyCache,key+".mdl");
                     if(File.Exists(output)) return File.ReadAllBytes(output);
                     string rig=model.Race.ToString("D4");

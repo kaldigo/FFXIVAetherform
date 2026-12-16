@@ -10,9 +10,10 @@ internal sealed class BodyModUpdate : IDisposable
     private readonly string directory, backup;
     private readonly List<(string Target, string? Saved)> changed = [];
     private bool finished;
+    internal bool CatalogueOnly {get;private set;}
     private BodyModUpdate(string directory, string backup) { this.directory = directory; this.backup = backup; }
 
-    internal static BodyModUpdate Apply(string package, string root, string mod, string staging, CancellationToken token)
+    internal static BodyModUpdate Apply(string package, string root, string mod, string staging, CancellationToken token,PresetBook? presets=null)
     {
         root = Path.GetFullPath(root);
         string directory = Path.GetFullPath(Path.Combine(root, mod));
@@ -35,6 +36,19 @@ internal sealed class BodyModUpdate : IDisposable
             var nails=NailExtension.Apply(meta);
             BodySelection.EnsureReplacementOptions(meta);
             if (previous["Identifier"] != null) meta["Identifier"] = previous["Identifier"]!.DeepClone();
+            // An imported managed body can arrive without its private catalogue.
+            // A matching verified package can restore it without replacing the
+            // active manifest, group IDs, collection settings or prepared assets.
+            var record=transaction.Target(ManagedBody.FileName);
+            if(!File.Exists(record)&&ManagedBody.IsManaged(previous)&&
+                previous["Version"]?.GetValue<string>() is {} installed&&installed==meta["Version"]?.GetValue<string>())
+            {
+                if(!BodySetup.RequiredSlots(meta))throw new InvalidDataException("Body package has incomplete options.");
+                token.ThrowIfCancellationRequested();
+                ManagedBody.Write(record,ManagedBody.Record(ManagedBody.Clean(meta),presets??new PresetBook()));
+                transaction.CatalogueOnly=true;
+                return transaction;
+            }
             // Validate the complete archive before touching the installed mod.
             var files = zip.Entries.Where(e => !e.FullName.EndsWith('/')).ToArray();
             var paths = files.ToDictionary(e => e, e => transaction.Target(e.FullName));

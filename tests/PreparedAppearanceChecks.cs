@@ -27,6 +27,17 @@ internal static class PreparedAppearanceChecks
             };
             void Check(bool value){if(!value)throw new Exception("Prepared appearance contract failed.");}
             JsonArray Meta()=>JsonNode.Parse("[{\"Type\":\"Shp\"}]")!.AsArray();
+            var tattoo=new AppearanceBook.Builder(Path.Combine(root,"pair"),default);
+            const string torso="chara/human/c0201/obj/body/b0001/material/mt_test.mtrl";
+            tattoo.Add("test",new(){[torso]=FileOf("plain.mtrl")},[],legacy:new(){[torso]=FileOf("marked.mtrl")});
+            var pair=tattoo.Book;
+            var plain=pair.Selection("test",false);
+            var marked=pair.Selection("test",true);
+            int skin=Array.IndexOf(AppearanceBook.Groups,"Skin");
+            Check(plain.Where((v,i)=>v!=marked[i]).Count()==1&&plain[skin]!=marked[skin]);
+            Check(pair.SkinFor(marked[skin],false)==plain[skin]&&pair.SkinFor(marked[skin],true)==marked[skin]);
+            Check(pair.SkinFor("Off",true)=="Off"&&pair.Selection("test",false).SequenceEqual(plain));
+            Check(pair.Redirects(root,"test")[torso]!=pair.Redirects(root,"test",true)[torso]);
             var build=new AppearanceBook.Builder(dir,default);
             build.Add("red",files,Meta());
             files["chara/mt_test_yafinger.mtrl"]=FileOf("black.mtrl");

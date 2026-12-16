@@ -119,6 +119,20 @@ internal static class BodyUpdateCheck
             var installed=JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,"meta.json")))!.AsObject();
             Check(Directory.GetDirectories(mods).Length==1&&installed["Identifier"]!.GetValue<string>()=="installed"&&BodySetup.RequiredSlots(installed),"Update created another mod or lost identity/options.");
             Check(File.ReadAllText(Path.Combine(folder,"shared.mdl"))=="new"&&File.Exists(Path.Combine(folder,"new.mdl"))&&File.ReadAllText(Path.Combine(folder,"user-file.txt"))=="keep","Update lost package or user files.");
+            installed["AetherformManaged"]=1;
+            installed["AetherformPrepared"]=1;
+            var managed=installed.ToJsonString();
+            File.WriteAllText(Path.Combine(folder,"meta.json"),managed);
+            var settings=Path.Combine(folder,ManagedBody.FileName);
+            if(File.Exists(settings))File.Delete(settings);
+            using(var repair=BodyModUpdate.Apply(package,mods,"My existing AF",stage,CancellationToken.None))
+            {
+                Check(repair.CatalogueOnly&&BodySetup.RequiredSlots(ManagedBody.ReadCatalogue(folder)),"Did not repair missing managed catalogue");
+            }
+            Check(!File.Exists(settings),"Failed repair did not roll back");
+            using(var repair=BodyModUpdate.Apply(package,mods,"My existing AF",stage,CancellationToken.None))
+                repair.Complete(()=>Check(BodySetup.RequiredSlots(ManagedBody.ReadCatalogue(folder)),"Restored catalogue missing body choices"));
+            Check(File.ReadAllText(Path.Combine(folder,"meta.json"))==managed,"Repair disturbed the live prepared mod");
             string prepared=BodySetup.PrepareInstallPackage(package,root,CancellationToken.None);
             using var archive=ZipFile.OpenRead(prepared);using var read=new StreamReader(archive.GetEntry("meta.json")!.Open());
             Check(BodySetup.RequiredSlots(JsonNode.Parse(read.ReadToEnd())!.AsObject()),"Fresh installation still has None selectors.");

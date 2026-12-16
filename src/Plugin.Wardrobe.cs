@@ -285,7 +285,7 @@ public sealed partial class Plugin
                     preset=candidate;
                     bodyResources=ManagedBody.Resolve(CachedCatalogue(Path.Combine(root,body)),preset.Body,BodyVariantCount);
                     ActivateLayout(bodyResources,Layout(state));
-                    files=snapshotBook.Redirects(Path.Combine(root,body),key);
+                    files=snapshotBook.Redirects(Path.Combine(root,body),key,LegacyTattooEnabled);
                     preparedPreview=true;
                 }
             }
@@ -384,6 +384,8 @@ public sealed partial class Plugin
                 if(!preparedPreview&&preparedKey==null&&appearance!=null&&(preview||nativeChoices))
                 {
                     native=NativeWardrobeFiles(source,NativeWardrobePreset(source,state),previewMods?.ResolvedRedirects??files);
+                    if(preview&&LegacyTattooEnabled)
+                        foreach(var pair in appearance.LegacyMaterials(native))native[pair.Key]=pair.Value;
                 }
                 const int priority=int.MaxValue-512;
                 var overridesFiles=preview&&preset==null?new Dictionary<string,string>(nailFiles):files;

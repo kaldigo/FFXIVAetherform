@@ -6,4 +6,5 @@
   <ItemGroup><Compile Include="../../src/OverlayList.cs" Link="OverlayList.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../src/SyncedResources.cs" Link="SyncedResources.cs" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../solver/Headless.csproj" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="../../assets/legacy-skin.delta" LogicalName="Aetherform.LegacySkin" /></ItemGroup>
 </Project>

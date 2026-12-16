@@ -34,6 +34,7 @@ internal sealed class AppearanceBook
         var p=path.ToLowerInvariant();
         if(p.EndsWith(".phyb"))return "Physics";
         if(p.EndsWith(".sklb")||p.EndsWith(".skp")||p.EndsWith(".pbd"))return "Skeleton";
+        if(p=="shader/sm5/shpk/aetherform_legacy.shpk")return "Skin";
         if(p.EndsWith(".shpk"))return "Shader";
         if(p.Contains("/obj/tail/"))return "Tails";
         if(p.Contains("/obj/zear/")||p.Contains("/obj/ear/"))return "Ears";
@@ -66,9 +67,23 @@ internal sealed class AppearanceBook
         }
         return book;
     }
-    internal IEnumerable<(string Group,string Before,string After)> Changes(string key,Dictionary<string,List<string>>? current)
+    public Dictionary<string,string> LegacySkins {get;set;}=[];
+    internal string SkinFor(string skin,bool marked)
     {
-        var names=Plans[key];
+        if(marked)return LegacySkins.GetValueOrDefault(skin,skin);
+        return LegacySkins.FirstOrDefault(p=>p.Value==skin).Key??skin;
+    }
+    internal string[] Selection(string key,bool marked)
+    {
+        var names=(string[])Plans[key].Clone();
+        if(names.Length!=Groups.Length)throw new InvalidDataException("Invalid appearance selection.");
+        int skin=Array.IndexOf(Groups,"Skin");
+        names[skin]=SkinFor(names[skin],marked);
+        return names;
+    }
+    internal IEnumerable<(string Group,string Before,string After)> Changes(string key,Dictionary<string,List<string>>? current,bool marked=false)
+    {
+        var names=Selection(key,marked);
         if(names.Length!=Groups.Length)throw new InvalidDataException("Invalid appearance selection.");
         for(int i=0;i<Groups.Length;i++)
         {
@@ -79,10 +94,10 @@ internal sealed class AppearanceBook
         }
     }
 
-    internal Dictionary<string,string> Redirects(string dir,string key)
+    internal Dictionary<string,string> Redirects(string dir,string key,bool marked=false)
     {
         var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var (group,_,name) in Changes(key,null))
+        foreach(var (group,_,name) in Changes(key,null,marked))
         {
             var selected=Options[group].Single(o=>o.Name==name);
             foreach(var (game,path) in selected.Files)result.Add(game,Path.Combine(dir,path));
@@ -152,6 +167,8 @@ internal sealed class AppearanceBook
             {
                 var choice=Book.Options[Groups[i]].FirstOrDefault(o=>o.Name==names[i]);
                 if(choice==null||choice.Files.Values.Any(path=>!File.Exists(Path.Combine(dir,path))))return false;
+                if(Groups[i]=="Skin"&&Book.LegacySkins.TryGetValue(names[i],out var marked)&&
+                   Book.Options["Skin"].FirstOrDefault(o=>o.Name==marked)?.Files.Values.All(path=>File.Exists(Path.Combine(dir,path)))!=true)return false;
             }
             return true;
         }
@@ -166,7 +183,7 @@ internal sealed class AppearanceBook
             sources[relative]=file;
             return relative;
         }
-        internal void Add(string key,Dictionary<string,string> paths,JsonArray metadata,IEnumerable<string>? originals=null)
+        internal void Add(string key,Dictionary<string,string> paths,JsonArray metadata,IEnumerable<string>? originals=null,Dictionary<string,string>? legacy=null)
         {
             var selected=new List<string>();
             if(paths.Keys.Any(g=>g.EndsWith("_top.mdl",StringComparison.OrdinalIgnoreCase)) !=
@@ -188,6 +205,14 @@ internal sealed class AppearanceBook
                 var data=maps[g];
                 string name=data.Files.Count+data.FileSwaps.Count+data.Manipulations.Count==0?"Off":g+" "+Hash(JsonSerializer.Serialize(data))[..16];
                 if(!list.Any(opt=>opt.Name==name)){list.Add(data with {Name=name});NewOptions++;}
+                if(g=="Skin"&&legacy is {Count:>0})
+                {
+                    var alternate=data with {Files=new(data.Files,StringComparer.Ordinal)};
+                    foreach(var (path,file) in legacy)alternate.Files[path.ToLowerInvariant()]=Import(file);
+                    var marked=g+" "+Hash(JsonSerializer.Serialize(alternate))[..16];
+                    if(!list.Any(opt=>opt.Name==marked)){list.Add(alternate with {Name=marked});NewOptions++;}
+                    Book.LegacySkins[name]=marked;
+                }
                 selected.Add(name);
             }
             Book.Plans[key]=selected.ToArray();

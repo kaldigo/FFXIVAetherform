@@ -105,6 +105,15 @@ internal static class StandardModLayoutCheck
         var legacy=JsonNode.Parse("""{"Groups":[{"Name":"Fit","Type":"Single","DefaultSettings":1,"Options":[{"Name":"Original","Files":{}},{"Name":"Yiggle - Medium + Yiggle - Medium - B + Hip Dips + Soft Butt [abc] Motion Fit 5 123","Files":{}}]}]}""")!.AsObject();
         RefitModLayout.NormalizeGenerated(legacy);Check(RefitModLayout.SizeGroup(legacy)["Options"]![0]!["Name"]!.GetValue<string>()=="Medium | Medium + Hip Dips + Soft Butt","Legacy size/shape migration wrong");
         if(args.Length==3)NativeExample(root,args[1],args[2]);
+        else
+        {
+            RefitModLayout.EnsureEmptySize(legacy);
+            RefitModLayout.NormalizeGenerated(legacy);
+            RefitModLayout.AddSize(legacy,"V4 female 0123456789abcdef",RefitModLayout.EmptyData(),"second","revision");
+            RefitModLayout.NormalizeGenerated(legacy);
+            var entries=RefitModLayout.SizeGroup(legacy)["Options"]!.AsArray();
+            Check(entries.Count==3&&entries[1]!["Name"]!.GetValue<string>()==RefitModLayout.NoFit,"No fit lost its position on republish");
+        }
         File.WriteAllText(Path.Combine(root,"report.json"),JsonSerializer.Serialize(new{status="passed",checks=count,sourceUnchanged=true,standardSourceMod=destination,nativeExample=args.Length==3?Path.Combine(root,"native-example"):null},new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"Standard mod publication: {count} checks passed.");
     }
@@ -123,14 +132,24 @@ internal static class StandardModLayoutCheck
         RefitModLayout.SaveCustom(folder,Game,[new("example","Original fit",model)]);
         meta=Read(folder);Check(meta["Groups"]![1]!["Page"]!.GetValue<int>()==1&&meta["Groups"]![1]!["Options"]!.AsArray().All(o=>o!["Name"]!.GetValue<string>().StartsWith("[AL] ")),"Native custom options lost page or prefix");
         Check(!RefitModLayout.SaveVanilla(folder,Game,Game,"_dwn","Aetherform",label,preset,targets,model,"preview-shape","preview-revision"),"Native publication is not idempotent");
+        var parked=Read(folder);
+        RefitModLayout.EnsureEmptySize(parked);
+        RefitModLayout.Write(folder,parked);
+        RefitModLayout.SaveVanilla(folder,Game,Game,"_dwn","Aetherform",label,preset,targets,model,"preview-shape","preview-revision");
+        Check(RefitModLayout.SizeGroup(Read(folder))["Options"]!.AsArray().Count==2,"No fit counted as a second mesh size");
         Check(File.Exists(source),"Original source was removed by publication");
         string fixture=Path.Combine(root,"native-size-storage-fixture");Directory.CreateDirectory(fixture);
         RefitModLayout.Write(fixture,RefitModLayout.New("Synthetic native size-storage test",Guid.NewGuid().ToString()));
         RefitModLayout.SaveVanilla(fixture,Game,Game,"_dwn","Aetherform","Small | Medium","Small / Medium - B",targets,model,"small-shape","small-revision");
+        var firstSize=Read(fixture);
+        RefitModLayout.EnsureEmptySize(firstSize);
+        RefitModLayout.Write(fixture,firstSize);
         RefitModLayout.SaveVanilla(fixture,Game,Game,"_dwn","Aetherform","Large | Medium","Large / Medium - B",targets,model,"large-shape","large-revision");
         var both=Read(fixture);
+        var names=RefitModLayout.SizeGroup(both)["Options"]!.AsArray().Select(o=>o!["Name"]!.GetValue<string>());
+        Check(names.SequenceEqual(new[]{"Small | Medium",RefitModLayout.NoFit,"Large | Medium"}),"Saving a second size moved or dropped the empty option");
         Check(RefitModLayout.HasSize(both,"Small | Medium","small-shape","small-revision",fixture)&&RefitModLayout.HasSize(both,"Large | Medium","large-shape","large-revision",fixture),"Saving a second size dropped the first size's cache provenance");
-        Check(RefitModLayout.SizeGroup(both)["DefaultSettings"]!.GetValue<int>()==1,"Published default is not the newly fitted size");
+        Check(RefitModLayout.SizeGroup(both)["DefaultSettings"]!.GetValue<int>()==2,"Published default is not the newly fitted size");
         RefitModLayout.SaveVanilla(fixture,Game,Game,"_dwn","Aetherform","Small | Medium","Small / Medium - B",targets,model,"small-shape","small-revision-2");
         Check(RefitModLayout.HasSize(Read(fixture),"Large | Medium","large-shape","large-revision",fixture),"Refreshing one size invalidated a different size");
         string edited=RefitModLayout.SizeGroup(Read(fixture))["Options"]![0]!["Files"]![Game]!.GetValue<string>();File.AppendAllText(Path.Combine(fixture,edited),"edited");string before=Hash(Path.Combine(fixture,"meta.json"));

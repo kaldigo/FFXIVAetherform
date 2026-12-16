@@ -14,6 +14,8 @@ public static partial class RefitModLayout
     public const string Sizes="Sizes";
     public const string Options="Options";
     public const string NoFit="No fit";
+    private static int RealSizes(JsonObject meta)=>SizeGroup(meta)["Options"]!.AsArray()
+        .Count(o=>o?["Name"]?.GetValue<string>()!=NoFit);
     public static bool EnsureEmptySize(JsonObject meta)
     {
         var sizes=SizeGroup(meta)["Options"]!.AsArray();
@@ -82,7 +84,7 @@ public static partial class RefitModLayout
         int index=choices.Select((o,i)=>(o,i)).Where(x=>x.o?["Name"]?.GetValue<string>()==size).Select(x=>x.i).DefaultIfEmpty(-1).Single();
         // Independent model redirects cannot express a size/variant cross product.
         // Do not silently publish a small custom mesh over a large size.
-        if(index<0&&choices.Count>0&&meta["Groups"]!.AsArray().OfType<JsonObject>().Where(g=>g!=group)
+        if(index<0&&RealSizes(meta)>0&&meta["Groups"]!.AsArray().OfType<JsonObject>().Where(g=>g!=group)
             .Any(ModelChoices))
             throw new InvalidDataException("Model-changing custom choices require size-combination data before publishing another size.");
         string before=meta.ToJsonString();var option=(JsonObject)payload.DeepClone();
@@ -100,7 +102,7 @@ public static partial class RefitModLayout
         foreach(var option in choices.OfType<JsonObject>())option["Name"]=Choice(option["Name"]!.GetValue<string>());
         if(choices.OfType<JsonObject>().Select(o=>o["Name"]!.GetValue<string>()).Distinct(StringComparer.Ordinal).Count()!=choices.Count)
             throw new InvalidDataException("Refit option choice names must be unique after AL prefix normalization");
-        if(SizeGroup(meta)["Options"]!.AsArray().Count>1&&ModelChoices(group))
+        if(RealSizes(meta)>1&&ModelChoices(group))
             throw new InvalidDataException("Model-changing custom choices require size-combination data for a multi-size mod");
         var groups=meta["Groups"]!.AsArray();string name=group["Name"]!.GetValue<string>();
         int index=groups.Select((g,i)=>(g,i)).Where(x=>x.g?["Name"]?.GetValue<string>()==name).Select(x=>x.i).DefaultIfEmpty(-1).Single();
