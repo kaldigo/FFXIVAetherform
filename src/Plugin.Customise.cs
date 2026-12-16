@@ -21,8 +21,8 @@ public sealed partial class Plugin
         catch(Exception ex){customiseStatus=ex.GetBaseException().Message;}
         customiseLoaded=true;
     }
-    private BodyGeometryMorph? CollectionMorph(Guid collection)=>wardrobeLivePreset!=null&&collection==wardrobeLivePresetSource?wardrobeLivePreset.Customise:profiles.Presets.Assignments.GetValueOrDefault(collection) is {} id&&profiles.Presets.Items.TryGetValue(id,out var preset)?preset.Customise:null;
-    private Dictionary<string,List<string>>? CollectionBody(Guid collection)=>wardrobeLivePreset!=null&&collection==wardrobeLivePresetSource?BodyConfiguration.Copy(wardrobeLivePreset.Body):profiles.Body.TryGetValue(collection,out var choices)?BodyConfiguration.Copy(choices):null;
+    private BodyGeometryMorph? CollectionMorph(Guid collection)=>wardrobeLivePreset!=null&&collection==wardrobeLivePresetSource?wardrobeLivePreset.Customise:preparedFits.TryGetValue(collection,out var restored)?restored.Customise:profiles.Presets.Assignments.GetValueOrDefault(collection) is {} id&&profiles.Presets.Items.TryGetValue(id,out var preset)?preset.Customise:null;
+    private Dictionary<string,List<string>>? CollectionBody(Guid collection)=>wardrobeLivePreset!=null&&collection==wardrobeLivePresetSource?BodyConfiguration.Copy(wardrobeLivePreset.Body):preparedFits.TryGetValue(collection,out var restored)?BodyConfiguration.Copy(restored.Body):profiles.Body.TryGetValue(collection,out var choices)?BodyConfiguration.Copy(choices):null;
     private string GeometryMorphCatalogue()
     {
         RefreshCustomise();return JsonSerializer.Serialize(new{Version=1,Status=customiseStatus,Presets=customiseChoices.Select(c=>new{c.Id,c.Name,Revision=c.Morph.Revision,Bones=c.Morph.Bones.Count})});

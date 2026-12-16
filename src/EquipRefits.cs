@@ -12,6 +12,7 @@ namespace Aetherform;
 internal sealed partial class EquipRefits : IDisposable
 {
     internal required Action RequestRedraw {get;init;}
+    private readonly AppearanceBook.ModelCheck preparedModels=new();
     private string synced="";
     private int priority;
     private static readonly Regex Equipment = new(@"^chara/equipment/e(?<set>\d{4})/model/c(?<race>\d{4})e\k<set>(?<slot>_top|_dwn|_glv|_sho)\.mdl$", RegexOptions.Compiled);
@@ -211,7 +212,14 @@ internal sealed partial class EquipRefits : IDisposable
         var (valid, _, (id, _)) = pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
         if (!valid || id == Guid.Empty) return null;
         id=sourceCollection(id);
-        Snapshot? Inactive() { SyncOptions(root,id,null,null); return null; }
+        Snapshot? Inactive()
+        {
+            var (code,settings)=pi.GetIpcSubscriber<Guid,bool,bool,int,
+                (int,Dictionary<string,(bool,int,Dictionary<string,List<string>>,bool,bool)>?)>("Penumbra.GetAllModSettings")
+                .InvokeFunc(id,false,false,0);
+            if(code==0&&settings!=null){collectionSettings=settings;SyncOptions(root,id,null,null);}
+            return null;
+        }
         if(body==null || disabled.Contains(id))return Inactive();
         var (testing,selection)=configuredSelection(id);
         if(testing?selection==null:player.Customize[1]!=1)return Inactive();
@@ -239,13 +247,19 @@ internal sealed partial class EquipRefits : IDisposable
         {
             targets=ShapeTargets(selection);
             var visible=ShapeTargets(selection,true);
-            var published=publishable?.Invoke(visible)??visible;
-            foreach(var (part,file) in published)
+            Dictionary<string,string>? published=null;
+            bool Matches(string actual,string part)
             {
-                if(!VanillaToAetherform.SameFile(Resolved(id,selection.Bare(part)),file))return Inactive();
+                if(preparedModels.Matches(Path.Combine(root,body),actual,visible[part]))return true;
+                published??=publishable?.Invoke(visible)??visible;
+                return VanillaToAetherform.SameFile(actual,published[part]);
+            }
+            foreach(var part in visible.Keys)
+            {
+                if(!Matches(Resolved(id,selection.Bare(part)),part))return Inactive();
                 string racial=VanillaToAetherform.Bare(part,wearerRace);
                 string actual=Resolved(id,racial);
-                if(!actual.Equals(racial,StringComparison.OrdinalIgnoreCase)&&!VanillaToAetherform.SameFile(actual,file))return Inactive();
+                if(!actual.Equals(racial,StringComparison.OrdinalIgnoreCase)&&!Matches(actual,part))return Inactive();
             }
             legs=[];
             (shape,preset)=ShapeIdentity(selection,rigs.Revision);
@@ -459,6 +473,8 @@ internal sealed partial class EquipRefits : IDisposable
             (!GeneratedFit(p.Key) || p.Key.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal)))
             .OrderBy(p=>p.Key).Select(p=>p.Key+p.Value.Priority+JsonSerializer.Serialize(p.Value.Options))));
         key+="|custom:"+customCurrent.CatalogRevision;
+        key+="|disabled:"+string.Join("|",mods.Keys.Where(d=>d.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal)&&
+            !collectionSettings.GetValueOrDefault(d).Enabled).Order());
         string pairKey=worn==null?"":string.Join('|',worn.Order());
         if(key==synced)
         {
@@ -519,6 +535,18 @@ internal sealed partial class EquipRefits : IDisposable
                     if(alternate)continue;
                 }
             }
+            if(!familyStates.ContainsKey(dir)&&!ProtectedOverride(dir)&&
+                meta.TryGetProperty("AetherformLayoutVersion",out var version)&&version.GetInt32()==RefitModLayout.Version)
+            {
+                // A missing size must be a no-op, never the last worn body.
+                var manifest=JsonNode.Parse(meta.GetRawText())!.AsObject();
+                if(RefitModLayout.EnsureEmptySize(manifest))
+                {
+                    ManagedBody.Write(file,manifest);
+                    PenumbraReload.Run(pi,dir);
+                }
+                selected??=RefitModLayout.NoFit;
+            }
             changed |= ApplySettings(collection,dir,selected,fitPriority);
         }
         changed|=SelectLayers(collection,worn,true);
@@ -530,7 +558,7 @@ internal sealed partial class EquipRefits : IDisposable
 
     private bool SyncStandaloneSize(string root,Guid collection,string directory,string? shape,string? preset)
     {
-        if(shape==null||preset==null||!collectionSettings.GetValueOrDefault(directory).Enabled||ProtectedOverride(directory))return false;
+        if(ProtectedOverride(directory))return false;
         string file=Path.Combine(root,directory,"meta.json");if(!File.Exists(file))return false;
         using var doc=JsonDocument.Parse(File.ReadAllBytes(file));var meta=doc.RootElement;
         if(!meta.TryGetProperty("AetherformLayoutVersion",out var layout)||layout.GetInt32()!=RefitModLayout.Version||
@@ -538,11 +566,21 @@ internal sealed partial class EquipRefits : IDisposable
             !meta.TryGetProperty("AetherformRefittedGamePaths",out var paths))return false;
         string original=meta.GetProperty("AetherformSource").GetString()!;
         var path=paths.EnumerateArray().Select(p=>p.GetString()!).FirstOrDefault();if(path==null)return false;
-        var source=FamilySource(root,original,path,true,RefitModLayout.SourceSettings(meta));string size=RefitModLayout.SizeFromPreset(preset);
-        if(source==null||!RefitModLayout.HasSize(meta,size,shape,source.Revision,Path.Combine(root,directory)))return false;
-        if(collectionSettings.GetValueOrDefault(directory).Options?.GetValueOrDefault(RefitModLayout.Sizes)?.FirstOrDefault()==size)return false;
-        Ok(pi.GetIpcSubscriber<Guid,string,string,string,string,int>("Penumbra.TrySetModSetting.V5").InvokeFunc(collection,directory,"",RefitModLayout.Sizes,size));
-        return true;
+        var manifest=JsonNode.Parse(meta.GetRawText())!.AsObject();
+        if(RefitModLayout.EnsureEmptySize(manifest))
+        {
+            ManagedBody.Write(file,manifest);
+            PenumbraReload.Run(pi,directory);
+        }
+        string size=RefitModLayout.NoFit;
+        if(shape!=null&&preset!=null)
+        {
+            var source=FamilySource(root,original,path,true,RefitModLayout.SourceSettings(meta));
+            var candidate=RefitModLayout.SizeFromPreset(preset);
+            if(source!=null&&RefitModLayout.HasSize(meta,candidate,shape,source.Revision,Path.Combine(root,directory)))
+                size=candidate;
+        }
+        return ApplySettings(collection,directory,size,collectionSettings.TryGetValue(directory,out var current)?current.Priority:priority);
     }
 
     private int FamilyPriority(FamilyRefit.Input source)
@@ -910,7 +948,7 @@ internal sealed partial class EquipRefits : IDisposable
             string priorMorph=morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null";
             morphOption["AetherformGeometryMorph"]=snapshot.Morph==null?null:JsonSerializer.SerializeToNode(snapshot.Morph);
             bool layersChanged=(background||!File.Exists(legacy))&&LayerOptions.Publish(morphMeta,morphOption,folder,item.Output,fit.Model);
-            if(layersChanged||priorMorph!=(morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null")){ManagedBody.Write(meta,morphMeta);added=true;}
+            if(RefitModLayout.EnsureEmptySize(morphMeta)||layersChanged||priorMorph!=(morphOption["AetherformGeometryMorph"]?.ToJsonString()??"null")){ManagedBody.Write(meta,morphMeta);added=true;}
             if (!mods.ContainsKey(dir))
             {
                 Ok(pi.GetIpcSubscriber<string,int>("Penumbra.AddMod.V5").InvokeFunc(dir));
@@ -919,7 +957,14 @@ internal sealed partial class EquipRefits : IDisposable
                 PenumbraReload.Run(pi,dir);
             PlaceRefit(snapshot.Root,dir,"vanilla",force:true);
             synced="";
-            if(!background)
+            if(background)
+            {
+                // A background size is for another appearance. Keep any valid
+                // current size, or park a newly installed fit on the empty option.
+                if(!collectionSettings.GetValueOrDefault(dir).Enabled)
+                    ApplySettings(snapshot.Collection,dir,RefitModLayout.NoFit);
+            }
+            else
             {
                 ApplySettings(snapshot.Collection,dir,option);
                 if(AppearanceTrace.Enabled)AppearanceTrace.Record("refit-selected",()=>new {
@@ -947,8 +992,14 @@ internal sealed partial class EquipRefits : IDisposable
         }
         else PenumbraReload.Run(pi,directory);
         PlaceFamilyMod(snapshot.Root,directory,force:true);
+        var generated=StandaloneRefit.ReadManifest(Path.Combine(snapshot.Root,directory));
+        if(RefitModLayout.EnsureEmptySize(generated))
+        {
+            ManagedBody.Write(Path.Combine(snapshot.Root,directory,"meta.json"),generated);
+            PenumbraReload.Run(pi,directory);
+        }
         var previousSettings=collectionSettings.GetValueOrDefault(directory).Options??export.Source.Settings;
-        var settings=CustomFitOptions.Selections(StandaloneRefit.ReadManifest(Path.Combine(snapshot.Root,directory)),previousSettings,snapshot.Custom);
+        var settings=CustomFitOptions.Selections(generated,previousSettings,snapshot.Custom);
         settings[RefitModLayout.Sizes]=[RefitModLayout.Size(snapshot.ChestOption,snapshot.LegOption,snapshot.LegOptions)];
         void Enabled(string mod,bool enabled)
         {

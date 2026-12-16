@@ -9,12 +9,23 @@ namespace Aetherform;
 // Penumbra persists their positions even in collections we are not controlling.
 internal sealed class AppearanceBook
 {
+    internal const string BaseGroup="Body source";
+    internal const string OriginalBase="Original",PreparedBase="Prepared";
     public const string Prefix="AF Prepared ";
     internal static readonly string[] Groups=["Body","Hands","Feet","Fingernails","Toenails","Physics","Skeleton","Skin","Shader","Ears","Tails","Skin textures"];
     public Dictionary<string,List<Choice>> Options {get;set;}=[];
     public Dictionary<string,string[]> Plans {get;set;}=[];
     public Dictionary<string,Dictionary<string,long>> Dependencies {get;set;}=[];
-    public string? Standalone {get;set;}
+    public string? Standalone {get;set;} // legacy collection books
+    public Dictionary<string,Dictionary<string,string>> Requests {get;set;}=[];
+    public Dictionary<Guid,string> Defaults {get;set;}=[];
+    public Dictionary<Guid,Dictionary<string,string>> Sources {get;set;}=[];
+    public Dictionary<Guid,string> Libraries {get;set;}=[];
+    internal Dictionary<string,string> InputsFor(Guid id)
+    {
+        if(!Sources.TryGetValue(id,out var inputs))Sources[id]=inputs=new();
+        return inputs;
+    }
     public Dictionary<string,string> Inputs {get;set;}=[];
     public record Choice(string Name,SortedDictionary<string,string> Files,SortedDictionary<string,string> FileSwaps,JsonArray Manipulations);
     internal static string Hash(string text)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
@@ -80,9 +91,50 @@ internal sealed class AppearanceBook
         return result;
     }
 
-    internal sealed class Builder(string dir,CancellationToken token)
+    // Only accept a copied model in the installed body's own content store.
+    // Cache verified pairs, never just the name of the hash on disk.
+    internal sealed class ModelCheck
     {
-        internal readonly AppearanceBook Book=Read(dir);
+        private readonly Dictionary<string,(long Original,long Copy,long Length)> verified=new(StringComparer.OrdinalIgnoreCase);
+        internal bool Matches(string folder,string resolved,string original)
+        {
+            if(!Path.IsPathFullyQualified(resolved)||!Path.IsPathFullyQualified(original))return false;
+            if(!string.Equals(Path.GetDirectoryName(Path.GetFullPath(resolved)),Path.Combine(Path.GetFullPath(folder),"files"),StringComparison.OrdinalIgnoreCase)
+                ||!Path.GetExtension(resolved).Equals(".mdl",StringComparison.OrdinalIgnoreCase))return false;
+            var copy=new FileInfo(resolved);
+            var source=new FileInfo(original);
+            if(!copy.Exists||!source.Exists||source.Length!=copy.Length)return false;
+            var stamp=(source.LastWriteTimeUtc.Ticks,copy.LastWriteTimeUtc.Ticks,source.Length);
+            var key=original+"|"+resolved;
+            if(verified.TryGetValue(key,out var prior)&&prior==stamp)return true;
+            using var from=source.OpenRead();
+            using var to=copy.OpenRead();
+            var digest=SHA256.HashData(from);
+            if(!Convert.ToHexString(digest).Equals(Path.GetFileNameWithoutExtension(resolved),StringComparison.OrdinalIgnoreCase)
+                ||!digest.SequenceEqual(SHA256.HashData(to)))return false;
+            if(verified.Count>=128)verified.Clear();
+            verified[key]=stamp;
+            return true;
+        }
+    }
+
+    internal sealed class Builder(string dir,CancellationToken token,bool unified=false)
+    {
+        internal readonly AppearanceBook Book=unified&&!File.Exists(Path.Combine(dir,Index))?new():Read(dir);
+        private readonly byte[]? original=unified?File.ReadAllBytes(Path.Combine(dir,"meta.json")):null;
+        internal string? ImportLegacy(string folder,Dictionary<string,List<string>> settings,Guid id)
+        {
+            var old=Read(folder);
+            var plan=old.Plans.FirstOrDefault(pair=>pair.Value.Length==Groups.Length&&
+                Groups.Select((group,i)=>(settings.GetValueOrDefault(group)?.FirstOrDefault()??"Off")==pair.Value[i]).All(x=>x));
+            if(plan.Key==null)return null;
+            var redirects=old.Redirects(folder,plan.Key);
+            var geometry=old.Options["Body"].Single(o=>o.Name==plan.Value[0]);
+            Add(plan.Key,redirects,geometry.Manipulations.DeepClone().AsArray());
+            Book.Sources[id]=new(old.Inputs);
+            if(old.Standalone==plan.Key)Book.Defaults[id]=plan.Key;
+            return plan.Key;
+        }
         private readonly Dictionary<string,string> copies=new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string,string> sources=new();
         internal int NewOptions,NewFiles;
@@ -154,7 +206,11 @@ internal sealed class AppearanceBook
             }
             // Penumbra 1.7 reads v4 groups from meta.json. Older split
             // manifests are migrated on load, which would invalidate our index.
-            string identity=Path.GetFileName(dir)[Prefix.Length..];
+            var meta=original==null?null:JsonNode.Parse(original)!.AsObject();
+            if(meta!=null&&(meta["Name"]?.GetValue<string>()!="Aetherform"||meta["AetherformManaged"]?.GetValue<int>()!=1||
+                (meta["Groups"]!.AsArray().Count!=0&&meta["AetherformPrepared"]?.GetValue<int>()!=1)))
+                throw new InvalidDataException("Expected the managed Aetherform body. Existing options were not changed.");
+            string identity=meta==null?Path.GetFileName(dir)[Prefix.Length..]:meta["Identifier"]!.GetValue<string>();
             Guid Stable(string value)=>Guid.ParseExact(Hash(identity+"|"+value)[..32],"N");
             var groups=Groups.Select((g,i)=>new
             {
@@ -164,7 +220,29 @@ internal sealed class AppearanceBook
                     Id=Stable(g+"|"+option.Name),option.Name,option.Files,option.FileSwaps,option.Manipulations
                 })
             });
-            Document("meta.json",new
+            if(meta!=null)
+            {
+                // Unconverted collections keep their original required files.
+                // Prepared collections use only the selected generated assets.
+                var fallback=meta["AetherformPrepared"]==null
+                    ?meta["DefaultData"]?.DeepClone().AsObject()??new JsonObject()
+                    :meta["Groups"]!.AsArray().OfType<JsonObject>().Single(g=>g["Name"]!.GetValue<string>()==BaseGroup)
+                        ["Options"]![0]!.DeepClone().AsObject();
+                fallback["Name"]=OriginalBase;
+                fallback["Id"]=Stable("original");
+                var options=JsonSerializer.SerializeToNode(groups)!.AsArray();
+                options.Add(new JsonObject{
+                    ["Type"]="Single",["Id"]=Stable(BaseGroup),["Name"]=BaseGroup,["DefaultSettings"]=0,
+                    ["Options"]=new JsonArray(fallback,new JsonObject{
+                        ["Id"]=Stable("prepared"),["Name"]=PreparedBase,["Files"]=new JsonObject(),
+                        ["FileSwaps"]=new JsonObject(),["Manipulations"]=new JsonArray()})
+                });
+                meta["DefaultData"]=new JsonObject{["Files"]=new JsonObject(),["FileSwaps"]=new JsonObject(),["Manipulations"]=new JsonArray()};
+                meta["AetherformPrepared"]=1;
+                meta["Groups"]=options;
+                Document("meta.json",meta);
+            }
+            else Document("meta.json",new
             {
                 FileVersion=4,Identifier=Stable("mod"),Name="Aetherform - Prepared "+identity[..8],
                 Author="Aetherform",Version="1.0.0",Description="Generated appearance resources. Manage via Aetherform.",
@@ -201,16 +279,18 @@ internal sealed class AppearanceBook
                     Directory.CreateDirectory(stage);
                     foreach(var (name,bytes) in changes) Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(stage,name),bytes);
                 }
-                return new(dir,stage,changes.Keys.ToArray(),Book,NewOptions,NewFiles);
+                return new(dir,stage,changes.Keys.ToArray(),Book,NewOptions,NewFiles,original);
             }
             catch{if(stage!=null&&Directory.Exists(stage))Directory.Delete(stage,true);throw;}
         }
     }
 
-    internal sealed record Publication(string DirectoryPath,string? Stage,string[] Changed,AppearanceBook Book,int Options,int Files):IDisposable
+    internal sealed record Publication(string DirectoryPath,string? Stage,string[] Changed,AppearanceBook Book,int Options,int Files,byte[]? Original=null):IDisposable
     {
         internal void Commit(Action<bool> register)
         {
+            if(Original!=null&&!File.ReadAllBytes(Path.Combine(DirectoryPath,"meta.json")).SequenceEqual(Original))
+                throw new IOException("The source body changed during preparation. Save again.");
             if(Stage==null)return;
             if(Directory.Exists(DirectoryPath)&&(File.GetAttributes(DirectoryPath)&FileAttributes.ReparsePoint)!=0)
                 throw new IOException("Unexpected linked mod directory.");

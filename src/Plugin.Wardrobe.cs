@@ -39,7 +39,7 @@ public sealed partial class Plugin
     }
     private void ResetWardrobe()
     {
-        CancelPreparation();pendingStandalone.Clear();pendingLive.Clear();preparedBooks.Clear();preparedActive.Clear();liveKeys.Clear();liveGear.Clear();standaloneKeys.Clear();
+        CancelPreparation();migratedSources.Clear();preparedFits.Clear();pendingStandalone.Clear();pendingLive.Clear();preparedBooks.Clear();preparedActive.Clear();liveKeys.Clear();liveGear.Clear();standaloneKeys.Clear();
         ClearLiveState();
         wardrobeContexts.Clear();wardrobeErrors.Clear();previewPlan=null;
         wardrobeSession=Guid.NewGuid().ToString("N");
@@ -100,7 +100,7 @@ public sealed partial class Plugin
         // Source collection settings, including temporary selections, are authoritative.
         var current=ReadWardrobeMod(collection,body!);
         foreach(var group in bodyCatalog.Groups)
-            if(current.Options.TryGetValue(group.Name,out var choices))preset.Body[group.Name]=choices.ToList();
+            if(!current.Options.ContainsKey(AppearanceBook.BaseGroup)&&current.Options.TryGetValue(group.Name,out var choices))preset.Body[group.Name]=choices.ToList();
         preset.Body=bodyCatalog.Migrate(preset.Body).Choices;BodySelection.Unify(bodyCatalog,preset.Body);
         string Pick(string key,string fallback)=>state.GetValueOrDefault(key,fallback);
         foreach(string part in new[]{"Chest","Legs","Hands","Feet"})
@@ -285,7 +285,7 @@ public sealed partial class Plugin
                     preset=candidate;
                     bodyResources=ManagedBody.Resolve(CachedCatalogue(Path.Combine(root,body)),preset.Body,BodyVariantCount);
                     ActivateLayout(bodyResources,Layout(state));
-                    files=snapshotBook.Redirects(Path.Combine(root,AppearanceBook.Folder(source)),key);
+                    files=snapshotBook.Redirects(Path.Combine(root,body),key);
                     preparedPreview=true;
                 }
             }
@@ -353,7 +353,7 @@ public sealed partial class Plugin
                     sourceSettings.Where(p=>p.Value.Enabled).SelectMany(p=>wardrobePaths.GetValueOrDefault(p.Key)??[]),
                     sourceSettings.ToDictionary(p=>p.Key,p=>p.Value.Priority),tag,PublishableFiles)):null;
                 // Resolve only finished fits compatible with the requested body; no generation or permanent activation here.
-                if(preview&&preparedActive.Contains(source)&&preset!=null)previewMods?.Remove(AppearanceBook.Folder(source));
+                if(preview&&preparedActive.Contains(source)&&preset!=null)previewMods?.Remove(body!);
                 if(preset!=null && body!=null && (preparedKey==null||gear.Count>0))
                 {
                 if(previewMods!=null && bodyResources!=null)

@@ -37,6 +37,16 @@ public sealed partial class Plugin
             }
             book.Selected=book.Assignments.GetValueOrDefault(selected)??book.Items.Keys.First();book.Migrated=true;Save();
         }
+        if(!profiles.Presets.LibraryDefaultsMigrated&&AetherloomAvailable())
+        {
+            foreach(var preset in profiles.Presets.Items.Values.Where(p=>p.Refits))
+            {
+                preset.LibraryRefits=true;
+                if(editBook?.Items.GetValueOrDefault(preset.Id) is {} editing)editing.LibraryRefits=true;
+            }
+            profiles.Presets.LibraryDefaultsMigrated=true;
+            Save();
+        }
         if(editBook==null)DiscardPreset();
     }
     private void DiscardPreset()

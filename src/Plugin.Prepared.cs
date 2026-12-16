@@ -21,7 +21,9 @@ public sealed partial class Plugin
         internal Task<AppearanceBook.Publication>? Publishing;
         internal int Index,Missing;
         internal long Next;
-        internal string? Selection;
+        internal string? Selection,LegacyKey;
+        internal string Directory="",Library="";
+        internal string? PrivateSource;
         internal string Revision="";
         internal readonly HashSet<string> Keys=[];
     }
@@ -57,6 +59,13 @@ public sealed partial class Plugin
     {
         try
         {
+            if(request=="migration")
+            {
+                var ready=body!=null&&bodyCatalog!=null&&appearance!=null&&bank!=null&&preparation==null&&!Busy;
+                var source=ready?WardrobeSource():Guid.Empty;
+                var needed=ready&&source!=Guid.Empty&&Book(source)?.Libraries.GetValueOrDefault(source)!=LibraryVersion;
+                return JsonSerializer.Serialize(new {ready,needed,source});
+            }
             if(request=="cancel")CancelPreparation();
             else if(request!="status")
             {
@@ -65,11 +74,14 @@ public sealed partial class Plugin
                 var states=json.RootElement.GetProperty("states").Deserialize<Dictionary<string,string>[]>()??[];
                 if(states.Length>4096||states.Any(s=>s==null||s.Any(p=>p.Value==null)))throw new InvalidDataException("Invalid appearance list.");
                 StartPreparation(WardrobeSource(),states,json.RootElement.GetProperty("dry").GetBoolean(),false);
+                if(preparation!=null)preparation.Library=LibraryVersion;
             }
             return JsonSerializer.Serialize(new {busy=preparation!=null,message=preparationStatus});
         }
         catch(Exception ex){return JsonSerializer.Serialize(new {busy=false,message=ex.Message});}
     }
+
+    private string LibraryVersion=>bodyDataRevision+"|"+typeof(Plugin).Assembly.GetName().Version;
 
     private void StartPreparation(Guid source,Dictionary<string,string>[] states,bool dry,bool standalone)
     {
@@ -80,10 +92,24 @@ public sealed partial class Plugin
         if(states.Length==0){preparationStatus="No appearance settings to prepare.";return;}
         var root=ModRoot();
         Book(source);
-        var job=new Preparation(source,root,states,dry,standalone);
+        var job=new Preparation(source,root,states,dry,standalone){Directory=body};
+        var folder=Path.Combine(root,body);
+        var legacy=LegacySettings(source);
+        var archive=Path.Combine(pi.GetPluginConfigDirectory(),"body-sources",bodyDataRevision);
         var token=job.Stop.Token;
         job.Revision=NativeWardrobeRevision+bodyDataRevision+inputRevision;
-        job.Starting=background.Track(Task.Run(()=>new AppearanceBook.Builder(Path.Combine(root,AppearanceBook.Folder(source)),token),token));
+        job.Starting=background.Track(Task.Run(()=>
+        {
+            var builder=new AppearanceBook.Builder(folder,token,true);
+            if(!dry)
+            {
+                job.PrivateSource=BodySources.Snapshot(folder,archive,token);
+                if(legacy is {Enabled:true} previous)
+                    job.LegacyKey=builder.ImportLegacy(Path.Combine(root,AppearanceBook.Folder(source)),previous.Options,source)
+                        ??throw new InvalidDataException("Cannot identify the active legacy appearance. Its settings were left intact.");
+            }
+            return builder;
+        },token));
         preparation=job;
         failedPreparation=null;
         preparationStatus="Checking saved appearance options…";
@@ -106,19 +132,41 @@ public sealed partial class Plugin
             preset.Physics,preset.Nails,overlays=preset.Overlays.OrderBy(p=>p.Key,StringComparer.Ordinal),preset.OverlayOrder,preset.HighlightTips,
             morph=preset.Customise?.Revision,global=profiles.Presets.Miqote,collection=id}));
 
+    private ModState? LegacySettings(Guid id)
+    {
+        var name=AppearanceBook.Folder(id);
+        if(!File.Exists(Path.Combine(ModRoot(),name,"prepared-v1.json"))||
+            !pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc().ContainsKey(name))return null;
+        return ReadSettings(id,name);
+    }
+
     private AppearanceBook? Book(Guid id)
     {
-        var root=ModRoot();
-        if(preparedRoot!=root){preparedRoot=root;preparedBooks.Clear();preparedActive.Clear();standaloneKeys.Clear();liveKeys.Clear();liveGear.Clear();}
+        if(body==null)return null;
+        var dir=Path.Combine(ModRoot(),body);
+        if(preparedRoot!=dir){preparedRoot=dir;preparedFits.Clear();migratedSources.Clear();preparedBooks.Clear();preparedActive.Clear();standaloneKeys.Clear();liveKeys.Clear();liveGear.Clear();}
         if(preparedBooks.TryGetValue(id,out var found))return found;
-        var dir=Path.Combine(root,AppearanceBook.Folder(id));
-        if(!File.Exists(Path.Combine(dir,"prepared-v1.json")))return null;
-        var book=AppearanceBook.Read(dir);
+        if(!File.Exists(Path.Combine(dir,"prepared-v1.json"))||Describe(dir).Metadata["AetherformPrepared"]==null)return null;
+        var book=preparedBooks.Values.FirstOrDefault()??AppearanceBook.Read(dir);
         preparedBooks[id]=book;
-        if(book.Standalone is {} saved&&book.Plans.ContainsKey(saved))standaloneKeys[id]=saved;
-        if(pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc().ContainsKey(AppearanceBook.Folder(id))
-            &&ReadSettings(id,AppearanceBook.Folder(id)) is {Enabled:true})preparedActive.Add(id);
+        if(book.Defaults.TryGetValue(id,out var saved)&&book.Plans.ContainsKey(saved))standaloneKeys[id]=saved;
+        if(ReadSettings(id,body) is {Enabled:true} current&&
+            current.Options.GetValueOrDefault(AppearanceBook.BaseGroup)?.FirstOrDefault()==AppearanceBook.PreparedBase)preparedActive.Add(id);
+        if(preparedActive.Contains(id))RestorePreparedFit(id,book);
         return book;
+    }
+
+    private readonly Dictionary<Guid,AetherPreset> preparedFits=[];
+    private void RestorePreparedFit(Guid id,AppearanceBook book)
+    {
+        if(!preparedActive.Contains(id)||body==null||bodyCatalog==null||ReadSettings(id,body) is not {Enabled:true} current)return;
+        foreach(var (key,state) in book.Requests.Reverse())
+        {
+            if(!book.Plans.TryGetValue(key,out var plan)||!AppearanceBook.Groups.Select((g,i)=>
+                (current.Options.GetValueOrDefault(g)?.FirstOrDefault()??"Off")==plan[i]).All(ok=>ok))continue;
+            preparedFits[id]=WardrobePreset(id,state);
+            return;
+        }
     }
 
     // Resolve inputs without removing the live overlay. Never use generated
@@ -128,10 +176,31 @@ public sealed partial class Plugin
         var prior=preparedBooks.GetValueOrDefault(source);
         if(appearancePublished.TryGetValue(source,out var old)&&old.TryGetValue(game,out var mapped)
             &&string.Equals(mapped,resolved,StringComparison.OrdinalIgnoreCase))return game;
+        if(prior!=null&&Path.IsPathFullyQualified(resolved)&&Path.GetFullPath(resolved).StartsWith(
+            Path.Combine(preparedRoot,"files")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)&&
+            prior.Options[AppearanceBook.Group(game)].Any(o=>o.Files.TryGetValue(game.ToLowerInvariant(),out var path)&&
+                string.Equals(Path.Combine(preparedRoot,path),Path.GetFullPath(resolved),StringComparison.OrdinalIgnoreCase)))
+            return prior?.Sources.GetValueOrDefault(source)?.GetValueOrDefault(game)??game;
         if(Path.IsPathFullyQualified(resolved)&&Path.GetFullPath(resolved).StartsWith(
-            Path.Combine(preparedRoot,AppearanceBook.Folder(source))+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
-            return prior?.Inputs.GetValueOrDefault(game)??game;
+            Path.Combine(ModRoot(),AppearanceBook.Folder(source))+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
+            return preparation?.Builder?.Book.Sources.GetValueOrDefault(source)?.GetValueOrDefault(game)??game;
         return resolved;
+    }
+
+    private readonly HashSet<Guid> migratedSources=[];
+    private void QueueBodyMigration()
+    {
+        if(body==null||bodyCatalog==null||appearance==null||bank==null||Busy||preparation!=null)return;
+        foreach(var (id,assignment) in profiles.Presets.Assignments)
+        {
+            if(!assignment.HasValue||!collections.ContainsKey(id)||migratedSources.Contains(id))continue;
+            var book=Book(id);
+            var legacy=LegacySettings(id);
+            if(legacy is not {Enabled:true}&&ReadSettings(id,body) is not {Enabled:true})continue;
+            migratedSources.Add(id);
+            if(legacy is {Enabled:true}||book==null||!preparedActive.Contains(id))
+                pendingStandalone.Add(id);
+        }
     }
 
     private void AdvancePreparation()
@@ -159,7 +228,7 @@ public sealed partial class Plugin
             job.Builder??=job.Starting!.GetAwaiter().GetResult();
             var builder=job.Builder;
             if(job.Writing!=null){job.Writing.GetAwaiter().GetResult();job.Writing=null;job.Index++;}
-            if(job.Root!=ModRoot()||(!job.Standalone&&job.Source!=WardrobeSource())||
+            if(job.Directory!=body||job.Root!=ModRoot()||(!job.Standalone&&job.Source!=WardrobeSource())||
                 job.Revision!=NativeWardrobeRevision+bodyDataRevision+inputRevision)
                 throw new InvalidOperationException("Appearance inputs changed. Save again.");
             var id=job.Source;
@@ -195,21 +264,22 @@ public sealed partial class Plugin
                 var folder=Path.Combine(job.Root,body!);
                 var catalogue=CachedCatalogue(folder);
                 var resolved=ManagedBody.Resolve(catalogue,preset.Body,BodyVariantCount);
-                var paths=resolved.Paths(folder);
+                var paths=resolved.Paths(job.PrivateSource??folder);
                 ActivateLayout(resolved,layout);
                 foreach(var pair in generated)paths[pair.Key]=pair.Value;
                 foreach(var pair in NailMaterials.Files(folder,catalogue,preset))paths[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
-                var native=NativeWardrobeFiles(id,preset,paths,builder.Book.Inputs);
+                var native=NativeWardrobeFiles(id,preset,paths,builder.Book.InputsFor(id));
                 var metadata=resolved.Data["Manipulations"]!.DeepClone().AsArray();
                 var cache=MorphCache;
                 job.Selection=key;
+                if(!job.Standalone)builder.Book.Requests[key]=new(state);
                 job.Keys.Add(key);
                 job.Writing=background.Track(Task.Run(()=>
                 {
                     var files=CustomiseMorphStore.ApplyForLayout(cache,paths,preset.Customise,
                         path=>{token.ThrowIfCancellationRequested();return ReadGameFile(path)??throw new FileNotFoundException(path);},layout);
                     foreach(var pair in native)files[pair.Key]=pair.Value;
-                    builder.Add(key,files,metadata,paths.Values.Concat(builder.Book.Inputs.Values));
+                    builder.Add(key,files,metadata,paths.Values.Concat(builder.Book.InputsFor(id).Values));
                     return true;
                 },token));
                 return;
@@ -223,13 +293,14 @@ public sealed partial class Plugin
             }
             if(job.Publishing==null)
             {
-                if(job.Standalone)builder.Book.Standalone=job.Selection;
+                if(job.Standalone&&job.Selection!=null)builder.Book.Defaults[id]=job.Selection;
+                if(job.Library!="")builder.Book.Libraries[id]=job.Library;
                 preparationStatus="Validating prepared appearance files…";
                 job.Publishing=background.Track(Task.Run(()=>builder.Stage(job.Dry),token));return;
             }
             using var update=job.Publishing.GetAwaiter().GetResult();
             {
-                var directory=AppearanceBook.Folder(id);
+                var directory=job.Directory;
                 void Register(bool add)
                 {
                     var mods=pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList");
@@ -241,8 +312,19 @@ public sealed partial class Plugin
                 update.Commit(Register);
                 if(update.Stage==null&&!pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc().ContainsKey(directory))
                     Register(true);
+                foreach(var other in preparedBooks.Keys.ToArray())preparedBooks[other]=update.Book;
                 preparedBooks[id]=update.Book;
-                if(update.Stage!=null)preparedGeneration++;
+                if(job.LegacyKey is {} migrated&&LegacySettings(id) is {Enabled:true})
+                {
+                    SelectPrepared(id,migrated);
+                    log.Information("Migrated the active prepared appearance into the installed body for {Collection}",id);
+                }
+                if(update.Stage!=null)
+                {
+                    descriptors.Remove(update.DirectoryPath);
+                    preparedGeneration++;
+                }
+                RestorePreparedFit(id,update.Book);
                 if(liveKeys.ContainsKey(id)&&wardrobeLivePresetSource==id&&wardrobeNativeState is {} current)
                 {
                     var live=WardrobePreset(id,current);
@@ -257,7 +339,7 @@ public sealed partial class Plugin
                 if(job.Standalone&&job.Selection!=null)
                 {
                     standaloneKeys[id]=job.Selection;
-                    if(!liveKeys.ContainsKey(id))SelectPrepared(id,job.Selection);
+                    if(!liveKeys.ContainsKey(id)&&job.LegacyKey==null)SelectPrepared(id,job.Selection);
                 }
             }
             preparationStatus=$"Saved: {job.Keys.Count} configurations, {update.Options} new options, {update.Files} new files.";
@@ -291,7 +373,8 @@ public sealed partial class Plugin
         var book=Book(id)??throw new InvalidOperationException("Save the appearance first.");
         var choices=book.Plans[key];
         if(choices.Length!=AppearanceBook.Groups.Length)throw new InvalidDataException("Rebuild the prepared mod.");
-        var dir=AppearanceBook.Folder(id);
+        var restored=book.Requests.TryGetValue(key,out var request)?WardrobePreset(id,request):null;
+        var dir=body!;
         var previous=ReadSettings(id,dir);
         if(previous is {Temporary:true})throw new InvalidOperationException("Another temporary selection is controlling the generated mod.");
         var wasPrepared=preparedActive.Contains(id);
@@ -307,9 +390,15 @@ public sealed partial class Plugin
                 changes.Push(()=>Check(select.InvokeFunc(id,dir,"",group,old)));
                 changed=true;
             }
-            if(previous==null||previous.Value.Priority==0&&!previous.Value.Enabled)
+            if(previous?.Options.GetValueOrDefault(AppearanceBook.BaseGroup)?.FirstOrDefault()!=AppearanceBook.PreparedBase)
             {
-                Check(priority.InvokeFunc(id,dir,"",int.MaxValue-512));
+                Check(select.InvokeFunc(id,dir,"",AppearanceBook.BaseGroup,AppearanceBook.PreparedBase));
+                changes.Push(()=>Check(select.InvokeFunc(id,dir,"",AppearanceBook.BaseGroup,AppearanceBook.OriginalBase)));
+                changed=true;
+            }
+            if(previous==null)
+            {
+                Check(priority.InvokeFunc(id,dir,"",-3));
                 changes.Push(()=>Check(priority.InvokeFunc(id,dir,"",previous?.Priority??0)));
                 changed=true;
             }
@@ -320,9 +409,20 @@ public sealed partial class Plugin
                 changed=true;
             }
             var verified=ReadSettings(id,dir);
-            if(verified is not {Enabled:true} actual||AppearanceBook.Groups.Where((g,i)=>
+            if(verified is not {Enabled:true} actual||
+                actual.Options.GetValueOrDefault(AppearanceBook.BaseGroup)?.FirstOrDefault()!=AppearanceBook.PreparedBase||
+                AppearanceBook.Groups.Where((g,i)=>
                 (actual.Options.GetValueOrDefault(g)?.FirstOrDefault()??"Off")!=choices[i]).Any())
                 throw new InvalidOperationException("Penumbra did not accept the prepared settings.");
+            if(LegacySettings(id) is {Enabled:true} legacy)
+            {
+                if(legacy.Temporary)throw new InvalidOperationException("Release the temporary legacy appearance first.");
+                var old=AppearanceBook.Folder(id);
+                SetMod(id,old,false);
+                changes.Push(()=>SetMod(id,old,true));
+                if(ReadSettings(id,old) is {Enabled:true})throw new IOException("Legacy appearance is still enabled.");
+                changed=true;
+            }
             // Retire the old temporary layers only once the replacement is ready.
             if(!preparedActive.Contains(id)||appearanceCollections.Contains(id)||bodyActive.ContainsKey(id)||active.ContainsKey(id))
             {
@@ -340,7 +440,9 @@ public sealed partial class Plugin
                 Recover(()=>Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TryInheritMod.V5").InvokeFunc(id,dir,"",true)));
             throw;
         }
-        if(changed)RedrawCollection(id);
+        preparedFits.Remove(id);
+        if(restored!=null)preparedFits[id]=restored;
+        if(changed){fits.RefreshLayers();RedrawCollection(id);}
         return changed;
     }
 
@@ -350,7 +452,14 @@ public sealed partial class Plugin
         if(!preparedActive.Contains(id)||unloading)return;
         if(standaloneKeys.TryGetValue(id,out var key)&&profiles.Presets.Assignments.GetValueOrDefault(id)!=null)
         {SelectPrepared(id,key);return;}
-        SetMod(id,AppearanceBook.Folder(id),false);
-        preparedActive.Remove(id);nextPoll=0;RedrawCollection(id);
+        if(body!=null&&ReadSettings(id,body) is {Enabled:true} current)
+        {
+            var select=pi.GetIpcSubscriber<Guid,string,string,string,string,int>("Penumbra.TrySetModSetting.V5");
+            Check(select.InvokeFunc(id,body,"",AppearanceBook.BaseGroup,AppearanceBook.OriginalBase));
+            foreach(var group in AppearanceBook.Groups)
+                if((current.Options.GetValueOrDefault(group)?.FirstOrDefault()??"Off")!="Off")
+                    Check(select.InvokeFunc(id,body,"",group,"Off"));
+        }
+        preparedFits.Remove(id);preparedActive.Remove(id);nextPoll=0;RedrawCollection(id);
     }
 }

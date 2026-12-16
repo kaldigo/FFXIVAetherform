@@ -133,6 +133,7 @@ public sealed partial class Plugin
     private (bool Testing,Aetherform.Geometry.ShapeRefit? Fit) CollectionSelection(Guid collection)
     {
         var preset=wardrobeLivePreset!=null&&collection==wardrobeLivePresetSource?wardrobeLivePreset:
+            preparedFits.TryGetValue(collection,out var restored)?restored:
             profiles.Presets.Assignments.GetValueOrDefault(collection) is {} id?profiles.Presets.Items.GetValueOrDefault(id):null;
         if(preset==null)return (false,null);
         return (true,SelectedFit(preset,Layout()));

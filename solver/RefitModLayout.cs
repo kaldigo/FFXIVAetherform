@@ -13,6 +13,17 @@ public static partial class RefitModLayout
     public const int Version=2;
     public const string Sizes="Sizes";
     public const string Options="Options";
+    public const string NoFit="No fit";
+    public static bool EnsureEmptySize(JsonObject meta)
+    {
+        var sizes=SizeGroup(meta)["Options"]!.AsArray();
+        if(sizes.Any(o=>o?["Name"]?.GetValue<string>()==NoFit))return false;
+        var empty=EmptyData();
+        empty["Name"]=NoFit;
+        empty["Id"]=StableId("af-size|"+NoFit);
+        sizes.Add(empty); // preserve existing option indices in every collection
+        return true;
+    }
     private static readonly JsonSerializerOptions Json=new(){WriteIndented=true};
     public static string StableId(string value)=>new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(value)).AsSpan(0,16)).ToString();
     private static string Hash(byte[] bytes)=>Convert.ToHexStringLower(SHA256.HashData(bytes));

@@ -1,8 +1,12 @@
 # Prepared appearances
 
-Aetherform owns a generated Penumbra v4 mod per source collection. Its directory is `AF Prepared <collection GUID>`. The mod is installed locally and contains stable, append-only Single selections. Top and bottom are one Body selection. Hands and feet are selected separately. Each nail material carries both of its colour channels. The generated shader masks and palettes stay with the skin materials that reference them. Other skin textures, physics, skeleton, shader, ears and tails have separate groups.
+Aetherform adds prepared options to the installed Penumbra body. All collections share one mod with independent selections and priorities. The Body source group keeps the original resources available for unconverted collections. Prepared selections replace those resources. The mod is installed locally and contains stable, append-only Single selections. Top and bottom are one Body selection. Hands and feet are selected separately. Each nail material carries both of its colour channels. The generated shader masks and palettes stay with the skin materials that reference them. Other skin textures, physics, skeleton, shader, ears and tails have separate groups.
 
 The generated directory is local data. Its preparation index includes local dependency paths. Do not distribute the index. The mod contains no clothing refits. The existing refit system still handles gear, sizes, priority protection and clearance.
+
+An active legacy prepared selection is imported before its separate mod is disabled. Its files stay available for rollback. The original catalogue and its assets are copied into private storage by revision. Aetherloom prepares saved appearances and outfit overrides automatically after migration. Subsequent edits use Save.
+
+Managed refits stay enabled and select a matching size or the empty No fit option. Higher-priority manual overrides remain protected. Library refitting starts enabled for refit-enabled presets on the first upgrade with Aetherloom. You can turn off background generation in Installation & refits.
 
 ## Using the builds
 

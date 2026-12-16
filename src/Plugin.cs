@@ -214,6 +214,7 @@ public sealed partial class Plugin : IDalamudPlugin
             LoadBodyChoices(root);
             if(bodyNeedsUpdate && bodyReleaseCheck==null && download==null && bodyUpdate==null && installing==null &&
                 automaticBodyAttempts.Add(body+"|"+installedBodyVersion+"|"+bodyRelease.Version)) Install(true);
+            QueueBodyMigration();
             fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
             if(stagedPreset!=null)
             {
