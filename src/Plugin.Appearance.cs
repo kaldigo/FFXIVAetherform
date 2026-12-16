@@ -63,7 +63,7 @@ public sealed partial class Plugin
         appearanceCollections.Remove(collection);
         AppearanceTrace.Record("removed",()=>new {collection=AppearanceTrace.Digest(collection.ToString()),layer="appearance"});
     }
-    private void PollAppearance(string root)
+    private void FinishAppearanceLoad()
     {
         if(appearanceLoad is {IsCompleted:true} loaded)
         {
@@ -71,6 +71,9 @@ public sealed partial class Plugin
             try { appearance=loaded.GetAwaiter().GetResult();appearanceStatus=""; }
             catch(Exception ex) { appearanceStatus=ex.GetBaseException().Message;log.Warning(ex,"Could not load appearance options"); }
         }
+    }
+    private void PollAppearance(string root)
+    {
         if (appearance == null) return;
         CleanupAppearanceSelf(); ScanWardrobeMods();
         var local = pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);

@@ -151,11 +151,11 @@ public sealed partial class Plugin
         if(preparedBooks.TryGetValue(id,out var found))return found;
         if(!File.Exists(Path.Combine(dir,"prepared-v1.json"))||Describe(dir).Metadata["AetherformPrepared"]==null)return null;
         var book=preparedBooks.Values.FirstOrDefault()??AppearanceBook.Read(dir);
-        preparedBooks[id]=book;
         if(book.Defaults.TryGetValue(id,out var saved)&&book.Plans.ContainsKey(saved))standaloneKeys[id]=saved;
         if(ReadSettings(id,body) is {Enabled:true} current&&
             current.Options.GetValueOrDefault(AppearanceBook.BaseGroup)?.FirstOrDefault()==AppearanceBook.PreparedBase)preparedActive.Add(id);
-        if(preparedActive.Contains(id))RestorePreparedFit(id,book);
+        // A deferred or failed restore must remain eligible on the next read.
+        if(RestorePreparedFit(id,book))preparedBooks[id]=book;
         return book;
     }
 
@@ -167,16 +167,20 @@ public sealed partial class Plugin
         return book.Options["Shader"].Any(o=>o.Name==name&&o.Files.ContainsKey("shader/sm5/shpk/skin.shpk"));
     }
 
-    private void RestorePreparedFit(Guid id,AppearanceBook book)
+    private bool RestorePreparedFit(Guid id,AppearanceBook book)
     {
-        if(!preparedActive.Contains(id)||body==null||bodyCatalog==null||ReadSettings(id,body) is not {Enabled:true} current)return;
+        if(!preparedActive.Contains(id))return true;
+        if(body==null||bodyCatalog==null||ReadSettings(id,body) is not {Enabled:true} current)return false;
         foreach(var (key,state) in book.Requests.Reverse())
         {
             if(!book.Plans.TryGetValue(key,out var plan)||!AppearanceBook.Groups.Select((g,i)=>
                 (g=="Skin"?book.SkinFor(current.Options.GetValueOrDefault(g)?.FirstOrDefault()??"Off",false):current.Options.GetValueOrDefault(g)?.FirstOrDefault()??"Off")==plan[i]).All(ok=>ok))continue;
+            if(appearance==null&&WardrobeAppearance.HasChoices(state))return false;
             preparedFits[id]=WardrobePreset(id,state);
-            return;
+            return true;
         }
+        // Standalone selections use the assigned preset and have no Loom request.
+        return true;
     }
 
     // Resolve inputs without removing the live overlay. Never use generated

@@ -139,6 +139,7 @@ internal sealed partial class EquipRefits : IDisposable
         priority=configuredPriority;
         customFits.Poll();customCurrent=customFits.Current;
         classifications.Poll();runtime.Poll();
+        RetryMissingSizes(Environment.TickCount64);
         var current = Capture(root, body, disabled, out bool drawing);
         if (drawing) return;
         bool idle=current!=null && (current.Items.Length==0 || current.Key==committed) && LibraryEnabled(current.Collection);
@@ -600,6 +601,74 @@ internal sealed partial class EquipRefits : IDisposable
         return false;
     }
 
+    // Disk and Penumbra can disagree after an option is appended. Retry the
+    // current selection on a later capture, never replay an old outfit.
+    private readonly Dictionary<(Guid Collection,string Dir,string Option),(int Attempts,long Due)> missingSizes=[];
+    private void RetryMissingSizes(long now)
+    {
+        foreach(var key in missingSizes.Where(p=>p.Value.Due<=now).Select(p=>p.Key).ToArray())
+        {
+            missingSizes[key]=(missingSizes[key].Attempts,long.MaxValue);
+            synced="";
+        }
+    }
+
+    private bool SelectSize(Guid collection,string dir,string option)
+    {
+        var key=(collection,dir,option);
+        var (attempts,due)=missingSizes.GetValueOrDefault(key);
+        if(due!=long.MaxValue&&due>Environment.TickCount64)return false;
+        var set=pi.GetIpcSubscriber<Guid,string,string,string,string,int>("Penumbra.TrySetModSetting.V5");
+        int Select()=>set.InvokeFunc(collection,dir,"",RefitModLayout.Sizes,option);
+        int result=Select();
+        if(result is 4 or 5) // OptionGroupMissing / OptionMissing
+        {
+            var read=pi.GetIpcSubscriber<string,string,IReadOnlyDictionary<string,(string[],int)>?>("Penumbra.GetAvailableModSettings.V5");
+            bool Loaded()=>read.InvokeFunc(dir,"")?.TryGetValue(RefitModLayout.Sizes,out var group)==true&&group.Item1.Contains(option);
+            bool loaded=Loaded();
+            bool published=false;
+            if(!loaded&&attempts==0&&GeneratedFit(dir)&&Path.GetFileName(dir)==dir)
+            {
+                var root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+                var path=Path.Combine(root,dir,"meta.json");
+                if(File.Exists(path))
+                {
+                    using var doc=JsonDocument.Parse(File.ReadAllBytes(path));
+                    var meta=doc.RootElement;
+                    published=meta.TryGetProperty("Identifier",out var id)&&id.TryGetGuid(out var owner)&&owner==StandaloneRefit.Identity(dir)&&
+                        meta.TryGetProperty("Groups",out var groups)&&groups.EnumerateArray().Any(g=>
+                            g.GetProperty("Name").GetString()==RefitModLayout.Sizes&&g.GetProperty("Options").EnumerateArray()
+                                .Any(o=>o.GetProperty("Name").GetString()==option));
+                }
+                if(published)
+                {
+                    PenumbraReload.Run(pi,dir);
+                    loaded=Loaded();
+                }
+            }
+            if(loaded)result=Select();
+            if(result is 4 or 5)
+            {
+                if(attempts<3)
+                {
+                    missingSizes[key]=(attempts+1,Environment.TickCount64+(2000L<<attempts));
+                    log.Warning("Penumbra rejected {Dir} / Sizes / {Option} (code {Code}, loaded {Loaded}, reloaded {Reloaded}). Retry {Attempt}/3 scheduled.",
+                        dir,option,result,loaded,published,attempts+1);
+                }
+                else if(attempts==3)
+                {
+                    missingSizes[key]=(4,long.MaxValue);
+                    log.Warning("Penumbra still lacks {Dir} / Sizes / {Option} (code {Code}). Leaving this refit unchanged.",dir,option,result);
+                }
+                return false;
+            }
+            if(result is 0 or 1)log.Information("Recovered Penumbra refit option {Dir} / Sizes / {Option} (reloaded {Reloaded}).",dir,option,published);
+        }
+        if(result is not (0 or 1))throw new InvalidOperationException($"Penumbra could not select {dir} / Sizes / {option} (code {result}).");
+        missingSizes.Remove(key);
+        return true;
+    }
+
     private bool ApplySettings(Guid collection,string dir,string? option,int? requestedPriority=null)
     {
         int fitPriority=requestedPriority ?? priority;
@@ -610,10 +679,13 @@ internal sealed partial class EquipRefits : IDisposable
         bool changed=false;
         if(option!=null)
         {
+            if(current?.Item3.GetValueOrDefault(RefitModLayout.Sizes)?.FirstOrDefault()!=option)
+            {
+                if(!SelectSize(collection,dir,option))return false;
+                changed=true;
+            }
             if(current?.Item2!=fitPriority)
             { Ok(pi.GetIpcSubscriber<Guid,string,string,int,int>("Penumbra.TrySetModPriority.V5").InvokeFunc(collection,dir,"",fitPriority)); changed=true; }
-            if(current?.Item3.GetValueOrDefault(RefitModLayout.Sizes)?.FirstOrDefault()!=option)
-            { Ok(pi.GetIpcSubscriber<Guid,string,string,string,string,int>("Penumbra.TrySetModSetting.V5").InvokeFunc(collection,dir,"",RefitModLayout.Sizes,option)); changed=true; }
         }
         if((current?.Item1??false)!=(option!=null))
         { Ok(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5").InvokeFunc(collection,dir,"",option!=null)); changed=true; }
@@ -1086,7 +1158,7 @@ internal sealed partial class EquipRefits : IDisposable
         if (result is not (0 or 1)) throw new InvalidOperationException($"Penumbra refit registration returned {result}.");
     }
 
-    public void Reset() { libraryVersion="";libraryPoll=0;LibraryStatus="";failures.Reset();jobStop?.Cancel();synced=""; committed=""; if(job == null) queue.Clear(); }
+    public void Reset() { missingSizes.Clear();libraryVersion="";libraryPoll=0;LibraryStatus="";failures.Reset();jobStop?.Cancel();synced=""; committed=""; if(job == null) queue.Clear(); }
     public void Dispose()
     {
         stop.Cancel();

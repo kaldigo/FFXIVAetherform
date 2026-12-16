@@ -122,6 +122,34 @@ try
         "preparedBooks","preparedFits","migratedSources","liveKeys","liveGear","standaloneKeys","preparedActive","pendingStandalone","pendingLive"})
         Field(plugin,field,Activator.CreateInstance(T("Plugin").GetField(field,flags)!.FieldType));
     var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"failures",New("RefitDeclines"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
+    foreach(var name in new[]{"collectionSettings","missingSizes"})
+        Field(fits,name,Activator.CreateInstance(T("EquipRefits").GetField(name,flags)!.FieldType));
+    Field(fits,"pi",api);Field(fits,"log",T("Plugin").GetField("log",flags)!.GetValue(plugin));
+    {
+        const string dir="AF Vanilla Fit c0201e0001_top";
+        string folder=Path.Combine(root,dir);
+        Directory.CreateDirectory(folder);
+        var identity=new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(dir)).AsSpan(0,16));
+        File.WriteAllText(Path.Combine(folder,"meta.json"),JsonSerializer.Serialize(new{Identifier=identity,
+            Groups=new[]{new{Name="Sizes",Options=new[]{new{Name="Small"},new{Name="No fit"}}}}}));
+        foreach(var id in state.Mods.Keys.Select(k=>k.Item1).Distinct().ToArray())
+            state.Mods[(id,dir)]=new(false,3,new(){{"Sizes",["Small"]}},false);
+        state.RefitOptions=["Small"];
+        Check((bool)Call(fits,"ApplySettings",a,dir,"No fit",3)!&&state.Calls.Count(c=>c=="reload")==1&&
+            state.Mods[(a,dir)].Enabled&&state.Mods[(a,dir)].Options["Sizes"].Single()=="No fit"&&
+            !state.Mods[(b,dir)].Enabled&&state.Mods[(b,dir)].Options["Sizes"].Single()=="Small","Stale size registration was not repaired safely");
+        Check(!(bool)Call(fits,"ApplySettings",b,dir,"Unknown",7)!&&!state.Mods[(b,dir)].Enabled&&
+            state.Mods[(b,dir)].Priority==3&&state.Calls.Count(c=>c=="reload")==1,"Absent option changed the mod");
+        Field(fits,"synced","prior");
+        Call(fits,"RetryMissingSizes",Environment.TickCount64+10000);
+        Check((string)T("EquipRefits").GetField("synced",flags)!.GetValue(fits)! =="","Retry did not invalidate selection");
+        state.RefitOptions=["Small","No fit","Unknown"];
+        Check((bool)Call(fits,"ApplySettings",b,dir,"Unknown",7)!&&state.Mods[(b,dir)].Enabled,"Late option did not recover");
+        state.RefitOptions=null;
+        foreach(var k in state.Mods.Keys.Where(k=>k.Item2==dir).ToArray())state.Mods.Remove(k);
+        state.Calls.Clear();
+        Console.WriteLine("Missing refit option recovery, retained settings, isolated rejection and delayed retry passed.");
+    }
     var declined=New("RefitDeclines");Field(fits,"failures",declined);
     long attempt=(long)Get(declined,"Generation");Call(declined,"Add","shape/runtime/source",attempt);
     Check((bool)Get(fits,"HasDeclined")&&(bool)Call(declined,"Contains","shape/runtime/source")!,"Declined refit was not remembered");
@@ -267,6 +295,23 @@ try
     ((IList)Get(catalogueManifest,"Overlays")).Add(catalogueDefinition);
     var catalogueAssets=RuntimeHelpers.GetUninitializedObject(T("AppearanceAssets"));Field(catalogueAssets,"<Manifest>k__BackingField",catalogueManifest);Field(plugin,"appearance",catalogueAssets);
     string catalogueState="""{"appearance:overlay-order":"[\"contract-marks\"]","appearance:overlay:contract-marks:enabled":"false"}""";
+    {
+        var startupBook=Activator.CreateInstance(T("AppearanceBook"))!;
+        var startupGroups=(string[])T("AppearanceBook").GetField("Groups",flags|BindingFlags.Static)!.GetValue(null)!;
+        var original=state.Mods[(a,"AF")];
+        state.Mods[(a,"AF")]=new(true,0,new(){{"Body source",["Prepared"]}},false);
+        ((IDictionary)Get(startupBook,"Plans"))["current"]=startupGroups.Select(_=>"Off").ToArray();
+        ((IDictionary)Get(startupBook,"Requests"))["current"]=JsonSerializer.Deserialize<Dictionary<string,string>>(catalogueState)!;
+        var enabled=(HashSet<Guid>)T("Plugin").GetField("preparedActive",flags)!.GetValue(plugin)!;
+        var startupFits=(IDictionary)T("Plugin").GetField("preparedFits",flags)!.GetValue(plugin)!;
+        enabled.Add(a);
+        Field(plugin,"appearance",null);
+        Check(!(bool)Call(plugin,"RestorePreparedFit",a,startupBook)!&&!startupFits.Contains(a),"Loading assets accepted a fallback fit");
+        Field(plugin,"appearance",catalogueAssets);
+        Check((bool)Call(plugin,"RestorePreparedFit",a,startupBook)!&&startupFits.Contains(a),"Ready catalogue did not restore saved fit");
+        enabled.Remove(a);startupFits.Remove(a);state.Mods[(a,"AF")]=original;
+        Console.WriteLine("Prepared fit deferred during asset loading and restored after readiness.");
+    }
     var catalogueReply=JsonNode.Parse((string)Call(plugin,"WardrobeOverlayCatalogue",catalogueState)!)!;
     Check(catalogueReply["Definitions"]!.AsArray().Single()!["Channels"]!.AsArray().Count==2&&catalogueReply["Rows"]!.AsArray().Single()!["Enabled"]!.GetValue<bool>()==false,"Native catalogue lost ink metadata or disabled selected rows.");
     var returnedLayer=catalogueReply["Rows"]!.AsArray().Single()!;
@@ -471,6 +516,7 @@ public sealed record Mod(bool Enabled,int Priority,Dictionary<string,List<string
 }
 public sealed class FakePenumbra(string root,Guid actorCollection,string metadata)
 {
+    public string[]? RefitOptions;
     public bool LoomLoaded;
     public string ConfigRoot=>root+"-private";
     public readonly Dictionary<(Guid,string),Mod> Mods=[];public readonly List<string> Calls=[];public readonly Dictionary<Guid,Dictionary<string,string>> Paths=[];public readonly Dictionary<(Guid,string),Dictionary<string,string>> Overrides=[];public Guid? FailCollection;public bool FailReload;public bool RejectRestore;public bool RequireDetachedReload;
@@ -484,6 +530,8 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
         if(label=="Penumbra.ResolvePaths")return (0,(string[])args[1]!,Array.Empty<string[]>());
         if(label=="Penumbra.RemoveAllTemporaryModSettings.V5")return 0;
         if(label=="Penumbra.GetModDirectory")return root;
+        if(label=="Penumbra.GetAvailableModSettings.V5"&&RefitOptions!=null)
+            return new Dictionary<string,(string[],int)>{{"Sizes",(RefitOptions,0)}};
         if(label=="Penumbra.GetAvailableModSettings.V5")return (IReadOnlyDictionary<string,(string[],int)>)JsonNode.Parse(File.ReadAllBytes(metadata))!["Groups"]!.AsArray().ToDictionary(g=>g!["Name"]!.GetValue<string>(),g=>(g!["Options"]!.AsArray().Select(o=>o!["Name"]!.GetValue<string>()).ToArray(),0));
         if(label=="Penumbra.GetCollections.V5")return Mods.Keys.Select(k=>k.Item1).Distinct().Append(Guid.Empty).ToDictionary(id=>id,id=>id.ToString());
         if(label=="Penumbra.GetCollectionForObject.V5")return (true,true,(actorCollection,"Default"));
@@ -497,6 +545,7 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
         if(label=="Penumbra.ReloadMod.V5")
         {
             Calls.Add("reload");
+            if(RefitOptions!=null)RefitOptions=["Small","No fit"];
             if(RequireDetachedReload&&Mods.Any(p=>p.Key.Item2==(string)args[0]!&&!p.Value.Inherited))throw new NullReferenceException("Penumbra validates stale saved group indices before resizing on reload.");
             if(FailReload){FailReload=false;throw new IOException("Synthetic reload rejection");}
             JsonNode.Parse(File.ReadAllBytes(metadata));return 0;
@@ -509,6 +558,12 @@ public sealed class FakePenumbra(string root,Guid actorCollection,string metadat
         }
         if(label=="Penumbra.RemoveTemporaryMod.V5"){Guid id=(Guid)args[1]!;string tag=(string)args[0]!;Overrides.Remove((id,tag));Merge(id);Calls.Add(tag.Contains("body")?"body-remove":"physics-remove");return 0;}
         var key=((Guid)args[0]!, (string)args[1]!);var state=Mods[key];
+        if(label=="Penumbra.TrySetModSetting.V5"&&RefitOptions!=null)
+        {
+            var option=(string)args[4]!;
+            if(!RefitOptions.Contains(option))return 5;
+            var copy=state.Copy();copy.Options[(string)args[3]!]=[option];Mods[key]=copy;return 0;
+        }
         if(label=="Penumbra.TrySetModSettings.V5")
         {
             if(FailCollection==key.Item1&&key.Item2=="AF"){FailCollection=null;return 5;}

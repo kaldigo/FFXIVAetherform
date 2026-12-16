@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Isolates overlay skin shaders and follows the vanilla Legacy Tattoo toggle. Repairs missing body settings and No fit handling. Refit keys now use effective content, so existing fits may rebuild once. Testing needs two-client redraw and face paint checks.')
+                Changelog='Waits for appearance assets before restoring prepared fits. Recovers missing Penumbra size options, retries delayed selections and logs the affected refit without blocking other sizes.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

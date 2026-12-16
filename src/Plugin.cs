@@ -252,8 +252,19 @@ public sealed partial class Plugin : IDalamudPlugin
             if(!bodyNeedsUpdate){repairTarget="";repairAttempts=0;}
             LoadBodyChoices(root);
             RepairBodyIfNeeded();
+            FinishAppearanceLoad();
+            // EquipRefits reads collection body/morph settings during Capture. Restore
+            // the player's active selection before either foreground or library work.
+            var fitReady=true;
+            if(body!=null&&File.Exists(Path.Combine(root,body,"prepared-v1.json")))
+            {
+                if(appearanceLoad!=null){nextPoll=Environment.TickCount64+250;return;}
+                var (valid,_,(playerId,_))=pi.GetIpcSubscriber<int,(bool,bool,(Guid,string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
+                if(valid&&playerId!=Guid.Empty)
+                    fitReady=Book(playerId)==null||!preparedActive.Contains(playerId)||preparedBooks.ContainsKey(playerId);
+            }
             QueueBodyMigration();
-            fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
+            if(fitReady)fits.Update(root, body, profiles.RefitDisabled,profiles.RefitPriority);
             if(stagedPreset!=null)
             {
                 ResumePreset();
