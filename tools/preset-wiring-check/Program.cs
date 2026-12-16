@@ -111,7 +111,8 @@ try
     foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","syncRevision","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
     Field(plugin,"downloadLifetime",new CancellationTokenSource());
     Field(plugin,"log",DispatchProxy.Create(T("Plugin").GetField("log",flags)!.FieldType,typeof(SilentLog)));
-    foreach(string field in new[]{"preparingBodies","preparedBodies","beforeStage","wardrobeSets"})
+    foreach(string field in new[]{"preparingBodies","preparedBodies","beforeStage","wardrobeSets",
+        "preparedBooks","liveKeys","liveGear","standaloneKeys","preparedActive","pendingStandalone","pendingLive"})
         Field(plugin,field,Activator.CreateInstance(T("Plugin").GetField(field,flags)!.FieldType));
     var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"failures",New("RefitDeclines"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
     var declined=New("RefitDeclines");Field(fits,"failures",declined);
