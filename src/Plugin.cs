@@ -12,7 +12,10 @@ internal sealed class Profiles
     public Dictionary<string, ModSnapshot> IntegrationBackups { get; set; } = [];
     public Dictionary<Guid, int[]> Applied { get; set; } = [];
     public Dictionary<Guid, Dictionary<string,List<string>>> Body { get; set; } = [];
-    public bool BakeLocalSkin {get;set;}
+    // The original opt-in was written as false even when never touched.
+    // Only an explicit fallback selection should disable the new default.
+    public bool UseLegacyShader {get;set;}
+    public bool BakeLocalSkin=>!UseLegacyShader;
     public int RefitPriority { get; set; } = -1;
     public HashSet<Guid> RefitDisabled { get; set; } = [];
     public Dictionary<string, int[]> Named { get; set; } = [];

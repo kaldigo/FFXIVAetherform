@@ -18,7 +18,7 @@ public sealed partial class Plugin
         var options=book.Miqote;
         var preset=book.Assignments.GetValueOrDefault(source) is {} id?book.Items.GetValueOrDefault(id):null;
         bool ears=options.ReplacementEars&&AppearanceTarget.Includes(options.EarCollections,source);
-        return JsonSerializer.Serialize(new {source,skin=SkinStamp(),inputRevision,profiles.BakeLocalSkin,bakedPreview,wardrobeRevision,body,bodyDataRevision,
+        return JsonSerializer.Serialize(new {source,skin=SkinStamp(),inputRevision,profiles.BakeLocalSkin,wardrobeRevision,body,bodyDataRevision,
             ready=appearance!=null,customiseCatalogueRevision,preset,
             tails=AppearanceTarget.Includes(options.TailCollections,source),ears,tips=ears&&(preset?.HighlightTips??options.HighlightTips)});
     }
@@ -35,7 +35,7 @@ public sealed partial class Plugin
         var token=downloadLifetime.Token;
         inputCheck=background.Track(Task.Run(()=>inputs.Changed(token),token));
     }
-    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,profiles.BakeLocalSkin,bakedPreview,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Shapes,p.Value.Physics,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
+    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,profiles.BakeLocalSkin,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Shapes,p.Value.Physics,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
     private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Session=wardrobeSession,Revision=NativeWardrobeRevision,Ready=appearance!=null,SkinBaking=profiles.BakeLocalSkin,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,CollectionTargets=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
     private string WardrobeOverlayCatalogue(string json)
     {

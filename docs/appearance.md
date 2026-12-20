@@ -154,19 +154,18 @@ preparation tool writes workspace/scratch assets and never patches imported mods
 or collections. Before any plugin publication, follow the root release rules and
 the installation feed repository's checks and live-feed verification.
 
-## Experimental saved skin
+## Saved skin
 
-In Aetherform, open **Installation & refits** and enable **Bake my saved skin
-(experimental)**. Save the library in Aetherloom or save the assigned standalone
-preset. Allow preparation to finish. Leave this setting off for the original
-shader path. Turn it off and save again to restore shader options after a test.
-Existing options stay available and retain their Penumbra indices.
+Aetherform bakes saved skin by default for the local player's Penumbra
+collection. This includes upgrades from the experimental opt-in build.
+Aetherloom prepares the library automatically when both plugins and the player
+are ready. Allow preparation to finish. Use Save to retry after correcting an
+input. Existing options stay available and retain their Penumbra indices.
 
-Baking targets the local player's Penumbra collection. Use a dedicated collection
-for self. All actors using the same settings see the same prepared textures.
-Other collections continue to prepare shader looks. Aetherloom previews use the
-shader by default. **Compare baked Aetherloom preview** switches the preview
-temporarily for inspection. It does not change the saved rendering preference.
+For the previous rendering path, enable **Use legacy shader** under
+**Installation & refits**. Disable it to return to baking. Interactive
+previews and other collections use the shader in either mode. Use a dedicated
+collection for self. Actors sharing one collection share its prepared textures.
 
 Each baked Skin choice contains the materials and their referenced texture files.
 The game continues to render lighting and native decals. Face paint and the
@@ -184,18 +183,18 @@ preparation message, correct the source or switch back to shader mode.
 
 Output is BGRA8 with mips. A 2048 × 2048 map takes about 21 MiB and linked
 colours can require two maps per unique result. Identical content shares files.
-Measure first-save time, disk use and transfer size before enabling by default.
+Measure first-save time, disk use and transfer size during testing.
 
 ### In-game acceptance checks
 
-1. Compare the same actor in both preview modes and saved mode. Inspect mixed
+1. Compare the same actor in shader preview and saved mode. Inspect mixed
    layers, palette edges, seams, pores, bright and dark skin, disabled highlights,
    face paint and the vanilla tattoo toggle under multiple lights and distances.
 2. Save twice. Check that identical saves add no options or files. Switch hair
    overrides, appearance, outfit and back. Check that skin-only changes leave
    the selected fit and geometry alone. Test a colour change outside Aetherloom.
 3. Restart and switch collections. Replace a source texture, test a failed
-   save and confirm recovery by switching the experimental setting off.
+   save and confirm recovery by enabling **Use legacy shader**.
 4. Test on a receiver without Aetherform and with an empty sync cache. Verify
    the active materials resolve to ordinary textures and the game skin shader.
    Repeat with Aetherform installed, with a second sync provider, and with rapid

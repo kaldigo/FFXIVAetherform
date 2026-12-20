@@ -5,7 +5,6 @@ namespace Aetherform;
 public sealed partial class Plugin
 {
     private byte[]? skinColours;
-    private bool bakedPreview;
     private (Guid Collection,string Key,long Since)? observedLook;
     private string bakeStatus="";
     private readonly Dictionary<Guid,string> wornPlans=[];
@@ -21,25 +20,24 @@ public sealed partial class Plugin
 
     private void BakingControl()
     {
-        bool enabled=profiles.BakeLocalSkin;
+        bool legacy=profiles.UseLegacyShader;
         ImGui.BeginDisabled(preparation!=null);
-        if(ImGui.Checkbox("Bake my saved skin (experimental)",ref enabled))
+        if(ImGui.Checkbox("Use legacy shader",ref legacy))
         {
-            profiles.BakeLocalSkin=enabled;Save();
-            bakedPreview=false;previewPlan=null;failedPreparation=null;
-            observedLook=null;nextPoll=0;bakeStatus=enabled?"Save to prepare baked skin.":"Shader mode selected.";
+            profiles.UseLegacyShader=legacy;Save();
+            previewPlan=null;failedPreparation=null;
+            observedLook=null;dirtySkin=null;observedBakedKey=null;
+            nextPoll=0;nextSkinCheck=0;bakeStatus=legacy?"Shader mode selected.":"Saved skin baking enabled.";
             nativeJobs.Clear();appearanceVersions.Clear();
         }
-        if(enabled&&ImGui.Checkbox("Compare baked Aetherloom preview",ref bakedPreview))
-            previewPlan=null;
         ImGui.EndDisabled();
-        if(failedPreparation!=null&&enabled)ImGui.TextWrapped(failedPreparation+" Turn off baking to use the shader.");
+        if(failedPreparation!=null&&!legacy)ImGui.TextWrapped(failedPreparation+" Enable Use legacy shader to switch back.");
         else if(bakeStatus.Length!=0)ImGui.TextWrapped(bakeStatus);
     }
 
     private SkinLook? BakeLook(Guid id,AetherPreset preset,Dictionary<string,string>? state=null,bool preview=false)
     {
-        if(!profiles.BakeLocalSkin||preview&&!bakedPreview||!preset.Overlays.Values.Any(x=>x.Enabled))return null;
+        if(!profiles.BakeLocalSkin||preview||!preset.Overlays.Values.Any(x=>x.Enabled))return null;
         if(appearance==null)throw new AppearancePreparingException();
         var layers=appearance.Manifest.Overlays.Where(d=>preset.Overlays.GetValueOrDefault(d.Id) is {Enabled:true} c&&d.UsesShader(c)).ToArray();
         if(layers.Length==0)return null;

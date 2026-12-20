@@ -106,6 +106,14 @@ try
     var originalStripe=state.Mods.Where(p=>p.Key.Item2=="Stripe").ToDictionary(p=>p.Key,p=>p.Value.Copy());
     object api=DispatchProxy.Create(T("Plugin").GetField("pi",flags)!.FieldType,typeof(ApiProxy));((ApiProxy)api).State=state;
     var plugin=RuntimeHelpers.GetUninitializedObject(T("Plugin"));var profiles=New("Profiles");Prop(profiles,"Presets",book);
+    foreach(var json in new[]{"{}","""{"BakeLocalSkin":false}""","""{"BakeLocalSkin":true}"""})
+    {
+        var migrated=JsonSerializer.Deserialize(json,T("Profiles"))!;
+        Check((bool)Get(migrated,"BakeLocalSkin"),"Saved skin did not default to baking on upgrade.");
+        Prop(migrated,"UseLegacyShader",true);
+        var reloadedProfile=JsonSerializer.Deserialize(JsonSerializer.Serialize(migrated),T("Profiles"))!;
+        Check(!(bool)Get(reloadedProfile,"BakeLocalSkin"),"Legacy shader preference lost after reload.");
+    }
     Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
     foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","syncRevision","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
@@ -294,6 +302,14 @@ try
     Prop(catalogueDefinition,"Colors",new Dictionary<string,string>{{"Hair","Hair"}});Prop(catalogueDefinition,"ColorChannels",new[]{"Primary","Secondary"});Prop(catalogueDefinition,"CustomDefaults",new[]{"#010203","#040506"});
     ((IList)Get(catalogueManifest,"Overlays")).Add(catalogueDefinition);
     var catalogueAssets=RuntimeHelpers.GetUninitializedObject(T("AppearanceAssets"));Field(catalogueAssets,"<Manifest>k__BackingField",catalogueManifest);Field(plugin,"appearance",catalogueAssets);
+    var skinPreset=New("AetherPreset");var skinChoice=New("OverlayChoice");Prop(skinChoice,"Enabled",true);
+    ((IDictionary)Get(skinPreset,"Overlays"))["contract-marks"]=skinChoice;
+    Check(Call(plugin,"BakeLook",a,skinPreset,null,true)==null,"Preview should use the shader.");
+    Check(Call(plugin,"BakeLook",b,skinPreset,null,false)==null,"Another collection should use the shader.");
+    Check(JsonNode.Parse((string)Call(plugin,"AppearanceCapabilities")!)!["SkinBaking"]!.GetValue<bool>(),"Missing default bake capability.");
+    Prop(profiles,"UseLegacyShader",true);
+    Check(Call(plugin,"BakeLook",a,skinPreset,null,false)==null,"Legacy shader should bypass baking.");
+    Prop(profiles,"UseLegacyShader",false);
     string catalogueState="""{"appearance:overlay-order":"[\"contract-marks\"]","appearance:overlay:contract-marks:enabled":"false"}""";
     {
         var startupBook=Activator.CreateInstance(T("AppearanceBook"))!;
