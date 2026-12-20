@@ -7,4 +7,9 @@
   <ItemGroup><Compile Include="../../src/SyncedResources.cs" Link="SyncedResources.cs" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../solver/Headless.csproj" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="../../assets/legacy-skin.delta" LogicalName="Aetherform.LegacySkin" /></ItemGroup>
+  <PropertyGroup><DalamudDir Condition="'$(DalamudDir)' == ''">$(AppData)/XIVLauncher/addon/Hooks/dev</DalamudDir></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/SkinBaker.cs" Link="SkinBaker.cs" />
+    <Reference Include="BCnEncoder" HintPath="$(DalamudDir)/BCnEncoder.dll"/>
+  </ItemGroup>
 </Project>

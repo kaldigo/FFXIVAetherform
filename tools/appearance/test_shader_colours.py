@@ -102,6 +102,31 @@ class ShaderColours(unittest.TestCase):
         mat=np.zeros((30,4),np.float32);mat[0]=[.8,.65,.5,1];mat[26:30,3]=-1
         custom=np.zeros((7,4),np.float32);custom[2,:3]=[.12,.3,.55];custom[3,:3]=[.65,.2,.4]
         native=base.copy();return base,masks,palettes,mat,custom,native
+    def test_baked_skin_matches_shader_at_texel_centres(self):
+        # Execute the production C# baker and both shader passes. A synthetic
+        # native skin stage isolates tint compensation from lighting and tiles.
+        import subprocess
+        root=Path(__file__).resolve().parents[2]
+        output=subprocess.check_output(['dotnet','run','--project','tools/appearance-check/Check.csproj',
+            '-c','Release','--','--bake-samples'],cwd=root,text=True)
+        rows=json.loads(output.strip().splitlines()[-1])
+        def values(name):return np.asarray([r[name] for r in rows],np.float32)/255
+        n=len(rows)
+        base,masks,palettes,mat,custom,native=self.inputs(n)
+        base[:]=values('rgb');masks[:]=values('mask');palettes[2][:]=values('palette')
+        mat[26:30]=[[.34,.54,.1,0],[0,0,0,1],[1,1,1,3],[0,0,0,2]]
+        custom[2,:3]=[.01,.3,.68];custom[3,:3]=[.92,.8,.3]
+        skin=np.array([.05,.2,.8],np.float32)
+        painted=self.gpu.evaluate(True,base,masks,palettes,mat,custom,base)
+        original=painted**2*(1+(skin-1)*values('normal')[:,None])
+        baked=values('baked')[:,:3]**2*(1+(skin-1)*values('tint')[:,None])
+        for alpha in [0.,.35,1.]:
+            native[:,:3]=original*(1-alpha)+.15*alpha
+            expected=self.gpu.evaluate(False,base,masks,palettes,mat,custom,native,
+                decal=np.column_stack((original,np.full(n,alpha))))
+            actual=baked*(1-alpha)+.15*alpha
+            np.testing.assert_allclose(np.sqrt(actual),np.sqrt(expected),rtol=0,atol=1/255)
+
     def test_actual_aetherstripe_reference_outputs_on_face_and_body(self):
         root=Path(__file__).resolve().parents[2]
         report=json.loads((root/'docs/aetherstripe-reference-validation.json').read_text())

@@ -21,7 +21,7 @@ public sealed partial class Plugin
         internal Task<AppearanceBook.Publication>? Publishing;
         internal int Index,Missing;
         internal long Next;
-        internal string? Selection,LegacyKey;
+        internal string? Selection,LegacyKey,ReplaceWorn;
         internal string Directory="",Library="";
         internal string? PrivateSource;
         internal string Revision="";
@@ -84,7 +84,7 @@ public sealed partial class Plugin
     // Bump only when generated appearance semantics change. Keep the first
     // unified release's key compatible across unrelated plugin updates.
     private const string AppearanceSchema="private-skin-v1";
-    private string LibraryVersion=>bodyDataRevision+"|"+AppearanceSchema;
+    private string LibraryVersion=>bodyDataRevision+"|"+AppearanceSchema+(profiles.BakeLocalSkin?"|bake-v1":"");
 
     private void StartPreparation(Guid source,Dictionary<string,string>[] states,bool dry,bool standalone)
     {
@@ -129,11 +129,14 @@ public sealed partial class Plugin
         preparationStatus=failedPreparation="Preparation cancelled. Existing options retained.";
     }
 
-    private string KeyFor(Guid id,AetherPreset preset,string layout)
-        =>AppearanceBook.Hash(JsonSerializer.Serialize(new {layout,bodyDataRevision,version=AppearanceSchema,
+    private string KeyFor(Guid id,AetherPreset preset,string layout,SkinLook? bake=null)
+    {
+        var baseKey=AppearanceBook.Hash(JsonSerializer.Serialize(new {layout,bodyDataRevision,version=AppearanceSchema,
             body=preset.Body.OrderBy(p=>p.Key,StringComparer.Ordinal),shape=preset.Shapes.OrderBy(p=>p.Key,StringComparer.Ordinal),
             preset.Physics,preset.Nails,overlays=preset.Overlays.OrderBy(p=>p.Key,StringComparer.Ordinal),preset.OverlayOrder,preset.HighlightTips,
             morph=preset.Customise?.Revision,global=profiles.Presets.Miqote,collection=id}));
+        return bake==null?baseKey:"b1-"+AppearanceBook.Hash(baseKey+JsonSerializer.Serialize(bake,new JsonSerializerOptions{IncludeFields=true}));
+    }
 
     private ModState? LegacySettings(Guid id)
     {
@@ -147,7 +150,7 @@ public sealed partial class Plugin
     {
         if(body==null)return null;
         var dir=Path.Combine(ModRoot(),body);
-        if(preparedRoot!=dir){preparedRoot=dir;preparedFits.Clear();migratedSources.Clear();preparedBooks.Clear();preparedActive.Clear();standaloneKeys.Clear();liveKeys.Clear();liveGear.Clear();}
+        if(preparedRoot!=dir){preparedRoot=dir;wornPlans.Clear();preparedFits.Clear();migratedSources.Clear();preparedBooks.Clear();preparedActive.Clear();standaloneKeys.Clear();liveKeys.Clear();liveGear.Clear();}
         if(preparedBooks.TryGetValue(id,out var found))return found;
         if(!File.Exists(Path.Combine(dir,"prepared-v1.json"))||Describe(dir).Metadata["AetherformPrepared"]==null)return null;
         var book=preparedBooks.Values.FirstOrDefault()??AppearanceBook.Read(dir);
@@ -177,8 +180,10 @@ public sealed partial class Plugin
                 (g=="Skin"?book.SkinFor(current.Options.GetValueOrDefault(g)?.FirstOrDefault()??"Off",false):current.Options.GetValueOrDefault(g)?.FirstOrDefault()??"Off")==plan[i]).All(ok=>ok))continue;
             if(appearance==null&&WardrobeAppearance.HasChoices(state))return false;
             preparedFits[id]=WardrobePreset(id,state);
+            wornPlans[id]=key;
             return true;
         }
+        wornPlans.Remove(id);
         // Standalone selections use the assigned preset and have no Loom request.
         return true;
     }
@@ -261,7 +266,8 @@ public sealed partial class Plugin
                 var layout=Layout(state);
                 if(layout=="")throw new InvalidDataException("Unsupported body layout.");
                 var preset=job.Standalone?profiles.Presets.Items[profiles.Presets.Assignments[id]!.Value].Copy():WardrobePreset(id,state);
-                var key=KeyFor(id,preset,layout);
+                var bake=BakeLook(id,preset,state);
+                var key=KeyFor(id,preset,layout,bake);
                 if(job.Keys.Contains(key)){job.Index++;return;}
                 if(job.CheckedKey!=key)
                 {
@@ -273,6 +279,11 @@ public sealed partial class Plugin
                 {
                     var ready=job.Checking.GetAwaiter().GetResult();
                     job.Checking=null;
+                    if(bake!=null&&builder.Book.Plans.ContainsKey(key)&&(!ready||!SkinSourcesCurrent(builder.Book,id,key)))
+                    {
+                        ready=false;
+                        nativeJobs.Clear();
+                    }
                     if(ready||job.Dry)
                     {
                         job.Selection=key;job.Keys.Add(key);job.Index++;
@@ -289,7 +300,9 @@ public sealed partial class Plugin
                 ActivateLayout(resolved,layout);
                 foreach(var pair in generated)paths[pair.Key]=pair.Value;
                 foreach(var pair in NailMaterials.Files(folder,catalogue,preset))paths[pair.Key]=Path.Combine(folder,pair.Value!.GetValue<string>());
-                var native=NativeWardrobeFiles(id,preset,paths,builder.Book.InputsFor(id));
+                var native=NativeWardrobeFiles(id,preset,paths,builder.Book.InputsFor(id),bake);
+                if(bake!=null&&native is NativeFiles baked)
+                    builder.Book.SkinSources[key]=baked.Textures;
                 var assets=appearance!;
                 var metadata=resolved.Data["Manipulations"]!.DeepClone().AsArray();
                 var cache=MorphCache;
@@ -301,7 +314,7 @@ public sealed partial class Plugin
                     var files=CustomiseMorphStore.ApplyForLayout(cache,paths,preset.Customise,
                         path=>{token.ThrowIfCancellationRequested();return ReadGameFile(path)??throw new FileNotFoundException(path);},layout);
                     foreach(var pair in native)files[pair.Key]=pair.Value;
-                    builder.Add(key,files,metadata,paths.Values.Concat(builder.Book.InputsFor(id).Values),assets.LegacyMaterials(native));
+                    builder.Add(key,files,metadata,paths.Values.Concat(builder.Book.InputsFor(id).Values).Concat(builder.Book.SkinSources.GetValueOrDefault(key)?.Values.AsEnumerable()??[]),assets.LegacyMaterials(native));
                     return true;
                 },token));
                 return;
@@ -315,6 +328,17 @@ public sealed partial class Plugin
             }
             if(job.Publishing==null)
             {
+                if(job.ReplaceWorn!=null)
+                {
+                    var active=job.Standalone?profiles.Presets.Items[profiles.Presets.Assignments[id]!.Value]:WardrobePreset(id,job.States[0]);
+                    if(id!=WardrobeSource()||job.Selection!=KeyFor(id,active,Layout(),BakeLook(id,active)))
+                    {
+                        CancelPreparation();
+                        preparationStatus="Character changed. Waiting for a stable appearance.";
+                        observedLook=null;
+                        return;
+                    }
+                }
                 if(job.Standalone&&job.Selection!=null)builder.Book.Defaults[id]=job.Selection;
                 if(job.Library!="")builder.Book.Libraries[id]=job.Library;
                 preparationStatus="Validating prepared appearance files…";
@@ -350,7 +374,7 @@ public sealed partial class Plugin
                 if(liveKeys.ContainsKey(id)&&wardrobeLivePresetSource==id&&wardrobeNativeState is {} current)
                 {
                     var live=WardrobePreset(id,current);
-                    var activeKey=KeyFor(id,live,Layout(current));
+                    var activeKey=KeyFor(id,live,Layout(current),BakeLook(id,live));
                     if(job.Keys.Contains(activeKey))
                     {
                         SelectPrepared(id,activeKey);
@@ -363,8 +387,15 @@ public sealed partial class Plugin
                 if(!job.Standalone&&!liveKeys.ContainsKey(id)&&UsesSharedShader(id,update.Book)&&
                     preparedFits.TryGetValue(id,out var priorFit))
                 {
-                    var replacement=KeyFor(id,priorFit,Layout());
+                    var replacement=KeyFor(id,priorFit,Layout(),BakeLook(id,priorFit));
                     if(job.Keys.Contains(replacement))SelectPrepared(id,replacement);
+                }
+                if(job.ReplaceWorn is {} prior&&job.Selection is {} updated&&
+                   wornPlans.GetValueOrDefault(id)==prior&&preparedActive.Contains(id)&&
+                   preparedFits.TryGetValue(id,out var stillWorn)&&updated==KeyFor(id,stillWorn,Layout(),BakeLook(id,stillWorn)))
+                {
+                    SelectPrepared(id,updated);
+                    if(liveKeys.ContainsKey(id))liveKeys[id]=updated;
                 }
                 if(job.Standalone&&job.Selection!=null)
                 {
@@ -497,6 +528,7 @@ public sealed partial class Plugin
                 Recover(()=>Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TryInheritMod.V5").InvokeFunc(id,dir,"",true)));
             throw;
         }
+        wornPlans[id]=key;
         lastTattoo=(id,book,marked);
         preparedFits.Remove(id);
         if(restored!=null)preparedFits[id]=restored;
@@ -518,6 +550,6 @@ public sealed partial class Plugin
                 if((current.Options.GetValueOrDefault(group)?.FirstOrDefault()??"Off")!="Off")
                     Check(select.InvokeFunc(id,body,"",group,"Off"));
         }
-        preparedFits.Remove(id);preparedActive.Remove(id);nextPoll=0;RedrawCollection(id);
+        wornPlans.Remove(id);preparedFits.Remove(id);preparedActive.Remove(id);nextPoll=0;RedrawCollection(id);
     }
 }

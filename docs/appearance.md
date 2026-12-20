@@ -28,7 +28,7 @@ missing/damaged files and follows changes to the Penumbra mod directory.
   Traditional overlays do not offer Custom. Two traditional packs which replace
   the same resource differently are rejected instead of silently hiding a layer;
   combine those textures or convert one design to shader masks.
-- Generated materials reference `aetherform_skin.shpk`. No new selection redirects
+- In shader mode, generated materials reference `aetherform_skin.shpk`. No new selection redirects
   the game skin shader. For the local player the vanilla Legacy Tattoo flag
   (customization byte 12, bit 7) switches between prepared Skin variants.
   Marked body materials bind the game texture `_stigma.tex` through the private
@@ -153,3 +153,51 @@ The source extractor reads only the requested paths from the installed game. The
 preparation tool writes workspace/scratch assets and never patches imported mods
 or collections. Before any plugin publication, follow the root release rules and
 the installation feed repository's checks and live-feed verification.
+
+## Experimental saved skin
+
+In Aetherform, open **Installation & refits** and enable **Bake my saved skin
+(experimental)**. Save the library in Aetherloom or save the assigned standalone
+preset. Allow preparation to finish. Leave this setting off for the original
+shader path. Turn it off and save again to restore shader options after a test.
+Existing options stay available and retain their Penumbra indices.
+
+Baking targets the local player's Penumbra collection. Use a dedicated collection
+for self. All actors using the same settings see the same prepared textures.
+Other collections continue to prepare shader looks. Aetherloom previews use the
+shader by default. **Compare baked Aetherloom preview** switches the preview
+temporarily for inspection. It does not change the saved rendering preference.
+
+Each baked Skin choice contains the materials and their referenced texture files.
+The game continues to render lighting and native decals. Face paint and the
+Legacy Tattoo should be checked with the native shader. The overlay renderer
+does not add a private shader to that choice. No special sync IPC is required.
+Ordinary mod transfer still needs to include every referenced material and map.
+
+The baker uses the original UVs and composites the selected layers at each mip.
+Fixed colours use the diffuse map. Hair and Highlights also adjust the skin tint
+channel of the normal map. Colour inputs use the game's customization table and
+the effective outfit overrides. Runtime colour overrides outside customization
+bytes may differ. A stable colour change can require a new preparation.
+Unsupported inputs leave the previous prepared selection in place. Check the
+preparation message, correct the source or switch back to shader mode.
+
+Output is BGRA8 with mips. A 2048 × 2048 map takes about 21 MiB and linked
+colours can require two maps per unique result. Identical content shares files.
+Measure first-save time, disk use and transfer size before enabling by default.
+
+### In-game acceptance checks
+
+1. Compare the same actor in both preview modes and saved mode. Inspect mixed
+   layers, palette edges, seams, pores, bright and dark skin, disabled highlights,
+   face paint and the vanilla tattoo toggle under multiple lights and distances.
+2. Save twice. Check that identical saves add no options or files. Switch hair
+   overrides, appearance, outfit and back. Check that skin-only changes leave
+   the selected fit and geometry alone. Test a colour change outside Aetherloom.
+3. Restart and switch collections. Replace a source texture, test a failed
+   save and confirm recovery by switching the experimental setting off.
+4. Test on a receiver without Aetherform and with an empty sync cache. Verify
+   the active materials resolve to ordinary textures and the game skin shader.
+   Repeat with Aetherform installed, with a second sync provider, and with rapid
+   repeated redraws on both clients. Check for black geometry, a missing head,
+   glow, incomplete transfers and stale layers. Record timings and transfer sizes.

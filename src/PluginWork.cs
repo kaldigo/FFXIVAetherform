@@ -55,6 +55,7 @@ internal sealed class InputFiles
         return file.Exists?(file.Length,file.LastWriteTimeUtc.Ticks):(-1,0);
     }
     internal bool Empty=>watched.IsEmpty;
+    internal void WatchSaved(string path,long time)=>watched.TryAdd(path,(-2,time));
     internal void Observe(string path)=>watched.TryAdd(path,Stamp(path));
     internal bool Changed(CancellationToken token)
     {
@@ -63,6 +64,7 @@ internal sealed class InputFiles
         {
             token.ThrowIfCancellationRequested();
             var next=Stamp(path);
+            if(prior.Length==-2&&next.Item2==prior.Time){watched.TryUpdate(path,next,prior);continue;}
             if(next!=prior){changed=true;watched[path]=next;}
         }
         return changed;

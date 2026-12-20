@@ -5,6 +5,15 @@ using Aetherform;
 
 void Check(bool value,string message) { if (!value) throw new Exception(message); }
 void Reject(Action action,string message) { try { action(); } catch (InvalidDataException) { return; } throw new Exception(message); }
+if(args is ["--bake-samples"]){BakeChecks.Samples();return;}
+BakeChecks.Run();
+if(args.Length==5&&args[0]=="--bake")
+{
+    var scratch=Directory.CreateTempSubdirectory("af-bake-");
+    try{BakeChecks.Assets(new AppearanceAssets(args[1],scratch.FullName),args[2],args[3],args[4]);}
+    finally{scratch.Delete(true);}
+    return;
+}
 if(args.Length==3 && args[0]=="--faces")
 {
     string testRoot=Path.Combine(Path.GetTempPath(),"af-face-check-"+Guid.NewGuid().ToString("N"));

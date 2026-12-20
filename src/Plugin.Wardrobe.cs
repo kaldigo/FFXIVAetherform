@@ -39,7 +39,7 @@ public sealed partial class Plugin
     }
     private void ResetWardrobe()
     {
-        CancelPreparation();migratedSources.Clear();preparedFits.Clear();pendingStandalone.Clear();pendingLive.Clear();preparedBooks.Clear();preparedActive.Clear();liveKeys.Clear();liveGear.Clear();standaloneKeys.Clear();
+        CancelPreparation();wornPlans.Clear();migratedSources.Clear();preparedFits.Clear();pendingStandalone.Clear();pendingLive.Clear();preparedBooks.Clear();preparedActive.Clear();liveKeys.Clear();liveGear.Clear();standaloneKeys.Clear();
         ClearLiveState();
         wardrobeContexts.Clear();wardrobeErrors.Clear();previewPlan=null;
         wardrobeSession=Guid.NewGuid().ToString("N");
@@ -279,7 +279,7 @@ public sealed partial class Plugin
                 &&(overrides||sourceSettings.TryGetValue(body,out var originalBody)&&originalBody.Enabled))
             {
                 var candidate=WardrobePreset(source,state);
-                var key=KeyFor(source,candidate,Layout(state));
+                var key=KeyFor(source,candidate,Layout(state),BakeLook(source,candidate,state,true));
                 if(snapshotBook.Plans.ContainsKey(key))
                 {
                     preset=candidate;
@@ -294,7 +294,7 @@ public sealed partial class Plugin
                 (overrides||sourceSettings.TryGetValue(body,out var configuredBody)&&configuredBody.Enabled))
             {
                 preset=WardrobePreset(source,state);
-                preparedKey=KeyFor(source,preset,Layout(state));
+                preparedKey=KeyFor(source,preset,Layout(state),BakeLook(source,preset,state));
                 if(Book(source)?.Plans.ContainsKey(preparedKey)!=true)
                 {
                     if(failedSource==source&&failedPreparation!=null)throw new InvalidOperationException(failedPreparation+" Save to retry.");
@@ -383,7 +383,8 @@ public sealed partial class Plugin
                 var native=new Dictionary<string,string>();
                 if(!preparedPreview&&preparedKey==null&&appearance!=null&&(preview||nativeChoices))
                 {
-                    native=NativeWardrobeFiles(source,NativeWardrobePreset(source,state),previewMods?.ResolvedRedirects??files);
+                    var nativePreset=NativeWardrobePreset(source,state);
+                    native=NativeWardrobeFiles(source,nativePreset,previewMods?.ResolvedRedirects??files,null,BakeLook(source,nativePreset,state,preview));
                     if(preview&&LegacyTattooEnabled)
                         foreach(var pair in appearance.LegacyMaterials(native))native[pair.Key]=pair.Value;
                 }

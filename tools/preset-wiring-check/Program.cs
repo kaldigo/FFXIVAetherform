@@ -119,7 +119,7 @@ try
     Field(plugin,"downloadLifetime",new CancellationTokenSource());
     Field(plugin,"log",DispatchProxy.Create(T("Plugin").GetField("log",flags)!.FieldType,typeof(SilentLog)));
     foreach(string field in new[]{"preparingBodies","preparedBodies","beforeStage","wardrobeSets",
-        "preparedBooks","preparedFits","migratedSources","liveKeys","liveGear","standaloneKeys","preparedActive","pendingStandalone","pendingLive"})
+        "wornPlans","preparedBooks","preparedFits","migratedSources","liveKeys","liveGear","standaloneKeys","preparedActive","pendingStandalone","pendingLive"})
         Field(plugin,field,Activator.CreateInstance(T("Plugin").GetField(field,flags)!.FieldType));
     var fits=RuntimeHelpers.GetUninitializedObject(T("EquipRefits"));Field(fits,"queue",New("RefitQueue"));Field(fits,"failures",New("RefitDeclines"));Field(fits,"defaults",new Dictionary<string,string>());Field(plugin,"fits",fits);
     foreach(var name in new[]{"collectionSettings","missingSizes"})

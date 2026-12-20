@@ -209,6 +209,7 @@ public sealed partial class Plugin
         {
             new("version","Installed body",()=>ImGui.TextWrapped(installedBodyVersion??"Not installed"),Detail:"Older body files update automatically.")
         };
+        setup.Add(new("skin-rendering","Saved skin",BakingControl,Detail:"Off uses the real-time shader. Baking affects your Penumbra collection and keeps interactive previews on the shader."));
         if(!managed)setup.Add(new("prepared","Generated appearance",()=>
         {
             if(preparation!=null)

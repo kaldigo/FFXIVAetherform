@@ -27,6 +27,7 @@
     <EmbeddedResource Include="../assets/appearance.zip" LogicalName="Aetherform.appearance.zip"/>
     <None Update="Aetherform.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="runtime-refit.json" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="BCnEncoder" HintPath="$(DalamudDir)/BCnEncoder.dll" Private="false"/>
     <Reference Include="Lumina" HintPath="$(DalamudDir)/Lumina.dll" Private="false"/>
     <Reference Include="Lumina.Excel" HintPath="$(DalamudDir)/Lumina.Excel.dll" Private="false"/>
   </ItemGroup>

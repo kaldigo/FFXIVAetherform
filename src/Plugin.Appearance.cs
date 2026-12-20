@@ -96,7 +96,7 @@ public sealed partial class Plugin
             {
                 if(Book(id) is {} prepared&&preparedActive.Contains(id))
                 {
-                    if(id==source)FollowLegacyTattoo(id,prepared);
+                    if(id==source){FollowSkin(id,prepared);FollowLegacyTattoo(id,prepared);}
                     continue;
                 }
                 // During migration the legacy mod already supplies composed
@@ -134,7 +134,8 @@ public sealed partial class Plugin
             PublishAppearance(id,previous);
         if(live&&wardrobeNativeState!=null&&wardrobeNativeGlobals!=LiveRevision(id))
         {
-            wardrobeNativeFiles=NativeWardrobeFiles(id,NativeWardrobePreset(id,wardrobeNativeState),wardrobeNativeBody);
+            var activePreset=NativeWardrobePreset(id,wardrobeNativeState);
+            wardrobeNativeFiles=NativeWardrobeFiles(id,activePreset,wardrobeNativeBody,null,BakeLook(id,activePreset));
             wardrobeNativeGlobals=LiveRevision(id);
         }
         var options=profiles.Presets.Miqote;
@@ -153,7 +154,10 @@ public sealed partial class Plugin
             }
             return;
         }
-        string key=JsonSerializer.Serialize(new {root,body,tails,ears,tips,native,marked,
+        var bake=overlays?BakeLook(id,preset!):null;
+        var watched=nativeInputs;
+        string key=JsonSerializer.Serialize(new {root,body,tails,ears,tips,native,marked,inputRevision,
+            bakeKey=bake==null?"":JsonSerializer.Serialize(bake,new JsonSerializerOptions{IncludeFields=true}),
             overlays=overlays?preset!.Overlays:null,order=overlays?preset!.OverlayOrder:null,
             pores=overlays&&UsesPores(preset!),active=bodyActive.GetValueOrDefault(id).Key});
         if(appearanceJobs.TryGetValue(id,out var job))
@@ -234,7 +238,7 @@ public sealed partial class Plugin
                     string path=game=="shader/sm5/shpk/skin.shpk"?game:resolved[game];
                     captured[game]=Path.IsPathFullyQualified(path)?File.ReadAllBytes(path):ReadGameFile(path);
                 }
-                foreach(var pair in assets.Overlays(snapshot.Overlays,path=>captured.GetValueOrDefault(path),OverlayList.Rows(snapshot)))files[pair.Key]=pair.Value;
+                foreach(var pair in assets.Overlays(snapshot.Overlays,path=>captured.TryGetValue(path,out var value)?value:bake==null?null:BakeInput(id,path,watched,token),OverlayList.Rows(snapshot),bake,token))files[pair.Key]=pair.Value;
                 if(UsesPores(snapshot))ApplyPores(assets,files,captured);
             }
             if(native!=null)foreach(var pair in native)files[pair.Key]=pair.Value;

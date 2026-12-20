@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Waits for appearance assets before restoring prepared fits. Recovers missing Penumbra size options, retries delayed selections and logs the affected refit without blocking other sizes.')
+                Changelog='Adds experimental baked skin for your saved appearance using standard game materials. Enable Bake my saved skin under Installation & refits and save your appearance library. The real-time shader stays on by default and remains available for previews and fallback.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

@@ -226,7 +226,9 @@ internal sealed class AppearanceAssets
         return result;
     }
 
-    internal Dictionary<string, string> Overlays(Dictionary<string, OverlayChoice> choices, Func<string, byte[]?> read,IEnumerable<string>? order=null)
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string,(string Diffuse,string? Normal)> baked=new();
+
+    internal Dictionary<string, string> Overlays(Dictionary<string, OverlayChoice> choices, Func<string, byte[]?> read,IEnumerable<string>? order=null,SkinLook? bake=null,CancellationToken token=default)
     {
         Validate(choices);
         var enabled = (order??[]).Concat(choices.Keys).Distinct().Where(id=>choices.GetValueOrDefault(id)?.Enabled==true)
@@ -287,6 +289,37 @@ internal sealed class AppearanceAssets
             {
                 string cleanGame = "chara/aetherform/overlays/" + Path.GetFileName(clean);
                 source = AppearanceMaterial.Diffuse(source, cleanGame); files[cleanGame] = Asset(clean);
+            }
+            if(bake!=null)
+            {
+                token.ThrowIfCancellationRequested();
+                byte[] TextureBytes(string name)=>files.TryGetValue(name,out var local)?File.ReadAllBytes(local):
+                    read(name)??throw new InvalidDataException("Missing texture for "+material+": "+name+". Use shader mode.");
+                var diffuseName=AppearanceMaterial.DiffusePath(source);
+                var baseBytes=TextureBytes(diffuseName);
+                bool linked=colors.Any(c=>c.W is 1 or 2 or 4);
+                var normalBytes=linked?TextureBytes(AppearanceMaterial.NormalPath(source)):null;
+                var key=string.Join('|',Hash(baseBytes),normalBytes==null?"":Hash(normalBytes),path,
+                    string.Join('|',palettes),Hash(System.Runtime.InteropServices.MemoryMarshal.AsBytes(colors.AsSpan()).ToArray()),
+                    linked?System.Text.Json.JsonSerializer.Serialize(bake,new System.Text.Json.JsonSerializerOptions{IncludeFields=true}):"");
+                if(!baked.TryGetValue(key,out var pair)||!File.Exists(pair.Diffuse)||pair.Normal!=null&&!File.Exists(pair.Normal))
+                {
+                    var result=SkinBaker.Bake(baseBytes,normalBytes,File.ReadAllBytes(path),colors,
+                        palettes.Select((p,i)=>colors[i].W==3?File.ReadAllBytes(p):null).ToArray(),bake,token);
+                    pair=(Store(result.Diffuse,".tex"),result.Normal==null?null:Store(result.Normal,".tex"));
+                    baked[key]=pair;
+                }
+                string Publish(string file)
+                {
+                    string route="chara/aetherform/baked/"+Path.GetFileName(file);
+                    files[route]=file;
+                    return route;
+                }
+                source=AppearanceMaterial.Diffuse(source,Publish(pair.Diffuse));
+                if(pair.Normal!=null)source=AppearanceMaterial.Normal(source,Publish(pair.Normal));
+                files[material]=Store(source,".mtrl");
+                if(diffuseName.StartsWith("chara/aetherform/overlays/",StringComparison.Ordinal))files.Remove(diffuseName);
+                continue;
             }
             hasPrivateMaterials=true;
             source=AppearanceMaterial.Shader(source,AppearanceMaterial.PrivateShader);

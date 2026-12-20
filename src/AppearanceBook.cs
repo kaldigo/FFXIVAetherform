@@ -20,6 +20,7 @@ internal sealed class AppearanceBook
     public Dictionary<string,Dictionary<string,string>> Requests {get;set;}=[];
     public Dictionary<Guid,string> Defaults {get;set;}=[];
     public Dictionary<Guid,Dictionary<string,string>> Sources {get;set;}=[];
+    public Dictionary<string,Dictionary<string,string>> SkinSources {get;set;}=[];
     public Dictionary<Guid,string> Libraries {get;set;}=[];
     internal Dictionary<string,string> InputsFor(Guid id)
     {
@@ -44,6 +45,7 @@ internal sealed class AppearanceBook
         if(p.EndsWith("_sho.mdl"))return "Feet";
         if(p.EndsWith(".mdl"))return "Body";
         // Masks and palettes are referenced by the generated skin materials.
+        if(p.StartsWith("chara/aetherform/baked/"))return "Skin";
         if(p.EndsWith(".tex")&&!p.StartsWith("chara/aetherform/overlays/"))return "Skin textures";
         return "Skin";
     }

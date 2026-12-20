@@ -58,10 +58,12 @@ internal static class AppearanceMaterial
         byte[] b=output.ToArray();W(b,10,length);W(b,8,length+text.Length);W(b,4,b.Length);return b;
     }
 
-    internal static string DiffusePath(byte[] b)
+    internal static string DiffusePath(byte[] b)=>TexturePath(b,0x115306be);
+    internal static string NormalPath(byte[] b)=>TexturePath(b,0x0c5ec1f1);
+    private static string TexturePath(byte[] b,uint sampler)
     {
         int start=16+4*(b[12]+b[13]+b[14]),h=start+U(b,8)+b[15]+U(b,6),sb=h+12+U(b,h+2)*8+U(b,h+4)*8;
-        for(int i=0;i<U(b,h+6);i++)if(BitConverter.ToUInt32(b,sb+i*12)==0x115306be)
+        for(int i=0;i<U(b,h+6);i++)if(BitConverter.ToUInt32(b,sb+i*12)==sampler)
         {
             int index=b[sb+i*12+8];if(index>=b[12])throw new InvalidDataException("Invalid diffuse sampler.");
             int offset=start+U(b,16+index*4);return Encoding.UTF8.GetString(b,offset,Array.IndexOf(b,(byte)0,offset)-offset);
@@ -69,12 +71,14 @@ internal static class AppearanceMaterial
         throw new InvalidDataException("Overlay material has no diffuse sampler.");
     }
 
-    internal static byte[] Diffuse(byte[] original, string path)
+    internal static byte[] Diffuse(byte[] original,string path)=>ReplaceTexture(original,path,0x115306be);
+    internal static byte[] Normal(byte[] original,string path)=>ReplaceTexture(original,path,0x0c5ec1f1);
+    private static byte[] ReplaceTexture(byte[] original, string path,uint sampler)
     {
         byte[] b = (byte[])original.Clone(); int count = b[12] + b[13] + b[14], start = 16 + count * 4, length = U(b, 8);
         int h = start + length + b[15] + U(b, 6), sb = h + 12 + U(b, h + 2) * 8 + U(b, h + 4) * 8;
         int texture = -1;
-        for (int i = 0; i < U(b, h + 6); i++) if (BitConverter.ToUInt32(b, sb + i * 12) == 0x115306be) texture = b[sb + i * 12 + 8];
+        for (int i = 0; i < U(b, h + 6); i++) if (BitConverter.ToUInt32(b, sb + i * 12) == sampler) texture = b[sb + i * 12 + 8];
         if (texture < 0 || texture >= b[12]) throw new InvalidDataException("Overlay material has no diffuse sampler.");
         byte[] text = Encoding.UTF8.GetBytes(path + '\0');
         using var output = new MemoryStream(); output.Write(b.AsSpan(0, start + length)); output.Write(text); output.Write(b.AsSpan(start + length));

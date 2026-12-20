@@ -18,7 +18,7 @@ public sealed partial class Plugin
         var options=book.Miqote;
         var preset=book.Assignments.GetValueOrDefault(source) is {} id?book.Items.GetValueOrDefault(id):null;
         bool ears=options.ReplacementEars&&AppearanceTarget.Includes(options.EarCollections,source);
-        return JsonSerializer.Serialize(new {source,inputRevision,wardrobeRevision,body,bodyDataRevision,
+        return JsonSerializer.Serialize(new {source,skin=SkinStamp(),inputRevision,profiles.BakeLocalSkin,bakedPreview,wardrobeRevision,body,bodyDataRevision,
             ready=appearance!=null,customiseCatalogueRevision,preset,
             tails=AppearanceTarget.Includes(options.TailCollections,source),ears,tips=ears&&(preset?.HighlightTips??options.HighlightTips)});
     }
@@ -27,7 +27,7 @@ public sealed partial class Plugin
         if(inputCheck is {IsCompleted:true} check)
         {
             inputCheck=null;
-            if(check.GetAwaiter().GetResult()){inputRevision++;nativeJobs.Clear();nativeInputs=new();previewPlan=null;}
+            if(check.GetAwaiter().GetResult()){nextSkinCheck=0;dirtySkin=observedBakedKey;inputRevision++;nativeJobs.Clear();nativeInputs=new();previewPlan=null;}
         }
         if(inputCheck!=null||nativeInputs.Empty||Environment.TickCount64<nextInputCheck)return;
         nextInputCheck=Environment.TickCount64+5000;
@@ -35,8 +35,8 @@ public sealed partial class Plugin
         var token=downloadLifetime.Token;
         inputCheck=background.Track(Task.Run(()=>inputs.Changed(token),token));
     }
-    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Shapes,p.Value.Physics,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
-    private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Session=wardrobeSession,Revision=NativeWardrobeRevision,Ready=appearance!=null,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,CollectionTargets=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
+    private string NativeWardrobeRevision=>JsonSerializer.Serialize(new{Ready=appearance!=null,profiles.BakeLocalSkin,bakedPreview,Global=profiles.Presets.Miqote,profiles.Presets.Assignments,CustomiseCatalogue=customiseCatalogueRevision,Presets=profiles.Presets.Items.Select(p=>new{p.Key,p.Value.Body,p.Value.Shapes,p.Value.Physics,p.Value.Nails,p.Value.Overlays,p.Value.OverlayOrder,p.Value.HighlightTips,GeometryMorph=p.Value.Customise?.Revision})});
+    private string AppearanceCapabilities()=>JsonSerializer.Serialize(new{Version=1,Session=wardrobeSession,Revision=NativeWardrobeRevision,Ready=appearance!=null,SkinBaking=profiles.BakeLocalSkin,Overlays=true,OverlayLists=true,PerPresetEarTips=true,GlobalScopes=true,CollectionTargets=true,VanillaEarTufts=false,VanillaHighlightTips=false,ReplacementEarringFitting=false,TattooArtwork=appearance?.Manifest.Overlays.Any(d=>d.Id!="clan-marks")==true,MultiColorOverlays=true});
     private string WardrobeOverlayCatalogue(string json)
     {
         var definitions=appearance?.Manifest.Overlays.Select(d=>new{d.Id,d.Name,Colors=d.ColorChoices,Channels=d.ColorChannels,Defaults=d.CustomDefaults,SupportsCustom=d.Method==OverlayMethod.Shader,d.Author,d.Website}).ToArray();
@@ -121,12 +121,16 @@ public sealed partial class Plugin
     // Resolve clean inputs with only our native overlays suspended. No collection
     // settings are edited and no redraw occurs while these inputs are captured.
     private sealed class AppearancePreparingException():Exception("Preparing appearance resources…");
+    private sealed class NativeFiles:Dictionary<string,string>
+    {
+        internal readonly Dictionary<string,string> Textures=[];
+    }
     private readonly Dictionary<string,Task<Dictionary<string,string>>> nativeJobs=[];
-    private Dictionary<string,string> NativeWardrobeFiles(Guid source,AetherPreset preset,IReadOnlyDictionary<string,string>? bodyFiles=null,Dictionary<string,string>? cleanInputs=null)
+    private Dictionary<string,string> NativeWardrobeFiles(Guid source,AetherPreset preset,IReadOnlyDictionary<string,string>? bodyFiles=null,Dictionary<string,string>? cleanInputs=null,SkinLook? bake=null)
     {
         var assets=appearance??throw new InvalidDataException("Aetherform appearance assets are still loading.");
         var options=profiles.Presets.Miqote;
-        var result=new Dictionary<string,string>();
+        var result=new NativeFiles();
         Dictionary<string,string> BuildNative()
         {
             string[] candidates=assets.Manifest.OverlayMaterials.Concat(UsesPores(preset)?FaceMaterials():faceMaterials??[]).Concat(assets.Manifest.Overlays.SelectMany(d=>d.TextureOptions.Values.SelectMany(o=>o.Keys)))
@@ -147,11 +151,18 @@ public sealed partial class Plugin
             var previous=cleanInputs!=null?new HashSet<string>():appearancePublished.GetValueOrDefault(source)?.Keys.ToHashSet()??[];
             string modRoot=ModRoot();
             string jobKey=AppearanceAssets.Hash(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{
-                source,preparing=cleanInputs!=null,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision,previous=previous.Order(),modRoot,body,inputRevision})));
+                source,bakeKey=bake==null?"":JsonSerializer.Serialize(bake,new JsonSerializerOptions{IncludeFields=true}),preparing=cleanInputs!=null,Preset=preset.Revision,options,Paths=resolvedPaths,Body=bodySnapshot,wardrobeRevision,previous=previous.Order(),modRoot,body,inputRevision})));
             if(nativeJobs.TryGetValue(jobKey,out var ready))
             {
                 if(!ready.IsCompleted)throw new AppearancePreparingException();
-                if(ready.IsCompletedSuccessfully)return new Dictionary<string,string>(ready.Result);
+                if(ready.IsCompletedSuccessfully)
+                {
+                    var copy=new NativeFiles();
+                    foreach(var row in ready.Result)copy[row.Key]=row.Value;
+                    if(ready.Result is NativeFiles files)
+                        foreach(var row in files.Textures)copy.Textures[row.Key]=row.Value;
+                    return copy;
+                }
                 nativeJobs.Remove(jobKey);
                 ready.GetAwaiter().GetResult();
             }
@@ -172,7 +183,11 @@ public sealed partial class Plugin
                 token.ThrowIfCancellationRequested();
                 if(captured.TryGetValue(game,out var cached))return cached;
                 if(game=="shader/sm5/shpk/skin.shpk")return captured[game]=ReadGameFile(game);
+                if(!bodySnapshot.ContainsKey(game)&&!resolvedPaths.ContainsKey(game)&&bake!=null)
+                    return BakeInput(source,game,inputs,token,result.Textures);
                 string path=bodySnapshot.TryGetValue(game,out var bodyPath)?bodyPath:resolvedPaths[game];
+                if(bake!=null&&!bodySnapshot.ContainsKey(game)&&game.EndsWith(".mtrl",StringComparison.OrdinalIgnoreCase))
+                    result.Textures[game]=path;
                 if(Path.IsPathFullyQualified(path))inputs.Observe(path);
                 return captured[game]=Path.IsPathFullyQualified(path)?File.ReadAllBytes(path):ReadGameFile(path);
             }
@@ -185,7 +200,7 @@ public sealed partial class Plugin
             {
                 foreach(var game in faces)Read(game);
             }
-            foreach(var pair in assets.Overlays(preset.Overlays,Read,OverlayList.Rows(preset)))result[pair.Key]=pair.Value;
+            foreach(var pair in assets.Overlays(preset.Overlays,Read,OverlayList.Rows(preset),bake,token))result[pair.Key]=pair.Value;
             if(UsesPores(preset))ApplyPores(assets,result,captured);
             if(AppearanceTarget.Includes(options.TailCollections,source))foreach(var pair in assets.Files(assets.Manifest.Tails))result[pair.Key]=pair.Value;
             if(AppearanceTarget.Includes(options.EarCollections,source)&&options.ReplacementEars)
