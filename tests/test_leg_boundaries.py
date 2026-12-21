@@ -7,10 +7,17 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime' / 'shapes'))
-from leg_boundaries import bare, replacement
+from leg_boundaries import arm_distances, bare, replacement
 
 
 class LegBoundaries(unittest.TestCase):
+    def test_sleeve_planes_are_mirrored_and_exclude_waist(self):
+        points = np.array([[110., 1030., 0.], [350., 1200., 0.], [530., 1100., 0.]])
+        for layout in ('female', 'standard'):
+            d = arm_distances(points, layout)
+            np.testing.assert_allclose(d, arm_distances(points * [-1,1,1], layout))
+            np.testing.assert_array_equal(d < 0, [[False, False], [True, False], [True, True]])
+
     def test_bare_and_replaced(self):
         for layout in ('female', 'standard'):
             with self.subTest(layout=layout), tempfile.TemporaryDirectory() as folder:

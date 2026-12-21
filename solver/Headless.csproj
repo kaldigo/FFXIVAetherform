@@ -15,6 +15,9 @@
     <RuntimeModule Include="../runtime/refit/clean_reference.py" />
     <RuntimeModule Include="../runtime/refit/compare_af_bases.py" />
     <RuntimeModule Include="../runtime/refit/garment_pipeline.py" />
+    <RuntimeModule Include="../runtime/refit/gap_trial.py" />
+    <RuntimeModule Include="../runtime/refit/shared_reconstruction.py" />
+    <RuntimeModule Include="../runtime/refit/garment_boundary_spacing.py" />
     <RuntimeModule Include="../runtime/refit/garment_topology.py" />
     <RuntimeModule Include="../runtime/refit/mesh_crossings.py" />
     <RuntimeModule Include="../runtime/refit/reconstruct_normal_map.py" />
@@ -24,11 +27,16 @@
     <RuntimeModule Include="../runtime/refit/reference_surface.py" />
     <RuntimeModule Include="../runtime/refit/runtime_v4.py" />
     <RuntimeModule Include="../runtime/refit/uv_clearance.py" />
+    <RuntimeModule Include="../runtime/refit/uv_fitting_skin.py" />
+    <RuntimeModule Include="../runtime/refit/v4_relationships.py" />
     <RuntimeModule Include="../runtime/refit/v4_attachments.py" />
     <RuntimeModule Include="../runtime/refit/v4_adaptive_source.py" />
     <RuntimeModule Include="../runtime/refit/v4_local_contact.py" />
+    <RuntimeModule Include="../runtime/refit/v4_movement.py" />
     <RuntimeModule Include="../runtime/refit/v4_movement_export.py" />
     <RuntimeModule Include="../runtime/refit/v4_ring_fit.py" />
+    <RuntimeModule Include="../runtime/refit/v4_source_contours.py" />
+    <RuntimeModule Include="../runtime/refit/v4_quality.py" />
     <RuntimeModule Include="../runtime/refit/v4_ring_contact.py" />
     <RuntimeModule Include="../runtime/refit/v4_shared_drape.py" />
     <EmbeddedResource Include="@(RuntimeModule)" LogicalName="Aetherform.shape.%(Filename)%(Extension)" />

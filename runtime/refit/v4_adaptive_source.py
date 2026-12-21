@@ -33,6 +33,26 @@ def native_reference(snapshot, materials):
             fields[key].extend(value)
     result = {key: np.asarray(value) for key, value in fields.items()}
     result.update(face_domains(header, meshes), boneNames=np.asarray(bones), sourceModelHash=np.asarray(header['sha256']))
+    # Count every active shape separately, including multiple shapes
+    # referencing the same native corner. The writer has one global table.
+    tables = header['tables']
+    counts = []
+    for mesh in meshes:
+        masks = np.zeros((mesh['indexCount']//3, 8), dtype=np.int32)
+        for shape in tables['Shapes']:
+            start = shape['ShapeMeshStartIndex'][0]
+            for entry in tables['ShapeMeshes'][start:start+shape['ShapeMeshCount'][0]]:
+                if entry['MeshIndexOffset'] != mesh['startIndex']:
+                    continue
+                offset = entry['ShapeValueOffset']
+                values = tables['ShapeValues'][offset:offset+entry['ShapeValueCount']]
+                idx = np.array([v['BaseIndicesIndex'] for v in values],dtype=int)
+                touched = np.zeros(len(masks),dtype=np.int32)
+                np.bitwise_or.at(touched,idx//3,1<<(idx%3))
+                faces = np.flatnonzero(touched)
+                masks[faces,touched[faces]] += 1
+        counts.append(masks)
+    result['shapeMasks'] = np.vstack(counts)
     result["sharedReverseFaces"] = np.array(True)
     return result
 
@@ -87,6 +107,19 @@ def body_guide(vertices, guide, source_body, target_body):
     return local_outward_guide(vertices, guide, source_body, target_body)[0] if near_chest.any() else guide
 
 
+def shape_pressure(reference, parent, bary):
+    masks = reference.get('shapeMasks')
+    if masks is None:
+        return 0, np.empty(0, int)
+    active = np.flatnonzero(masks.sum(axis=1)[parent])
+    if not len(active):
+        return 0, np.empty(0, int)
+    bits = (bary[active] > 1.e-10).astype(int) @ np.array([1,2,4])
+    cost = ((np.arange(8)[:,None] & np.arange(8)) != 0).astype(int)
+    usage = (masks[parent[active]] @ cost)
+    return int(np.take_along_axis(usage,bits,axis=1).sum()), np.unique(parent[active])
+
+
 def initial_mesh(reference, labels, source_body, near_body_edge, waist=None):
     # Evaluate density on the original shading sheets. An interior edge
     # with two render sides must not count as a four-way garment join.
@@ -125,14 +158,20 @@ def initial_mesh(reference, labels, source_body, near_body_edge, waist=None):
         if split.pins:
             vertices,triangles,parent,bary=split_control(split,vertices,triangles)
             locked=waist.segments
+    locked = protect_slivers(vertices,triangles,locked)
+    proxy = proxy_vertices(reference,triangles) if bary is None else None
     scale=np.ones(len(limits))
     mesh=reference['sourceMesh']
     shaped=reference['sourceShapeFace']>=0
     for iteration in range(4):
-        p,t,i,b=refine(vertices,triangles,(limits*scale)[parent],shared_faces=True,locked_edges=locked)
+        p,t,i,b,reference["commonIds"]=common_refine(vertices,triangles,(limits*scale)[parent],proxy,locked)
         faces=parent[i]
         if iteration==3:break
         changed=False
+        total, affected = shape_pressure(reference,faces,b if bary is None else b @ bary[i])
+        if total > 62000:
+            scale[affected] *= np.sqrt(total/60000.)*1.05
+            changed = True
         for mid in np.unique(mesh):
             native=mesh==mid
             if skin[native].all():continue
@@ -157,6 +196,10 @@ def check_ring_clearance(control, labels, source_body, target_body, rings, refin
     guide = body_guide(vertices, guide, source_body, target_body)
     first_fit = arap(vertices, triangles, guide, positional_pairs(vertices, vertices), pins=waist.driver() if waist else None)[0]
     cloth = np.flatnonzero(labels[parent] != 'skin')
+    if not len(cloth):
+        return cloth, dict(cloth_probes=0, source_clearance_eligible=0, newly_clipping_probes=0,
+                           deepest_new_probe_mm=0., body_clearance_faces_selected=0,
+                           working_faces_selected=0, distinct_native_faces=0)
     first = face_probes(vertices, triangles[cloth], SAMPLES)
     moved = face_probes(first_fit, triangles[cloth], SAMPLES)
     source_signed = vanilla.classify(first, record=True)[0]
@@ -180,15 +223,54 @@ def check_ring_clearance(control, labels, source_body, target_body, rings, refin
     return body_selected, report
 
 
+def protect_slivers(vertices, triangles, locked):
+    """Do not amplify native edges smaller than one model-coordinate ULP."""
+    xyz = vertices[triangles]
+    length = np.linalg.norm(xyz-xyz[:,[1,2,0]],axis=2)
+    tiny = (length.min(axis=1) < .00012) & (length.min(axis=1) > 0.)
+    if not tiny.any():
+        return locked
+    faces = triangles[tiny]
+    edges = faces[:,[[0,1],[1,2],[2,0]]].reshape(-1,2)
+    if locked is not None:
+        edges = np.vstack((edges,locked))
+    return np.unique(np.sort(edges,axis=1),axis=0)
+
+
 def local_refinement(control, selected, refinement_edge, waist=None):
     position, triangles, source_faces, source_barycentric = control
     if not len(selected):
         return control
     edges = np.full(len(triangles), np.inf)
     edges[selected] = refinement_edge
-    refined_points, refined_triangles, parent, barycentric = refine(position, triangles, edges, shared_faces=True, locked_edges=waist.segments if waist else None)
+    refined_points, refined_triangles, parent, barycentric = refine(position, triangles, edges, shared_faces=True, locked_edges=protect_slivers(position,triangles,waist.segments if waist else None))
     return (refined_points, refined_triangles, source_faces[parent],
             barycentric @ source_barycentric[parent])
+
+
+def compact_owners(owners, retained):
+    """Re-elect a live representative even if the old owner was discarded."""
+    if owners is None:
+        return None
+    groups = owners[retained]
+    first = np.full(len(owners), len(retained), dtype=np.int64)
+    np.minimum.at(first, groups, np.arange(len(retained)))
+    return first[groups]
+
+
+def draw_pressure(mesh, shaped, parents, triangles):
+    # The clearance pass can refine a draw long after initial_mesh budgeted
+    # it. Count both sides of shared reverse faces and their morph copies.
+    domains = mesh[parents]
+    morph = shaped[parents]
+    for mid in np.flatnonzero(np.bincount(domains) > 26000):
+        draw = domains == mid
+        copies = draw & morph
+        def budget(mask):
+            return max(len(np.unique(triangles[mask])), mask.sum() / 2.)
+        pressure = (budget(draw) + budget(copies)) / 54000.
+        if pressure > 1.:
+            yield mid, pressure
 
 
 def build_control(reference, zones, atlas, rings, waist=None):
@@ -213,14 +295,27 @@ def build_control(reference, zones, atlas, rings, waist=None):
     source_body = atlas["mappedPosition"][faces]
     target_body = atlas["targetPosition"][faces]
     reference["reverseSheets"] = sheets
+    reference["clothReverseEligible"] = ~np.isin(labels, ("skin", "inactive"))
     initial, scale = initial_mesh(reference, labels, atlas["vanilla"].triangles, near_body_edge=10., waist=waist)
     if np.any(labels=='inactive'):
         p,t,parent,bc=initial
         active=labels[parent]!='inactive'
         if not active.any():raise ValueError('No renderable source faces')
         ids=np.unique(t[active])
-        if len(ids)!=len(p):raise ValueError('Isolated non-rendering source vertex')
+        if len(ids)!=len(p):
+            # A vertex used only by zero-area primitives has no active rows.
+            # Compact working addresses, keeping native face IDs unchanged.
+            remap = np.full(len(p),-1,dtype=int)
+            remap[ids] = np.arange(len(ids))
+            if waist is not None:
+                if (remap[waist.ids] < 0).any() or (remap[waist.segments] < 0).any():
+                    raise ValueError('Non-rendering source contains a waist anchor')
+                waist.ids = remap[waist.ids]
+                waist.segments = remap[waist.segments]
+            reference["commonIds"] = compact_owners(reference["commonIds"], ids)
+            p,t = p[ids],remap[t]
         initial=p,t[active],parent[active],bc[active]
+    ids0=reference.pop("commonIds")
     selected, audit = check_ring_clearance(initial, labels, source_body, target_body, rings, 8., waist, atlas["vanilla"], contact_surface(atlas))
     # The clearance-driven pass can double shape-bearing triangles even
     # when the initial subdivision fits. Replan only those draws, before
@@ -230,16 +325,35 @@ def build_control(reference, zones, atlas, rings, waist=None):
     max_triangles=(np.iinfo(np.uint16).max+1)//3
     requested=initial[2][selected]
     for attempt in range(5):
-        positions, triangles, parents, barycentrics = local_refinement(
-            initial, selected, 8.*scale[requested], waist)
+        # Budget the actual shared subdivision, including linked reverse faces.
+        if ids0 is not None and len(selected):
+            pts, tr, par, bc = initial
+            edges = np.full(len(tr), np.inf)
+            edges[selected] = 8.*scale[requested]
+            locks = protect_slivers(pts, tr, waist.segments if waist else None)
+            positions, triangles, i, b, refined_ids = common_refine(pts, tr, edges, ids0, locks)
+            parents, barycentrics = par[i], b @ bc[i]
+        else:
+            refined_ids = ids0
+            positions, triangles, parents, barycentrics = local_refinement(
+                initial, selected, 8.*scale[requested], waist)
         counts=np.bincount(mesh[parents[shaped[parents]]])
         over=np.flatnonzero(counts>max_triangles)
-        if not len(over) or attempt==4:
+        total, affected = shape_pressure(reference,parents,barycentrics)
+        pressure = dict(draw_pressure(mesh, shaped, parents, triangles))
+        if (not pressure and not len(over) and total <= 64000) or attempt==4:
             break
+        if total > 64000:
+            scale[affected] *= np.sqrt(total/62000.)*1.08
         for mid in over:
-            scale[mesh==mid]*=max(1.12,np.sqrt(counts[mid]/max_triangles)*1.08)
+            pressure[mid] = max(pressure.get(mid, 1.), counts[mid]/max_triangles)
+        for mid, ratio in pressure.items():
+            scale[mesh == mid] *= max(1.12, np.sqrt(ratio)*1.08)
+    audit['shape_table_estimate']=total
     audit['largest_budget_scale']=float(scale.max())
     audit['largest_shape_domain']=int(counts.max(initial=0))
+    if ids0 is not None:
+        reference["commonIds"] = refined_ids
     if not np.allclose(positions[triangles], barycentrics @ reference["sourcePosition"][parents],
                        rtol=0, atol=.001):
         raise ValueError("Adaptively refined mesh has inconsistent native addresses")
@@ -247,7 +361,7 @@ def build_control(reference, zones, atlas, rings, waist=None):
                 sourceBarycentric=barycentrics), sheets, audit
 
 
-def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None, waist=None, strict_reverse=False):
+def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None, waist=None, strict_reverse=False, relationships=None):
     """Run adaptive tessellation and neutral reconstruction on one runtime source."""
     output = Path(output)
     prepared = output / "prepared"
@@ -257,7 +371,8 @@ def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None
     # Pairing uses only the native geometry and zones. Resolve it before
     # refinement and reuse the same candidates for the driver support check.
     from v4_shared_drape import find_pairs
-    drape_pairs = find_pairs(reference["sourcePosition"], zones)
+    drape_pairs = (relationships.drape_pairs(reference["sourcePosition"], zones) if relationships is not None
+                   else find_pairs(reference["sourcePosition"], zones))
     # Only close linings are ambiguous with reverse copies. Leave ordinary
     # hanging layers with a real offset on their original topology policy.
     if drape_pairs and drape_pairs[0]["p95_attachment_distance_mm"] <= 3.:
@@ -266,12 +381,12 @@ def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None
                                                len(drape_pairs)])
     reference["strictReverse"] = np.array(strict_reverse)
     control, sheets, audit = build_control(reference, zones, atlas, rings, waist)
+    if relationships is not None:
+        relationships.validate_source(sheets)
     panel = None
     if panels is not None:
         from shared_panel import detect
         panel = detect({**reference, **control}, zones)
-        if panel is not None:
-            panels.append(panel)
     reference_path = prepared / "source-reference.npz"
     control_path = prepared / "control.npz"
     np.savez(reference_path, **reference)
@@ -290,7 +405,74 @@ def prepare_source(snapshot, assets, zones, atlas, rings, output, *, panels=None
     lining, _ = build_witnesses(control["position"], control["triangles"], control["sourceFace"],
                                reference["sourcePosition"], zones)
     adjust = partial(adjust_lining, cloth_witnesses=lining) if lining is not None else None
-    reconstruct(reference_path, control_path, analysis_path, snapshot, assets,
-                output / "reconstruction", normal_input="neutral", preserve_source_clearance=True,
-                adjust_lining=adjust, panel=panel)
+    from shared_reconstruction import select_reconstruction
+
+    def solve(folder, active_panel, shared):
+        return reconstruct(reference_path, control_path, analysis_path, snapshot, assets,
+                           folder, normal_input="neutral", preserve_source_clearance=True,
+                           adjust_lining=adjust, panel=active_panel, shared_layers=shared)
+
+    panel = select_reconstruction(output, solve, panel, control["position"], features["skinFace"])
+    if panel is not None:
+        panels.append(panel)
     return audit
+
+def twins(ref):
+    from garment_topology import opposite_faces
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    v=ref['sourcePosition']; valid=ref['clothReverseEligible']
+    p=v.reshape(-1,3); edges=cKDTree(p).query_pairs(.006,output_type='ndarray')
+    _,ids=connected_components(coo_matrix((np.ones(len(edges)),edges.T),shape=(len(p),)*2),directed=False)
+    keys=ids.reshape(-1,3)
+    a,b,order=opposite_faces(keys,np.zeros(len(v),int))
+    delta=v[a[:,None],order[a]]-v[b[:,None],order[b]]
+    span=np.linalg.norm(delta,axis=2).max(1)
+    length=np.linalg.norm(v[a]-v[a][:,[1,2,0]],axis=2).min(1)
+    n=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0])
+    n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-10)
+    use=valid[a]&valid[b]&(span<=np.minimum(.006,.001*length))&((n[a]*n[b]).sum(1)<-.999)
+    a,b=a[use],b[use]
+    # Require an adjacent reverse pair, not an isolated close triangle.
+    e=np.sort(keys[a][:,[[0,1],[1,2],[2,0]]],axis=2)
+    _,inv,cnt=np.unique(e.reshape(-1,2),axis=0,return_inverse=True,return_counts=True)
+    use=(cnt[inv].reshape(-1,3)==2).any(1)
+    a,b=a[use],b[use]
+    return a,b,order
+
+def proxy_vertices(ref,t):
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    a,b,order=twins(ref)
+    L=t[a[:,None],order[a]].ravel();R=t[b[:,None],order[b]].ravel()
+    N=t.max()+1
+    _,labels=connected_components(coo_matrix((np.ones(len(L)),(L,R)),shape=(N,N)),directed=False)
+    owner=np.full(N,N);np.minimum.at(owner,labels,np.arange(N))
+    ids=owner[labels]
+    # Never collapse a native triangle through a chain of reverse matches.
+    if np.any((np.diff(np.sort(ids[t],axis=1),axis=1)==0).any(1)&(np.diff(np.sort(t,axis=1),axis=1)>0).all(1)):
+        return None
+    print("Matched reverse faces",len(a),"shared knots",np.sum(ids!=np.arange(N)),flush=True)
+    return ids
+
+def common_refine(v,t,limit,proxy,locks):
+    if proxy is None:
+        return (*refine(v,t,limit,shared_faces=True,locked_edges=locks),None)
+    # Refine on shared addresses, then expand using actual per-layer corner IDs.
+    pv,pt,par,bc=refine(v,proxy[t],limit,shared_faces=True,locked_edges=proxy[locks] if locks is not None else None)
+    orig=np.repeat(t[par],3,axis=0);weights=bc.reshape(-1,3)
+    ids=np.where(weights>0,orig,-1)
+    # Shared intermediate edges have the same supporting vertex ids.
+    key=np.column_stack((pt.ravel(),np.sort(ids,axis=1)))
+    _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True)
+    inv=inv.ravel()
+    native=(weights[first].max(1)==1)
+    out=np.empty(len(first),int)
+    out[native]=ids[first[native]].max(1)
+    out[~native]=len(v)+np.arange((~native).sum())
+    pts=np.vstack((v,np.einsum('ni,nij->nj',weights[first[~native]],v[orig[first[~native]]])))
+    tri=out[inv].reshape(-1,3)
+    owner=np.full(len(pv),len(pts));np.minimum.at(owner,pt.ravel(),tri.ravel())
+    labels=np.arange(len(pts));labels[tri]=owner[pt]
+    return pts,tri,par,bc,labels

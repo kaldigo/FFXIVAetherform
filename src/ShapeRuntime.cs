@@ -152,6 +152,8 @@ internal sealed partial class ShapeRuntime
                 // Keep the solver chart stable. Only the in-game draw needs EQP cuts.
                 Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(result,"visible_dwn.mdl"),
                     ShapeModel.Build(template,Path.Combine(result,"_dwn"),visibleLegs:true));
+                Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(result,"visible_top.mdl"),
+                    ShapeModel.Build(template,Path.Combine(result,"_top"),visibleArms:true));
                 Directory.Move(result,destination);
                 if(combined)Directory.Move(motionResult,physics);
             }
@@ -172,7 +174,7 @@ internal sealed partial class ShapeRuntime
             string code=layout=="female"?"0201":layout=="highlander"?"0301":"0101";
             foreach(string set in new[]{"0000","0279"})
                 foreach(string slot in new[]{"_top","_dwn"})
-                    files[$"chara/equipment/e{set}/model/c{code}e{set}{slot}.mdl"]=Path.Combine(output,slot=="_dwn"?"visible_dwn.mdl":slot+".mdl");
+                    files[$"chara/equipment/e{set}/model/c{code}e{set}{slot}.mdl"]=Path.Combine(output,"visible"+slot+".mdl");
             if(files.Values.Any(x=>!File.Exists(x)))throw new IOException("Incomplete shape installation");
             Status="Shape ready.";
             return files;

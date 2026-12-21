@@ -101,7 +101,35 @@ def samples_for(ids, rest, triangles, source):
     return rows
 
 
-def clearance(rest, tri, guide, position, seams, contour, samples, target, weld, pins=None):
+def limit_folds(previous, candidate, tri, axes, weld):
+    """Backtrack only the folded part of a clearance step, including seam copies."""
+    def signed(x):
+        return np.einsum('ij,ij->i',axes,face_cross(x,tri))
+    height = signed(previous)
+    valid = height > 1.e-9
+    delta = candidate - previous
+    weights = np.ones(len(previous))
+    group = np.zeros(len(previous),dtype=int)
+    group[tri.ravel()] = weld.ravel()
+    result = candidate
+    for _ in range(12):
+        bad = valid & (signed(result) < .04*height)
+        if not bad.any():
+            break
+        # Reduce the step over a two-ring neighbourhood. Coincident seam
+        # copies must use exactly the same fraction of the proposed move.
+        influence = np.zeros(int(group.max())+1)
+        influence[weld[bad]] = 1.
+        for _ in range(2):
+            value = .55*influence[weld].max(axis=1)
+            for k in range(3):
+                np.maximum.at(influence,weld[:,k],value)
+        weights *= 1.-.55*influence[group]
+        result = previous+weights[:,None]*delta
+    return result
+
+
+def clearance(rest, tri, guide, position, seams, contour, samples, target, weld, pins=None, protect_folds=False):
     source_normals, body_normals = normals(rest[tri]), normals(target)
     held = np.zeros(samples.shape[0], dtype=bool)
     layer, orientation = np.empty((0, 2), dtype=int), np.empty(0, dtype=int)
@@ -128,6 +156,9 @@ def clearance(rest, tri, guide, position, seams, contour, samples, target, weld,
                     orientation_contacts(orientation, position, source_normals, tri))
         system = (sparse.vstack([c[0] for c in contacts], format='csr'),
                   np.vstack([c[1] for c in contacts]), np.concatenate([c[2] for c in contacts]))
+        previous = position
         position, _, _ = arap(rest, tri, guide, seams, pins=pins, contour=contour,
                               contact=system, initial=position, iterations=24)
+        if protect_folds:
+            position = limit_folds(previous, position, tri, source_normals, weld)
     return position, rounds

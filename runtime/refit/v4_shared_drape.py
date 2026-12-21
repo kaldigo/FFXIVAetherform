@@ -311,6 +311,14 @@ class SharedPanel:
             if eligible.any():
                 _, face, bary[eligible] = closest_surface(flat[self.followers[eligible]], flat[host])
                 rotation_vertices[eligible] = reduction[host[face]]
+                if mesh.get('ringMatch',False) and mesh.get('commonIds') is not None:
+                    ids=mesh['commonIds']
+                    owner=np.full(len(flat),len(flat))
+                    np.minimum.at(owner,ids[host.ravel()],host.ravel())
+                    hit=owner[ids[self.followers]]
+                    exact=eligible&(hit<len(flat))
+                    rotation_vertices[exact]=reduction[hit[exact],None]
+                    bary[exact]=(1.,0.,0.)
                 claimed[eligible] = True
         if not claimed.all():
             raise ValueError('A follower vertex has no shared hanging sheet')
@@ -478,12 +486,31 @@ def diverging(rounds, face_count):
 
 
 def contact_pass(pair, initial, reference, rest, weld, samples, body, limit, update):
+    """Keep normal contact behaviour unless the driver stalls or folds."""
+    args = pair, initial, reference, rest, weld, samples, body, limit, update
+    try:
+        if len(oriented_faces(pair.emit(initial),pair.triangles,normals(rest[pair.triangles]))) > .01*len(pair.triangles):
+            raise DivergentContact('Initial fold')
+        return _contact_pass(*args, protected=False)
+    except DivergentContact:
+        return _contact_pass(*args, protected=True)
+
+
+def _contact_pass(pair, initial, reference, rest, weld, samples, body, limit, update, *, protected):
     driver = initial
     rounds = []
     body_normals = normals(body)
     source_normals = normals(rest[pair.triangles])
     held = dict(axes={}, body=np.zeros(samples.shape[0], dtype=bool), layers=np.empty((0, 2), dtype=int),
                 orientation=np.empty(0, dtype=int))
+    from v4_ring_contact import limit_folds
+    # Limit motion on the driver. Its follower offsets must still be
+    # evaluated together on every proposed step.
+    active = pair.active_faces
+    def bounded(previous, trial):
+        return limit_folds(previous, trial, pair.driver_triangles, source_normals[active], weld[active])
+    if protected and len(oriented_faces(pair.emit(initial),pair.triangles,source_normals)) > 24:
+        driver = bounded(reference[pair.active_vertices], initial)
     for _ in range(limit):
         stats, rows = corrections(pair, driver, pair.emit(driver), reference, rest, weld, samples,
                                   body, body_normals, source_normals, held)
@@ -493,7 +520,27 @@ def contact_pass(pair, initial, reference, rest, weld, samples, body, limit, upd
             raise DivergentContact(str(stats))
         if rows is None or not rows[0].shape[0]:
             break
-        driver = update(driver, rows)
+        trial = update(driver, rows)
+        if protected and len(oriented_faces(pair.emit(trial),pair.triangles,source_normals)) > max(24,stats['orientation_flags']+8):
+            trial = bounded(driver, trial)
+        # A large linearised contact correction can invert a follower
+        # through its carrier. Limit the step on the emitted triangles,
+        # never interpolate the follower independently of the driver.
+        allowance = max(24, len(pair.triangles)//1000, stats['orientation_flags']+16 if protected else stats['orientation_flags']*2)
+        for attempt in range(7):
+            inverted = len(oriented_faces(pair.emit(trial),pair.triangles,source_normals))
+            if inverted <= allowance:
+                break
+            trial = .5*(driver+trial)
+        else:
+            break
+        if attempt:
+            stats['accepted_step'] = 2.**-attempt
+        if not protected and (inverted > .01*len(pair.triangles) or (
+                attempt >= 2 and stats['body_overlap'] > .25*rounds[0]['body_overlap']
+                and sum(z.get('accepted_step',1.) <= .25 for z in rounds) >= 2)):
+            raise DivergentContact('Contact folded the driver or stalled on a small step')
+        driver = trial
     return driver, rounds
 
 
@@ -667,6 +714,46 @@ def carry_independent(mesh, zones, analysis, hanging, assembly, baseline, propos
 
 
 
+def soften_free_span(mesh, proposed, region, fixed, target):
+    """Smooth excess displacement of a loose panel, retaining source pleats."""
+    rest = mesh['position']
+    active = np.asarray(region, bool).copy()
+    active[fixed] = False
+    active &= np.linalg.norm(proposed-rest,axis=1)>1.e-5
+    ids = np.flatnonzero(active)
+    if not len(ids) or np.ptp(rest[ids,1]) < 160. or np.prod(np.ptp(rest,axis=0)/36.+8.) > 2000000:
+        return proposed
+    # Gate on measured space and keep all changes in the driver before
+    # emitting its lining. Taper through the actual support boundary.
+    room = signed_samples(proposed[ids], target)
+    free = fade((room-6.)/18.)
+    if not free.any():
+        return proposed
+    smooth = coherent_motion(mesh, rest, proposed, np.zeros(len(rest),bool), spacing=36.)
+    radial = rest[ids][:,[0,2]]
+    radial /= np.maximum(1.,np.linalg.norm(radial,axis=1))[:,None]
+    excess = ((proposed[ids]-smooth[ids])[:,[0,2]]*radial).sum(1)
+    held = np.flatnonzero(~active)
+    if len(held):
+        distance = cKDTree(rest[held]).query(rest[ids])[0]
+        free *= fade(distance/42.)
+    amount = free*np.clip(excess*.6, -3., 4.)*fade(np.abs(excess)/5.)
+    if not np.any(amount):
+        return proposed
+    out = proposed.copy()
+    out[np.ix_(ids,[0,2])] -= amount[:,None]*radial
+    return out
+
+
+def unresolved_handoff(rounds, faces):
+    """A large plateau indicates constrained cloth rather than a free span."""
+    if len(rounds) < 3:
+        return False
+    final = rounds[-1]['body_overlap']
+    return (final > max(1., faces*.001, rounds[0]['body_overlap']*.01)
+            and final >= .9*rounds[-3]['body_overlap'])
+
+
 def solve_handoff(**context):
     pair = context['pair']
     mesh = context['mesh']
@@ -700,201 +787,54 @@ def solve_handoff(**context):
         if child <= assembly_zones:
             break
         assembly_zones |= child
-    locked = np.ones(len(rest),bool)
-    locked[pair.active_vertices] = protected
-    carry_independent(mesh,zones,garment,hanging,assembly_zones,baseline,proposed_full,source_body,locked)
-    expanded = list(groups)
-    expanded[index] = {**group,'follower_zones':sorted(assembly_zones-host)}
-    shared=SharedPanel(mesh,zones,True,expanded)
-    outer=shared.active_vertices
-    driver_rest=rest[outer]
-    driver_faces=np.isin(zones[shared.active_faces],sorted(host))
-    host_vertices=np.unique(shared.driver_triangles[driver_faces])
-    host_move=np.isin(np.arange(len(outer)),host_vertices)
     host_faces=np.isin(zones,sorted(host))
     assembly=np.isin(zones,sorted(assembly_zones))
-    skin=np.isin(zones,[x['id'] for x in garment['zones'] if x.get('effectiveModel',x['model'])=='skin'])
-    body_relative=np.isin(zones,[x['id'] for x in garment['zones']
-                                if x.get('effectiveModel',x['model']) in ('skin','body-relative')])
     support=np.concatenate([np.asarray(analysis['zones'][z]['support']['points']) for z in sorted(host)])
     transition=infer_transition(mesh["flatPosition"],triangles[host_faces],source_body,support[:,1])
     if transition is None:
         raise ValueError("No sampled clearance rows for the hanging sheet")
     top,bottom,_=transition
     print('Automatic source handoff', top, bottom, flush=True)
-    at_waist = np.zeros(len(rest),bool)
-    at_waist[triangles[assembly&(rest[triangles,1].max(axis=1)>=top)]]=True
-    at_waist[triangles[body_relative]]=True
-    # Waist constraints on decorative followers must not lock the parent
-    # through the wider rotation stencil. Preserve shared roots and seams.
-    groups_found = garment.get('detectedAssemblies', []) + garment.get('nestedAssemblies', [])
-    accessories = {i for g in groups_found for i in g['members']} & assembly_zones
-    host_mask = at_waist.copy()
-    if accessories:
-        aux = np.isin(zones, sorted(accessories))
-        only = np.setdiff1d(np.unique(triangles[aux]), np.unique(triangles[~aux]))
-        host_mask[np.intersect1d(only, shared.followers)] = False
-    held=keep_driver_stencil(host_mask,shared)
-    original_address=pair.reduction[outer]
-    held|=protected[original_address]
-    for z in host:
-        roots=pair.active_vertices[graph['roots'][z]]
-        addresses=shared.reduction[roots]
-        held[addresses[addresses>=0]]=True
-    seam_op=positional_pairs(driver_rest,mesh['flatPosition'][outer])
-    joined=seam_op.indices.reshape(-1,2)
-    same=np.linalg.norm(driver_rest[joined[:,0]]-driver_rest[joined[:,1]],axis=1)<1e-5
-    side=host_move[joined]
-    anchors=joined[same&(side[:,0]!=side[:,1])]
-    swap=~host_move[anchors[:,0]]
-    anchors[swap]=anchors[swap,::-1]
-    held[anchors.ravel()]=True
-    start=baseline[outer].copy()
-    start[anchors[:,0]]=start[anchors[:,1]]
-    weight=fade((top-driver_rest[:,1])/(top-bottom))
-    host_enabled=host_move&~held
-    proposed=proposed_full[outer].copy()
-    proposed[host_move]=start[host_move]
-    # Carry the displacement at the last held row down each hanging panel.
-    faces = shared.driver_triangles[driver_faces]
-    boundary = faces[host_enabled[faces].any(1) & held[faces].any(1)]
-    anchors_at_edge = np.unique(boundary[held[boundary]])
-    anchors_at_edge = anchors_at_edge[driver_rest[anchors_at_edge,1] >= bottom]
-    supported = raw_full[outer].copy()
-    if len(anchors_at_edge) >= 3:
-        xz = driver_rest[:,[0,2]]
-        dist, idx = cKDTree(xz[anchors_at_edge]).query(xz[host_enabled], k=min(12,len(anchors_at_edge)))
-        kernel = np.exp(-0.5*(dist/22.)**2)
-        shift = start[anchors_at_edge]-supported[anchors_at_edge]
-        carry = (kernel[:,:,None]*shift[idx]).sum(1)/np.maximum(kernel.sum(1)[:,None],1e-12)
-        supported[host_enabled] += carry
-    proposed[host_enabled]+=weight[host_enabled,None]*(supported[host_enabled]-start[host_enabled])
-    proposed[held]=start[held]
-    rimmed,_,rim_vertices=fair_rim(driver_rest,proposed,shared.driver_triangles[driver_faces],host_vertices,held)
-    proposed[host_enabled]+=weight[host_enabled,None]*(rimmed[host_enabled]-proposed[host_enabled])
-    # Keep separate render vertices on a coincident source seam at their
-    # fitted separation by applying one displacement to the whole address.
-    # A fixed copy owns the displacement when a seam touches a held region.
-    addresses=np.c_[mesh['flatPosition'][outer].round(4),driver_rest.round(3)]
-    _,seam_group=np.unique(addresses,axis=0,return_inverse=True)
-    order=np.lexsort((np.arange(len(outer)),~held,seam_group))
-    first=np.r_[True,np.diff(seam_group[order])!=0]
-    owner=order[first][seam_group]
-    proposed=start+(proposed-start)[owner]
-    # Carry new trim from its old offset at the held waist, transitioning to
-    # the source-relative shared binding as it enters the free drape.
-    trim_weight=fade((top-rest[:,1])/(top-bottom))
-    trim_weight[at_waist]=0.
-    residual=baseline-shared.emit(baseline[outer])
-    apply=np.zeros(len(rest))
-    added=np.setdiff1d(shared.followers,pair.followers)
-    apply[added]=1.-trim_weight[added]
-    residual*=apply[:,None]
-
-    round_log=[]
-    target_normal=normals(target_body)
-    native_center=mesh["flatPosition"][triangles[cloth]].mean(axis=1)
-    native_gap=source_body.gap(native_center)
-
-    def emit(q):
-        emitted=shared.emit(q)+residual
-        old=pair.emit(emitted[pair.active_vertices])
-        emitted[pair.followers]=old[pair.followers]
-        return emitted
-
-    candidate=emit(proposed)
-    moved=np.linalg.norm(candidate-baseline,axis=1)
-    centers=candidate[triangles[cloth]].mean(axis=1)
-    near=signed_samples(centers,target_body)<9.
-    inspect=cloth[(near&(native_gap>=-.25))&((moved[triangles[cloth]]>.001).any(axis=1)|assembly[cloth])]
-    samples=samples_for(inspect,mesh["flatPosition"],triangles,source_body)
-    nearby_skin=np.empty(0,dtype=int)
-    if skin.any():
-        skin_points=candidate[triangles[skin]].reshape(-1,3)
-        face_centers=candidate[triangles].mean(axis=1)
-        within=np.all((face_centers>=skin_points.min(axis=0)-35.)&
-                      (face_centers<=skin_points.max(axis=0)+35.),axis=1)
-        nearby_skin=np.flatnonzero(assembly&within)
-
-    # From the start of the handoff downward, give contact corrections longer
-    # support in the hanging direction while preserving the attachment stops.
-    field_points=proposed.copy()
-    down=np.maximum(top-field_points[host_move,1],0.)
-    field_points[host_move,1]+=.55*down
-    basis, shape=grid_for(field_points,held,spacing=32.)
-    allow=(~held)&(host_move|(np.linalg.norm(proposed-start,axis=1)>.001))
-    point_scale=allow.astype(float)
-    point_scale[host_move]*=weight[host_move]
-    basis=(sparse.diags(point_scale)@basis)[owner]
-    retained_body=np.zeros(samples.shape[0],bool)
-    retained_skin=np.empty((0,2),int)
-    driver=proposed.copy()
-    for step in range(5):
-        candidate=emit(driver)
-        _,_,_,hit,direction,gap=surface(samples@candidate,target_body,target_normal)
-        gap += samples.allowed_depth
-        hit -= samples.allowed_depth[:,None]*direction
-        bad=gap<-.1
-        if len(nearby_skin):
-            pairs=new_layer_pairs(candidate,triangles,weld,baseline,rest,nearby_skin)
-            skin_net=pairs[skin[pairs].any(axis=1)&assembly[pairs].any(axis=1)]
-        else:
-            skin_net=np.empty((0,2),int)
-        round_log.append({'body_clip_probes':int(bad.sum()),'deepest_body_probe_mm':float(-gap[bad].min(initial=0.)),
-                          'new_skin_crossings_vs_prefit':len(skin_net)})
-        print('Fresh drape clearance', step+1, round_log[-1], flush=True)
-        if (not bad.any() and not len(skin_net)) or step==4:
-            break
-        retained_body|=gap<.45
-        retained_skin=np.unique(np.vstack((retained_skin,skin_net)),axis=0)
-        body_rows=(samples[retained_body],direction[retained_body],
-                   np.einsum('ij,ij->i',hit[retained_body],direction[retained_body])+.14)
-        skin_rows=layer_contacts(retained_skin,triangles,baseline,rest)
-        discrepancy=candidate-shared.emit(driver)
-        def account(rows):
-            op,axis,minimum=rows
-            return op,axis,minimum-np.einsum('ij,ij->i',op@discrepancy,axis)
-        mapped=shared.mapped_contacts([account(body_rows),account(skin_rows)],driver)
-        updated=project_field(basis,shape,*mapped,proposed)
-        if np.linalg.norm(updated-driver,axis=1).max()<.002:
-            break
-        driver=updated
-    final=emit(driver)
-    if crossing_folds(rest, baseline, final, triangles, weld, zones):
+    # Preserve the fitted driver, including independent free layers. Blend
+    # the coherent support displacement with one common waist transition.
+    region=np.zeros(len(rest),bool)
+    region[triangles[assembly]]=True
+    active=pair.active_vertices
+    mask=region[active]
+    strength=np.ones(len(fitted))
+    strength[mask]=fade((top-rest[active[mask],1])/(top-bottom))
+    anchors=protected.copy()
+    anchors|=mask&(strength<=0)
+    strength[anchors]=0.
+    natural = ordinary
+    if context.get('soften', True):
+        ordinary=soften_free_span(case,ordinary,mask,anchors,target_body)
+    proposed=fitted+strength[:,None]*(ordinary-fitted)
+    emitted=pair.emit(proposed)
+    moving=cloth[(np.linalg.norm(emitted-baseline,axis=1)[triangles[cloth]]>1e-8).any(axis=1)]
+    native=source_body.gap(mesh["flatPosition"][triangles[cloth]].mean(1))
+    current=signed_samples(baseline[triangles[cloth]].mean(1),target_body)
+    near=np.union1d(cloth[(native>=-.25)&(current<1.3)],moving[signed_samples(emitted[triangles[moving]].mean(1),target_body)<3.])
+    samples=samples_for(near,mesh['flatPosition'],triangles,source_body)
+    basis,shape=grid_for(fitted,anchors)
+    basis=sparse.diags(strength)@basis
+    def update(_,rows):
+        return project_field(basis,shape,*rows,proposed)
+    final,rounds=contact_pass(pair,proposed,baseline,rest,weld,samples,target_body,6,update)
+    # Evaluate clearance on the original driver if the smoothed field
+    # has stalled. Recompute its samples, including follower bindings.
+    if ordinary is not natural and unresolved_handoff(rounds,len(triangles)):
+        original = solve_handoff(**dict(context, soften=False))
+        original[2]['automaticHandoff']['smoothingRejected'] = 'body contact plateau'
+        return original
+    result=pair.emit(final)
+    if crossing_folds(rest,baseline,result,triangles,weld,zones):
         raise ValueError('Waist handoff introduced a crossing fold')
-    anchor_gap=np.linalg.norm(final[outer[anchors[:,0]]]-final[outer[anchors[:,1]]],axis=1)
-    snaps=np.ones(len(rest),bool)
-    snaps[outer[anchors[:,0]]]=False
-    waist_points=(at_waist&snaps)
-    assembled_mask=np.zeros(len(rest),bool)
-    assembled_mask[np.unique(triangles[assembly])]=True
-    fixed_waist=waist_points&assembled_mask
-    baseline_centers=baseline[triangles[host_faces]].mean(axis=1)
-    new_centers=final[triangles[host_faces]].mean(axis=1)
-    source_centers=rest[triangles[host_faces]].mean(axis=1)
-    area=areas(rest[triangles[host_faces]])
-    rear=(source_centers[:,2]<-65.)&(np.abs(source_centers[:,0])>30.)&(np.abs(source_centers[:,0])<140.)
-    pattern=[]
-    for y in np.arange(np.ceil(bottom/25.)*25.-325.,top+1.,25.):
-        near=rear&(np.abs(source_centers[:,1]-y)<=12.5)
-        if near.any():
-            final_depth=np.average(source_centers[near,2]-new_centers[near,2],weights=area[near])
-            base_depth=np.average(source_centers[near,2]-baseline_centers[near,2],weights=area[near])
-            pattern.append([float(y),float(base_depth),float(final_depth)])
+    if not np.array_equal(final[anchors],fitted[anchors]):
+        raise ValueError('Drape changed protected anchors')
     report['automaticHandoff']={'preserve_above_source_y_mm':top,'full_drape_below_source_y_mm':bottom,
-                                'assembly_zones':sorted(assembly_zones),'exact_handoff_pairs':len(anchors),
-                                'max_handoff_gap_mm':float(anchor_gap.max(initial=0.)),
-                                'driver_seam_copies_sharing_displacement':int((owner!=np.arange(len(owner))).sum()),
-                                'max_held_assembly_vertex_delta_mm':float(np.linalg.norm(final[fixed_waist]-baseline[fixed_waist],axis=1).max(initial=0.)),
-                                'free_rim_vertices':len(rim_vertices),'drape_sample_count':samples.shape[0],
-                                'rear_profile_source_y_prefit_and_final_posterior_mm':pattern}
-    saved_anchor=np.zeros(len(rest),dtype=bool)
-    saved_anchor[outer[held]]=True
-    saved_anchor[outer[anchors[:,0]]]=False
-    if not np.array_equal(final[saved_anchor],baseline[saved_anchor]):
-        raise ValueError('Fresh drape changed a fixed position')
-    return final, saved_anchor[pair.active_vertices], report, round_log
-
+        'assembly_zones':sorted(assembly_zones),'original_driver':True}
+    return result,anchors,report,rounds
 
 def fallback_shared(**ctx):
     pair,driver,fitted=ctx['pair'],ctx['driver_mesh'],ctx['fitted']

@@ -109,6 +109,7 @@ if len(sys.argv) in (5,7):
             generate.target_reference(out/'hair',key,m,groups)
     from leg_boundaries import bare
     bare(out/'_dwn',key)
+    bare(out/'_top',key,arms=True)
 if len(sys.argv)>5:
     if len(sys.argv)==7:
         folder=out

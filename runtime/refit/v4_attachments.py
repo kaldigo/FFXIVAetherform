@@ -147,7 +147,10 @@ def apply_ordinary(body, topo, baseline, prefit, bindings, store, zones, analysi
             if not len(support):
                 support=rest[ht].reshape(-1,3)
             try:
-                high,low,_=infer_transition(topo["flat"],ht,body,support[:,1])
+                transition=infer_transition(topo["flat"],ht,body,support[:,1])
+                if transition is None:
+                    raise ValueError("No sampled hanging transition")
+                high,low,_=transition
             except (IndexError,ValueError):
                 high=float(np.median(support[:,1]))
                 low=high-40.
@@ -163,7 +166,7 @@ def apply_ordinary(body, topo, baseline, prefit, bindings, store, zones, analysi
                     groups=saved,attachment_offset_reference='source below the handoff, fitted above')
 
 
-def transport(mesh, fit, prefit, analysis, atlas, report):
+def transport(mesh, fit, prefit, analysis, atlas, report, relationships=None):
     groups = report["shared_groups"]
     store = report.get("driver", {"had_shared": False, "draped_groups": []})
     if groups:
@@ -173,12 +176,17 @@ def transport(mesh, fit, prefit, analysis, atlas, report):
         zones[zone["sourceFaces"]] = zone["id"]
     topo = dict(position=mesh["position"], flat=mesh["flatPosition"], triangles=mesh["triangles"],
                 uv=mesh["uv"], sourceFace=mesh["sourceFace"], sourceBarycentric=mesh["sourceBarycentric"])
-    carriers = {zone.get("carrier", {}).get("zone") for zone in analysis["zones"]}
-    carriers.discard(None)
+    carriers = (set(relationships.carriers.values()) if relationships is not None else
+                {z["carrier"]["zone"] for z in analysis["zones"] if z.get("carrier")})
     # The ordinary drape already moves routed children and resolves
     # contact for them. Rebinding those children discards that solution.
     # The waist handoff uses a separate transition for trim offsets.
-    routed = () if store.get("automatic_handoff") else report["drape"].get("routedZones", ())
+    routed = report["drape"].get("routedZones", ())
+    if store.get("automatic_handoff"):
+        # Preserve the host-specific handoff only for children in its own
+        # assembly. Other routed sheets already received their displacement.
+        own = set(store["automatic_handoff"].get("assembly_zones", ()))
+        routed = sorted(set(routed) | own)
     bindings, _ = ordinary_bindings(topo, zones, analysis, groups, carriers, routed)
     hanging = report["drape"]["hangingZones"]
     handled = {z for group in groups for z in group["host_zones"]+group["follower_zones"]}

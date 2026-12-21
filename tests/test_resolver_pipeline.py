@@ -10,6 +10,62 @@ from uv_clearance import CoverageSurface
 
 
 class PipelineTests(unittest.TestCase):
+    def test_lining_buffer_leaves_pins_and_body_clearance_intact(self):
+        from v4_movement_export import lining_buffer
+        tri = np.array([[0,1,2],[3,5,4]])
+        p = np.array([[0.,0.,0.],[10.,0.,0.],[0.,10.,0.]])
+        ids = np.arange(3,6)
+        keep = np.arange(6)==3
+        def trial(offset,body):
+            x = np.vstack([p,p+[0.,0.,offset]])
+            return lining_buffer(x,tri,ids,tri[:1],np.full(3,abs(offset)),
+                                 np.zeros(3,int),np.eye(3),keep,p+[0.,0.,body],tri[:1])
+        with patch('v4_movement_export.selfpairs',return_value=set()):
+            y = trial(-.02,-3.)
+            np.testing.assert_allclose(y[ids,2],[-.02,-.85,-.85])
+            self.assertIsNone(trial(-.02,-1.))
+            self.assertIsNone(trial(.02,-3.))
+            self.assertIsNone(trial(-1.,-3.))
+        with patch('v4_movement_export.selfpairs',side_effect=[set()]+[{(0,1)}]*5):
+            self.assertIsNone(trial(-.02,-3.))
+
+    def test_close_layer_uses_host_displacement_without_moving_skin(self):
+        from garment_pipeline import follow_close_layers
+        base = np.array([[0.,0.,0.],[10.,0.,0.],[0.,10.,0.]])
+        flat = np.vstack([base,base+[0,0,1],base+[0,0,-4]])
+        x = flat.copy()
+        x[:3,2] += 2
+        mesh = dict(triangles=np.arange(9).reshape(3,3), position=x,
+                    sourceFace=np.arange(3), boundarySpacingVertex=[])
+        skin = np.array([False,False,True])
+        hits = np.tile([[0,1]],(3,1))
+        with patch('gap_trial.detect',side_effect=[hits,[]]):
+            result = follow_close_layers(mesh,flat,skin,np.arange(3),{})
+        np.testing.assert_allclose(result[3:6,2],3.)
+        np.testing.assert_array_equal(result[6:],flat[6:])
+        with patch('gap_trial.detect',return_value=hits):
+            self.assertIs(follow_close_layers(mesh,flat,skin,np.arange(3),{}),x)
+        mesh['boundarySpacingVertex'] = [[3,6]]
+        self.assertIs(follow_close_layers(mesh,flat,skin,np.arange(3),{}),x)
+
+    def test_hanging_guide_preserves_distant_and_low_clearance_points(self):
+        from types import SimpleNamespace
+        from v4_ring_fit import hanging_guide
+        x = np.array([[10.,0.,0.],[10.,200.,0.],[10.,100.,0.],
+                      [11.,100.,0.],[200.,100.,0.]])
+        guide = x+[10.,0.,0.]
+        tri = np.array([[0,1,2]])
+        pair = SimpleNamespace(driver_triangles=tri,active_faces=np.array([0]))
+        mesh = dict(triangles=tri,flatPosition=x)
+        analysis = dict(zones=[dict(support=dict(points=x))])
+        with patch('v4_shared_drape.hanging_zones',return_value=([0],[])), \
+             patch('v4_shared_drape.infer_transition',return_value=(200.,40.,[])), \
+             patch('v4_ring_fit.contact_surface'), \
+             patch('v4_ring_fit.signed_samples',return_value=np.array([12.,2.])):
+            y = hanging_guide(x,guide,pair,mesh,np.array([0]),analysis,{},[dict(host_zones=[0])],dict(vanilla=None))
+        np.testing.assert_array_equal(y[[0,1,3,4]],guide[[0,1,3,4]])
+        self.assertLess(y[2,0],guide[2,0])
+
     def test_opposite_fans_keep_opposite_shading(self):
         p = np.eye(3)
         t = np.array([[0, 1, 2], [2, 1, 0]])

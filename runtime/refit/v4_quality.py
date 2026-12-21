@@ -193,7 +193,8 @@ def audit(fit, source, features, zones, atlas, *, with_addresses=False):
     rest, flat = source["position"], source["flatPosition"]
     geometry = positions[triangles]
     moved = np.flatnonzero((np.linalg.norm(positions-rest, axis=1)[triangles] > .015).any(axis=1))
-    welded = np.unique(np.c_[flat, rest].round(4), axis=0, return_inverse=True)[1][triangles]
+    weld_rest = source.get('auditWeldPosition', rest)
+    welded = np.unique(np.c_[flat, weld_rest].round(4), axis=0, return_inverse=True)[1][triangles]
     crossings = new_layer_pairs(positions, triangles, welded, rest, rest, moved)
     lines, length = segments(geometry[crossings[:, 0]], geometry[crossings[:, 1]])
     native_roles = np.full(len(source["sourcePosition"]), "", dtype="U30")

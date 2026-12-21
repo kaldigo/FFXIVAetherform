@@ -39,7 +39,8 @@ def constrain(mesh,pos,features,zones,atlas):
     sel=orig<4
     ids=ids[sel];orig=orig[sel]
     if not len(ids):return pos
-    ref=atlas['targetPosition'][atlas['bodyTriangles']]
+    from v4_deformation import contact_surface
+    ref=contact_surface(atlas)
     v=pos[ids]
     u=v-nearest(v,ref);gap=np.linalg.norm(u,axis=1)
     # A shared vertex is a strong anchor. Offset folded cloth by its native gap.
@@ -76,10 +77,85 @@ def constrain(mesh,pos,features,zones,atlas):
 
 
 
-def wrap(fit):
+def wrap(fit, slot=None):
     def joined(mesh,features,zones,source,atlas,rings,maps):
         pos,prior,report=fit(mesh,features,zones,source,atlas,rings,maps)
-        result=constrain(mesh,pos,features,zones,atlas)
+        # Footwear keeps its own foot skin. The torso/leg skin-replacement
+        # handoff would project a joined sandal onto the bare fitting body.
+        result=pos if slot == '_sho' else constrain(mesh,pos,features,zones,atlas)
+        if slot == '_dwn' and len(getattr(atlas.get('vanilla'), 'skin', ())):
+            roles = np.array([features['materialRoles'][str(int(k))]['role']
+                              for k in mesh['sourceMaterial']])[mesh['sourceFace']]
+            faces = mesh['triangles']
+            protected = np.zeros(len(result), bool)
+            protected[faces[roles!='cloth']] = True
+            if 'waist' in atlas:
+                protected[atlas['waist'].ids] = True
+            surface = atlas['targetPosition'][atlas['bodyTriangles']]
+            result = clear_isolated_contacts(result, faces[roles=='cloth'], surface, protected)
         report['adjustedVertices']=int(np.sum(np.linalg.norm(result-pos,axis=1)>.001))
         return result,prior,report
     return joined
+
+
+def clear_isolated_contacts(position, cloth, body, protected):
+    """Translate a whole fold across a small contact, preserving coincident layers."""
+    from scipy.sparse.csgraph import connected_components
+    from v4_movement_export import cross
+    from v4_deformation import signed_samples, face_cross
+    if not len(cloth) or not len(body):
+        return position
+    vertices = body.reshape(-1,3)
+    faces = np.arange(len(vertices)).reshape(-1,3)
+    i,j,segments,_ = cross(vertices,faces,position,cloth)
+    if not len(i):
+        return position
+    centre = segments.mean(1)
+    tree = cKDTree(centre)
+    # Dense coincident faces can generate a quadratic neighbour graph.
+    if tree.count_neighbors(tree,6.) > 500000:
+        return position
+    _, labels = connected_components(tree.sparse_distance_matrix(tree,6.,output_type="coo_matrix"),directed=False)
+    counts = np.bincount(labels)
+    groups = np.flatnonzero((counts >= 3) & (counts <= 96))
+    if not len(groups) or len(groups)>32:
+        return position
+    result = position
+    moved = np.zeros(len(position), bool)
+    for group in groups:
+        hits = labels==group
+        if np.ptp(centre[hits],axis=0).max()>20.:
+            continue
+        touched = np.unique(cloth[j[hits]])
+        gap = signed_samples(result[touched], body)
+        if not -7. <= gap.min() < -1.:
+            continue
+        origin = result[touched[gap.argmin()]]
+        distance = np.linalg.norm(result-origin, axis=1)
+        if np.any(distance[protected] < .01):
+            continue
+        # A bounded radial field moves all layers together. Test the full
+        # affected patch, including faces sharing only one displaced corner.
+        moving = (distance<24.) & ~protected
+        if protected.any() and np.any(cKDTree(result[protected]).query(result[moving])[0] < .08):
+            continue
+        if np.any(moved & moving):
+            continue
+        active = np.flatnonzero(moving[cloth].any(1))
+        delta = nearest(origin[None],body)[0]-origin
+        delta *= 1.+1./max(np.linalg.norm(delta),.001)
+        trial = result.copy()
+        trial[moving] += (1.-(distance[moving,None]/24.)**2)**2*delta
+        local = cloth[active]
+        if np.any((face_cross(trial,local)*face_cross(result,local)).sum(1)<=0.):
+            continue
+        k,_,_,_ = cross(vertices,faces,trial,local)
+        if len(k):
+            continue
+        def contacts(x):
+            left,right,_,_ = cross(x,local,x,cloth)
+            return set(zip(left,right))
+        if contacts(trial) <= contacts(result):
+            moved[local] = True
+            result = trial
+    return result

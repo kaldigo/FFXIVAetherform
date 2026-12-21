@@ -109,7 +109,8 @@ def export(shape,job,output,movement=None):
     targets=request['targets']
     originals=request['originals']
     native_path=Path(request['nativeBodies'])
-    refs=json.loads(native_path.read_text())['ringReference']
+    native=json.loads(native_path.read_text())
+    refs=native['ringReference']
     features=json.loads((case/'features.json').read_text())
     low=read(case/'native.npz')
     high=read(case/'v4-working/reconstruction/normal-map-reference.npz')
@@ -124,6 +125,7 @@ def export(shape,job,output,movement=None):
     order=np.r_[np.flatnonzero(groups=='top'),np.flatnonzero(groups=='legs')]
     vis=body['positions'][body['triangles'][order]]
     skin_parts=set()
+    glove_parts=set()
     waist={int(k):v for k,v in json.loads((case/'waist.json').read_text()).items()} if (case/'waist.json').exists() else {}
     for mesh in meshes:
         mid=mesh['id']
@@ -131,9 +133,10 @@ def export(shape,job,output,movement=None):
         if not len(src):continue
         ids=np.flatnonzero(low['sourcePart']==mid)
         is_skin=features['materialRoles'][str(int(low['material'][ids[0]]))]['role']=='skin'
-        # Boot skin is an authored foot fragment outside the torso/leg atlas.
+        # Glove and boot skin are authored fragments outside the torso/leg atlas.
         # Retain its native material, UV and bone binding.
-        if slot=='_sho':is_skin=False
+        if slot=='_glv' and is_skin:glove_parts.add(mid)
+        if slot in ('_glv','_sho'):is_skin=False
         if is_skin and key=='female' and slot in ('_dwn','_top'):
             # A custom skin has no reliable vanilla chart for UV cutting.
             # Use the fitted native draw, preserving its original material.
@@ -148,6 +151,25 @@ def export(shape,job,output,movement=None):
         accum=np.zeros((mesh['vertexCount'],3));mass=np.zeros(len(accum))
         np.add.at(accum,vertex,x[t[ids[face_idx],k]])
         np.add.at(mass,vertex,1)
+        # Collapsed native primitives can carry shape indices on a UV
+        # duplicate absent from the working triangles. Use only an exact
+        # same-draw positional match, leaving shape-only vertices alone.
+        missing = np.unique(native_tri[mass[native_tri] == 0])
+        if len(missing):
+            points = high['sourcePosition'][src].reshape(-1,3)
+            wanted = set(missing.tolist())
+            keys = {v:tuple(p) for v,p in zip(native_tri.ravel(),points) if v in wanted}
+            matches = {p:set() for p in keys.values()}
+            for vertex,p in zip(native_tri.ravel(),points):
+                if mass[vertex] and tuple(p) in matches:
+                    matches[tuple(p)].add(vertex)
+            for vertex,p in keys.items():
+                copies = sorted(matches[p])
+                if copies:
+                    fitted = accum[copies]/mass[copies,None]
+                    if np.max(np.linalg.norm(fitted-fitted[0],axis=1)) < .001:
+                        accum[vertex] = fitted[0]
+                        mass[vertex] = 1
         native_positions[mid]=[list(v/w) if w else None for v,w in zip(accum,mass)]
         held[mid]=[]
         if is_skin:
@@ -178,6 +200,11 @@ def export(shape,job,output,movement=None):
         else:
             info['skin']=male_skin(draw,slot,body,fit,atlas,high,low,refs)
         if not info['skin']['replaced']:raise ValueError(info['skin'])
+        if slot=='_top':
+            from arm_boundaries import split_arms,canonical_positions
+            split_arms(draw,s,request['body'],order,key)
+            canonical_positions(draw,request,key)
+            info['skin']['triangles']=len(draw['faces'])
         if slot=='_dwn':
             from leg_boundaries import replacement
             replacement(draw,s,request['body'],order,key)
@@ -196,10 +223,13 @@ def export(shape,job,output,movement=None):
     if movement is None:
         analysis,geometry=analyze(read_source(snapshot),read_body_map(job/'stock.gz'),infer_body_carriers=False)
         movement=dict(analysis=analysis,geometry=geometry)
-    info['movement']=apply_movement(data,s,**movement)
+    info['movement']=apply_movement(data,s,driver_path=output/'skirt_drivers.npz',**movement)
     if slot=='_top' and key=='female':
         from chest_motion import follow_chest
         info['movement']['chestGroups']=follow_chest(data,body)
+    if skin_parts and info['skin']['replaced']:
+        from v4_export_contact import final_clearance
+        info['skinContact'] = final_clearance(rows, high, native, slot)
     # Restore render-body normals at the final cut addresses. Preserve
     # garment shading splits while following the last clearance adjustment.
     from normal_transfer import update_skin, update_cloth
@@ -208,6 +238,9 @@ def export(shape,job,output,movement=None):
             update_cloth(draw,low['position'])
         elif key=='female':
             update_skin(draw,ref)
+    if glove_parts:
+        from arm_boundaries import gloves
+        info['armJoins']=gloves(data,glove_parts,request,key)
     path=output/'payload.json'
     write(path,data)
     print(info,flush=True)

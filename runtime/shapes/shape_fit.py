@@ -78,7 +78,7 @@ def prepare(shape,job,source):
         # whole guide. A second outward projection reintroduces abdominal detail.
         import hip_join
         v4_ring_fit.body_guide=v4_adaptive_source.body_guide=lambda rest,guide,*args:guide
-        runtime_v4.fit_with_drape=hip_join.wrap(runtime_v4.fit_with_drape)
+        runtime_v4.fit_with_drape=hip_join.wrap(runtime_v4.fit_with_drape,source.stem[-4:])
     runtime_v4.prepare_rings=guides
     with gzip.open(job/'stock.gz','wb') as f:
         f.write(b'AFW2'+struct.pack('<4i',stock.size//3,len(stock),0,0))

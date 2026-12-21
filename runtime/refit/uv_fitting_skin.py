@@ -287,8 +287,12 @@ def cut_fitting_skin(source_uv, chart, positions, normals, render_uv, cloth,
         fitted, deep = _contact_fit(positions, prior, cloth, bc @ positions[parent])
     if len(deep):
         from scipy.spatial import cKDTree
-        distance = cKDTree(deep).query(positions.reshape(-1, 3))[0].reshape(-1, 3)
-        nearby = np.flatnonzero(distance.min(1) < 18.)
+        # Deep samples locate a problem region, not a hole to cut. A single
+        # corner inside the search radius can otherwise remove a whole row
+        # of exposed thigh below a hem. Require a strict garment intersection.
+        cells = np.unique(pairs[:, 0])
+        distance = cKDTree(deep).query(positions[cells].reshape(-1, 3))[0].reshape(-1, 3)
+        nearby = cells[distance.min(1) < 18.]
         if len(nearby):
             separation = closest_surface(positions[nearby].mean(1), prior)[0]
             overhang = nearby[separation > 3.]

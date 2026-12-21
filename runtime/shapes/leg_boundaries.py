@@ -76,12 +76,31 @@ def split(vertices, distance, enabled, interpolate):
     for i in range(2,len(poly)):
         yield 2,[poly[j][0] for j in (0,i-1,i)]
 
-def bare(folder,layout):
+def arm_distances(points, layout):
+    """Signed distances in mm to the two e0000 sleeve cuts in rest space."""
+    x,y,z=points.T
+    x=np.abs(x)
+    # Fit each plane through the stock shared submesh loop on the positive
+    # arm, then mirror it. The waist lies beyond the infinite planes too.
+    if layout=='female':
+        upper=1.00930531*y-.045181*z-984.6572
+        lower=1.01220783*y+.012878*z-728.5026
+    else:
+        upper=1.00262577*y-.001152*z-1010.8283
+        lower=1.00456109*y+.000233*z-723.6069
+    return np.stack((np.maximum(upper,170.)-x,lower-x),axis=1)
+
+
+def arm_streams(folder,layout):
+    return _streams(folder,layout,True)[:2]
+
+
+def _streams(folder,layout,arms):
     stream=np.fromfile(folder/'positions.bin','u1').reshape(-1,28)
     attr=np.fromfile(folder/'attributes.bin','u1').reshape(-1,24)
     t=np.fromfile(folder/'indices.bin','<u2').reshape(-1,3)
     p=stream[:,:12].view('<f4').astype(float)
-    d=distances(p*1000,layout)
+    d=(arm_distances if arms else distances)(p*1000,layout)
     d[abs(d)<.0001]=0
     edges={}
     extra=[]
@@ -113,9 +132,15 @@ def bare(folder,layout):
         return idx
     for tri in t:
         for part,row in split(tri,d[tri],(True,True),edge):parts[part].extend(row)
-    if not all(parts) or len(stream)+len(extra)>65535:raise ValueError('Invalid leg visibility split')
-    np.concatenate([stream,np.asarray(extra,dtype='u1').reshape(-1,28)]).tofile(folder/'visible-positions.bin')
-    np.concatenate([attr,np.asarray(attrs,dtype='u1').reshape(-1,24)]).tofile(folder/'visible-attributes.bin')
+    if not all(parts) or len(stream)+len(extra)>65535:raise ValueError('Invalid skin visibility split')
+    return (np.concatenate([stream,np.asarray(extra,dtype='u1').reshape(-1,28)]),parts,
+            np.concatenate([attr,np.asarray(attrs,dtype='u1').reshape(-1,24)]))
+
+
+def bare(folder,layout,*,arms=False):
+    stream,parts,attr=_streams(folder,layout,arms)
+    stream.tofile(folder/'visible-positions.bin')
+    attr.tofile(folder/'visible-attributes.bin')
     np.concatenate(parts).astype('<u2').tofile(folder/'visible-indices.bin')
     np.array(list(map(len,parts)),'<i4').tofile(folder/'visible-counts.bin')
 

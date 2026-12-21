@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Saved skin now bakes automatically for your own collection. Previews and other collections keep the real-time shader. Enable Use legacy shader under Installation & refits to switch back.')
+                Changelog='V4 gear refits improve layered clothing, skirt movement, wrist and leg joins, and recovery on difficult garments. Fixes chest dents on the Hooded Fireglass Leather Vest. Some outfits still show clipping, particularly around collars and during movement.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

@@ -14,7 +14,29 @@ def af_fraction(distance_mm, supported):
     return np.clip(np.where(supported, (12.0 - d) / 9.0, regular), 0, 1)
 
 
-def movement_weights(native, body, distance_mm, triangles, face_sheets, zones):
+def preserve_leg_side(native, mixed, names, source_mm):
+    """A nearest-surface query at a leg opening can sample the other thigh."""
+    side = np.array([1 if n.endswith("_l") else -1 if n.endswith("_r") else 0
+                     for n in names])
+    legs = np.array([n.startswith(("j_asi_", "iv_daitai", "ya_daitai", "iv_shiri", "ya_shiri"))
+                     for n in names], dtype=bool)
+    balance = side * legs
+    if not balance.any():
+        return mixed
+    original = native @ balance
+    reversed_side = (abs(original) > .25) & (original * (mixed @ balance) < 0)
+    if not reversed_side.any():
+        return mixed
+    from scipy.spatial import cKDTree
+    # The original cloth positions keep the falloff independent of body shape.
+    # Restore the native mix within 3 mm and taper to the AF mix at 16 mm.
+    distance = cKDTree(source_mm[reversed_side]).query(source_mm)[0]
+    amount = np.clip((16. - distance) / 13., 0., 1.) * np.minimum(abs(original) / .25, 1.)
+    return mixed + amount[:, None] * (native - mixed)
+
+
+def movement_weights(native, body, distance_mm, triangles, face_sheets, zones, *,
+                     names=None, source_mm=None):
     """Use aligned bone columns and a single blend for shared vertex groups."""
     if native.shape != body.shape or len(native) != len(distance_mm):
         raise ValueError("Movement inputs must share vertices and bone columns")
@@ -26,6 +48,8 @@ def movement_weights(native, body, distance_mm, triangles, face_sheets, zones):
     supported[triangles[np.isin(face_sheets, list(sheets))]] = True
     fraction = af_fraction(distance_mm, supported)[:, None]
     mixed = native + fraction * (body - native)
+    if names is not None and source_mm is not None:
+        mixed = preserve_leg_side(native, mixed, names, source_mm)
     ids = np.argsort(-mixed, axis=1, kind="stable")[:, :8]
     values = np.take_along_axis(mixed, ids, axis=1)
     mass = values.sum(axis=1, keepdims=True)

@@ -44,6 +44,40 @@ class CoverageSurface(VanillaSurface):
             found[i[match]]=True
         return found
 
+    def bridge_cutouts(self, points, faces):
+        """Identify small islands of stock underwear hidden by continuous fabric."""
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        self.bridges = None
+        if not len(faces) or self.full_reference is None:
+            return
+        vertices, indices = np.unique(faces, return_inverse=True)
+        xyz = points[vertices]
+        gap, _, depth = self._sample(xyz)
+        # The skin rim is remote and only the other draw on the starter body
+        # supports this exclusion. Keep real stock skin contacts unchanged.
+        masked = np.isfinite(depth) & (gap <= -10.) & (depth > -gap*1.5)
+        if not masked.any():
+            return
+        cells = indices.reshape(-1,3)
+        edges, counts = np.unique(np.sort(cells[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),axis=1),axis=0,return_counts=True)
+        inside = edges[masked[edges].all(1)]
+        graph = coo_matrix((np.ones(len(inside)),inside.T),shape=(len(vertices),)*2)
+        _, labels = connected_components(graph,directed=False)
+        boundary = np.unique(edges[counts==1])
+        # Reject components touching a free edge or an authenticated skin exclusion.
+        blocked = (gap<-.1) & ~masked
+        forbidden = np.unique(labels[np.r_[boundary, edges[blocked[edges].any(1)].ravel()]])
+        accepted = []
+        for label in np.setdiff1d(labels[masked], forbidden):
+            group = np.flatnonzero(labels==label)
+            if np.ptp(xyz[group],axis=0).max()>45.:
+                continue
+            accepted.extend(group)
+        if accepted:
+            self.bridges = cKDTree(xyz[accepted])
+            self._stock_samples = None
+
     def classify(self, points, record=False):
         if not len(points):
             return np.empty(0),np.empty(0)
@@ -69,6 +103,12 @@ class CoverageSurface(VanillaSurface):
         if len(keys)>=1024 and (cached is None or len(keys)>len(cached[1])):
             order = np.argsort(keys)
             self._stock_samples = points.dtype, keys[order], np.stack((gap,offset,review))[:,order]
+        if getattr(self, 'bridges', None) is not None:
+            check = np.flatnonzero(np.isfinite(review) & (gap <= -10.) & (review > -gap*1.5))
+            if len(check):
+                inside = check[self.bridges.query(points[check])[0] < 10.]
+                gap[inside] = 0.
+                offset[inside] = 0.
         return gap,offset
 
     def _sample(self,points):

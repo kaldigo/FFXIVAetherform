@@ -29,3 +29,15 @@ class FittingSkinTest(unittest.TestCase):
         self.assertTrue(np.all(np.linalg.det(cut['bary'])>0))
         np.testing.assert_allclose(cut['uv'],cut['position'][:,:,:2]+1)
         np.testing.assert_allclose(cut['bary'].sum(2),1)
+
+    def test_deep_hem_contact_keeps_exposed_neighbour(self):
+        from unittest.mock import patch
+        uv = np.concatenate([self.uv, 1 - self.uv])
+        pos = np.pad(uv * 10, ((0,0),(0,0),(0,1)))
+        cloth = np.array([[[2.,1.,-2.], [2.,4.,2.], [2.,5.,-2.]]])
+        deep = np.array([[2.,3.,0.]])
+        with patch('uv_fitting_skin._contact_fit', return_value=(pos, deep)) as contact:
+            cut = cut_fitting_skin(uv, uv, pos, pos, uv, cloth, prior=pos+20)
+        contact.assert_called_once()
+        np.testing.assert_array_equal(cut['parent'], [1])
+        np.testing.assert_allclose(cut['position'], pos[1:])

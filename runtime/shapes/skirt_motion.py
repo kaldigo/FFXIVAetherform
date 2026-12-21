@@ -75,8 +75,6 @@ def contacts(x, t, a, y, q, b, X, T, A, Y, Q, B, M):
     if not len(baseids) or not len(ids):
         return None
     base = baseids[cKDTree(X[baseids]).query(x[ids])[1]]
-    if not len(baseids) or not len(ids):
-        return None
     rows = []
     for j, m in enumerate(M):
         P = a(m)[ids]
@@ -107,7 +105,64 @@ def pack(v):
     return out
 
 
-def solve(x, t, a, W, idx, names, M, C):
+def driver_rows(folder, mesh_id, x, t):
+    """Recover physical groups through the verified writer's emitted face order."""
+    native = folder / "output" / "native"
+    path = native / "skirt_drivers.npz"
+    if not path.exists():
+        return None
+    order = json.loads((native / "native-report.json").read_bytes())["faceOrder"]
+    faces = [r["face"] for r in order if r["mesh"] == mesh_id]
+    if len(faces) != len(t):
+        raise ValueError("Skirt driver face count differs from emitted mesh")
+    with np.load(path, allow_pickle=False) as data:
+        _, source, emitted = np.intersect1d(data["faces"], faces, return_indices=True)
+        if not len(source):
+            return None
+        group, vertex = data["tri"][source].ravel(), t[emitted].ravel()
+        positions = data["positions"]
+        if not np.allclose(positions[group], x[vertex], atol=.002, rtol=0):
+            raise ValueError("Skirt driver address differs from emitted vertex")
+        # Every render copy uses the same address. Hosts in a different
+        # palette already share export weights but cannot share solve columns.
+        to_vertex = np.full(len(positions), -1, int)
+        to_vertex[group] = vertex
+        to_child = np.full(len(positions), -1, int)
+        to_child[data["children"]] = np.arange(len(data["children"]))
+        group_for_vertex = np.full(len(x), -1, int)
+        group_for_vertex[vertex] = group
+        child = np.flatnonzero((group_for_vertex >= 0) & (to_child[group_for_vertex] >= 0))
+        row = to_child[group_for_vertex[child]]
+        host = to_vertex[data["hosts"][row]]
+        ok = (host >= 0).all(axis=1)
+        if not ok.any():
+            return None
+        return child[ok], host[ok], data["bary"][row[ok]]
+
+
+def bind_kernel(kernel, drivers):
+    """Sample one solved field on the driver while retaining child taper."""
+    if drivers is None:
+        return kernel
+    child, host, weights = drivers
+    weights = np.maximum(0., weights)
+    mass = weights.sum(axis=1, keepdims=True)
+    if not np.allclose(mass, 1., atol=.001):
+        raise ValueError("Invalid skirt driver coordinates")
+    # Keep each child's original waist and hem taper and total movement budget.
+    transfer = csr_matrix(((weights/mass).ravel(),
+                           (np.repeat(child, 3), host.ravel())),
+                          shape=(kernel.shape[0],)*2)
+    projected = transfer @ kernel
+    total = projected.sum(axis=1).A1
+    scale = kernel.sum(axis=1).A1
+    live = total > 1.e-8
+    scale[live] /= total[live]
+    return (kernel.multiply((~live)[:, None]) + projected.multiply(scale[:, None])).tocsr()
+
+
+
+def solve(x, t, a, W, idx, names, M, C, drivers=None):
     # Match the rig in mm, with soft falloffs below the waist and at the hem.
     width, reg, limit, lam, offset = 24, 300, 0.32, 175, 0
     j, i = C[:, :2].astype(int).T
@@ -228,11 +283,77 @@ def solve(x, t, a, W, idx, names, M, C):
         raise ValueError("Invalid motion solve")
     u = result.x.reshape(len(centers), -1)
     u /= np.maximum(1, u.sum(1, keepdims=True) / limit)
-    mix = kernel @ u
+    # Constrain sampling, not the solve. A sparse lining should never
+    # change the solution for an unrelated part of the garment.
+    mix = bind_kernel(kernel, drivers) @ u
     mask = mix.sum(1) > 0
     out = W.copy()
     out[mask] = pack(W[mask] * (1 - mix[mask].sum(1, keepdims=True)) + mix[mask] @ Z)
     return out
+
+
+def shared_changes(folder, fit, changes):
+    """Apply a single packed result per connected physical seam."""
+    path = folder / "output/native/skirt_groups.npz"
+    if not changes or not path.exists():
+        return changes
+    order = json.loads((path.parent/"native-report.json").read_bytes())["faceOrder"]
+    by_mesh = {}
+    for f in order:
+        by_mesh.setdefault(f["mesh"], []).append(f["face"])
+    raw = Path(fit["sourcePath"]).read_bytes()
+    meshes = {m["id"]:m for m in fit["levels"][0]["meshes"]}
+    # Interning can also alias two physical groups to one render vertex.
+    parent = {}
+    def find(a):
+        while parent.setdefault(a,a) != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    groups = {}
+    with np.load(path, allow_pickle=False) as data:
+        ids, faces, labels = data["meshes"], data["faces"], data["groups"]
+        for mid in np.unique(ids):
+            m = meshes[mid]
+            active = ids == mid
+            lookup = dict(zip(faces[active],labels[active]))
+            g = np.asarray([lookup[f] for f in by_mesh[mid]]).ravel()
+            v = np.frombuffer(raw,"<u2",m["indexCount"],m["indexOffset"])
+            for group, vertex in np.unique(np.column_stack((g,v)),axis=0).tolist():
+                address = (int(mid),vertex)
+                other = groups.setdefault(group,address)
+                if other != address:
+                    parent[find(address)] = find(other)
+    rows = {(r[0],r[1]):r for r in changes}
+    clusters = {}
+    for key in parent:
+        clusters.setdefault(find(key),[]).append(key)
+    for copies in clusters.values():
+        proposed = [rows.pop(key) for key in sorted(copies) if key in rows]
+        if not proposed:
+            continue
+        # Choose the most common actual solve, avoiding a ninth influence.
+        votes = {}
+        for row in proposed:
+            names = meshes[row[0]]["palette"]
+            value = tuple(sorted((names[i],w) for i,w in zip(row[10:],row[2:10]) if w))
+            votes[value] = votes.get(value,0)+1
+        best = max(votes,key=votes.get)
+        packed = []
+        for mid, vertex in copies:
+            m = meshes[mid]
+            palette = m["palette"]
+            if ("b0001" in m["material"] or any(n not in palette for n,w in best)
+                    or not all(any(f["usage"] == u and f["usageIndex"] == 0 and f["type"] == 17
+                                   for f in m["fields"]) for u in (1,2))):
+                # Keep the verified pre-pass weights on the entire seam.
+                break
+            pad = [0]*(8-len(best))
+            packed.append([mid,vertex]+[w for n,w in best]+pad+[palette.index(n) for n,w in best]+pad)
+        else:
+            for row in packed:
+                rows[tuple(row[:2])] = row
+    return list(rows.values())
 
 
 def run(folder):
@@ -253,6 +374,13 @@ def run(folder):
     Y, Q, B = first(req["stock"]["_dwn"])
     stock = read(req["snapshot"])
     fit = read(folder / "skirt_fit" / "snapshot.json")
+    sys.path.insert(0, str(folder))
+    from skirt_hybrid import apply as apply_hybrid
+    lower = read(req["nativeBodies"])["_dwn"]
+    lookup = {r["vertex"]: i for i, r in enumerate(lower["vertices"])}
+    body = np.array([r["position"] for r in lower["vertices"]])*1000
+    faces = np.array([lookup[i] for i in lower["indices"]]).reshape(-1, 3)
+    top = Path(req["source"]).stem.endswith("_top")
     changes = []
     for mesh in fit["levels"][0]["meshes"]:
         names = mesh["palette"]
@@ -261,17 +389,21 @@ def run(folder):
             continue
         x, t, a, W, idx = read_mesh(fit, mesh, bones)
         active = W[:, skirt].sum(1) > 0.01
-        if (
-            not np.any(active & (x[:, 1] < 900))
-            or np.count_nonzero(x[:, 1] < 1000) > 18000
-        ):
+        if not np.any(active & (x[:, 1] < 1040)):
             continue
-        src = next(m for m in stock["levels"][0]["meshes"] if m["id"] == mesh["id"])
-        X, T, A, _, _ = read_mesh(stock, src, bones)
-        C = contacts(x, t, a, y, q, b, X, T, A, Y, Q, B, M)
-        if C is None or not np.any(C[:, 2] < 0):
+        if not all(any(f["usage"] == u and f["usageIndex"] == 0 and f["type"] == 17
+                       for f in mesh["fields"]) for u in (1, 2)):
             continue
-        out = solve(x, t, a, W, idx, names, M, C)
+        out = W
+        if top and np.any(active & (x[:, 1] < 900)) and np.count_nonzero(x[:, 1] < 1000) <= 18000:
+            src = next(m for m in stock["levels"][0]["meshes"] if m["id"] == mesh["id"])
+            X, T, A, _, _ = read_mesh(stock, src, bones)
+            C = contacts(x, t, a, y, q, b, X, T, A, Y, Q, B, M)
+            if C is not None and np.any(C[:, 2] < 0):
+                drivers = driver_rows(folder, mesh["id"], x, t)
+                out = solve(x, t, a, W, idx, names, M, C, drivers)
+        target = np.array([[r["weights"].get(n, 0)/255 for n in names] for r in lower["vertices"]])
+        out = apply_hybrid(folder, mesh, x, t, out, skirt, (body, faces, target), Y[Q], pack)
         rows = np.flatnonzero(np.any(out != W, axis=1))
         if not len(rows):
             continue
@@ -284,6 +416,7 @@ def run(folder):
                 (np.full(len(rows), mesh["id"]), rows, values, np.where(values, ids, 0))
             ).tolist()
         )
+    changes = shared_changes(folder, fit, changes)
     (folder / "skirt_rows.json").write_text(json.dumps(changes), encoding="utf-8")
     print("Skirt motion vertices", len(changes))
 

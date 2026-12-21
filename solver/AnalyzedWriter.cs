@@ -84,7 +84,7 @@ public static class AnalyzedWriter
         }
         Aether.IO.AtomicFile.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
     }
-    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null,bool WaistPin=false,bool FittingSkin=false);
+    public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null,bool WaistPin=false,bool FittingSkin=false,Dictionary<string,int>? ArmWeights=null);
     public sealed record Face(int Id,int Submesh,bool Shaped,Vertex[] Corners);
     public sealed record Draw(int Mesh,bool Skin,Face[] Faces);
     public sealed record Job(string Source,string SourceSha256,string Output,string Report,string ChestOption,string LegOption,string[] LegOptions,
@@ -239,6 +239,12 @@ public static class AnalyzedWriter
         Dictionary<string,float> FinalWeights(Draw d,Vertex v,int capacity,Vector3 fitted,int[]? alternate=null,Vector3 sourceShift=default)
         {
             var ids=alternate??indicesByMesh[d.Mesh].AsSpan(3*v.NativeFace,3).ToArray();
+            if(v.ArmWeights is { } arm)
+            {
+                if(!d.Skin || arm.Count>capacity || arm.Values.Any(x=>x<=0) || arm.Values.Sum()!=255)
+                    throw new InvalidDataException("Invalid shared arm binding");
+                return arm.ToDictionary(p=>p.Key,p=>(float)p.Value);
+            }
             if(v.FittingSkin)
             {
                 if(!d.Skin || v.AfBary.Length!=3 || v.AfBary.Any(x=>!double.IsFinite(x)||x< -1e-6) || Math.Abs(v.AfBary.Sum()-1)>1e-6)

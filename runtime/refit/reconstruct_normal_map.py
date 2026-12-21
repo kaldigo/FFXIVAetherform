@@ -18,7 +18,7 @@ def error(v,t,target,valid):
     return dict(rmsDegrees=float(np.sqrt(np.mean(angle*angle))),p95Degrees=float(np.percentile(angle,95)),maxDegrees=float(angle.max()))
 
 
-def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None,fixed_vertices=None,height_regularizer=None,spacing=None,maximum_newton_iterations=160, *, clearance_rows=None):
+def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None,fixed_vertices=None,height_regularizer=None,spacing=None,maximum_newton_iterations=160, *, clearance_rows=None, shared=None):
     count=len(v);mass=np.zeros(count);area=areas(v[t]);rhs=np.zeros(count)
     rows=[];cols=[];vals=[]
     for k in range(3):np.add.at(mass,t[:,k],area/3)
@@ -36,6 +36,10 @@ def integrate_height(v,t,target,valid,directions,position_weight,checkpoint=None
     if spacing is not None and len(spacing['vertices']):
         from garment_boundary_spacing import height_rows
         C,r=height_rows(spacing,v,directions);matrix+=1e8*(C.T@C);rhs+=1e8*(C.T@r)
+    if shared is not None:
+        coupling, offset = shared.height(v, directions)
+        matrix += coupling
+        rhs += offset
     anchor=mass*position_weight
     # Preserve open body-part joins exactly; these are positional constraints,
     # not smoothing or fabric suppression.
@@ -160,7 +164,7 @@ def run(args,normal_field=None,*,arrays=None):
     from garment_topology import physical_directions, physical_corner_normals
     directions, reverse = physical_directions(d, v, authored)
     candidate=integrate_height(v,t,target,valid,directions,args.position_weight,out/'solve-height.npy',getattr(args,'height_pins',getattr(args,'fixed_vertices',None)),getattr(args,'height_regularizer',None),getattr(args,'spacing',None),
-                               clearance_rows=getattr(args,'clearance_rows',None))
+                               clearance_rows=getattr(args,'clearance_rows',None), shared=getattr(args,'shared',None))
     adjust_lining = getattr(args, "adjust_lining", None)
     if adjust_lining is not None:
         candidate = adjust_lining(candidate, t, args.fixed_vertices, args.spacing)

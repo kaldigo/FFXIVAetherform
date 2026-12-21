@@ -197,7 +197,17 @@ def project_native_points(gear, parent, bary):
 def constraints(gear, curves, baseline):
     rest = gear["position"]
     operators, values, metrics, contour_points = [], [], [], []
-    for kind, chart, faces, bary in curves:
+    # Non-rendering native primitives have no refined descendants. Break
+    # the rail at that address instead of connecting unrelated endpoints.
+    represented = np.zeros(len(gear['sourcePosition']), bool)
+    represented[gear['sourceFace']] = True
+    def supported_segments():
+        for kind, chart, faces, bary in curves:
+            ids = np.flatnonzero(represented[faces])
+            for part in np.split(ids, np.flatnonzero(np.diff(ids) > 1)+1):
+                if len(part) >= 2:
+                    yield kind, chart, np.asarray(faces)[part], np.asarray(bary)[part]
+    for kind, chart, faces, bary in supported_segments():
         P, _, _ = project_native_points(gear, faces, bary)
         ref = P @ rest
         offset = P @ baseline-ref

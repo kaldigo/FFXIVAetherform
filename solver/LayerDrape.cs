@@ -73,6 +73,64 @@ public static class LayerDrape
         }
         return result;
     }
+    // Below the waist a long trailing panel can hang well outside a complete
+    // skirt. Keep its natural drape when the expanded skirt still fits inside.
+    static HashSet<Vector3> FreePanels(Draw[] cloth,float waist,float step,Func<Vector3,Vector3> move)
+    {
+        var free=new HashSet<Vector3>();
+        var keys=new Dictionary<Vector3,int>();
+        var parent=new List<int>();
+        int Root(int i)
+        {
+            while(parent[i]!=i)i=parent[i]=parent[parent[i]];
+            return i;
+        }
+        int Id(Vector3 p)
+        {
+            if(p.Y>waist+step)return -1;
+            var key=Vector3.Round(p*100);
+            if(keys.TryGetValue(key,out var id))return id;
+            keys.Add(key,parent.Count);
+            parent.Add(parent.Count);
+            return parent.Count-1;
+        }
+        foreach(var draw in cloth)
+        {
+            var ids=draw.P.Select(Id).ToArray();
+            for(int j=0;j<draw.Faces.Length;j+=3)
+            for(int k=0;k<3;k++)
+            {
+                int a=ids[draw.Faces[j+k]],b=ids[draw.Faces[j+(k+1)%3]];
+                if(a>=0&&b>=0)parent[Root(a)]=Root(b);
+            }
+        }
+        var groups=keys.GroupBy(e=>Root(e.Value)).Select(g=>g.Select(e=>e.Key/100).ToArray()).ToArray();
+        foreach(var group in groups)
+        {
+            if(group.Length<3 || group.Max(p=>p.Y)<waist || group.Min(p=>p.Y)>waist-Rows*step)continue;
+            var dir=Vector2.Zero;
+            foreach(var p in group)dir+=new Vector2(p.X,p.Z);
+            if(dir.LengthSquared()<1)continue;
+            dir=Vector2.Normalize(dir);
+            if(group.Any(p=>Vector2.Dot(dir,new(p.X,p.Z))<.8f*new Vector2(p.X,p.Z).Length()))continue;
+            var part=group.Select(p=>Vector3.Round(p*100)).ToHashSet();
+            var inner=cloth.Select(d=>d with {P=d.P.Select(move).ToArray(),
+                Faces=d.Faces.Chunk(3).Where(f=>!f.Any(i=>part.Contains(Vector3.Round(d.P[i]*100)))).SelectMany(f=>f).ToArray()});
+            var shell=Section(inner,waist,step);
+            bool Covered(Vector3 p)
+            {
+                int row=(int)MathF.Round((waist-p.Y)/step);
+                if(row<1||row>=Rows)return true;
+                int col=(int)MathF.Round(MathF.Atan2(p.Z,p.X)*Rays/MathF.Tau+Rays)%Rays;
+                float r=shell[row*Rays+col];
+                return r>0&&r+4<new Vector2(p.X,p.Z).Length();
+            }
+            if(group.All(Covered))free.UnionWith(part);
+        }
+        return free;
+    }
+
+
     public sealed record Result(string Profile,byte[]? Clearance);
     static byte[] Pack(params float[][] fields)=>fields.SelectMany(f=>f.Select(v=>(byte)Math.Clamp(MathF.Round(v),0,255))).ToArray();
 
@@ -130,6 +188,8 @@ public static class LayerDrape
         // Skin must remain identical in both options, including shared joins.
         var skin=draws.Where(d=>d.Skin).SelectMany(d=>d.P).Where(p=>p.Y<y).ToArray();
         var pinned=skin.Select(p=>Vector3.Round(p*100)).ToHashSet();
+        var free=FreePanels(cloth,y,step,Move);
+        pinned.UnionWith(free);
         foreach(var draw in cloth)
         {
             var moved=draw.P.Select(Move).ToArray();

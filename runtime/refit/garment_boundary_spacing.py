@@ -113,9 +113,9 @@ def detect(position,triangles,cloth,max_gap_mm=.5,min_gap_mm=.01,face_sheets=Non
     return dict(vertices=np.array(rows,int).reshape(-1,4),weights=np.array(weights).reshape(-1,4),offset=np.array(offset).reshape(-1,3))
 
 
-def project(rest,triangles,position,contacts,fixed,desired=None,length_mm=20.,tolerance_mm=.002,point_guides=None):
+def project(rest,triangles,position,contacts,fixed,desired=None,length_mm=20.,tolerance_mm=.002,point_guides=None, *, shared=None):
     verts=contacts['vertices'];coef=contacts['weights'];desired=contacts['offset'] if desired is None else desired
-    if not len(verts) and (point_guides is None or not len(point_guides[0])):return position.copy(),dict(contacts=0,maximumSpacingErrorMm=0.,maximumMovementMm=0.)
+    if shared is None and not len(verts) and (point_guides is None or not len(point_guides[0])):return position.copy(),dict(contacts=0,maximumSpacingErrorMm=0.,maximumMovementMm=0.)
     rows=np.repeat(np.arange(len(verts)),4);A=coo_matrix((coef.ravel(),(rows,verts.ravel())),shape=(len(verts),len(position))).tocsr();free=np.flatnonzero(~fixed);residual=desired-A@position
     Af=A[:,free];immovable=np.asarray(abs(Af).sum(1)).ravel()<1e-12
     if np.linalg.norm(residual[immovable],axis=1).max(initial=0)>tolerance_mm:raise ValueError('Source boundary spacing conflicts with immutable controls')
@@ -124,6 +124,9 @@ def project(rest,triangles,position,contacts,fixed,desired=None,length_mm=20.,to
     edges=np.unique(np.sort(triangles[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),axis=1),axis=0);length=np.linalg.norm(rest[edges[:,1]]-rest[edges[:,0]],axis=1);scale=max(float(np.median(length[length>1e-8])),1e-6)
     Q=diags(np.ones(len(rest)))+(length_mm/scale)**4*(L.T@L);penalty=1e8
     guide_diagonal=np.zeros(len(position));guide_rhs=np.zeros_like(position)
+    if shared is not None:
+        coupling,guide_rhs = shared.projection(position)
+        Q = Q + coupling
     if point_guides is not None:
         ids,target=point_guides;np.add.at(guide_diagonal,ids,1000.);np.add.at(guide_rhs,ids,1000.*(target-position[ids]))
     delta=np.zeros_like(position);delta[free]=spsolve((Q[free][:,free]+penalty*(Af.T@Af)+diags(guide_diagonal[free])).tocsc(),penalty*(Af.T@residual)+guide_rhs[free])

@@ -81,16 +81,116 @@ def panel_shape_safe(start, trial, triangles, atlas):
     return bool(np.all(signed_samples(trial[changed], body) > 0.))
 
 
-def propose(m,z,features,final,addresses,rigid,atlas=None):
+def recover_fold(m, final, addresses, owner, alias, locked, solve, changed, revealed, flags_for):
+    """Try a shared offset for a compact fold, then resolve adjacent contacts."""
+    from scipy.spatial import cKDTree
+    from v4_local_contact import packed
+    from v4_ring_contact import strict_crossing
+    t = m['triangles']
+    rest = m['position']
+    ext = addresses['crossings'][addresses['exterior']]
+    flags = np.flatnonzero(addresses['orientation'])
+    seed = np.r_[flags, ext.ravel()]
+    if not len(flags) or len(seed) > 48:
+        return final
+    q = alias[t]
+    base = np.unique(q[seed])
+    reference = rest[owner]
+    if np.ptp(reference[base], axis=0).max() > 60.:
+        return final
+    offsets = final[owner]-reference
+    reflect = np.array([-1., 1., 1.])
+    d, j = cKDTree(reference).query(reference*reflect)
+    step = np.zeros_like(offsets)
+    if d[base].max() <= .05:
+        # Mirror displacement only when the opposite patch is sound.
+        ids = np.unique(q[np.isin(q, base).any(1)])
+        ids = np.setdiff1d(ids[d[ids] < .08], locked)
+        if np.intersect1d(j[ids], base).size:
+            return final
+        step[ids] = offsets[j[ids]]*reflect-offsets[ids]
+    else:
+        distance = cKDTree(rest[t[seed].ravel()]).query(reference)[0]
+        ids = np.setdiff1d(np.flatnonzero(distance < 40.), locked)
+        if not len(ids):
+            return final
+        w = 1.-distance[ids]/40.
+        step[ids] = (np.median(offsets[ids],axis=0)-offsets[ids])*(w*w*(3.-2.*w))[:,None]
+    if np.linalg.norm(step[ids],axis=1).max(initial=0.) > 20.:
+        return final
+    initial = trial = packed(final+step[alias])
+    guards = np.empty((0,2),int)
+    folds = np.empty(0,int)
+    for _ in range(8):
+        remaining = ext
+        if len(ext):
+            remaining = ext[strict_crossing(*trial[t[ext]].transpose(1,0,2,3))]
+        hit = np.unique(np.vstack((changed(trial), revealed(trial), remaining)),axis=0)
+        bad = np.flatnonzero(flags_for(trial))
+        if not len(bad)+len(hit):
+            return trial
+        guards = np.unique(np.vstack((guards,hit)),axis=0)
+        folds = np.union1d(folds,bad)
+        if len(guards)+len(folds) > 64:
+            break
+        updated = packed(solve(initial,guards,folds,margin=.002,mode=2,gap_mm=.00025))
+        if np.array_equal(updated,trial):
+            break
+        trial = updated
+    return final
+
+
+def restore_slivers(source, current, flags, locked):
+    """Separate extremely thin authored corners before export rounding."""
+    from scipy.spatial import cKDTree
+    from v4_local_contact import packed
+    rest, t = source['position'], source['triangles'][flags]
+    edges = np.linalg.norm(rest[t]-np.roll(rest[t],1,axis=1),axis=2)
+    ids = np.unique(t[edges.min(1)<.00005])
+    if not len(ids):
+        return current
+    result = current.copy()
+    touched = np.zeros(len(current),bool)
+    for group in cKDTree(rest).query_ball_point(rest[ids],.001):
+        if len(group)<2 or locked[group].any():
+            continue
+        # Expand only the sub-micron offsets, preserving the fitted centre.
+        touched[group] = True
+        result[group] = current[group].mean(0)+24.*(rest[group]-rest[group].mean(0))
+    if np.linalg.norm(result-current,axis=1).max() > 1.:
+        return current
+    # A thin edge can straddle a rounding boundary. Shift the affected
+    # cluster together by fractions of one float32 step before packing.
+    if not touched.any():
+        return current
+    cells = source['triangles'][touched[source['triangles']].any(1)]
+    normal = face_cross(rest,cells)
+    axis = int(np.argmax(np.abs(result[touched]).max(0)))
+    ulp = np.spacing(np.float32(np.abs(result[touched,axis]).max()))
+    for fraction in (0., .25, -.25, .5, -.5):
+        trial = result.copy()
+        trial[touched,axis] += fraction*ulp
+        trial = packed(trial)
+        if ((normal*face_cross(trial,cells)).sum(1)>0.).all():
+            return trial
+    return current
+
+
+def propose(m,z,features,final,addresses,rigid,atlas=None,*,recovery=False):
     t=m['triangles']
     neutral=m['position']
-    fz=face_zones(m,z)
     ext=addresses['crossings'][addresses['exterior']]
     flags=np.flatnonzero(addresses['orientation'])
     if not len(ext)+len(flags):
         return final
+    fz=face_zones(m,z)
+    reference_cross=face_cross(neutral,t)
+    initial_flags=(reference_cross*face_cross(final,t)).sum(1)<=0
     def flags_for(x):
-        return (face_cross(neutral,t)*face_cross(x,t)).sum(1)<=0
+        changed=np.any(x!=final,axis=1)[t].any(1)
+        result=initial_flags.copy()
+        result[changed]=(reference_cross[changed]*face_cross(x,t[changed])).sum(1)<=0
+        return result
     def cross(x):
         return strict_crossing(x[t[ext[:,0]]],x[t[ext[:,1]]])
 
@@ -107,6 +207,15 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
     before=set(map(tuple,addresses['crossings']))
     skin=np.array([features['materialRoles'][str(int(k))]['role']=='skin' for k in m['sourceMaterial']])[m['sourceFace']]
     locked=np.unique(alias[t[skin|np.isin(fz,rigid)]])
+    if len(flags) and not len(ext) and skin[flags].all():
+        # An interior skin triangle can turn over before native staging.
+        # Never unlock its garment join, edge, or a cloth-contact patch.
+        st=alias[t[skin]]
+        edges=np.sort(np.stack([st,np.roll(st,1,axis=1)],axis=2).reshape(-1,2),axis=1)
+        edges,counts=np.unique(edges,axis=0,return_counts=True)
+        border=np.unique(np.r_[edges[counts!=2].ravel(),alias[t[~skin]].ravel()])
+        free=np.setdiff1d(alias[t[flags]],border)
+        locked=np.setdiff1d(locked,free)
     if atlas and 'waist' in atlas:
         locked=np.union1d(locked,alias[atlas['waist'].ids])
     ref=normal(neutral[t])
@@ -116,7 +225,8 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
     body_rows=None
     if atlas and 'targetPosition' in atlas:
         from v4_deformation import surface,normals
-        cells=t[np.isin(q,np.unique(q[np.r_[flags,ext.ravel()]])).any(1)&~skin]
+        near_ids=np.flatnonzero(np.isin(q,np.unique(q[np.r_[flags,ext.ravel()]])).any(1)&~skin)
+        cells=t[near_ids]
         if len(cells):
             body=contact_surface(atlas)
             centres=final[cells].mean(1)
@@ -126,9 +236,64 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
                 body_rows=(alias[cells[near]],np.repeat(n[near,None,:]/3,3,axis=1),
                            np.minimum(0.,-.095-d[near]))
 
+            # Constrain the actual vertex and interior probes used by the audit.
+            # A triangle centre alone can miss a deep toe or rolled edge.
+            from v4_ring_contact import samples_for
+            if 'vanilla' in atlas:
+                stock=atlas['vanilla']
+                flat=m['flatPosition']
+                near_ids=near_ids[stock.gap(flat[t[near_ids]].mean(1))>=-.75]
+                probe=samples_for(near_ids,flat,t,stock)
+                if probe.shape[0]:
+                    _,_,_,_,direction,depth=surface(probe@final,body,normals(body))
+                    deep=depth<-.1
+                    if deep.any():
+                        active=probe[deep]
+                        rows=active.tocoo()
+                        indices=np.zeros((deep.sum(),3),dtype=int)
+                        weights=np.zeros_like(indices,dtype=float)
+                        slot=np.arange(len(rows.row))-np.repeat(active.indptr[:-1],np.diff(active.indptr))
+                        indices[rows.row,slot]=alias[rows.col]
+                        weights[rows.row,slot]=rows.data
+                        deep_rows=(indices,weights[:,:,None]*direction[deep,None,:],np.full(deep.sum(),.001))
+                        body_rows=deep_rows if body_rows is None else tuple(np.concatenate(x) for x in zip(body_rows,deep_rows))
+
+    # Reuse a conservative broad phase for successive candidates.
+    # Each moving corner is within two mm of final. Inflation in every
+    # direction therefore covers both sides, including moving vs moving.
+    from scipy.spatial import cKDTree
+    base_tri=final[t]
+    lo0,hi0=base_tri.min(1),base_tri.max(1)
+    mid0=(lo0+hi0)*.5
+    radius0=np.linalg.norm((hi0-lo0)*.5,axis=1)
+    tree0=cKDTree(mid0)
+    reach=radius0.max()+4*np.sqrt(3.)+1.e-6
+    neighborhood={}
     def pairs_changed(y):
-        changed=np.flatnonzero((y[t]!=final[t]).any((1,2)))
-        hits=new_layer_pairs(y,t,weld,neutral,neutral,changed)
+        displacement=np.linalg.norm(y-final,axis=1)
+        changed=np.flatnonzero((displacement>0)[t].any(1))
+        if not len(changed):return np.empty((0,2),int)
+        if displacement.max()>2. or len(changed)>4096 or len(neighborhood)>8192:
+            hits=new_layer_pairs(y,t,weld,neutral,neutral,changed)
+        else:
+            fresh=np.array([i for i in changed if i not in neighborhood],int)
+            for start in range(0,len(fresh),64):
+                ids=fresh[start:start+64]
+                for i,j in zip(ids,tree0.query_ball_point(mid0[ids],radius0[ids]+reach)):
+                    j=np.asarray(j,int)
+                    j=j[((lo0[j]<=hi0[i]+4.000001)&(hi0[j]>=lo0[i]-4.000001)).all(1)]
+                    neighborhood[i]=j[~(weld[j,:,None]==weld[i,None,:]).any((1,2))]
+            src=np.repeat(changed,[len(neighborhood[i]) for i in changed])
+            dst=np.concatenate([neighborhood[i] for i in changed])
+            codes=np.unique(np.minimum(src,dst)*np.int64(len(t))+np.maximum(src,dst))
+            i,j=np.divmod(codes,len(t))
+            a,b=y[t[i]],y[t[j]]
+            box=((a.max(1)+1e-8>=b.min(1))&(b.max(1)+1e-8>=a.min(1))).all(1)
+            pairs=np.column_stack((i[box],j[box]))
+            hits=pairs[strict_crossing(a[box],b[box])]
+            from gap_trial import exempt
+            inherited=strict_crossing(neutral[t[hits[:,0]]],neutral[t[hits[:,1]]])
+            hits=hits[~exempt(t,hits,inherited)]
         return np.asarray([p for p in hits if tuple(p) not in before],int).reshape(-1,2)
 
     def solve(x,targets,ff,margin=.15,mode=0,hold=None,gap_mm=.003,guard=False):
@@ -224,9 +389,10 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
             bounds = np.concatenate(limits)
             matrices.clear()
             limits.clear()
+            transpose = C.T
             def objective(u):
                 short=np.minimum(C@u-bounds,0.)
-                return .5*(u@u+1.e4*(short@short)),u+1.e4*(C.T@short)
+                return .5*(u@u+1.e4*(short@short)),u+1.e4*(transpose@short)
             opt=minimize(objective,(y[owner[free]]-x[owner[free]]).ravel(),jac=True,method='L-BFGS-B',options=dict(maxiter=200,ftol=1e-12))
             step=np.zeros_like(x[owner]);step[free]=opt.x.reshape(-1,3)
             y=x+step[alias]
@@ -395,6 +561,8 @@ def propose(m,z,features,final,addresses,rigid,atlas=None):
         return base
     def unresolved(y):
         return ext[cross(y)],np.flatnonzero(flags_for(y))
+    if recovery:
+        return recover_fold(m,final,addresses,owner,alias,locked,solve,pairs_changed,revealed,flags_for)
     best=final
     targets,ff=ext,flags
     def accept(p):

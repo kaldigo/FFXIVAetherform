@@ -10,7 +10,7 @@ from v4_ring_contact import clearance, samples_for
 from v4_source_contours import constraints, strip_rails, texture_curves, uv_charts
 
 
-def fit_base(mesh, analysis, atlas, rings, index_maps=None):
+def fit_base(mesh, analysis, atlas, rings, index_maps=None, zones=None):
     """Fit source construction and clear initial body contacts before draping."""
     source_faces = atlas["bodyTriangles"]
     source = atlas["mappedPosition"][source_faces]
@@ -24,6 +24,8 @@ def fit_base(mesh, analysis, atlas, rings, index_maps=None):
     weld = np.unique(np.c_[flat, rest].round(4), axis=0, return_inverse=True)[1][triangles]
     prediction, _ = predict(rest, rings, 60., "lateral")
     guide = body_guide(rest, prediction, source, target)
+    if zones:
+        guide = guide_long_sheets(mesh, zones, rest, guide)
     pins = atlas["waist"].driver() if "waist" in atlas else None
     plain = arap(rest, triangles, guide, seams, pins=pins)[0]
 
@@ -38,8 +40,18 @@ def fit_base(mesh, analysis, atlas, rings, index_maps=None):
     target = contact_surface(atlas)
     target_gap = signed_samples(candidate[triangles[cloth]].mean(axis=1), target)
     sample_faces = cloth[(source_gap >= -.25) & (target_gap < 1.3)]
+    # Shoes supply their own foot skin. Below the ankle, avoid pushing
+    # both sides of a fitted shoe onto the unrelated bare toe surface.
+    # Actual cloth/skin and layer contacts remain active on the whole shoe.
+    if atlas.get("slot") == "_sho" and len(atlas.get("contactExtras", ())):
+        foot_y = atlas["contactExtras"][:,:,1]
+        skin = [int(i) for i,m in analysis["materialRoles"].items() if m["role"] == "skin"]
+        native = mesh["sourcePosition"][np.isin(source_material,skin)]
+        if len(native) and native[:,:,1].min() < np.median(foot_y):
+            sample_faces = sample_faces[rest[triangles[sample_faces],1].max(axis=1) >= foot_y.max()-12.]
     samples = samples_for(sample_faces, mesh["flatPosition"], triangles, atlas["vanilla"])
-    fitted, contact = clearance(rest, triangles, guide, candidate, seams, contour, samples, target, weld, pins=pins)
+    fitted, contact = clearance(rest, triangles, guide, candidate, seams, contour, samples, target, weld, pins=pins,
+                                protect_folds=atlas.get("slot") == "_sho")
     report = dict(clearance_rounds=contact, trim_curves=sum(curve[0] == "trim" for curve in detected),
                   stitch_curves=sum(curve[0] == "stitch" for curve in detected))
     return fitted, cloth, sample_faces, weld, report
@@ -100,6 +112,11 @@ def supported_bindings(mesh, labels, groups):
 def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps=None):
     """Return the provisional fitted and draped garment before attachment/contact auditing."""
     target = contact_surface(atlas)
+    reference = atlas.get("vanilla")
+    if hasattr(reference, "bridge_cutouts") and len(getattr(reference, "skin", ())):
+        materials = [int(i) for i, m in features["materialRoles"].items() if m["role"] == "cloth"]
+        cloth = np.isin(mesh["sourceMaterial"][mesh["sourceFace"]], materials)
+        reference.bridge_cutouts(mesh["flatPosition"], mesh["triangles"][cloth])
     groups = features.get("sourceDrapePairs")
     if groups is None:
         groups = find_pairs(mesh["sourcePosition"], zones)
@@ -110,9 +127,32 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
         labels = face_zones[mesh["sourceFace"]]
         groups = supported_bindings(mesh, labels, groups)
     if groups:
-        return fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups, labels)
+        result = fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups, labels)
+        rounds = result[2]["clearance_rounds"]
+        # A long lever arm on a follower can turn a small driver rotation
+        # into a fold. Reconsider that binding only on a stalled solve.
+        if (rounds and rounds[-1]["body_overlap"] > .25*rounds[0]["body_overlap"]
+                and sum("accepted_step" in step for step in rounds) >= 2):
+            supported = [g for g in groups if g["p95_attachment_distance_mm"] <= 10.]
+            if len(supported) < len(groups):
+                other = fit_with_drape(mesh, dict(features,sourceDrapePairs=supported),
+                                       zones, source_model, atlas, rings, index_maps)
+                def defects(fit):
+                    from v4_deformation import face_cross
+                    from v4_ring_contact import new_layer_pairs
+                    tri = mesh["triangles"]
+                    rest = mesh["position"]
+                    weld = np.unique(np.c_[mesh["flatPosition"],rest].round(4),
+                                     axis=0,return_inverse=True)[1].ravel()[tri]
+                    flips = (face_cross(rest,tri)*face_cross(fit,tri)).sum(1)<=0
+                    return len(new_layer_pairs(fit,tri,weld,rest,rest,np.arange(len(tri)))), int(flips.sum())
+                before, after = defects(result[0]), defects(other[0])
+                if after[0] < before[0] and after[1] <= before[1]:
+                    other[2]["rejected_long_offset_bindings"] = len(groups)-len(supported)
+                    return other
+        return result
 
-    fitted, cloth, sample_faces, weld, report = fit_base(mesh, features, atlas, rings, index_maps)
+    fitted, cloth, sample_faces, weld, report = fit_base(mesh, features, atlas, rings, index_maps, zones)
     _, graph, _ = compile_constraints(source_model, zones, mesh)
     proposed, moving_faces, anchors, drape_report = route_compiled(mesh, fitted, zones, graph)
     if "waist" in atlas:
@@ -128,6 +168,11 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
     if moving_faces.any():
         rest, triangles = mesh["position"], mesh["triangles"]
         moving = np.intersect1d(np.flatnonzero(moving_faces), cloth)
+        if drape_report.get('hangingZones') and len(moving):
+            from v4_shared_drape import soften_free_span
+            region = np.zeros(len(rest),bool)
+            region[triangles[moving]] = True
+            proposed = soften_free_span(mesh,proposed,region,anchors,target)
         nearby = moving[signed_samples(proposed[triangles[moving]].mean(axis=1), target) < 3.]
         drape_samples = samples_for(np.union1d(sample_faces, nearby), mesh["flatPosition"], triangles, atlas["vanilla"])
         final = solve_drape_contacts(fitted, proposed, anchors, triangles, weld, rest, drape_samples,
@@ -139,7 +184,7 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
 
 def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups, labels):
     """Fit each pair to a single driver while keeping its reconstructed layer offsets."""
-    pair = SharedPanel(mesh, labels, True, groups)
+    pair = SharedPanel(dict(mesh,ringMatch=True), labels, True, groups)
     driver_mesh, graph, driver_analysis = compile_driver(pair, mesh, zones, source_model, groups)
     rest = pair.emit(driver_mesh["position"])
     np.testing.assert_allclose(rest, mesh["position"], rtol=0, atol=1e-7)
@@ -149,6 +194,7 @@ def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, gr
     seams = positional_pairs(driver_rest, mesh["flatPosition"][pair.active_vertices])
     prediction, _ = predict(driver_rest, rings, 60., "lateral")
     guide = body_guide(driver_rest, prediction, source, target)
+    guide = hanging_guide(driver_rest,guide,pair,mesh,labels,driver_analysis,graph,groups,atlas)
     pins = atlas["waist"].driver(pair.active_vertices) if "waist" in atlas else None
     plain = arap(driver_rest, pair.driver_triangles, guide, seams, pins=pins)[0]
 
@@ -185,3 +231,69 @@ def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, gr
                                         trim_curves=sum(c[0]=="trim" for c in detected),
                                         stitch_curves=sum(c[0]=="stitch" for c in detected),
                                         shared_groups=groups, driver=details)
+
+def hanging_guide(points, guide, pair, mesh, labels, analysis, graph, groups, atlas):
+    """Fade body-following ring motion where the source skirt leaves the body."""
+    from v4_shared_drape import hanging_zones, infer_transition, fade
+    hanging = set(hanging_zones({'position':points,'triangles':pair.driver_triangles}, analysis, graph)[0])
+    targets = [g for g in groups if hanging.intersection(g['host_zones'])]
+    if len(targets) != 1:
+        return guide
+    host = targets[0]['host_zones']
+    faces = mesh['triangles'][np.isin(labels,host)]
+    supports = np.concatenate([np.asarray(analysis['zones'][z]['support']['points']) for z in host])
+    limits = infer_transition(mesh['flatPosition'], faces, atlas['vanilla'], supports[:,1])
+    if limits is None:
+        return guide
+    top,bottom,_ = limits
+    span = top-bottom
+    if span <= 80.:
+        return guide
+    # Match the original silhouette across long, loose transitions. Leave
+    # headroom for clearance and fade the correction outside the host span.
+    selected = np.unique(pair.driver_triangles[np.isin(labels[pair.active_faces],host)])
+    if not len(selected):
+        return guide
+    lo = points[selected,1].min()
+    region = (points[:,1] < top) & (points[:,1] > lo)
+    from scipy.spatial import cKDTree
+    region &= cKDTree(points[selected]).query(points)[0] < 25.
+    if not region.any():
+        return guide
+    direction = points[region][:,[0,2]]
+    direction /= np.linalg.norm(direction,axis=1)[:,None].clip(1.)
+    shift = (guide[region]-points[region])[:,[0,2]]
+    radial = np.maximum(0.,(shift*direction).sum(1))
+    clearance = signed_samples(guide[region],contact_surface(atlas))
+    room = np.maximum(0.,clearance-3.)
+    gain = fade((span-80.)/70.)*fade((top-points[region,1])/(.65*span))*fade((points[region,1]-lo)/span)
+    delta = np.minimum(.80*radial,room)*gain
+    result = guide.copy()
+    result[np.ix_(region,[0,2])] -= delta[:,None]*direction
+    return result
+
+
+def guide_long_sheets(mesh, zones, rest, guide):
+    # Preserve source panel detail by filtering only the displacement.
+    from v4_shared_drape import coherent_motion, fade
+    from scipy.spatial import cKDTree
+    weight = np.zeros(len(rest))
+    for zone in zones["zones"]:
+        if zone.get("effectiveModel", zone["model"]) != "supported-sheet":
+            continue
+        ids = np.unique(mesh["triangles"][np.isin(mesh["sourceFace"],zone["sourceFaces"])])
+        if not len(ids):
+            continue
+        height = rest[ids,1]
+        span = np.ptp(height)
+        if span < 320.:
+            continue
+        weight[ids] = np.maximum(weight[ids], fade((height.max()-height)/min(180., span*.45)))
+    if not weight.any() or np.prod(np.ptp(rest,axis=0)/52.+8.) > 2000000:
+        return guide
+    # Give coincident lining, ornaments and seams the same change of guide.
+    ids = np.flatnonzero(weight)
+    distance, owner = cKDTree(rest[ids]).query(rest)
+    weight = np.maximum(weight, weight[ids[owner]] * fade(1.-distance/24.))
+    smooth = coherent_motion(mesh, rest, guide, np.zeros(len(rest),bool), spacing=52.)
+    return guide + (smooth-guide)*weight[:,None]

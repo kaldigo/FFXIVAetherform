@@ -293,6 +293,72 @@ def retain_source_contacts(flat, t, candidate, spacing, witnesses, tolerance, pa
     return result, int(np.any(result!=candidate,axis=1).sum())
 
 
+def restore_fraction(flat, t, before, w, spacing, measured, tolerance):
+    """Retract normal relief locally along the path to the native surface."""
+    from scipy.optimize import linprog
+    from scipy.sparse import coo_matrix, vstack
+    from garment_boundary_spacing import vector_rows
+    d=flat-before
+    n=len(d)
+    vt=np.c_[t[w['clothFace']],t[w['skinFace']]]
+    wt=np.c_[w['clothBary'],-w['skinBary']]
+    values=wt*np.einsum('ijk,ik->ij',d[vt],w['normal'])
+    C=coo_matrix((values.ravel(),(np.repeat(np.arange(len(vt)),6),vt.ravel())),shape=(len(vt),n)).tocsr()
+    b=w['sourceGapMm']-gaps(before,t,w)-.25*tolerance
+    if spacing is not None and len(spacing['vertices']):
+        A,r=vector_rows(spacing,before)
+        D=coo_matrix((d.ravel(),(np.arange(3*n),np.repeat(np.arange(n),3))),shape=(3*n,n))
+        A=A@D
+        C=vstack((C,A,-A),format='csr')
+        b=np.r_[b,r-.001,-r-.001]
+    C.eliminate_zeros()
+    lower=np.zeros(n)
+    upper=np.ones(n)
+    upper[measured]=0.
+    def cross(v):
+        a,b,c=v[t].transpose(1,0,2)
+        return np.cross(b-a,c-a)
+    reference=cross(before)
+    original=cross(flat)
+    area=np.sum(original**2,axis=1)
+    for _ in range(12):
+        ans=linprog(.001+np.linalg.norm(d,axis=1),-C,-b,bounds=np.c_[lower,upper],
+                    method='highs',options={'time_limit':4.})
+        if not ans.success or (C@ans.x<b-1e-6).any():
+            return None
+        x=before+d*ans.x[:,None]
+        bad=((cross(x)*original).sum(1)<=.05*area)|((cross(x)*reference).sum(1)<=0.)
+        if not bad.any():
+            return x
+        ids=np.unique(t[bad])
+        lower[ids]=upper[ids]
+    return None
+
+def validated_relief(reference, flat, skin, sheets, clean, local, spacing, measured, witnesses, tolerance):
+    """Use a fractional restoration only when cloth order can also be recovered."""
+    from gap_trial import preserve
+    t = reference["triangles"]
+
+    def feasible(vertices):
+        check = {}
+        preserve(dict(reference, position=vertices), flat, skin, sheets, check, register_result=False)
+        return check["reason"] in ("clear", "repaired")
+
+    if feasible(local):
+        return local, "bounded native relief"
+    # The fractional move protected skin but broke cloth contact. Retain the
+    # whole measured stencil instead of fitting against the faulty guide.
+    try:
+        restored, _ = retain_source_contacts(flat, t, clean, spacing, witnesses, tolerance, fixed=measured)
+    except ValueError:
+        return None, None
+    if (np.isfinite(restored).all() and np.array_equal(restored[measured], flat[measured])
+            and not newly_collapsed_faces(clean, restored, t).any()
+            and feasible(restored)):
+        return restored, "native contact stencils"
+    return None, None
+
+
 def reconstruct_layers(reference, flat, analysis, field, output, settings=None, witness_data=None, *, source_contacts=False, panel=None):
     """Shared final constrained phase of actual-normal garment reconstruction."""
     from reconstruct_normal_map import error
@@ -353,6 +419,39 @@ def reconstruct_layers(reference, flat, analysis, field, output, settings=None, 
         repair_vertices=np.unique(t[np.r_[w['skinFace'][violated],w['clothFace'][violated]]])
     finally:
         layer_times['normal_height_repair']=perf_counter()-started
+    if scalar_failure is not None and bounded_enabled and source_contacts and panel is None:
+        # A height guide that is already reversed relative to the native
+        # garment can make native clearance and the guide's orientation
+        # mutually inconsistent. Repair the reference before using its axes.
+        invalid=(cross(flat)*cross(before)).sum(1)<=0.
+        if invalid.any():
+            measured=np.zeros(count,bool)
+            measured[s['fixedNativeVertex']]=True
+            measured[np.asarray(analysis.get('waistPins',[]),int)]=True
+            spacing=settings.get('spacing')
+            tol=settings.get('tolerance',1.e-4)
+            started=perf_counter()
+            try:
+                clean,restored=retain_source_contacts(flat,t,before,spacing,None,tol)
+                local=restore_fraction(flat,t,clean,w,spacing,measured,tol)
+            except (ValueError,RuntimeError):
+                local=None
+            layer_times['native_relief']=perf_counter()-started
+            if (local is not None and np.isfinite(local).all()
+                    and not newly_collapsed_faces(before,local,t).any()
+                    and np.array_equal(local[measured],flat[measured])
+                    and np.max(w['sourceGapMm']-gaps(local,t,w),initial=0.)<=tol):
+                started=perf_counter()
+                chosen,method=validated_relief(s,flat,skin,np.asarray(analysis["sourceSheets"]),
+                                               clean,local,spacing,measured,w,tol)
+                layer_times["native_relief_contact_check"]=perf_counter()-started
+                if chosen is not None:
+                    before=clean
+                    new=chosen
+                    fixed=measured
+                    report=dict(method=method,scalarAttempt=scalar_failure,
+                                reversedGuideFaces=int(invalid.sum()),restoredVertices=restored)
+                    scalar_failure=None
     if scalar_failure is not None:
         new=None
         if bounded_enabled and scalar_failure.get("reversedTriangles"):

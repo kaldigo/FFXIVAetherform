@@ -16,7 +16,10 @@ from v4_source_contours import project_native_points
 
 
 max_displacement = .9
-search_budget = 52.
+# Bound proposal checks, independent of machine speed and scheduling.
+# The outer job watchdog handles a timeout as a failed job, never a partial fit.
+MAX_CONTACT_CHECKS = 2560
+MAX_FOLD_CHECKS = 192
 
 
 def key(pairs):
@@ -170,6 +173,10 @@ class LocalChecks:
         self.tree=cKDTree(self.center)
         self.max_radius=radius.max()
         self.neighbors={}
+        self.prior_state=None
+        self.validated={}
+        self.pair_cache={}
+        self.cache_size=0
         self.incidence = sparse.csr_matrix((np.ones(self.t.size, bool),
             (self.t.ravel(), np.repeat(np.arange(len(self.t)),3))), shape=(len(c.p),len(self.t)))
         self.before=key(c.initial_pairs)
@@ -186,6 +193,8 @@ class LocalChecks:
         self.gap=np.linalg.norm(c.p[self.seam[:,0]]-c.p[self.seam[:,1]],axis=1)
 
     def candidates(self,moved):
+        token=moved.tobytes()
+        if token in self.pair_cache:return self.pair_cache[token]
         missing=np.array([i for i in moved if i not in self.neighbors],int)
         pad=2.*max_displacement
         found=self.tree.query_ball_point(self.center[missing],self.radius[missing]+self.max_radius+np.sqrt(3.)*pad)
@@ -197,7 +206,13 @@ class LocalChecks:
             self.neighbors[i]=ids[~welded]
         dst=np.concatenate([self.neighbors[i] for i in moved])
         src=np.repeat(moved,[len(self.neighbors[i]) for i in moved])
-        return np.unique(np.sort(np.c_[src,dst],axis=1),axis=0)
+        # Deduplicate one scalar per pair instead of sorting structured rows.
+        keys=np.unique((np.minimum(src,dst).astype(np.int64)<<32)|np.maximum(src,dst))
+        pairs=np.column_stack((keys>>32,keys&0xffffffff))
+        if self.cache_size+pairs.nbytes+len(token)<16*1024**2:
+            self.pair_cache[token]=pairs
+            self.cache_size+=pairs.nbytes+len(token)
+        return pairs
 
     def body_safe(self,p,changed):
         relevant=changed[~self.labels[changed]]
@@ -218,10 +233,19 @@ class LocalChecks:
 
     def validate(self,p,prior,targets):
         self.audit_checks+=1
-        p, prior = packed(p), packed(prior)
+        if prior is not self.prior_state:
+            self.validated.clear()
+            self.prior_state=prior
+            self.packed_prior=packed(prior)
+        p,prior=packed(p),self.packed_prior
         step = p-prior
-        delta = np.einsum('ij,ij->i',step,step)>1.e-16
+        magnitude = np.einsum("ij,ij->i",step,step)
+        delta = magnitude>1.e-16
         moved = np.flatnonzero(delta)
+        # Failed proposals are reusable only while prior and the pending
+        # contacts stay identical. Count cache hits against the search budget.
+        token=(moved.tobytes(),p[moved].tobytes(),targets.tobytes()) if len(moved)<512 and len(targets)<512 and np.count_nonzero(magnitude)==len(moved) else None
+        if token in self.validated:return self.validated[token]
         changed = np.unique(self.incidence[moved].indices)
         if not len(changed):
             return None,np.empty((0,2),int)
@@ -245,8 +269,14 @@ class LocalChecks:
             if len(new):
                 a,b=p[self.t[new]].transpose(1,0,2,3)
                 new=new[strict_crossing(a,b)]
-                new=new[~strict_crossing(self.rest[new[:,0]],self.rest[new[:,1]])]
                 if len(new):
+                    from gap_trial import exempt
+                    inherited=strict_crossing(self.rest[new[:,0]],self.rest[new[:,1]])
+                    keep=exempt(self.t,new,inherited.copy())
+                    new=new[~keep]
+                if len(new):
+                    if len(self.validated)<512 and token is not None and len(new)<512:
+                        self.validated[token]=(None,new)
                     return None,new
             present=pairs[np.isin(key(pairs),self.before)]
             if len(present):
@@ -294,29 +324,42 @@ def directions(c,p,pair):
     return np.asarray(unique[:4]),gapgoal
 
 
-def patch(c,p,pairs,rings,cap,operator,rep,L,adj,fixed,axis_selector,iterations=70):
-    idx=c.tri[pairs]
-    support=np.unique(operator[idx.ravel()].indices)
-    selected=np.zeros(len(rep),bool);selected[support]=True
-    for _ in range(rings):
-        selected|=(adj@selected.astype(float))>0.
-    border=selected&((adj@(~selected).astype(float))>0.)
-    free=np.setdiff1d(np.flatnonzero(selected&~border),fixed)
-    a=np.repeat(idx[:,0],3,axis=1).ravel()
-    b=np.tile(idx[:,1],(1,3)).ravel()
-    M=(operator[a]-operator[b])[:,free].tocsr()
-    M.eliminate_zeros()
-    live=np.diff(M.indptr)>0
-    if not live.any():
-        return p
-    M=M[live]
+def patch(c,p,pairs,rings,cap,operator,rep,L,adj,fixed,axis_selector,iterations=70,*,systems=None):
+    # One immutable topology per target group. Direction changes affect
+    # only the right-hand side, never the constrained patch factorization.
+    key = (rings, fixed.tobytes()) if systems is not None else None
+    if systems is not None and key in systems:
+        a,b,live,free,M,solve = systems[key]
+    else:
+        idx=c.tri[pairs]
+        support=np.unique(operator[idx.ravel()].indices)
+        selected=np.zeros(len(rep),bool);selected[support]=True
+        # Adjacency is nonnegative. Visit only rows in the patch.
+        adj=adj.tocsr()
+        nodes=support
+        for _ in range(rings):
+            selected[adj[nodes].indices]=True
+            nodes=np.flatnonzero(selected)
+        border=adj[nodes]@(~selected).astype(float)>0.
+        free=np.setdiff1d(nodes[~border],fixed)
+        a=np.repeat(idx[:,0],3,axis=1).ravel()
+        b=np.tile(idx[:,1],(1,3)).ravel()
+        M=(operator[a]-operator[b])[:,free].tocsr()
+        M.eliminate_zeros()
+        live=np.diff(M.indptr)>0
+        if not live.any():
+            return p
+        M=M[live]
+        rho=8.
+        system=(1.4*L[free][:,free]+(.35+rho)*sparse.eye(len(free))+rho*(M.T@M)).tocsc()
+        solve=factorized(system)
+        if systems is not None:
+            systems[key] = a,b,live,free,M,solve
     axes=np.repeat(np.array([axis_selector(pair,p,'fit') for pair in pairs]),9,axis=0)[live]
     depths=np.einsum('ij,ij->i',p[a[live]]-p[b[live]],axes)
     # Near-coincident linings have far less headroom than an ordinary contact.
     clearance = np.clip(-.1*depths, .0005, .015)
     rho=8.
-    system=(1.4*L[free][:,free]+(.35+rho)*sparse.eye(len(free))+rho*(M.T@M)).tocsc()
-    solve=factorized(system)
     gap=np.zeros((len(depths),3));dual=gap.copy()
     update=np.zeros((len(free),3));bounded=update.copy();limit=update.copy()
     transpose = M.T
@@ -367,7 +410,7 @@ def contact_decision(native, labels, active):
     return decision
 
 
-def restore_folds(c, active, op, rep, alias, locked, local, start):
+def restore_folds(c, active, op, rep, alias, locked, local):
     """Restore a folded sheet from its rest shape before locking its offset for contact.
 
     Try translation and rigid alignment across the whole neighbourhood. The
@@ -380,7 +423,7 @@ def restore_folds(c, active, op, rep, alias, locked, local, start):
     rest_tree = cKDTree(c.rest)
     locked_mask=np.isin(alias,locked)
     for group in sorted(neighborhoods(c, remaining, op),key=len,reverse=True):
-        if len(group)<5 or perf_counter()-start>4.:
+        if len(group)<5 or local.audit_checks >= MAX_FOLD_CHECKS:
             break
         labels = c.zone[group]
         if not np.any((labels[:,0] == labels[:,1]) & np.isin(labels[:,0], shared_zones)):
@@ -408,6 +451,7 @@ def restore_folds(c, active, op, rep, alias, locked, local, start):
             step[locked_mask]=0.
             step*=np.minimum(1.,max_displacement/np.maximum(np.linalg.norm(step,axis=1),1.e-12))[:,None]
             for scale in (1.,.96,.85,.6):
+                if local.audit_checks >= MAX_FOLD_CHECKS: break
                 proposed=p+scale*step
                 leftover, conflicts=local.validate(proposed,p,remaining)
                 if leftover is not None and len(leftover)<best:
@@ -448,13 +492,13 @@ def crossing_change_safe(tri, start, end, old, new, stats):
 
 
 
-def repair(mesh, source, features, zones, atlas, before, addresses, links, drape_report, *, include_addresses=False):
+def repair(mesh, source, features, zones, atlas, before, addresses, links, drape_report, *, include_addresses=False, resume=None):
     def result(p, report, ids):
         return (p, report, ids) if include_addresses else (p, report)
+    if not len(addresses["crossings"][addresses["exterior"]]):
+        return result(mesh["position"], before, addresses)
     groups = drape_report["shared_groups"]
     c = Contact(mesh, source, zones, addresses, groups, links[2])
-    if not len(c.targets):
-        return result(mesh["position"], before, addresses)
 
     active = drape_report.get("driver", {}).get("draped_groups", [])
     decision = contact_decision(source["sourcePosition"], c.native_zones, active)
@@ -463,12 +507,16 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
     locked = np.unique(alias[c.tri[c.skin]])
     if "waist" in atlas:
         locked = np.union1d(locked, alias[atlas["waist"].ids])
+    P=assembly_projection(source,links,c.skin,atlas)
+    if P is not None and binding is None:
+        op=op@P
+        drape_report['contact_binding']['assembly_rows']=int(len(source['assemblySpacing'][0]))
     edges = np.unique(np.sort(alias[c.edges], axis=1), axis=0)
     edges = edges[edges[:,0] != edges[:,1]]
     D = sparse.csr_matrix((np.tile([1., -1.], len(edges)), (np.repeat(np.arange(len(edges)),2), edges.ravel())),
                           shape=(len(edges), len(rep)))
     L = D.T @ D
-    adj = abs(L)
+    adj = abs(L).tocsr()
     adj.setdiag(0)
     adj.eliminate_zeros()
     local = LocalChecks(c, atlas)
@@ -479,25 +527,44 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
     if incomplete:
         local.protected_hidden = np.setdiff1d(local.before, key(c.targets))
     radii = ((1, .9), (2, .45), (3, .9)) if incomplete else ((2, .45), (3, 1.1))
+    overlay_retry = (resume is not None and P is not None and binding is None
+                     and 'overlayParent' in source)
+    if overlay_retry:
+        # The ordinary two and three ring repairs have already been tried.
+        radii = ((1, .45), (4, 1.1))
     iterations = 50 if incomplete else 70
-    initial, remaining = restore_folds(c, active, op, rep, alias, locked, local, start)
+    initial, remaining = (c.p,c.targets) if resume is not None else restore_folds(c, active, op, rep, alias, locked, local)
     p = initial
-    stats = drape_report["contact_search"] = dict(before=before, after_fold_restore=len(remaining),
+    stats = drape_report["contact_search"] = dict(before=before, after_fold_restore=len(remaining), fold_checks=local.audit_checks, check_limit=MAX_CONTACT_CHECKS,
         max_fold_adjustment_mm=float(np.linalg.norm(initial-c.p,axis=1).max(initial=0.)))
-    for sweep in range(4):
+    progress=stats["progress"]=[[0,len(remaining)]]
+    def stop():
+        checks=local.audit_checks
+        if checks and checks%640==0 and progress[-1][0]!=checks:
+            progress.append([checks,len(remaining)])
+        if resume is not None and len(progress)>=3 and progress[-3][1]-progress[-2][1]<2 and progress[-2][1]-progress[-1][1]<2:
+            stats["converged"]=True
+            return True
+        return checks>=MAX_CONTACT_CHECKS
+    if resume is not None:
+        done=np.isin(key(remaining),resume)
+        remaining=remaining[np.argsort(done,kind="stable")]
+    for sweep in range(0 if resume is None else 1,4):
         changed = False
-        if not len(remaining) or perf_counter()-start > search_budget:
+        if not len(remaining) or stop():
             break
         # A connected group can contain contacts with incompatible axes.
         # Retry individual pairs once, then rebuild the smaller groups.
         groups = [pair[None,:] for pair in remaining] if sweep == 1 else neighborhoods(c, remaining, op)
         for group in sorted(groups, key=len):
-            if perf_counter()-start > search_budget or not len(remaining):
+            if stop() or not len(remaining):
                 break
             targets = group[np.isin(key(group), key(remaining))]
             if not len(targets):
                 continue
+            if sweep==1 and resume is None and 'assemblySpacing' in source: stats.setdefault("visited",[]).append(int(key(targets)[0]))
             modes = {}
+            systems = {} if len(targets) <= 64 and sweep != 1 else None
             def choose(pair, points, policy):
                 address = tuple(pair)
                 if address not in modes:
@@ -512,18 +579,24 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
                     for hold in (None, 0, 1):
                         frozen = op[c.tri[targets[:,hold]].ravel()].indices if hold is not None else np.empty(0,int)
                         fixed = np.union1d(locked, frozen)
-                        step = patch(c, p, targets, radius, cap, op, rep, L, adj, fixed, choose, iterations) - p
+                        step = patch(c, p, targets, radius, cap, op, rep, L, adj, fixed, choose, iterations, systems=systems) - p
+                        # Only the target triangles participate in this prefilter.
+                        target_tri=c.tri[targets]
+                        origin=p[target_tri]
+                        shifts=step[target_tri]
                         for scale in (1., .4, 1.08, .18, .7):
-                            proposed = p + scale*step
-                            faces = packed(proposed[c.tri[targets]])
+                            if stop(): break
+                            faces = packed(origin+scale*shifts)
                             _, lengths = segments(faces[:,0], faces[:,1])
                             if not (lengths < .5).any():
                                 continue
+                            proposed = p + scale*step
                             leftover, new = local.validate(proposed, p, remaining)
                             affected = targets
                             for _ in range(3 if scale==1. else 1):
                                 if leftover is not None or not 0 < len(new) <= len(targets)+6:
                                     break
+                                if stop(): break
                                 merged = np.unique(np.vstack((affected, new)), axis=0)
                                 if len(merged)==len(affected):
                                     break
@@ -537,12 +610,35 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
                                 p, remaining = proposed, leftover
                                 found = changed = True
                                 break
-                        if found or perf_counter()-start > search_budget: break
-                    if found or perf_counter()-start > search_budget: break
-                if found or perf_counter()-start > search_budget: break
+                        if found or stop(): break
+                    if found or stop(): break
+                if found or stop(): break
         stats.update(sweeps=sweep+1, checks=local.audit_checks, remaining=len(remaining))
         if not len(remaining) or (not changed and sweep>=2):
             break
+    if overlay_retry and not stop() and 0 < len(remaining) <= 128:
+        # Try counter-motion across the join first, then move neighbours
+        # together. Both directions stay in the assembly constraint space.
+        avg = sparse.diags(1/np.maximum(1, np.asarray(adj.sum(1)).ravel())) @ adj
+        trial, pending = p, remaining
+        for sign in (-1, 1):
+            if not len(pending) or stop():
+                break
+            trial, pending = shorten_contacts(c, trial, pending, op, locked, local, avg, sign)
+        if len(pending) < len(remaining) and np.linalg.norm(trial-c.p,axis=1).max() <= .4:
+            # Include hidden and sub-threshold segments in the acceptance check.
+            def total_length(points):
+                left, right = packed(points)[c.tri[c.initial_pairs]].transpose(1,0,2,3)
+                return np.maximum(0., segments(left, right)[1]).sum()
+            reduction = total_length(c.p) - total_length(trial)
+            if reduction > 0:
+                stats['segment_reduction_mm'] = float(reduction)
+                stats['shortened'] = len(remaining) - len(pending)
+                p, remaining = trial, pending
+        stats['remaining'] = len(remaining)
+        stats['checks'] = local.audit_checks
+    stop()
+    stats.update(search_seconds=perf_counter()-start, limit_reached=local.audit_checks>=MAX_CONTACT_CHECKS)
     if np.array_equal(p, c.p):
         return result(c.p, before, addresses)
     if binding is not None:
@@ -562,3 +658,85 @@ def repair(mesh, source, features, zones, atlas, before, addresses, links, drape
                 new["body_centres"] <= addresses["body_centres"])
     stats.update(accepted=bool(accepted), candidate=measured)
     return result(p, measured, new) if accepted else result(c.p, before, addresses)
+
+def assembly_projection(source,links,skin,atlas):
+    """Orthogonal projection of repair deltas onto the original join constraints."""
+    if 'assemblySpacing' not in source:return None
+    owner,key,_=links
+    fixed=np.unique(key[source['triangles'][skin]])
+    if 'waist' in atlas:fixed=np.union1d(fixed,key[atlas['waist'].ids])
+    v,w=source['assemblySpacing']
+    n=len(owner)
+    A=sparse.csr_matrix((w.ravel(),(np.repeat(np.arange(len(v)),w.shape[1]),key[v].ravel())),shape=(len(v),n))
+    A=A@sparse.diags((~np.isin(np.arange(n),fixed)).astype(float))
+    A.eliminate_zeros()
+    cols=np.unique(A.indices)
+    if not len(cols):return None
+    B=A[:,cols]
+    G=abs(B).T@abs(B)
+    count,labels=connected_components(G,directed=False)
+    blocks=[]
+    for k in range(count):
+        active=np.flatnonzero(labels==k)
+        b=B[:,active]
+        if len(active)>128:
+            # Avoid a dense inverse on a large connected component. Holding
+            # its vertices fixed preserves the incoming layer offsets.
+            ids=cols[active]
+            blocks.append((ids,ids,np.ones(len(ids))))
+            continue
+        b=b[np.diff(b.indptr)>0].toarray()
+        project=np.linalg.pinv(b,rcond=1.e-9)@b
+        i,j=np.nonzero(abs(project)>1.e-10)
+        blocks.append((cols[active[i]],cols[active[j]],project[i,j]))
+    if not blocks:return None
+    i,j,val=[np.concatenate(x) for x in zip(*blocks)]
+    P=(sparse.eye(n)-sparse.csr_matrix((val,(i,j)),shape=(n,n))).tocsr()
+    P.data[abs(P.data)<1.e-10]=0
+    P.eliminate_zeros()
+    return P
+
+
+def shorten_contacts(c, p, remaining, op, locked, local, avg, sign):
+    # Work in the constrained space. Differentiate segment length at all
+    # six triangle corners, then pull the gradients back to shared vertices.
+    if not len(remaining) or len(remaining)>128:
+        return p, remaining
+    faces = c.tri[remaining].reshape(-1,6)
+    def lengths(x):
+        return np.maximum(0., segments(x[:,:3], x[:,3:])[1])
+    x = p[faces]
+    current = lengths(x)
+    gradient = np.empty_like(x)
+    for i in range(6):
+        for axis in range(3):
+            delta = np.zeros((6,3))
+            delta[i,axis] = .0001
+            gradient[:,i,axis] = (lengths(x+delta)-lengths(x-delta))/.0002
+    for k in np.argsort(current,kind='stable'):
+        if local.audit_checks >= MAX_CONTACT_CHECKS:
+            break
+        if current[k] > 2. or not np.isfinite(gradient[k]).all():
+            continue
+        sub = op[faces[k]]
+        direction = -(sub.T @ gradient[k])
+        direction[locked] = 0
+        direction += sign * (avg @ direction)
+        direction[locked] = 0
+        gain = -(gradient[k]*(sub@direction)).sum()
+        if gain < 1.e-9:
+            continue
+        step = op@direction
+        magnitude = np.linalg.norm(step,axis=1)
+        peak = magnitude.max()
+        if peak < 1.e-9:
+            continue
+        for factor in (1.1, .8, .5, .3, .15):
+            trial = p + step*min(.35/peak, factor*current[k]/gain)
+            leftover, _ = local.validate(trial, p, remaining)
+            if leftover is not None:
+                p, remaining = trial, leftover
+                break
+        if not len(remaining):
+            break
+    return p, remaining

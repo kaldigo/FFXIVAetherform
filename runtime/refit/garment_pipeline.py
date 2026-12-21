@@ -74,7 +74,7 @@ def needs_panel_projection(spans, offsets, has_skin):
     return bool((error > budget).any() or reversed_gap.any())
 
 
-def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral', *, preserve_source_clearance=False, adjust_lining=None, panel=None):
+def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,skin_bending=None,layer_separation=None,normal_input='neutral', *, preserve_source_clearance=False, adjust_lining=None, panel=None, shared_layers=False):
     out=Path(output)
     if out.exists():raise ValueError('Use a new reconstruction output directory')
     from array_archive import cache_arrays
@@ -113,7 +113,12 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     pins = analysis.get('waistPins', [])
     fixed[pins] = True
     baseline[pins] = control['position'][pins]
-    baseline,spacing_report=project_spacing(control['position'],ct,baseline,spacing,fixed)
+    shared = None
+    if preserve_source_clearance and shared_layers:
+        from shared_reconstruction import source_links
+        shared = source_links(control['position'], ct, cloth, sheets,
+                              control['sourceFace'], source['sourcePosition'])
+    baseline,spacing_report=project_spacing(control['position'],ct,baseline,spacing,fixed,shared=shared)
     if panel is not None:
         proposed = panel.scaffold(baseline)
         # Generated panel curvature cannot overwrite measured sheet gaps
@@ -123,7 +128,7 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
         spans = np.einsum('ni,nij->nj',spacing['weights'],proposed[ids])
         if needs_panel_projection(spans, spacing['offset'], len(skin) > 0):
             proposed[fixed] = baseline[fixed]
-            proposed,spacing_report = project_spacing(control['position'],ct,proposed,spacing,fixed)
+            proposed,spacing_report = project_spacing(control['position'],ct,proposed,spacing,fixed,shared=shared)
         baseline = proposed
         panel.base = baseline.copy()
         panel.free = np.setdiff1d(panel.ids, panel.sewn)
@@ -147,6 +152,7 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
     if panel is not None:
         args.height_pins = np.union1d(args.fixed_vertices, panel.free)
     args.adjust_lining = adjust_lining
+    args.shared = shared
     source_clearance = None
     if preserve_source_clearance and 0 < len(skin) < len(ct):
         from v4_source_clearance import SourceClearance
@@ -204,19 +210,27 @@ def reconstruct(source_path,control_path,analysis_path,snapshot,assets,output,sk
         if not preserve_source_clearance:write_obj(out/'vanilla-normal-map.obj',g['position'],ct,g['normal'],g['uv'],g['group'])
     if preserve_source_clearance:
         from gap_trial import preserve
-        from garment_topology import physical_corner_normals, opposite_faces
+        from garment_topology import physical_corner_normals, physical_reverse_faces
         skin_mask=np.zeros(len(ct),bool)
         skin_mask[skin]=True
-        gap_report={}
+        gap_report={'sharedSamples': 0 if shared is None else shared.links.shape[0]}
         from reconstruction_layers import retain_source_contacts
-        g['position']=preserve(g,control['position'],skin_mask,np.asarray(analysis['sourceSheets']),gap_report)
+        def matched(points):
+            return tie_motion(points,control['position'],source.get('commonIds'),ct,spacing,
+                              np.array(analysis['reconstructionProtectedVertices'],int),skin)
+        g['position']=matched(g['position'])
+        g['position']=preserve(g,control['position'],skin_mask,np.asarray(analysis['sourceSheets']),gap_report,
+                               native_recovery=not shared_layers, draped=bool(analysis.get('sourceDrapePairs')))
         if len(spacing['vertices']):
             delta=np.einsum('ni,nij->nj',spacing['weights'],g['position'][spacing['vertices']])-spacing['offset']
             if np.max(np.linalg.norm(delta,axis=1))>.002:
                 g['position'],gap_report['retainedVertices']=retain_source_contacts(
                     control['position'],ct,g['position'],spacing,raw_witnesses if layer_report else None,1.e-4,panel)
+        if panel is None and gap_report['reason'] in ('stalled','iteration_limit') and len(skin):
+            g['position']=follow_close_layers(g,control['position'],skin_mask,analysis['sourceSheets'],gap_report)
         (out/'source-gap.json').write_text(json.dumps(gap_report,indent=2))
-        _,reverse,_=opposite_faces(ct,g['sourceMesh'][g['sourceFace']])
+        g['position']=matched(g['position'])
+        reverse=physical_reverse_faces(g)
         g['normal']=physical_corner_normals(g['position'],ct,reverse)
     spacing_error=np.linalg.norm(np.einsum('ni,nij->nj',spacing['weights'],g['position'][spacing['vertices']])-spacing['offset'],axis=1)
     spacing_report['finalMaximumSpacingErrorMm']=float(spacing_error.max(initial=0))
@@ -319,4 +333,118 @@ def main():
     elif args.stage=='refit':print(json.dumps(refit(args.source,args.bindings,args.analysis,args.output,args.mapped_uv)[1],indent=2))
     else:print(json.dumps(postprocess(args.mesh,args.reference,args.bindings,args.analysis,args.output)[1],indent=2))
 
+
+
+def follow_close_layers(g, flat, skin, sheets, gap_report):
+    """Reapply the host's motion to thin overlapping sheets on the native mesh."""
+    from compare_af_bases import closest_surface
+    from gap_trial import detect
+    t = g['triangles']
+    x = g['position']
+    labels = np.asarray(sheets)[g['sourceFace']]
+    ids = np.flatnonzero(~skin)
+    if not len(ids) or len(g['boundarySpacingVertex']):
+        return x
+    hits = ids[detect(x[t[ids]], t[ids])]
+    if not len(hits):
+        return x
+    pairs, counts = np.unique(np.sort(labels[hits], axis=1), axis=0, return_counts=True)
+    locked = np.unique(t[skin])
+    y = x.copy()
+    for (a,b), count in zip(pairs, counts):
+        if count < 3 or a == b:
+            continue
+        base, layer = sorted((a,b), key=lambda i: -np.count_nonzero(labels == i))
+        host = t[labels == base]
+        sub = t[labels == layer]
+        v = np.unique(sub)
+        if np.intersect1d(v, locked).size or np.intersect1d(v, host).size:
+            continue
+        dist, face, bary = closest_surface(flat[v],flat[host])
+        if np.median(dist) > 3. or np.median(dist) < .1:
+            continue
+        shift = np.einsum('ij,ijk->ik',bary,(x-flat)[host[face]])
+        weight = np.clip((18.-dist)/15.,0.,1.)
+        y[v] = x[v] + weight[:,None]*(flat[v]+shift-x[v])
+    if np.array_equal(x,y):
+        return x
+    def normals(p):
+        a,b,c = p[t].transpose(1,0,2)
+        return np.cross(b-a,c-a)
+    if not np.isfinite(y).all():
+        return x
+    if np.any(np.einsum('ij,ij->i', normals(y),normals(flat))<=0):
+        return x
+    if len(detect(y[t[ids]],t[ids])):
+        return x
+    gap_report['fallback'] = 'host_transfer'
+    gap_report['hostBoundVertices'] = int(np.any(x!=y,axis=1).sum())
+    return y
+
+
 if __name__=='__main__':main()
+
+def tie_motion(x,flat,proxy,t,spacing,protected,skin):
+    # Transfer a common displacement to paired samples. Keep the source
+    # separation vector, including its signed normal component.
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    n=len(x)
+    if proxy is None:return x
+    ids=np.flatnonzero(proxy!=np.arange(n))
+    if not len(ids):return x
+    sp=spacing["vertices"]
+    a=np.r_[ids,np.repeat(sp[:,0],sp.shape[1]-1)]
+    b=np.r_[proxy[ids],sp[:,1:].ravel()]
+    count,key=connected_components(coo_matrix((np.ones(len(a)),(a,b)),shape=(n,n)),directed=False)
+    paired=np.isin(key,key[ids])
+    avg=np.zeros((count,3))
+    np.add.at(avg,key,x-flat)
+    avg/=np.bincount(key)[:,None]
+    avg[key[protected]]=0
+    avg[key[t[skin].ravel()]]=0
+    y=x.copy()
+    y[paired]=flat[paired]+avg[key[paired]]
+    def area(z):
+        l,m,r=z[t].transpose(1,0,2)
+        return np.cross(m-l,r-l)
+    base=area(flat)
+    valid=(np.sum(area(x)*base,axis=1)>1e-10)
+    for _ in range(20):
+        bad=valid&(np.sum(area(y)*base,axis=1)<=1.e-10)
+        if not bad.any():break
+        affected=paired&np.isin(key,key[t[bad]].ravel())
+        if np.array_equal(y[affected],flat[affected]):break
+        y[affected]=flat[affected]
+    # Limit the reconstruction displacement in matched neighborhoods if the
+    # signed distance in the reconstructed face frame approaches inversion.
+    keys=proxy[t]
+    _,inv,cnt=np.unique(np.sort(keys,axis=1),axis=0,return_counts=True,return_inverse=True)
+    inv=inv.ravel()
+    left,right=np.flatnonzero(cnt[inv]==2)[np.argsort(inv[cnt[inv]==2])].reshape(-1,2).T
+    other=t[right[:,None],(keys[left,:,None]==keys[right,None,:]).argmax(-1)]
+    offset=flat[other]-flat[t[left]]
+    def proj(z):
+        normal=area(z)
+        normal/=np.maximum(np.linalg.norm(normal,axis=1,keepdims=True),1e-14)
+        return np.stack([np.einsum('ijk,ik->ij',offset,normal[ix]) for ix in (left,right)],1)
+    src=proj(flat)
+    affected=np.abs(src)>1e-9
+    initial=y.copy()
+    factor=np.ones(count)
+    for iteration in range(48):
+        rel=np.divide(proj(y),src,out=np.ones_like(src),where=affected)
+        bad_local=(rel<.75).any((1,2))|(rel>1.25).any((1,2))
+        flipped=valid&(np.sum(area(y)*base,axis=1)<=1.e-10)
+        if not bad_local.any() and not flipped.any():break
+        reduce=np.unique(key[t[np.r_[left[bad_local],np.flatnonzero(flipped)]]])
+        factor[reduce]*=.45
+        factor[factor<.0001]=0.
+        # Feather the limit to neighboring vertices on both sheets.
+        for _ in range(3):
+            ring=key[t]
+            np.minimum.at(factor,ring.ravel(),np.repeat(factor[ring].min(1)+.28,3))
+        y[paired]=flat[paired]+(initial-flat)[paired]*factor[key[paired],None]
+    print("Signed gap guard",iteration,int(bad_local.sum()),int(flipped.sum()),flush=True)
+    print("Shared reconstruction",len(ids),"pairs",int(paired.sum()),"vertices",int(bad.sum()),"folds",flush=True)
+    return y

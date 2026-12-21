@@ -8,7 +8,7 @@ public static class ShapeModel
 {
 
     internal sealed record Description(string Material,string[] Bones,Dictionary<string,float[]> Bounds);
-    public static byte[] Build(byte[] raw,string dir,bool visibleLegs=false)
+    public static byte[] Build(byte[] raw,string dir,bool visibleLegs=false,bool visibleArms=false)
     {
         var Bounds=new Dictionary<string,byte[]>();
         var desc=JsonSerializer.Deserialize<Description>(File.ReadAllBytes(Path.Combine(dir,"layout.json")))!;
@@ -28,7 +28,7 @@ public static class ShapeModel
         decl[10]=decl[18]=17;decl[17]=20;
         var palette=src.BoneTables[BitConverter.ToUInt16(body,h+14)].Select(i=>src.BoneNames[i]).ToList();
         var map=desc.Bones.Select(n=>checked((byte)palette.IndexOf(n))).ToArray();
-        byte[] Get(string name)=>File.ReadAllBytes(Path.Combine(dir,visibleLegs?"visible-"+name:name));
+        byte[] Get(string name)=>File.ReadAllBytes(Path.Combine(dir,visibleLegs||visibleArms?"visible-"+name:name));
         var stream=Get("positions.bin");
         int count=stream.Length/28;
         for(int i=0;i<count;i++)
@@ -45,19 +45,19 @@ public static class ShapeModel
         var ranges=new (int,int)[BitConverter.ToUInt16(body,h+12)];
         ranges[0]=(0,indices.Length);
         for(int i=1;i<ranges.Length;i++)ranges[i]=(indices.Length,0);
-        if(visibleLegs)
+        if(visibleLegs||visibleArms)
         {
             var counts=Get("counts.bin");
-            if(counts.Length!=12||ranges.Length<3||count>ushort.MaxValue)throw new InvalidDataException("Leg visibility layout");
+            if(counts.Length!=12||ranges.Length<3||count>ushort.MaxValue)throw new InvalidDataException("Skin visibility layout");
             int start=0;
             for(int i=0;i<3;i++)
             {
                 int size=BitConverter.ToInt32(counts,i*4);
-                if(size<=0||size%3!=0)throw new InvalidDataException("Leg visibility range");
+                if(size<=0||size%3!=0)throw new InvalidDataException("Skin visibility range");
                 ranges[i]=(start,size);
                 start=checked(start+size);
             }
-            if(start!=indices.Length)throw new InvalidDataException("Leg index count");
+            if(start!=indices.Length)throw new InvalidDataException("Skin index count");
         }
         var draw=new LodMeshWriter.Draw(0,count,[stream,Get("attributes.bin"),[]],indices,ranges,
             new Dictionary<string,(ushort,ushort)[]>(),decl,[28,24,0,body[h+35]]);
@@ -69,6 +69,21 @@ public static class ShapeModel
         // The original torso's first visibility flag must not hide the entire new draw.
         int first=BitConverter.ToUInt16(result,parsed.MeshStart+10);
         Array.Clear(result,parsed.SubmeshStart+16*first+8,4);
+        if(visibleArms)
+        {
+            int ArmMask(string name)
+            {
+                for(int i=0;i<3;i++)
+                {
+                    int at=parsed.DeclEnd+8+BitConverter.ToInt32(result,parsed.MeshStart+36+4*i);
+                    if(System.Text.Encoding.ASCII.GetString(result,at,7)==name)return 1<<i;
+                }
+                throw new InvalidDataException("Missing sleeve attribute "+name);
+            }
+            int upper=ArmMask("atr_ude"), lower=ArmMask("atr_hij");
+            for(int i=0;i<ranges.Length;i++)
+                BitConverter.GetBytes(i==1?upper:i==2?lower:0).CopyTo(result,parsed.SubmeshStart+16*(first+i)+8);
+        }
         if(visibleLegs)
         {
             // The stock torso template has three seven-character attribute
