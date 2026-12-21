@@ -381,7 +381,7 @@ internal sealed partial class EquipRefits : IDisposable
 
     private Dictionary<string,string> ShapeTargets(ShapeRefit fit,bool visible=false)
     {
-        var files=new[]{"_top","_dwn"}.ToDictionary(fit.Bare,s=>Path.Combine(fit.Body,visible&&s=="_dwn"?"visible_dwn.mdl":s+".mdl"));
+        var files=new[]{"_top","_dwn"}.ToDictionary(fit.Bare,s=>Path.Combine(fit.Body,(visible?"visible":"")+s+".mdl"));
         var morphed=CustomiseMorphStore.ApplyForLayout(Path.Combine(pi.GetPluginConfigDirectory(),"geometry-morphs"),files,fit.Morph,layout:fit.Layout);
         return new[]{"_top","_dwn"}.ToDictionary(s=>s,s=>morphed[fit.Bare(s)]);
     }

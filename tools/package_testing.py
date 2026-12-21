@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='V4 gear refits improve layered clothing, skirt movement, wrist and leg joins, and recovery on difficult garments. Fixes chest dents on the Hooded Fireglass Leather Vest. Some outfits still show clipping, particularly around collars and during movement.')
+                Changelog='Fixes automatic refits staying idle after the 0.4.0.133 update. Aetherform now checks the visible upper body when verifying the equipped shape.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
