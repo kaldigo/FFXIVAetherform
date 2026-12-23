@@ -65,15 +65,29 @@ def propagate(data, live, valid, result):
         result[child] += np.clip(factor[:, None], 0., 1.)*(goal-result[child])
 
 
-def apply(folder, mesh, x, t, weights, skirt, target, stock, pack):
+def open_edge_fade(x, t):
+    # Collapse reverse faces and weld position duplicates before finding slit edges.
+    points, alias = np.unique(np.round(x, 3), axis=0, return_inverse=True)
+    tri = np.unique(np.sort(alias.ravel()[t], axis=1), axis=0)
+    edges, count = np.unique(tri[:, [[0,1],[1,2],[0,2]]].reshape(-1,2), axis=0, return_counts=True)
+    free = edges[count == 1]
+    delta = points[free[:,0]] - points[free[:,1]]
+    vertical = np.abs(delta[:,1]) > .8*np.linalg.norm(delta, axis=1)
+    if not vertical.any():
+        return np.ones(len(x))
+    anchors = points[np.unique(free[vertical])]
+    # Fade on the shared field before propagation so lining follows the same correction.
+    return smooth(cKDTree(anchors).query(x)[0] / 105.)
+
+def _addresses(folder, mesh, x, t, weights, skirt):
     native = folder / "output/native"
     path = native / "skirt_links.npz"
     if not path.exists():
-        return weights
+        return None
     with np.load(native/"skirt_groups.npz") as groups:
         mask = groups["meshes"] == mesh["id"]
         if not mask.any():
-            return weights
+            return None
         _, flat = np.unique(groups["groups"], return_inverse=True)
         tri = flat.reshape(-1, 3)[mask]
         faces = groups["faces"][mask]
@@ -94,6 +108,100 @@ def apply(folder, mesh, x, t, weights, skirt, target, stock, pack):
     # Avoid assigning another palette's weights to a shared boundary.
     if not mask.all():
         live[flat.reshape(-1, 3)[~mask]] = False
+    return data, mask, tri, render, index, pts, base, live
+
+
+def paired_field(x, tri, labels, facings, weights, live, body, pack):
+    """Blend only free paired panels, then sample one packed carrier on each facing."""
+    out = weights.copy()
+    for a, b in sorted({(a, b) for a,b,_,_ in facings}):
+        inner, outer = sorted((a,b), key=lambda k: np.count_nonzero(labels == k))
+        reverse = [(k,h) for u,v,k,h in facings if (u,v)==(a,b)]
+        if not all(any(h==side for k,h in reverse) for side in (inner,outer)):
+            continue
+        panel = tri[labels == outer]
+        ref = np.unique(panel)
+        if not len(ref):
+            continue
+        group = np.unique(tri[np.isin(labels, [inner,outer]+[k for k,h in reverse])])
+        group = group[live[group]]
+        if not len(group):
+            continue
+        distance = closest_surface(x[group], body)[0]
+        tree = cKDTree(x[ref])
+        # A continuous kernel avoids nearest-neighbour jumps on the hem.
+        radius = 36.
+        for block in range(0,len(group),512):
+            ids = group[block:block+512]
+            kernel = cKDTree(x[ids]).sparse_distance_matrix(tree, 2.8*radius, output_type="coo_matrix")
+            kernel.data = np.exp(-.5*(kernel.data/radius)**2)
+            kernel = kernel.tocsr()
+            avg = (kernel@weights[ref])/np.maximum(kernel.sum(1).A,1.e-8)
+            # Lateral panels must follow the spreading thighs. Preserve the
+            # near-body solve there and share more motion across the free skirt.
+            lateral = np.abs(x[ids,0])/np.maximum(1.,np.linalg.norm(x[ids][:,[0,2]],axis=1))
+            side = smooth((lateral-.45)/.45)
+            strength = np.clip((distance[block:block+512]-(10.+15.*side))/(25.+40.*side),0.,1.)
+            strength *= np.clip((1040.-x[ids,1])/55.,0.,1.)
+            strength *= np.clip((40.-tree.query(x[ids])[0])/20.,0.,1.)
+            out[ids] = pack(weights[ids]+strength[:,None]*(avg-weights[ids]))
+        for child,parent in [(inner,outer)]+reverse:
+            target = tri[labels==parent]
+            ids = np.setdiff1d(tri[labels==child],target)
+            ids = ids[live[ids]]
+            if not len(ids) or not len(target):
+                continue
+            d, f, bc = closest_surface(x[ids],x[target])
+            goal = np.einsum("ij,ijk->ik",bc,out[target[f]])
+            alpha = np.clip((18.-d)/10.,0.,1.)
+            out[ids] = pack(out[ids]+alpha[:,None]*(goal-out[ids]))
+    return out
+
+
+
+def settle_lining(folder, mesh, x, t, weights, skirt, pack, body):
+    """Sample the final carrier on its reverse facing, preserving the main solve."""
+    support = _addresses(folder, mesh, x, t, weights, skirt)
+    if support is None:
+        return weights
+    data, mask, tri, render, index, pts, base, live = support
+    labels = data["labels"][mask]
+    result = base.copy()
+    changed = np.zeros(len(base), bool)
+    for a, b, label, carrier in data.get("facings", ()):
+        part = np.unique(tri[labels == label])
+        panel = tri[labels == carrier]
+        if not len(part) or not len(panel):
+            continue
+        sheets = np.unique(tri[np.isin(labels,[a,b])])
+        free = np.setdiff1d(part, sheets)
+        free = free[live[free] & ~changed[free]]
+        if not len(free):
+            continue
+        d, f, bc = closest_surface(pts[free], pts[panel])
+        blend = np.clip((4.-d)/2.,0.,1.)
+        values = np.einsum('ij,ijk->ik',bc,base[panel[f]])
+        result[free] = pack(base[free]+blend[:,None]*(values-base[free]))
+        changed[free] = True
+    if len(data.get("facings", ())):
+        result = paired_field(pts, tri, labels, data["facings"], result, live, body, pack)
+        changed |= np.any(result != base,axis=1)
+    if not changed.any():
+        return weights
+    out = weights.copy()
+    use = changed[tri]
+    out[render[use]] = result[tri[use]]
+    print("Paired lining motion", int(changed.sum()))
+    return out
+
+
+def apply(folder, mesh, x, t, weights, skirt, target, stock, pack, *, continuous_hem=False, partial=False):
+    support = _addresses(folder, mesh, x, t, weights, skirt)
+    if support is None:
+        return weights
+    data, mask, tri, render, index, pts, base, live = support
+    count, source = len(base), data["source"]
+    valid = index >= 0
     ids = np.flatnonzero(live)
     if not len(ids):
         return weights
@@ -122,7 +230,28 @@ def apply(folder, mesh, x, t, weights, skirt, target, stock, pack):
         dist, j = cKDTree(source[h]).query(source[r])
         use = (dist <= 7) & (np.linalg.norm(pts[r]-pts[h[j]], axis=1) <= 12)
         matches.extend(zip(local[r[use]], local[h[j[use]]]))
+    if not continuous_hem:
+        fade = open_edge_fade(x,t)[index[ids]]
+        gate *= .5 + .5 * fade if partial else fade
     alpha = field(X, local[tri], matches, strength, gate)
+    if continuous_hem:
+        # A continuous front spans both thighs. Increase support before
+        # propagation so lining and trim share the same bounded blend.
+        alpha = np.minimum(1., 1.5*alpha)
+        # Either thigh can be the nearest face across a continuous hem.
+        # Smooth that discontinuity before propagating to trim and lining.
+        # Process small batches to bound memory on densely sampled panels.
+        tree = cKDTree(X)
+        softened = goal.copy()
+        for start in range(0, len(X), 256):
+            batch = slice(start, start+256)
+            neighbours = cKDTree(X[batch]).sparse_distance_matrix(
+                tree, 60., output_type="coo_matrix")
+            neighbours.data = np.exp(-.5*(neighbours.data/24.)**2)*(mass[neighbours.col] > .99)
+            total = np.asarray(neighbours.sum(axis=1))
+            mean = (neighbours@goal)/np.maximum(1.e-9, total)
+            softened[batch] += smooth(d[batch, None]/20.)*(total > 0)*(mean-goal[batch])
+        goal = softened
     result = base.copy()
     result[ids] += alpha[:, None]*(goal-base[ids])
     # Auxiliary contacts are not evidence that an entire skirt shares a
@@ -141,3 +270,4 @@ def apply(folder, mesh, x, t, weights, skirt, target, stock, pack):
     use = live[tri]
     out[render[use]] = result[tri[use]]
     return out
+

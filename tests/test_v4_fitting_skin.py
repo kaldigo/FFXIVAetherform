@@ -41,3 +41,22 @@ class FittingSkinTest(unittest.TestCase):
         contact.assert_called_once()
         np.testing.assert_array_equal(cut['parent'], [1])
         np.testing.assert_allclose(cut['position'], pos[1:])
+
+    def test_removable_cover_does_not_punch_hole_in_skin(self):
+        from unittest.mock import patch
+        uv = np.concatenate([self.uv, 1 - self.uv])
+        pos = np.pad(uv * 10, ((0,0),(0,0),(0,1)))
+        cloth = np.array([[[2.,1.,-2.], [2.,4.,2.], [2.,5.,-2.]]])
+        with patch('uv_fitting_skin._contact_fit', return_value=(pos, np.array([[2.,3.,0.]]))):
+            cut = cut_fitting_skin(uv, uv, pos, pos, uv, cloth, prior=pos+20,
+                                   removable=np.array([True]))
+        np.testing.assert_array_equal(cut['parent'], [0,1])
+
+    def test_slit_fade_ignores_uv_split_and_reverse_faces(self):
+        from skirt_hybrid import open_edge_fade
+        # Two panels share a vertical edge at x=120 despite separate UV vertices.
+        x = np.array([[0,0,0], [120,0,0], [120,20,0], [0,20,0],
+                      [120,0,0], [240,0,0], [240,20,0], [120,20,0]], dtype=float)
+        t = np.array([[0,1,2],[0,2,3],[4,5,6],[4,6,7]])
+        fade = open_edge_fade(x, np.vstack([t, t[:,::-1]]))
+        np.testing.assert_allclose(fade, [0,1,1,0,1,0,0,1])

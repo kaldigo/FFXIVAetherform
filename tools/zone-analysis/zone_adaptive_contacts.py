@@ -97,6 +97,10 @@ def contact_rows(p,q,t,pairs,skin,fixed,ordering=None,cache=None):
         # This strategy may select a different compatible source axis, but it
         # must retain the same minimum-gap semantics as source_contact_rows.
         pair_bound=np.broadcast_to(np.minimum(.01,np.maximum(gap,0.)),source_pair.shape)
+        # At a shared corner the global minimum is zero. Keep that corner
+        # free to touch without collapsing every separated pair to zero.
+        if np.any(np.all(source[0,:,None,:] == source[1,None,:,:], axis=2)):
+            pair_bound=np.where(gap<=1e-7,np.clip(source_pair,0.,.01),pair_bound)
         ac=current[0]@candidate.T;bc=current[1]@candidate.T;fa,fb=fixed[t[child]],fixed[t[host]]
         if fa.any() and fb.any():valid&=((ac[fa,None,:]-bc[None,fb,:])>=pair_bound[fa][:,fb]-1e-6).all((0,1))
         if not valid.any():fallback.append((child,host));continue

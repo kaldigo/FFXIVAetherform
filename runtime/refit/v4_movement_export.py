@@ -109,6 +109,87 @@ def selfpairs(X,t):
  A=X[t];i,j=crossing_pairs(A,A,self_faces=t).T
  mask=strict_crossing(A[i],A[j]);return set(zip(i[mask],j[mask]))
 
+def opening_variation(x,t,eligible,residual):
+ """Measure the total added thigh-weight variation on actual open edges."""
+ points,alias=np.unique(x.round(3),axis=0,return_inverse=True)
+ alias=alias.ravel()
+ tri=np.unique(np.sort(alias[t],axis=1),axis=0)
+ tri=tri[(tri[:,0]!=tri[:,1])&(tri[:,1]!=tri[:,2])]
+ edges,count=np.unique(tri[:,[[0,1],[1,2],[0,2]]].reshape(-1,2),axis=0,return_counts=True)
+ valid=np.zeros(len(points),bool)
+ valid[alias[eligible]]=True
+ left,right=edges[(count==1)&valid[edges].all(1)].T
+ weights=np.zeros((len(points),residual.shape[1]))
+ weights[alias]=residual
+ return norm(weights[left]-weights[right]).sum()
+
+
+def opening_transfer(x,t,source,w,names,keep,skin):
+ """Smooth the extra thigh influence on each side of a close leg opening."""
+ def ramp(v):
+  v=np.clip(v,0.,1.)
+  return v*v*(3.-2.*v)
+ cols=[i for i,n in enumerate(names) if n.startswith('j_asi_a_')]
+ if len(cols)!=2 or 'j_kosi' not in names or not len(skin):return x,w
+ hip=source[:,names.index('j_kosi')]
+ thigh=source[:,cols].sum(1)
+ # Retain the local thigh response when redistributing movement across
+ # an opening. A wide blend transfers hip motion into the opposite fold
+ # as the thighs rotate. Clearance displacement is independent of gain.
+ gain=.05*ramp((45.-abs(x[:,0]))/30.)*ramp((hip-.33)/.25)*ramp(thigh/.09)
+ ids=np.flatnonzero((gain>0)&~keep)
+ if not len(ids):return x,w
+ rim=(abs(x[:,0])<30.)&(hip>.5)&(thigh>.1)&~keep
+ if opening_variation(x,t,rim,w[:,cols]-source[:,cols])<.5:return x,w
+ tree=cKDTree(x)
+ links=cKDTree(x[ids]).sparse_distance_matrix(tree,22,output_type='coo_matrix')
+ links.data=np.exp(-.5*(links.data/11)**2)*(x[ids[links.row],0]*x[links.col,0]>=0)
+ links=links.tocsr()
+ avg=(links@(w-source))/np.asarray(links.sum(1))
+ goal=(source[ids]+avg).clip(0.)
+ goal/=goal.sum(1,keepdims=True).clip(1.e-8)
+ out=w.copy()
+ out[ids]+=gain[ids,None]*(goal-w[ids])
+ # Apply one displacement through stacked layers. Avoid independent pushes
+ # that cross the trim, and preserve all original attachment positions.
+ dist=cKDTree(x[ids]).query(x)[0]
+ region=np.flatnonzero(dist<23.)
+ gap,f,b=closest_surface(x[region],skin)
+ n=normals(skin)[f]
+ offset=x[region]-np.einsum('ij,ijk->ik',b,skin[f])
+ live=(n*offset).sum(1)>0
+ strength=ramp(np.clip((23.-dist[region])/18.,0.,1.)*np.clip((6.-gap)/4.,0.,1.)*live)
+ if not strength.any():return x,w
+ near=np.flatnonzero((dist<47.)&~keep)
+ grid=cKDTree(x[near]).sparse_distance_matrix(tree,24.,output_type='coo_matrix')
+ grid.data=np.exp(-.5*(grid.data/9.)**2)
+ grid=grid.tocsr()
+ proposal=x.copy()
+ proposal[near]+=1.1*(grid[:,region]@(n*strength[:,None]))/np.asarray(grid.sum(1))
+ if ((normals(proposal[t])*normals(x[t])).sum(1)<=0).any():return x,w
+ if selfpairs(proposal,t)-selfpairs(x,t):return x,w
+ def contacts(z):
+  i,j=crossing_pairs(z[t],skin).T
+  hit=strict_crossing(z[t[i]],skin[j])
+  return set(zip(i[hit],j[hit]))
+ if contacts(proposal)-contacts(x):return x,w
+ return proposal,out
+
+
+
+def preserve_elbow_support(native, weights, names, fixed):
+ """Retain the authored hinge on equipment that uses the elbow accessory rig."""
+ equipment=[i for i,n in enumerate(names) if n.startswith('n_hijisoubi_')]
+ if not equipment or not np.any(native[:,equipment]>.1):
+  return weights
+ # A single plate can use the accessory on one arm and the helper on the other.
+ helpers=[i for i,n in enumerate(names) if n.startswith('n_hhiji_')]
+ gain=np.clip((native[:,equipment+helpers].sum(1)-.1)/.5,0.,1.)
+ gain[fixed]=0.
+ gain=.6*gain*gain*(3.-2.*gain)
+ return weights+gain[:,None]*(native-weights)
+
+
 def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None,driver_path=None):
  raw=Path(job['source']).read_bytes()
  a,g=analysis,geometry
@@ -144,17 +225,20 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
   native.append(np.einsum('ij,ijk->ik',bc,w[tri[nf]]))
  labels=np.array(labs);groups,first,inv=np.unique([r['group'] for r in corners],return_index=True,return_inverse=True)
  t=inv.reshape(-1,3);orig=np.array([r['positionMm'] for r in corners])[first]
+ fixed={r['group'] for m in job['meshes'] for face in m['faces'] for r in face['corners'] if m['skin'] or m['mesh'] in native_skin or r.get('waistPin')}
+ keep=np.isin(groups,list(fixed))
+ native=np.vstack(native)[first]
  if driver_path is not None and any(name.startswith('j_sk_') for name in ns):
+  rr,cc=np.nonzero(native)
   # Face IDs survive the writer's reordering and index splits.
   np.savez(Path(driver_path).with_name('skirt_groups.npz'),
            faces=np.asarray([f['id'] for m in draws for f in m['faces']], dtype=int),
            meshes=np.asarray([m['mesh'] for m in draws for f in m['faces']], dtype=int),
-           groups=groups[t])
+           groups=groups[t],fixed=keep,
+           source_names=np.asarray(ns),source_rows=rr,source_cols=cc,source_values=native[rr,cc])
  source_mm=np.asarray([corners[i]['sourcePositionMm'] for i in first])
- native=np.vstack(native)[first];del corners
+ del corners
  x,d,f,b=select_clearance('V4',orig,t,y,q)
- fixed={r['group'] for m in job['meshes'] for face in m['faces'] for r in face['corners'] if m['skin'] or m['mesh'] in native_skin or r.get('waistPin')}
- keep=np.isin(groups,list(fixed))
  if np.any(x[keep]!=orig[keep]):
   x[keep]=orig[keep];d[keep],f[keep],b[keep]=closest_surface(x[keep],y[q])
  W=movement_weights(native,np.einsum('ij,ijk->ik',b,V[q[f]]),d,t,labels,a['zones'],names=ns,source_mm=source_mm)
@@ -167,6 +251,11 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
   result=np.zeros_like(w);np.put_along_axis(result,ids,r/255,1)
   return result
  # Restrict spacing changes to pairs already bound by the drape analysis.
+ # Preserve equipment hinges before lining and attachments inherit driver motion.
+ if Path(job['source']).stem.endswith('_glv'):
+  adjusted=preserve_elbow_support(native,W,ns,keep)
+  hinge=np.flatnonzero(np.any(adjusted!=W,axis=1))
+  if len(hinge):W[hinge]=pack(adjusted[hinge])
  links=None
  if driver_path is not None and any(name.startswith('j_sk_') for name in ns):
   from skirt_links import MovementLinks
@@ -213,12 +302,45 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
    moved[block]=np.maximum(0,moved[block]+(H/H.sum(1,keepdims=True))@delta)
   w[ids]=moved/moved.sum(1,keepdims=True)
   w[ids]+=direct[:,None]*(ref-w[ids])
+ roles=links.save() if links is not None else []
+ if links is not None and Path(job['source']).stem.endswith('_top'):
+  for _,_,label,carrier in links.facings:
+   target=t[labels==carrier]
+   ids=np.unique(t[labels==label])
+   d,f,b=closest_surface(x[ids],x[target])
+   # Preserve real joins. Only separate a near-coincident reverse facing.
+   pin=keep.copy()
+   pin[t[labels!=label]]=True
+   pin[ids[d>=.1]]=True
+   buffered=lining_buffer(x,t,ids,target,d,f,b,pin,y,q,margin=.155)
+   if buffered is not None:
+    lined+=int(np.any(buffered[ids]!=x[ids],axis=1).sum())
+    x=buffered
+  # Carry the lining and its coincident reverse face inward together.
+  # Require an inward gap to the larger sheet and lock every other seam.
+  for a,b in sorted({(a,b) for a,b,_,_ in links.facings}):
+   inner,outer=sorted((a,b),key=lambda k:np.count_nonzero(labels==k))
+   group=[inner]+[k for u,v,k,h in links.facings if (u,v,h)==(a,b,inner)]
+   if len(group)<2:continue
+   mask=np.isin(labels,group)
+   ids=np.unique(t[mask])
+   target=t[labels==outer]
+   d,f,bary=closest_surface(x[ids],x[target])
+   pin=keep.copy()
+   pin[t[~mask]]=True
+   buffered=lining_buffer(x,t,ids,target,d,f,bary,pin,y,q,margin=2.5,assembly=True)
+   if buffered is not None:
+    lined+=int(np.any(buffered[ids]!=x[ids],axis=1).sum())
+    x=buffered
  if drivers:
   children,hosts,bary=map(np.concatenate,zip(*drivers))
   touched=np.isin(t,np.r_[children,hosts.ravel()]).any(axis=1)
   faces=np.array([face['id'] for draw in draws for face in draw['faces']])
-  np.savez(driver_path,faces=faces[touched],tri=t[touched],children=children,
+  np.savez(driver_path,group_ids=groups,faces=faces[touched],tri=t[touched],children=children,
            hosts=hosts,bary=bary,positions=x)
+ if Path(job['source']).stem.endswith('_dwn') and not any(n.startswith('j_sk_') and native[:,i].max()>.1 for i,n in enumerate(ns)):
+  skin=np.array([[c['positionMm'] for c in f['corners']] for m in job['meshes'] if m['skin'] for f in m['faces']])
+  x,w=opening_transfer(x,t,native,w,ns,keep,skin)
  # The unlinked rows were already packed by movement_weights.
  changed=np.flatnonzero(np.any(w!=W,axis=1))
  if len(changed):w[changed]=pack(w[changed])
@@ -226,12 +348,12 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
   for face in draw['faces']:
    for u in face['corners']:u['positionMm']=x[index[u['group']]].tolist()
  job['movement']={int(k):{ns[j]:round(255*row[j]) for j in np.flatnonzero(row)} for k,row in zip(group_ids,w) if k not in fixed}
- return dict(skirtRoles=links.save() if links is not None else [],driverVertices=sum(len(r[0]) for r in drivers),convertedGroups=len(job['movement']),supportLinks=mapping,liningVertices=lined,maximumPushMm=float(norm(x-orig).max()))
+ return dict(skirtRoles=roles,driverVertices=sum(len(r[0]) for r in drivers),convertedGroups=len(job['movement']),supportLinks=mapping,liningVertices=lined,maximumPushMm=float(norm(x-orig).max()))
 
-def lining_buffer(x,t,ids,target,d,f,b,keep,y,q):
+def lining_buffer(x,t,ids,target,d,f,b,keep,y,q,margin=.85,assembly=False):
  # Only closely paired, inward-facing sheets. Keep stitched boundaries and
  # reserve clearance for both the body and the outside of the garment.
- if len(ids)<3 or np.mean(d<.1)<.20:return None
+ if len(ids)<3 or np.mean(d<(2. if assembly else .1))<(.5 if assembly else .20):return None
  n=np.zeros_like(x)
  a,c,e=x[target].transpose(1,0,2)
  face=np.cross(c-a,e-a)
@@ -241,9 +363,9 @@ def lining_buffer(x,t,ids,target,d,f,b,keep,y,q):
  axis/=norm(axis)[:,None].clip(1.e-9)
  off=x[ids]-np.einsum('ij,ijk->ik',b,x[target[f]])
  sign=(off*axis).sum(1)
- near=(d<1)&(d>.001)
+ near=(d<(2. if assembly else 1.))&(d>.001)
  if not near.any() or (sign[near]<0).mean()<.8:return None
- move=np.clip(sign+.85,0,.85)*np.clip((3.-d)/2.,0,1)
+ move=np.clip(sign+margin,0,margin)*np.clip((5.-d)/3. if assembly else (3.-d)/2.,0,1)
  move[(sign>=-.001)|keep[ids]|np.isin(ids,target)]=0
  if not move.any():return None
  body=y[q]

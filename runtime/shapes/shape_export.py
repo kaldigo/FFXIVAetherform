@@ -96,6 +96,69 @@ def male_skin(draw,slot,body,fit,atlas,high,low,refs):
     draw['faces']=rows
     return dict(replaced=True,triangles=len(rows),supportFaces=int(keep.sum()),waistCorners=int(pinned.sum()))
 
+def soften_close_front(low, rest, skin_parts):
+    # Smooth the change in forward depth on continuous cloth, leaving source details intact.
+    t, x = low['triangles'], low['position']
+    cloth = ~np.isin(low['sourcePart'], list(skin_parts))
+    ids = np.unique(t[cloth])
+    xyz = x[ids]
+    mask = (np.abs(xyz[:,0]) < 135) & (xyz[:,2] > 40) & (xyz[:,1] > 1060) & (xyz[:,1] < 1280)
+    ids = ids[mask]
+    if not len(ids):
+        return
+    source = np.zeros_like(x)
+    source[t[cloth]] = rest[cloth]
+    s = source[ids]
+    # Estimate the underbust span in vertical sections. Preserve authored
+    # depressions by removing the corresponding envelope on the source.
+    def fade(v):
+        v = np.clip(v,0.,1.)
+        return v*v*(3.-2.*v)
+    u,h,z = x[ids].T
+    gate = fade((h-1090)/55)*fade((1240-h)/30)*fade((125-abs(u))/35)*fade((z-48)/25)
+    # Bound temporary memory even on highly subdivided body pieces.
+    if len(ids) > 6000:
+        return
+    tree = cKDTree(s / [8., 36., 30.])
+    pairs = tree.sparse_distance_matrix(tree, 2.8, output_type='coo_matrix')
+    i,j = pairs.row,pairs.col
+    def envelope(points):
+        du,dy,dz = (points[j]-points[i]).T
+        reach = np.zeros(len(ids))
+        np.maximum.at(reach,i,np.where(dy>0,dz-.34*dy-.0015*dy**2-.045*du**2,0.))
+        return reach
+    extra = np.maximum(0.,envelope(x[ids])-envelope(s))
+    # Smooth the proposed depth, never pulling existing clearance inward.
+    if extra.max() < 3.:
+        return
+    desired = z + extra
+    w = np.exp(-.5*(((h[i]-h[j])/9)**2+((u[i]-u[j])/6)**2))
+    mean = np.bincount(i,w*desired[j])/np.bincount(i,w)
+    push = gate*np.clip(mean-z,0.,30.)
+    # Restore vertical spacing where the original span folded under the chest.
+    dy = h-s[:,1]
+    along = np.exp(-.5*(((s[i,1]-s[j,1])/18)**2+((s[i,0]-s[j,0])/9)**2))
+    adjust = np.bincount(i,along*dy[j])/np.bincount(i,along)-dy
+    before = x[ids].copy()
+    x[ids,1] += gate*fade((h-1120)/35)*fade((1210-h)/15)*adjust
+    x[ids,2] += push
+    from mesh_crossings import self_crossings
+    from v4_ring_contact import strict_crossing
+    faces = t[cloth]
+    active = np.isin(faces, ids).any(1)
+    def conflicts():
+        return set(map(tuple, self_crossings(x[faces], faces, 1.e-8,
+                        moving=active, test=strict_crossing)))
+    changed = conflicts()
+    if changed:
+        proposed = x[ids].copy()
+        x[ids] = before
+        original = conflicts()
+        if not changed - original:
+            x[ids] = proposed
+        else:
+            print('Rejected front span with new layer contacts',len(changed-original),flush=True)
+
 def export(shape,job,output,movement=None):
     start=time.perf_counter()
     output.mkdir(parents=True,exist_ok=False)
@@ -115,9 +178,16 @@ def export(shape,job,output,movement=None):
     low=read(case/'native.npz')
     high=read(case/'v4-working/reconstruction/normal-map-reference.npz')
     # Native addresses refer to the selected visible chart, never male fit indices.
-    t=low['triangles'];x=low['position']
+    t=low['triangles'];x=low['position'];before_span=x
     # Derive the native per-vertex morph using the reconstructed lineage.
     rest=np.einsum('nij,njk->nik',low['cornerNativeBarycentric'],high['sourcePosition'][low['cornerNativeFace'][:,0]])
+    # Never apply the late local push on top of the shared contact correction.
+    report = case/'v4-candidate.json'
+    if (key=='female' and slot=='_top' and
+            not (report.exists() and json.loads(report.read_bytes()).get('fit', {}).get('wide_front'))):
+        low['position']=x.copy()
+        soften_close_front(low,rest,[m['id'] for m in meshes if 'b0001' in m['material']])
+        x=low['position']
     rows=[];native_positions={};held={}
     data=dict(source=s['sourcePath'],sourceSha256=s['sha256'],chestOption=key,legOption=key,legOptions=[],
         originals=originals,targets=targets,nativeBodies=str(native_path),nativePositions=native_positions,
@@ -126,6 +196,7 @@ def export(shape,job,output,movement=None):
     vis=body['positions'][body['triangles'][order]]
     skin_parts=set()
     glove_parts=set()
+    native_skin=set()
     waist={int(k):v for k,v in json.loads((case/'waist.json').read_text()).items()} if (case/'waist.json').exists() else {}
     for mesh in meshes:
         mid=mesh['id']
@@ -135,6 +206,7 @@ def export(shape,job,output,movement=None):
         is_skin=features['materialRoles'][str(int(low['material'][ids[0]]))]['role']=='skin'
         # Glove and boot skin are authored fragments outside the torso/leg atlas.
         # Retain its native material, UV and bone binding.
+        if slot in ('_glv','_sho') and is_skin:native_skin.add(mid)
         if slot=='_glv' and is_skin:glove_parts.add(mid)
         if slot in ('_glv','_sho'):is_skin=False
         if is_skin and key=='female' and slot in ('_dwn','_top'):
@@ -196,6 +268,7 @@ def export(shape,job,output,movement=None):
         draw=next(d for d in rows if d['skin'])
         if key=='female':
             cfg=dict(bodyAtlas=str(native_path.with_name('atlas.npz')),skinUvConvention='ffxiv-mirrored-skin')
+            cfg['removable'] = [i for i,row in enumerate(s['tables']['SubMeshes']) if row['AttributeMask']]
             info['skin']=replace_skin(data,cfg,slot,high,low,atlas,ref)
         else:
             info['skin']=male_skin(draw,slot,body,fit,atlas,high,low,refs)
@@ -230,12 +303,19 @@ def export(shape,job,output,movement=None):
     if skin_parts and info['skin']['replaced']:
         from v4_export_contact import final_clearance
         info['skinContact'] = final_clearance(rows, high, native, slot)
+    from v4_export_layers import final_layers, sync_driver
+    # The writer keeps native hand/foot UVs. The layer solver must still
+    # treat those triangles as skin obstacles, never adjustable fabric.
+    layers = [dict(d, skin=True) if d['mesh'] in native_skin else d for d in rows]
+    info['layers'] = final_layers(layers, high, data.get('movement', {}), output)
+    if info['layers'].get('maximumMm') or info.get('skinContact', {}).get('maxMoveMm'):
+        sync_driver(output/'skirt_drivers.npz', rows)
     # Restore render-body normals at the final cut addresses. Preserve
     # garment shading splits while following the last clearance adjustment.
     from normal_transfer import update_skin, update_cloth
     for draw in rows:
         if not draw['skin']:
-            update_cloth(draw,low['position'])
+            update_cloth(draw,before_span)
         elif key=='female':
             update_skin(draw,ref)
     if glove_parts:

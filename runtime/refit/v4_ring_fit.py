@@ -182,6 +182,56 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
     return final, fitted, dict(report, drape=drape_report, drape_rounds=drape_rounds, shared_groups=[])
 
 
+
+def _front_fade(x):
+    x=np.clip(x,0,1)
+    return x*x*(3-2*x)
+
+def _front_support(driver, pair, samples, target):
+    # Build an upper bound on required forward travel from the actual body.
+    # Aggregate the same clearance probes used in the contact pass.
+    from v4_shared_drape import surface,normals
+    from scipy.ndimage import gaussian_filter, maximum_filter, map_coordinates
+    points=samples@pair.emit(driver)
+    _,_,_,_,n,gap=surface(points,target,normals(target))
+    gap=gap+samples.allowed_depth
+    u,h,z=points.T
+    active=(abs(u)<165)&(h>1070)&(h<1330)&(z>40)&(n[:,2]>.24)&(gap<0)
+    if not active.any():return np.zeros_like(driver),np.zeros(len(driver))
+    ids=np.flatnonzero(active)
+    needed=np.minimum(45.,(-gap[ids]+.35)/np.maximum(.55,n[ids,2]))
+    # Smooth the broad support, retaining a local clearance solve for residuals.
+    grid=np.zeros((201,201))
+    coord=np.rint(np.c_[u[ids]/2+100,(h[ids]-1000)/2]).astype(int)
+    np.maximum.at(grid,tuple(coord.T),needed)
+    field=gaussian_filter(maximum_filter(grid,size=(25,31)),sigma=(9.,11.))
+    u,h,z=driver.T
+    gate=_front_fade((h-1070)/65)*_front_fade((1340-h)/65)*_front_fade((175-abs(u))/45)*_front_fade((z-38)/39)
+    delta=map_coordinates(field,[u/2+100,(h-1000)/2],order=1)
+    shift=np.zeros_like(driver);shift[:,2]=delta*gate
+    return shift,gate*_front_fade(delta/4)
+def _front_constraints(initial, pair, samples, target, triangles):
+    from scipy import sparse
+    if not samples.shape[0]:
+        return None
+    shift,gate=_front_support(initial,pair,samples,target)
+    if not gate.any():
+        return None
+    goal=initial+shift
+    edges=np.unique(np.sort(triangles[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),axis=1),axis=0)
+    value=gate[edges].min(1)
+    edges=edges[value>0]
+    val=np.sqrt(3.*value[value>0])
+    D=sparse.csr_matrix((np.column_stack([val,-val]).ravel(),(np.repeat(np.arange(len(edges)),2),edges.ravel())),shape=(len(edges),len(goal)))
+    ids=np.flatnonzero(gate>0)
+    P=sparse.csr_matrix((np.sqrt(4.*gate[ids]),(np.arange(len(ids)),ids)),shape=(len(ids),len(goal)))
+    A=sparse.vstack([D,P],format='csr')
+    def guided(contour):
+        if contour is None:return A,A@goal
+        return sparse.vstack([contour[0],A],format='csr'),np.vstack([contour[1],A@goal])
+    return guided
+
+
 def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, groups, labels):
     """Fit each pair to a single driver while keeping its reconstructed layer offsets."""
     pair = SharedPanel(dict(mesh,ringMatch=True), labels, True, groups)
@@ -214,9 +264,16 @@ def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, gr
     sample_faces = cloth[(source_gap >= -.25) & (fitted_gap < 1.3)]
     samples = samples_for(sample_faces, mesh["flatPosition"], triangles, atlas["vanilla"])
 
+    # Resolve broad chest support with the contact rows before exporting.
+    front = (_front_constraints(initial, pair, samples, target, pair.driver_triangles)
+             if atlas.get("wide_front") else None)
+
     def update(positions, rows):
+        mapped = pair.mapped_contours(contour, positions)
+        if front is not None:
+            mapped = front(mapped)
         return arap(driver_rest, pair.driver_triangles, guide, seams, pins=pins,
-                    contour=pair.mapped_contours(contour, positions),
+                    contour=mapped,
                     contact=rows, initial=positions, iterations=24)[0]
 
     fitted, clearance = contact_pass(pair, initial, rest, rest, weld, samples, target, 5, update)
@@ -230,7 +287,7 @@ def fit_shared(mesh, features, zones, source_model, atlas, rings, index_maps, gr
     return final, pair.emit(fitted), dict(clearance_rounds=clearance, drape=drape, drape_rounds=rounds,
                                         trim_curves=sum(c[0]=="trim" for c in detected),
                                         stitch_curves=sum(c[0]=="stitch" for c in detected),
-                                        shared_groups=groups, driver=details)
+                                        shared_groups=groups, driver=details, wide_front=front is not None)
 
 def hanging_guide(points, guide, pair, mesh, labels, analysis, graph, groups, atlas):
     """Fade body-following ring motion where the source skirt leaves the body."""

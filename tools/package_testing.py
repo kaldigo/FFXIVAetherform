@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Fixes automatic refits staying idle after the 0.4.0.133 update. Aetherform now checks the visible upper body when verifying the equipped shape.')
+                Changelog='Improves V4 refit reliability, skin boundaries and layer separation. Reduces skirt lining breakthrough during movement, especially running, and fixes several equipment export failures. Some clipping remains during ground sitting and extreme poses.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

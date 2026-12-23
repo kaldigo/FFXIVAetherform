@@ -244,7 +244,7 @@ def _remove_flecks(positions, parent, bc, chart, mask):
 
 
 def cut_fitting_skin(source_uv, chart, positions, normals, render_uv, cloth,
-                     *, prior=None, margin=.0015, loose_margin=.014, edge_margin=.001, clearance_mm=2.):
+                     *, prior=None, removable=None, margin=.0015, loose_margin=.014, edge_margin=.001, clearance_mm=2.):
     """Inputs are per-corner arrays. Source UV and chart must be registered
     in the same unfolded skin space. Keep the render UV independent.
     Parent face and barycentric coordinates preserve attribute lineage.
@@ -291,6 +291,9 @@ def cut_fitting_skin(source_uv, chart, positions, normals, render_uv, cloth,
         # corner inside the search radius can otherwise remove a whole row
         # of exposed thigh below a hem. Require a strict garment intersection.
         cells = np.unique(pairs[:, 0])
+        if removable is not None:
+            # Hidden submeshes cannot be relied upon to cover a hole.
+            cells = np.setdiff1d(cells, pairs[removable[pairs[:,1]],0])
         distance = cKDTree(deep).query(positions[cells].reshape(-1, 3))[0].reshape(-1, 3)
         nearby = cells[distance.min(1) < 18.]
         if len(nearby):

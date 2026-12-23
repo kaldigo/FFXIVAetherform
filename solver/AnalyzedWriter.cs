@@ -299,12 +299,24 @@ public static class AnalyzedWriter
         string lowerMaterial=lowerBody.MatNames[BitConverter.ToUInt16(bodies["_dwn"],lowerBody.MeshStart+36*charts["_dwn"].Mesh+8)];
         if(material!=lowerMaterial)throw new InvalidDataException("Selected upper/lower skin materials differ; use established solver");
         var perMesh=job.Meshes.ToDictionary(d=>d.Mesh,d=>d.Faces.SelectMany(f=>f.Corners).SelectMany(v=>groupWeights[v.Group].Select(w=>w.Bone)).Concat(finalMotion.BodyBones).Distinct().ToArray());
+        // Shape-key vertices can retain vanilla influences absent on the AF body.
+        var originalBounds=new Dictionary<string,byte[]>();
+        foreach(var slot in new[]{"_top","_dwn"})
+        {
+            var vanilla=SecondSkinWriter.Parse(File.ReadAllBytes(job.Originals[slot]));
+            for(int i=0;i<vanilla.BoneNames.Length;i++)
+                originalBounds.TryAdd(vanilla.BoneNames[i],vanilla.BoneBBoxes.AsSpan(32*i,32).ToArray());
+        }
         byte[] rebound=converted;
         foreach(string slot in new[]{"_top","_dwn"})
         {
             var supplied=SecondSkinWriter.Parse(bodies[slot]).BoneNames.ToHashSet();
+            // A shared group may carry an authored influence from another draw.
+            // Reuse its global index even when the body does not supply that bone.
+            supplied.UnionWith(motion.BoneNames);
+            if(slot=="_dwn") supplied.UnionWith(originalBounds.Keys);
             var required=perMesh.ToDictionary(p=>p.Key,p=>p.Value.Where(supplied.Contains).ToArray());
-            rebound=SkinDrawBindings.Add(rebound,bodies[slot],material,required,job.Meshes.Where(d=>d.Skin).Select(d=>d.Mesh).ToHashSet());
+            rebound=SkinDrawBindings.Add(rebound,bodies[slot],material,required,job.Meshes.Where(d=>d.Skin).Select(d=>d.Mesh).ToHashSet(),originalBounds);
         }
         var meta=SecondSkinWriter.Parse(rebound);
         var rangeOrigins=new Dictionary<int,int[]>();

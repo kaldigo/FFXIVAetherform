@@ -310,6 +310,40 @@ def align_twins(high, features, pinned=()):
     return count
 
 
+def recover_folded_regions(stock, position, report):
+    """Remove abrupt displacement at dense fold clusters, in neutral space."""
+    from scipy.spatial import cKDTree
+    t, x = stock["triangles"], stock["position"]
+    rest = face_cross(x, t)
+    def reversed_mask(p):
+        return (rest*face_cross(p,t)).sum(1) < 0.
+    bad = reversed_mask(position)
+    if bad.sum() < 80:
+        return position
+    centers = x[t[bad]].mean(1)
+    seeds = centers[cKDTree(centers).query_ball_point(centers, 45., return_length=True) >= 16]
+    if not len(seeds):
+        return position
+    distance = cKDTree(seeds).query(x)[0]
+    ids = np.flatnonzero(distance < 100.)
+    tree = cKDTree(x)
+    shift = position-x
+    trial = position.copy()
+    for start in range(0, len(ids), 512):
+        use = ids[start:start+512]
+        d, j = tree.query(x[use], k=min(len(x), 384))
+        weights = np.exp(-.5*(d/32.)**2)
+        weights /= weights.sum(1,keepdims=True)
+        delta = np.einsum('ij,ijk->ik',weights,shift[j])
+        alpha = np.clip((100.-distance[use])/70.,0.,1.)
+        trial[use] += (delta-shift[use])*(alpha*alpha*(3.-2.*alpha))[:,None]
+    after = reversed_mask(trial)
+    report["foldRecovery"] = [int(bad.sum()),int(after.sum())]
+    if after.sum() * 2 < bad.sum() and not np.any(after & ~bad & (distance[t].min(1)>50.)):
+        return trial
+    return position
+
+
 def orientation_count(stock, position):
     triangles = stock["triangles"]
     cross = face_cross(stock["position"], triangles)
@@ -450,7 +484,14 @@ def run_candidate(config, output, index_maps=None, *, movement=None):
             break
         except DivergentContact as exc:
             if strict_reverse:
-                raise
+                # A divergent follower must not take its carrier through a fold.
+                # Refit on independent native panels with the same anchors.
+                print("Retrying divergent overlay with native drape", exc, flush=True)
+                position, prefit, fit_report = fit_with_drape(
+                    high, dict(features, sourceDrapePairs=[]), zones, source, atlas, rings, index_maps)
+                position = preserve_upper_fit(high, prefit, position, fit_report)
+                fit_report["nativeDrapeRetry"] = True
+                break
             print("Rebuilding divergent shared panels with native aliases", exc, flush=True)
             geometry.rename(output / "v4-divergent")
             atlas.pop("waist", None)
@@ -466,6 +507,7 @@ def run_candidate(config, output, index_maps=None, *, movement=None):
         fit_report["attachments"]["overlap"]=[]
     else:
         position, fit_report["attachments"]["overlap"] = transport_overlaps(high, position, zones, fit_report)
+    position = recover_folded_regions(high, position, fit_report)
     fit_report["sharedReversePositions"] = twin_count
     fit_report["index_map_slots"] = sorted(index_maps)
     if waist:

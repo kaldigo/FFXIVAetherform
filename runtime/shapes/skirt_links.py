@@ -73,7 +73,35 @@ class MovementLinks:
 
         def join(col, shape, dtype):
             return np.concatenate([r[col] for r in ordered]) if ordered else np.empty(shape, dtype)
-        np.savez(self.path, source=self.source, fixed=self.fixed, labels=self.labels,
+        # Detect reverse facings on the native panels. The movement hierarchy
+        # may have routed the thin facing through a different parent.
+        self.facings = []
+        if self.pairs and ordered:
+            from compare_af_bases import closest_surface
+            linked = np.zeros(len(self.source),bool)
+            for row in ordered:
+                if row[6] == "lining":
+                    linked[row[2]] = True
+            for a,b in self.pairs:
+                if a == b:
+                    continue
+                for label in np.unique(self.labels):
+                    if label < 0 or label in (a,b):
+                        continue
+                    part = np.unique(self.triangles[self.labels == label])
+                    if linked[part].mean() < .5:
+                        continue
+                    candidates = []
+                    for carrier in (a,b):
+                        target = self.triangles[self.labels == carrier]
+                        if len(target) < 2 or len(part) >= len(np.unique(target)):
+                            continue
+                        d = closest_surface(self.source[part],self.source[target])[0]
+                        if np.median(d) <= .02 and np.quantile(d,.9) <= .25:
+                            candidates.append((np.median(d),carrier))
+                    if candidates:
+                        self.facings.append((a,b,label,min(candidates)[1]))
+        np.savez(self.path, facings=np.asarray(self.facings,int).reshape(-1,4), source=self.source, fixed=self.fixed, labels=self.labels,
                  pairs=np.asarray(self.pairs, int).reshape(-1, 2),
                  ends=np.cumsum([len(r[2]) for r in ordered], dtype=int),
                  lining=np.asarray([r[6] == "lining" for r in ordered], bool),

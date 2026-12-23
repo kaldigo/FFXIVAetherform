@@ -162,7 +162,224 @@ def bind_kernel(kernel, drivers):
 
 
 
-def solve(x, t, a, W, idx, names, M, C, drivers=None):
+def _exceeds_budget(nodes, edges, bones):
+    return nodes * bones > 240000 or edges * bones ** 2 > 13000000
+
+
+def _local_transfer(x, legs, base, proposed):
+    """Keep the original motion along the waistband, outer hips and free fabric."""
+    distance = cKDTree(legs).query(x)[0]
+    half_width = np.max(np.abs(legs[:, 0]))
+    if half_width <= 0:
+        return base
+
+    def fade(t):
+        u = np.clip(t, 0., 1.)
+        return u * u * (3. - 2. * u)
+
+    gain = fade((80. - distance) / 65.) * fade((997. - x[:, 1]) / 67.)
+    # Limit recovery to the upper thigh. Leave the freely hanging hem alone.
+    gain *= fade((x[:, 1] - 840.) / 60.)
+    gain *= fade((1. - np.abs(x[:, 0]) / half_width) / .28)
+    return pack(base + gain[:, None] * (proposed - base))
+
+
+def _protect_orientation(x, t, base, proposed, idx, poses):
+    """Back off near new inversions, including coincident lining and seam vertices."""
+    t = t[np.any(np.any(base != proposed, axis=1)[t], axis=1)]
+    if not len(t):
+        return proposed
+    ids, tri = np.unique(t.ravel(), return_inverse=True)
+    tri = tri.reshape(-1, 3)
+    h = np.column_stack((x[ids], np.ones(len(ids))))
+
+    def normals(points):
+        a, b, c = points[tri].transpose(1, 0, 2)
+        return np.cross(b - a, c - a)
+
+    rest = normals(x[ids])
+    def reversed_faces(weights, mat):
+        transforms = (weights[ids] @ mat).reshape(-1, 3, 4)
+        points = np.einsum('ijk,ik->ij', transforms, h)
+        expected = np.einsum('ijk,ik->ij', transforms[tri].mean(1)[:, :, :3], rest)
+        return np.einsum('ij,ij->i', normals(points), expected) < 0
+
+    mats = poses[:, idx].reshape(len(poses), len(idx), 12)
+    reference = [reversed_faces(base, mat) for mat in mats]
+    out = proposed
+    for step in range(4):
+        bad = np.zeros(len(t), dtype=bool)
+        for mat, before in zip(mats, reference):
+            bad |= reversed_faces(out, mat) & ~before
+        if not bad.any():
+            return out
+        if step == 3:
+            return base
+        distance = cKDTree(x[np.unique(t[bad])]).query(x)[0]
+        u = np.clip(distance / 65., 0., 1.)
+        out = pack(base + (u * u * (3. - 2. * u))[:, None] * (out - base))
+
+
+
+
+def _prefer_partial(x, t, full, partial, idx, poses):
+    """Only soften slit protection for a substantial reduction in posed inversions."""
+    affected = np.any(full != partial, axis=1)
+    faces = t[affected[t].any(1)]
+    if len(faces) < 100:
+        return False
+    ids, tri = np.unique(faces, return_inverse=True)
+    tri = tri.reshape(-1, 3)
+    h = np.column_stack((x[ids], np.ones(len(ids))))
+    def normal(points):
+        a, b, c = points[tri].transpose(1, 0, 2)
+        return np.cross(b - a, c - a)
+    rest = normal(x[ids])
+    # Only count folds across two-face edges that were smooth at rest.
+    _, welded = np.unique(x[ids], axis=0, return_inverse=True)
+    edges = np.sort(welded.ravel()[tri][:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1)
+    _, counts = np.unique(edges, axis=0, return_counts=True)
+    order = np.lexsort(edges.T[::-1])
+    end = np.cumsum(counts)[counts == 2] - 1
+    left, right = order[end - 1] // 3, order[end] // 3
+    unit = rest / np.maximum(np.linalg.norm(rest, axis=1, keepdims=True), 1.e-10)
+    smooth = np.einsum("ij,ij->i", unit[left], unit[right]) > .5
+    left, right = left[smooth], right[smooth]
+
+    def score(w):
+        active = np.flatnonzero(np.any(w[ids] > 0., axis=0))
+        weights = w[ids][:, active]
+        counts = []
+        for mat in poses[:, np.asarray(idx)[active]]:
+            L = (weights @ mat.reshape(len(active), 12)).reshape(-1, 3, 4)
+            p = np.einsum("ijk,ik->ij", L, h)
+            n = np.einsum("ijk,ik->ij", L[tri].mean(1)[:, :, :3], rest)
+            posed = normal(p)
+            reversed_count = np.count_nonzero(np.einsum("ij,ij->i", posed, n) < 0)
+            folds = np.count_nonzero(np.einsum("ij,ij->i", posed[left], posed[right]) < 0)
+            counts.append((reversed_count, folds))
+        return np.asarray(counts)
+    old, before = score(full).T
+    if old.max() < 50:
+        return False
+    new, after = score(partial).T
+    return (new.max() < .95 * old.max() and new.sum() < .95 * old.sum()
+            and np.max(old - new) >= 50 and np.max(new - old) <= 5
+            and after.sum() <= before.sum() and np.max(after - before) <= 5)
+
+
+
+def _hem_source(folder, mesh, t, base):
+    """Map native physical group weights through reordered faces and UV splits."""
+    native = folder / "output" / "native"
+    path = native / "skirt_groups.npz"
+    if not path.exists():
+        return None
+    with np.load(path, allow_pickle=False) as data:
+        if "source_names" not in data:
+            return None
+        active = data["meshes"] == mesh["id"]
+        if not active.any():
+            return None
+        faces = data["faces"][active]
+        order = json.loads((native / "native-report.json").read_bytes())["faceOrder"]
+        emitted = [row["face"] for row in order if row["mesh"] == mesh["id"]]
+        if len(emitted) != len(t) or not np.array_equal(np.sort(emitted), np.sort(faces)):
+            return None
+        _, flat = np.unique(data["groups"], return_inverse=True)
+        ids = flat.reshape(-1, 3)[active][np.argsort(faces)[np.searchsorted(np.sort(faces), emitted)]]
+        first = np.full(len(base), flat.size)
+        last = np.full(len(base), -1)
+        np.minimum.at(first, t, ids)
+        np.maximum.at(last, t, ids)
+        palette = mesh["palette"]
+        cols = np.array([palette.index(n) if n in palette else -1 for n in data["source_names"]])
+        col = cols[data["source_cols"]]
+        use = col >= 0
+        weights = np.zeros((int(flat.max()) + 1, len(palette)))
+        weights[data["source_rows"][use], col[use]] = data["source_values"][use]
+        source = weights[last]
+        valid = (first == last) & (source.sum(1) > .99999) & ~data["fixed"][last]
+        return source, valid
+
+
+
+def _hem_regions(x, t, source, valid, names):
+    """Share the added leg motion across a continuous skirt panel between thighs."""
+    skirt = [i for i, name in enumerate(names) if name.startswith("j_sk_")]
+    legs = [i for i, name in enumerate(names) if name.startswith("j_asi_a_")]
+    if not skirt or not legs:
+        return []
+    radius = 80.
+    mass = source[:, skirt].sum(1)
+    eligible = valid & (mass > .7) & (np.abs(x[:, 0]) < radius)
+    eligible &= (x[:, 2] > 0.) & (x[:, 1] < 1010.) & (x[:, 1] > 540.)
+    if not eligible.any():
+        return []
+    from scipy.sparse.csgraph import connected_components
+    # Weld UV copies for connectivity. A slit or separate leg must not
+    # pick up the opposite panel through a nearest point in space.
+    points, alias = np.unique(x.round(3), axis=0, return_inverse=True)
+    alias = alias.ravel()
+    # Require a continuous, nearly level lower outline. A diagonal wrap
+    # or scalloped hem intentionally has different motion on either side.
+    tri = np.unique(np.sort(alias[t], axis=1), axis=0)
+    tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2])]
+    outline, counts = np.unique(tri[:, [[0, 1], [1, 2], [0, 2]]].reshape(-1, 2),
+                                axis=0, return_counts=True)
+    mid = points[outline[counts == 1]].mean(1)
+    mid = mid[(np.abs(mid[:, 0]) < radius) & (mid[:, 2] > 0.) &
+              (mid[:, 1] > 540.) & (mid[:, 1] < 1010.)]
+    low = np.full(8, np.inf)
+    np.minimum.at(low, ((mid[:, 0] + radius) * 4 / radius).astype(int).clip(0, 7), mid[:, 1])
+    if not np.isfinite(low).all() or np.ptp(low) > radius / 4:
+        return []
+    edges = t[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2)
+    edges = alias[edges[eligible[edges].all(1)]]
+    graph = csr_matrix((np.ones(len(edges)), tuple(edges.T)), shape=(len(points),)*2)
+    component = connected_components(graph, directed=False)[1][alias]
+    left = np.unique(component[eligible & (x[:, 0] < -60.)])
+    right = np.unique(component[eligible & (x[:, 0] > 60.)])
+    return [np.flatnonzero(eligible & (component == group))
+            for group in np.intersect1d(left, right)]
+
+
+def _hem_transfer(x, t, base, source, valid, names, idx, poses, regions=None):
+    if regions is None:
+        regions = _hem_regions(x, t, source, valid, names)
+    if not regions:
+        return base
+    legs = [i for i, name in enumerate(names) if name.startswith("j_asi_a_")]
+    radius = 80.
+    result = base.copy()
+    delta = base - source
+    for ids in regions:
+        if not np.any(base[ids][:, legs].sum(1) > .25):
+            continue
+        probe = x[ids].copy()
+        scale = np.array([1., 1.5, 1.5])
+        tree = cKDTree(probe / scale)
+        probe[:, 0] = -radius
+        dl, l = tree.query(probe / scale)
+        probe[:, 0] = radius
+        dr, r = tree.query(probe / scale)
+        l, r = ids[l], ids[r]
+        span = x[r, 0] - x[l, 0]
+        u = np.clip((x[ids, 0] - x[l, 0]) / span.clip(1), 0., 1.)
+        gain = np.clip((span / radius - 1.25) * 2., 0., 1.)
+        gain *= np.clip((50. - np.maximum(dl, dr)) / 25., 0., 1.)
+        gain *= np.minimum(1., np.minimum(u, 1. - u) * 5.) * .65
+        goal = source[ids] + (1. - u[:, None]) * delta[l] + u[:, None] * delta[r]
+        goal = goal.clip(0.)
+        goal /= goal.sum(1, keepdims=True).clip(.001)
+        result[ids] += gain[:, None] * (goal - base[ids])
+    if np.array_equal(result, base):
+        return base
+    return _protect_orientation(x, t, base, pack(result), idx, poses)
+
+
+
+def solve(x, t, a, W, idx, names, M, C, drivers=None, *, recovery=None):
     # Match the rig in mm, with soft falloffs below the waist and at the hem.
     width, reg, limit, lam, offset = 24, 300, 0.32, 175, 0
     j, i = C[:, :2].astype(int).T
@@ -224,12 +441,20 @@ def solve(x, t, a, W, idx, names, M, C, drivers=None):
     degree = np.bincount(pairs.ravel(), np.repeat(scale, 2), minlength=len(nodes))
     active = kernel[nodes].getnnz(axis=1) > 0
     keep = active[pairs].all(1)
+    if _exceeds_budget(active.sum(), keep.sum(), len(K)):
+        # Sparse multiplication retains explicit zero rows at the waist
+        # and hem. Only retry over-budget solves, leaving normal fits intact.
+        kernel.eliminate_zeros()
+        active = kernel[nodes].getnnz(axis=1) > 0
+        keep = active[pairs].all(1)
+        if recovery is not None:
+            recovery["local"] = True
     compact = np.cumsum(active) - 1
     nodes, pairs = nodes[active], compact[pairs[keep]]
     degree, scale = degree[active], scale[keep]
     if not len(nodes):
         return W
-    if len(nodes) * len(K) > 240000 or len(pairs) * len(K) ** 2 > 13000000:
+    if _exceeds_budget(len(nodes), len(pairs), len(K)):
         raise ValueError("Skirt motion budget exceeded")
     C0 = kernel[nodes]
     left, right = pairs.T
@@ -312,7 +537,8 @@ def shared_changes(folder, fit, changes):
         return a
     groups = {}
     with np.load(path, allow_pickle=False) as data:
-        ids, faces, labels = data["meshes"], data["faces"], data["groups"]
+        ids, faces = data["meshes"], data["faces"]
+        labels = data["seam_groups"] if "seam_groups" in data else data["groups"]
         for mid in np.unique(ids):
             m = meshes[mid]
             active = ids == mid
@@ -395,15 +621,36 @@ def run(folder):
                        for f in mesh["fields"]) for u in (1, 2)):
             continue
         out = W
+        recovery = {}
         if top and np.any(active & (x[:, 1] < 900)) and np.count_nonzero(x[:, 1] < 1000) <= 18000:
             src = next(m for m in stock["levels"][0]["meshes"] if m["id"] == mesh["id"])
             X, T, A, _, _ = read_mesh(stock, src, bones)
             C = contacts(x, t, a, y, q, b, X, T, A, Y, Q, B, M)
             if C is not None and np.any(C[:, 2] < 0):
                 drivers = driver_rows(folder, mesh["id"], x, t)
-                out = solve(x, t, a, W, idx, names, M, C, drivers)
+                out = solve(x, t, a, W, idx, names, M, C, drivers, recovery=recovery)
         target = np.array([[r["weights"].get(n, 0)/255 for n in names] for r in lower["vertices"]])
-        out = apply_hybrid(folder, mesh, x, t, out, skirt, (body, faces, target), Y[Q], pack)
+        support = None if top or recovery.get("local") else _hem_source(folder, mesh, t, out)
+        regions = [] if support is None else _hem_regions(x, t, *support, names)
+        prior = out
+        out = apply_hybrid(folder, mesh, x, t, out, skirt, (body, faces, target), Y[Q], pack,
+                           continuous_hem=bool(regions))
+        if recovery.get("local"):
+            # Bound both the solver and hybrid contributions before seam voting.
+            out = _local_transfer(x, y[np.unique(q)], W, out)
+            out = _protect_orientation(x, t, W, out, idx, M)
+        # Do not score an alternate pose with missing bones mapped to the pelvis.
+        elif top and np.any(out != prior) and all(n in bones for n in names):
+            partial = apply_hybrid(folder, mesh, x, t, prior, skirt, (body, faces, target),
+                                   Y[Q], pack, partial=True)
+            if _prefer_partial(x, t, out, partial, idx, M):
+                out = partial
+                print("Partial slit protection", mesh["id"])
+        elif regions:
+            out = _hem_transfer(x, t, out, *support, names, idx, M, regions)
+        if top and not recovery.get("local"):
+            from skirt_hybrid import settle_lining
+            out = settle_lining(folder, mesh, x, t, out, skirt, pack, body[faces])
         rows = np.flatnonzero(np.any(out != W, axis=1))
         if not len(rows):
             continue

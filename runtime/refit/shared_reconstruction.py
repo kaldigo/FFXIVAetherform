@@ -155,7 +155,16 @@ def select_reconstruction(output, solve, panel, flat, skin_faces):
                 if prefer_shared(first, second):
                     folder.rename(Path(scratch)/'original')
                     try:
-                        trial.rename(folder)
+                        # Windows scanners can temporarily hold the new tree open.
+                        import time
+                        for delay in (.05, .1, .2, .4, .8, 0):
+                            try:
+                                trial.rename(folder)
+                                break
+                            except PermissionError:
+                                if not delay:
+                                    raise
+                                time.sleep(delay)
                     except OSError:
                         (Path(scratch)/'original').rename(folder)
                         raise

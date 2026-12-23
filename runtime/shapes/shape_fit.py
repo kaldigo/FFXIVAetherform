@@ -59,6 +59,7 @@ def prepare(shape,job,source):
             np.concatenate(charts) if charts else np.empty((0,3,2)),
             full_reference=stock,enclosure=atlas['mappedPosition'][atlas['bodyTriangles']])
         if key=='female' and cfg['slot']=='_top':
+            atlas['wide_front'] = True
             import garment_rings
             materials=json.loads((Path(cfg['assets'])/'materials.json').read_text())
             ref=v4_adaptive_source.native_reference(Path(cfg['snapshot']),materials)
