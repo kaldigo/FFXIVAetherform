@@ -29,6 +29,7 @@
     <RuntimeModule Include="../runtime/refit/uv_clearance.py" />
     <RuntimeModule Include="../runtime/refit/uv_fitting_skin.py" />
     <RuntimeModule Include="../runtime/refit/v4_skin_export.py" />
+    <RuntimeModule Include="../tools/zone-analysis/zone_adaptive_contacts.py" />
     <RuntimeModule Include="../runtime/refit/v4_relationships.py" />
     <RuntimeModule Include="../runtime/refit/v4_attachments.py" />
     <RuntimeModule Include="../runtime/refit/v4_adaptive_source.py" />

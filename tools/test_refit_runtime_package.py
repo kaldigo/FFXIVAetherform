@@ -29,12 +29,13 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
     """],check=True,env=dict(os.environ,AF_CHECK_JOB=str(job),AF_CHECK_SOLVER=str(solver)))
     import xml.etree.ElementTree as ET
     modules=ET.parse(root/'solver/Headless.csproj').findall('.//RuntimeModule[@Include]')
-    embedded={Path(m.attrib['Include']).name for m in modules if m.attrib['Include'].endswith('.py')}
+    sources={Path(m.attrib['Include']).name:root/'solver'/m.attrib['Include'] for m in modules if m.attrib['Include'].endswith('.py')}
+    embedded=set(sources)
     shapes={s.name for s in (root/'runtime/shapes').glob('*.py')}
     assert embedded and not embedded & shapes
     assert {s.name for s in job.glob('*.py')}==embedded | shapes
     for name in embedded | shapes:
-        source=root/'runtime'/('refit' if name in embedded else 'shapes')/name
+        source=sources.get(name,root/'runtime/shapes'/name)
         assert (job/name).read_bytes()==source.read_bytes(), 'Embedded worker differs from source: '+name
     with ZipFile(archive) as zip:
         assert zip.testzip() is None
@@ -48,7 +49,10 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
                 packaged=zip.read('engine/'+source.name).decode('utf-8').replace('\r\n','\n')
             assert source.read_text(encoding='utf-8')==packaged,'Runtime source differs from release source: '+source.name
         for source in [*(root/'tools/zone-analysis').glob('zone_*.py'),root/'tools/zone-analysis/garment_zones.py']:
-            packaged=zip.read('engine/'+source.name).decode('utf-8').replace('\r\n','\n')
+            if source.name in embedded:
+                packaged=(job/source.name).read_text(encoding='utf-8')
+            else:
+                packaged=zip.read('engine/'+source.name).decode('utf-8').replace('\r\n','\n')
             assert source.read_text(encoding='utf-8')==packaged,'Zone source differs from release source: '+source.name
         assert zip.read('engine/skin-offset-policy.json')==(root/'runtime/refit/skin-offset-policy.json').read_bytes()
         for source in (root/'runtime/refit').glob('*.json'):
@@ -62,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix='af runtime relocation ') as temporary:
     assert not list((target/'engine/data').rglob('*.mdl'))
     command="import json,numpy,scipy,PIL,psutil;from pathlib import Path;import runtime_zones,zone_refit;numpy.testing.assert_allclose([1],[1]);c=json.load(open('data/runtime-pipeline.json'));assert all(Path(c[k]).is_file() for k in ('densityReference','bodyAtlas','finalDensityReference','zoneBodyReference'));assert not {'snapshot','assets','constructionSource'}&c.keys();print('Relocated generic runtime imports and shared body assets passed; no gear whitelist')"
     subprocess.run([str(target/'python/python.exe'),'-c',command],cwd=target/'engine',check=True)
-    command="import sys;from pathlib import Path;job=Path(sys.argv[1]);sys.path.insert(0,str(job));import runtime_v4,residual_patch,v4_ring_contact,shared_reconstruction,v4_relationships;assert all(Path(m.__file__).parent==job for m in (runtime_v4,residual_patch,v4_ring_contact,shared_reconstruction,v4_relationships))"
+    command="import sys;from pathlib import Path;job=Path(sys.argv[1]);sys.path.insert(0,str(job));import runtime_v4,residual_patch,v4_ring_contact,shared_reconstruction,v4_relationships,zone_adaptive_contacts;assert all(Path(m.__file__).parent==job for m in (runtime_v4,residual_patch,v4_ring_contact,shared_reconstruction,v4_relationships,zone_adaptive_contacts))"
     subprocess.run([str(target/'python/python.exe'),'-c',command,str(job)],cwd=target/'engine',check=True)
     # Start a fresh process, exactly as the plugin does: install the job-local
     # solver before any zone modules can capture unconfigured function aliases.
