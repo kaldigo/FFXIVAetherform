@@ -754,6 +754,136 @@ def unresolved_handoff(rounds, faces):
             and final >= .9*rounds[-3]['body_overlap'])
 
 
+def preserve_upper_fit(source, fitted, draped, report):
+    """Keep a long supported sheet from pulling its sleeves into the skirt."""
+    if (report.get('drape') or {}).get('upperRestored'):
+        report['restoredUpper'] = True
+        return draped
+    rest = source['position']
+    height = rest[:, 1]
+    span = np.ptp(height)
+    if span < 800. or not report.get('drape'):
+        return draped
+    h = (height-height.min())/span
+    shift = np.linalg.norm(draped-fitted, axis=1)
+    if not np.any((h > .7) & (shift > 70.)):
+        return draped
+    tri = source['triangles']
+    upper = tri[((h[tri] > .7) & (shift[tri] > 70.)).any(1)]
+    n = face_cross(rest, upper)
+    if not np.any(((n*face_cross(draped,upper)).sum(1) <= 0.) &
+                  ((n*face_cross(fitted,upper)).sum(1) > 0.)):
+        return draped
+    w = np.clip((h-.35)/.2, 0., 1.)
+    proposal = draped+(fitted-draped)*(w*w*(3.-2.*w))[:,None]
+    report['restoredUpper'] = True
+    return proposal
+
+
+def preserve_flare(mesh, proposed, fixed, graph, report, source):
+    """Correct a reversed vanilla flare on the solved driver before emission.
+
+    Compare the same cloth addresses on continuous rear profiles. Carry
+    only the lost radial support into the loose span. The existing bindings
+    emit lining and trim, including their signed offsets, from this driver.
+    """
+    roots = report.get('hangingZones', [])
+    if not roots:
+        return proposed
+    rest, tri = source, mesh['triangles']
+    labels = graph['faceZone']
+    routed = np.isin(labels, report['routedZones'])
+    free = np.zeros(len(rest), bool)
+    free[tri[routed]] = True
+    free[tri[~routed]] = False
+    free[fixed] = False
+    if not free.any():
+        return proposed
+    # Polar support field in mm, down from the waist and around the rear.
+    height = np.arange(1060., 529., -5.)
+    angles = np.arange(-90., 91., 3.)
+    field = np.zeros((len(height), len(angles)))
+    for root in roots:
+        faces = tri[labels == root]
+        p = rest[faces]
+        use = (p[:,:,1].max(1)>530.) & (p[:,:,1].min(1)<1060.) & (p[:,:,2].min(1)<0.)
+        p, faces = p[use], faces[use]
+        if not len(p) or np.ptp(p[:,:,1]) < 60.:
+            continue
+        # Source profiles, carrying barycentric addresses onto the proposal.
+        # No comparisons across slits, discontinuities or different sheets.
+        src = np.full_like(field, np.nan)
+        dst = src.copy()
+        for j, angle in enumerate(np.deg2rad(angles)):
+            cs, sn = np.cos(angle), np.sin(angle)
+            x = p[:,:,0]*cs+p[:,:,2]*sn
+            f = np.flatnonzero((x.min(1)<=0.) & (x.max(1)>=0.))
+            y = p[f,:,1]
+            lo = np.searchsorted(-height,-y.max(1))
+            count = np.searchsorted(-height,-y.min(1),side="right")-lo
+            i = np.arange(count.sum())+np.repeat(lo-count.cumsum()+count,count)
+            if not len(i):
+                continue
+            f = np.repeat(f,count)
+            w = np.cross(x[f], p[f,:,1]-height[i,None])
+            den = w.sum(1)
+            w /= np.where(abs(den)>1.e-8,den,np.nan)[:,None]
+            r = (w*(sn*p[f,:,0]-cs*p[f,:,2])).sum(1)
+            good = np.flatnonzero((w.min(1)>=-1.e-7)&(r>60.))
+            order = good[np.argsort(-r[good])]
+            hit = order[np.unique(i[order],return_index=True)[1]]
+            q = np.einsum("ij,ijk->ik",w[hit],proposed[faces[f[hit]]])
+            src[i[hit],j] = r[hit]
+            dst[i[hit],j] = sn*q[:,0]-cs*q[:,2]
+        # Keep the authored pleats. Only propagate the missing radial
+        # displacement below a broad reversal, allowing a gradual release.
+        correction = np.zeros_like(field)
+        for step in (8,16,24):
+            flare = src[step:]-src[:-step]
+            turn = dst[:-step]-dst[step:]
+            valid = np.isfinite(src) & np.isfinite(dst)
+            jump = (abs(np.diff(src,axis=0))>10.) | (abs(np.diff(dst,axis=0))>12.)
+            valid[1:] &= ~jump
+            continuous = np.lib.stride_tricks.sliding_window_view(valid,step+1,axis=0).all(-1)
+            reversal = continuous & (flare>2.) & (turn>1.5)
+            broad = gaussian_filter(reversal.astype(float),(1.,1.5))>.4
+            demand = np.where(continuous & broad & reversal, turn+.4*flare,0.)
+            np.maximum(correction[step:],demand,out=correction[step:])
+        if not correction.any():
+            continue
+        for i in range(1,len(height)):
+            correction[i] = np.maximum(correction[i],correction[i-1]-.35)
+        np.maximum(field,correction,out=field)
+    if not field.any():
+        return proposed
+    field = gaussian_filter(field.clip(0.,18.),(2.5,2.),mode="constant")
+    ids = np.flatnonzero(free)
+    x,y,z = rest[ids].T
+    angle = np.degrees(np.arctan2(x,-z))
+    shift = map_coordinates(field,[(height[0]-y)/5.,(angle+90.)/3.],order=1)
+    if not len(shift) or shift.max()<1.:
+        return proposed
+    if (~free).any():
+        distance = cKDTree(rest[~free]).query(rest[ids])[0]
+        shift *= fade(distance/25.)
+    delta = np.zeros_like(proposed)
+    delta[np.ix_(ids,[0,2])] = np.c_[x,z]*(shift/np.maximum(np.hypot(x,z),1.))[:,None]
+    changed = np.any(delta[tri] != 0., axis=(1,2))
+    faces = tri[changed]
+    if not len(faces):
+        return proposed
+    # One line search for the whole assembly. Never introduce a new
+    # orientation reversal or allow welded aliases to separate.
+    normals0 = face_cross(mesh['position'], faces)
+    positive = (normals0*face_cross(proposed, faces)).sum(1)>0.
+    for fraction in (1., .5, .25):
+        result = proposed + fraction*delta
+        if np.all((normals0*face_cross(result, faces)).sum(1)[positive]>0.):
+            report['flareSupportMm'] = float(fraction*shift.max())
+            return result
+    return proposed
+
+
 def solve_handoff(**context):
     pair = context['pair']
     mesh = context['mesh']
@@ -827,6 +957,8 @@ def solve_handoff(**context):
         original = solve_handoff(**dict(context, soften=False))
         original[2]['automaticHandoff']['smoothingRejected'] = 'body contact plateau'
         return original
+    final = preserve_flare(case, final, anchors, graph, report,
+                           mesh['flatPosition'][pair.active_vertices])
     result=pair.emit(final)
     if crossing_folds(rest,baseline,result,triangles,weld,zones):
         raise ValueError('Waist handoff introduced a crossing fold')
@@ -859,6 +991,21 @@ def fallback_shared(**ctx):
     final, rounds=contact_pass(pair,proposed,baseline,rest,ctx['weld'],samples,target,6,update)
     if not np.array_equal(final[anchors],fitted[anchors]):
         raise ValueError('Drape changed protected anchors')
+    # A long panel can need its upper part restored. Establish this
+    # boundary before measuring the flare, otherwise restoration blends
+    # away the driver correction. Transport only its delta to the lining.
+    if np.ptp(rest[:, 1]) >= 800.:
+        emitted = pair.emit(final)
+        upper = preserve_upper_fit(mesh, baseline, emitted, {'drape': report})
+        if upper is not emitted:
+            report['upperRestored'] = True
+            active = pair.active_vertices
+            posed = upper[active]
+            supported = preserve_flare(driver, posed, anchors, ctx['graph'], report,
+                                       mesh['flatPosition'][active])
+            return upper + pair.map @ (supported-posed), anchors, report, rounds
+    final = preserve_flare(driver, final, anchors, ctx['graph'], report,
+                           mesh['flatPosition'][pair.active_vertices])
     return pair.emit(final),anchors,report,rounds
 
 

@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Improves V4 refit reliability, skin boundaries and layer separation. Reduces skirt lining breakthrough during movement, especially running, and fixes several equipment export failures. Some clipping remains during ground sitting and extreme poses.')
+                Changelog='Improves rear draping on layered skirts. Please check the Orison Skirt from behind and from the side while standing, walking and running. Report the body shape and equipped items with any visible issues.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

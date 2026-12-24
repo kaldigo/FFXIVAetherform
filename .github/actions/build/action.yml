@@ -20,9 +20,12 @@ runs:
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-    - name: Install shader regression dependencies
+    - name: Install shader and silhouette test dependencies
       shell: pwsh
-      run: python -m pip install numpy==2.2.6
+      run: python -m pip install numpy==2.2.6 scipy==1.15.3
+    - name: Check silhouette measurements and release coverage rules
+      shell: pwsh
+      run: python -m unittest discover -s tests -p 'test_v4_shape_review.py' -v
     - name: Download Dalamud API 15 references
       shell: pwsh
       run: |

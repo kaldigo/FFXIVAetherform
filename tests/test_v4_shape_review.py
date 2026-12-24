@@ -81,5 +81,60 @@ class ShapeReviewTests(unittest.TestCase):
         np.testing.assert_allclose(gap(np.array([[.2,.1,3.],[1.,1.,0.],[-2.,0.,0.]])),[3.,.5**.5,2.])
 
 
+    def test_reversal_independent_of_larger_existing_tuck(self):
+        # A deepened existing tuck on one side must not hide a different,
+        # newly inverted flare just below the old 4 mm threshold.
+        t = np.clip((self.h-840.)/40.,0.,1.)
+        right = shapes.ANGLE[None,:] > 0
+        src = 160.-4.*t+np.where(right,15.*t,0.)
+        row = self.measure(np.where(right,18.*t,7.*t),origin=src)
+        self.assertIn('reversal',shapes.priorities(row))
+        self.assertLess(row['reversal']['angle'],0)
+        self.assertLess(row['reversal']['mm'],4.)
+        self.assertGreater(row['pullback']['mm'],4.)
+
+    def test_mixed_source_bend_stays_visible_separately(self):
+        # A pleat oscillating every 10 mm never has a continuously
+        # flared 40 mm interval, but its net flare must still be tested.
+        t = np.clip((self.h-840.)/40.,0.,1.)
+        flat = self.source-4.*t
+        smooth = self.measure(12.*t,origin=flat)
+        self.assertIn('continuousReversal',shapes.review(smooth))
+        folded = self.measure(12.*t,origin=flat+np.cos(self.h*np.pi/5.))
+        self.assertIn('reversal',shapes.review(folded))
+        self.assertNotIn('continuousReversal',shapes.review(folded))
+
+    def test_release_retains_known_issues_and_requires_coverage(self):
+        case = dict(model='known', status='measured', hanging=True,
+                    reversal=dict(mm=3.,hostConfirmed=True))
+        r = shapes.release_review([case],{'known':'prior','missing':'missing'})
+        self.assertIn('known',r['unresolved'])
+        self.assertEqual(r['missing'],{'missing':'missing'})
+        case.pop('reversal')
+        self.assertFalse(any(shapes.release_review([case],{'known':'prior'}).values()))
+        case['hanging'] = False
+        self.assertIn('known',shapes.release_review([case],{'known':'prior'})['missing'])
+
+
+    def test_saved_model_uses_world_heights_and_both_sides(self):
+        def plane(top, bottom):
+            pts=np.array([[-200.,910.,-top],[200.,910.,-top],
+                          [-200.,870.,-bottom],[200.,870.,-bottom]])
+            return pts[[[0,1,2],[1,3,2]]]
+        source, fitted = plane(130.,140.), plane(150.,144.)
+        angles = [-33,33]
+        rows = shapes.saved_turns(source,fitted,910,40,angles)
+        self.assertEqual([w['angle'] for w in rows],angles)
+        self.assertTrue(all(w['vanilla'] < -10 and w['saved'] > 6 for w in rows))
+        case = dict(model='c0201e0165_dwn--v1',status='measured',hanging=True)
+        self.assertTrue(shapes.release_review([case],{})['unresolved'])
+        case['savedTurns'] = rows
+        self.assertTrue(shapes.release_review([case],{})['unresolved'])
+        case['savedTurns'] = shapes.saved_turns(source,source,910,40,angles)
+        self.assertFalse(shapes.release_review([case],{})['unresolved'])
+        with self.assertRaises(ValueError):
+            shapes.saved_turns(source,fitted+[0.,5.,0.],910,40,angles)
+
+
 if __name__=='__main__':
     unittest.main()

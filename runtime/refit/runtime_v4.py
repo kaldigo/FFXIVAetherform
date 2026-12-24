@@ -14,6 +14,7 @@ from v4_native import stage_native
 from v4_local_contact import packed, repair
 from v4_quality import audit, compute_seams
 from v4_ring_fit import fit_with_drape
+from v4_shared_drape import preserve_upper_fit
 from zone_surfaces import read_source
 
 
@@ -42,29 +43,6 @@ def retain_assembly_spacing(original, surface, support):
     if keep.any():
         surface['assemblySpacing'] = (v[keep], w[keep])
     return int(keep.sum())
-
-def preserve_upper_fit(source, fitted, draped, report):
-    """Keep a long supported sheet from pulling its sleeves into the skirt."""
-    rest = source['position']
-    height = rest[:, 1]
-    span = np.ptp(height)
-    if span < 800. or not report.get('drape'):
-        return draped
-    h = (height-height.min())/span
-    shift = np.linalg.norm(draped-fitted, axis=1)
-    if not np.any((h > .7) & (shift > 70.)):
-        return draped
-    tri = source['triangles']
-    upper = tri[((h[tri] > .7) & (shift[tri] > 70.)).any(1)]
-    n = face_cross(rest, upper)
-    if not np.any(((n*face_cross(draped,upper)).sum(1) <= 0.) &
-                  ((n*face_cross(fitted,upper)).sum(1) > 0.)):
-        return draped
-    w = np.clip((h-.35)/.2, 0., 1.)
-    proposal = draped+(fitted-draped)*(w*w*(3.-2.*w))[:,None]
-    report['restoredUpper'] = True
-    return proposal
-
 
 def coherent_patch(stock, mesh, links, addresses, atlas, rigid):
     """Reconcile local displacement before solving individual crossed faces."""
@@ -584,6 +562,13 @@ def run_candidate(config, output, index_maps=None, *, movement=None):
         mesh["position"] = guard(high, mesh["position"], face_zones(high,zones), fit_report, links[1], skin)
         if waist:
             waist.project(mesh["position"])
+    if (fit_report.get("drape") or {}).get("hangingZones"):
+        labels = face_zones(high, zones)
+        # Record the actual hanging sheets for offline review. A fitted
+        # thigh and a hanging accessory can be part of the same model.
+        drape = fit_report["drape"]
+        sheet = np.asarray(features["sourceSheets"])[high["sourceFace"]]
+        drape["hangingSheets"] = np.unique(sheet[np.isin(labels, drape["hangingZones"])]).tolist()
     mark("overlap_and_seam_closure")
     validate_mesh(mesh, high, links[2])
     # The audit and local search must see the same model-space precision

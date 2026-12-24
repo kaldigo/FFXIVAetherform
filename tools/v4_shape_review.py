@@ -120,12 +120,25 @@ def measure(grid,layer,hosts,hanging):
         drop = y-np.roll(y,step,0)
         eligible = seat & (drop>step*2.5)&(drop<step*8.)
         if hosts:eligible &= np.isin(layer,list(hosts))
+        # A large authored tuck elsewhere must not displace a smaller
+        # sign reversal. Require a flared source and consistent neighbours.
+        flare = extra-turn
+        reverse = eligible & ok & (flare>=2.) & (turn>0.)
+        coherent = reverse & (np.roll(reverse,1,1) | np.roll(reverse,-1,1))
+        # Keep endpoint changes even on a vanilla fold. Separately ask
+        # whether the whole window used to flare continuously. Otherwise
+        # a larger authored bend can hide another genuinely new turn.
+        outward = (src <= np.roll(src,1,axis=0))
+        steady = minimum_filter1d(outward.astype(np.uint8),step,axis=0,
+                                  origin=(step-1)//2,mode='constant')>0
+        record('continuousReversal',np.where(coherent & steady,np.minimum(turn,region(turn)),0.),extra,step*5)
+        record('reversal',np.where(coherent,np.minimum(turn,region(turn)),0.),extra,step*5)
         record('pullback',np.where(eligible & (turn>0.) & (extra>0.),region(np.minimum(turn,extra)),0.),extra,step*5)
     for kind, row in findings.items():
         j = int((row['angle']+180)//3)
         i = int((row['sourceY']-HEIGHT[0])//5)
-        step = row['span']//(5 if kind=='pullback' else 10)
-        if kind=='pullback':
+        step = row['span']//(5 if kind in ('pullback','reversal','continuousReversal') else 10)
+        if kind in ('pullback','reversal','continuousReversal'):
             row['actualReturn'] = round(float(fit[i,j]-fit[i-step,j]),2)
             row['vanillaReturn'] = round(float(src[i,j]-src[i-step,j]),2)
         trace = []
@@ -144,7 +157,7 @@ def read_case(path,override=None):
     outcome = json.loads((p/'v4-candidate.json').read_bytes())['fit']
     drape = outcome.get('drape') or {}
     hanging = set(drape.get('hangingZones',[]))
-    hosts = set()
+    hosts = set(drape.get("hangingSheets", []))
     for pair in features.get('sourceDrapePairs',[]):
         if hanging.intersection(pair.get('host_zones',[])):
             hosts.update([pair['host_sheet'],pair['follower_sheet']])
@@ -178,8 +191,8 @@ def audit(path,override=None):
 
 # Initial triage thresholds in mm. These are review triggers, never solver
 # rejection criteria. Recalibrate against human-labelled garment examples.
-LIMITS = {'wave':3.,'seatBulge':12.,'pullback':4.,'ripple':20.,'bulge':24.}
-LABELS = {'wave':'Alternating ripples','seatBulge':'Seat or hip bulge','pullback':'Inward return',
+LIMITS = {'wave':3.,'seatBulge':12.,'pullback':4.,'reversal':2.,'continuousReversal':2.,'ripple':20.,'bulge':24.}
+LABELS = {'wave':'Alternating ripples','seatBulge':'Seat or hip bulge','pullback':'Inward return','reversal':'Net flare turned inward','continuousReversal':'Continuous flare turned inward',
           'ripple':'Local distortion','bulge':'Broad distortion'}
 
 
@@ -231,8 +244,8 @@ def enrich(path, r, g, l):
         y = z['sourceY']
         span = z['span']
         theta = np.deg2rad(z['angle'])
-        lo = y - span if k == 'pullback' else y - span / 2
-        hi = y if k == 'pullback' else y + span / 2
+        lo = y - span if k in ('pullback','reversal','continuousReversal') else y - span / 2
+        hi = y if k in ('pullback','reversal','continuousReversal') else y + span / 2
         mask = (HEIGHT >= lo) & (HEIGHT <= hi) & (l[:, col] == z['sheet'])
         h = HEIGHT[mask]
         (src, dst, fy, side) = g[mask, col].T
@@ -270,7 +283,7 @@ def retained(r, k):
     z = r[k]
     if not z['envelope']['coverage']:
         return False
-    if k == 'pullback' and z['vanillaReturn'] <= 0 < z['actualReturn']:
+    if k in ('pullback','reversal','continuousReversal') and z['vanillaReturn'] <= 0 < z['actualReturn']:
         return False
     for (old, new, similarity, offset, change) in curves(r, k):
         if max(old, new) <= 2 and change <= 1.5:
@@ -282,10 +295,12 @@ def retained(r, k):
 def body_context(row, key):
     """Classify a measured warning, keeping unmeasured and inverted profiles visible."""
     z = row[key]
+    if key in ('reversal','continuousReversal'):
+        return 'new inward turn' if z.get('hostConfirmed') else 'check panel assignment'
     e = z.get("envelope", {})
     if not e.get("coverage") or e.get("minRise", 1.) <= 0.:
         return "inspect"
-    if key == "pullback" and z["vanillaReturn"] <= 0. < z["actualReturn"]:
+    if key in ('pullback','reversal','continuousReversal') and z["vanillaReturn"] <= 0. < z["actualReturn"]:
         return "new inward turn"
     if key == "seatBulge":
         trace = np.asarray(e["trace"])
@@ -365,41 +380,138 @@ def report(rows,out):
             if k not in r:continue
             a=r[k]
             page+=f'<article>{LABELS[k]} · {a["mm"]} mm<br><small>Height {a["sourceY"]} mm · {a["angle"]}° · sheet {a["sheet"]}</small><br>'
-            if k=='pullback':
+            if k in ('pullback','reversal','continuousReversal'):
                 page+=f'<small>Inward over {a["span"]} mm · {a["vanillaReturn"]} → {a["actualReturn"]} mm</small>'
             page+=chart(a)+'</article>'
-        page+='</section></details>'
+        page+='</section>'
+        if r.get('savedTurns'):
+            page+='<p>Saved model, inward change over 40 mm at the rear</p>'
+            for w in r['savedTurns']:
+                page+=f'<p>{w["angle"]}° · vanilla {w["vanilla"]} mm · saved {w["saved"]} mm</p>'
+        page+='</details>'
     (out/'shape.html').write_text(page,encoding='utf8')
 
 
-def audit_batch(root,out):
+# Recheck reported failures even when they were already on a prior review
+# list. These are test fixtures, never exceptions in the resolver.
+DRAPE_CONTROLS = {
+    "c0201e0165_dwn--v1": "Antiquated Orison Skirt",
+    "c0201e0832_dwn--v1": "Theogonic Longkilt of Healing",
+    "c0201e6043_top--v1": "Ao Dai",
+    "c0201e0694_top--v1": "Etoile Longcoat",
+    "c0201e6264_top--v1": "Alternative Ruffled Dress",
+}
+
+
+def exported_cloth(snapshot):
+    """Read actual LOD0 positions from a hash-checked writer snapshot in mm."""
+    import hashlib
+    header = json.loads(snapshot.read_bytes())
+    raw = Path(header['sourcePath']).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != header['sha256'].lower():
+        raise ValueError('Saved model changed since readback')
+    parts = []
+    for m in header['levels'][0]['meshes']:
+        if not m['indexCount'] or 'b0001' in m['material']:
+            continue
+        f = next(a for a in m['fields'] if a['usage'] == 0 and a['usageIndex'] == 0)
+        dtype = np.dtype({2:'<f4',14:'<f2'}[f['type']])
+        vertices = np.ndarray((m['vertexCount'],3),dtype,raw,f['offset'],(f['stride'],dtype.itemsize))
+        ids = np.frombuffer(raw,'<u2',m['indexCount'],m['indexOffset']).reshape(-1,3)
+        parts.append(vertices[ids].astype(float)*1000.)
+    return np.concatenate(parts)
+
+
+def saved_turns(source, saved, height, span, angles):
+    """Fixed world-space witness. This complements source-address measurements."""
+    distances = []
+    ix = np.searchsorted(HEIGHT,[height-span,height])
+    columns = np.searchsorted(ANGLE,angles)
+    for cloth in (source,saved):
+        # Only sample the specified vertical band.
+        keep = (cloth[:,:,1].max(1)>=height-span)&(cloth[:,:,1].min(1)<=height)
+        cells = cloth[keep]
+        g,_ = profiles(cells,cells,np.zeros(len(cells),int))
+        radius = g[ix[0]:ix[1]+1,columns,0]
+        if not np.isfinite(radius).all() or np.any(abs(np.diff(radius,axis=0))>12.):
+            raise ValueError('Missing or discontinuous export witness')
+        distances.append(radius[-1]-radius[0])
+    return [dict(angle=a,vanilla=round(float(v),3),saved=round(float(s),3))
+            for a,v,s in zip(angles,*distances)]
+
+
+def export_check(path):
+    source = exported_cloth(path.parent.parent/'incoming/snapshot.json')
+    snapshots = list(path.parents[3].glob('*.mdl.meta/snapshot.json'))
+    if len(snapshots)!=1:
+        raise ValueError('Expected one saved garment snapshot')
+    return saved_turns(source,exported_cloth(snapshots[0]),910,40,[-33,33])
+
+
+def release_review(rows, controls=DRAPE_CONTROLS):
+    """Keep coverage failures and absolute silhouette issues separate from deltas."""
+    measured = {r['model'] for r in rows if r.get('status') == 'measured' and r.get('hanging')}
+    missing = {k: v for k, v in controls.items() if k not in measured}
+    unresolved = {}
+    for row in rows:
+        if row.get('status') != 'measured' or 'contextError' in row or 'error' in row:
+            unresolved[row['model']] = ['incomplete measurement']
+        elif 'reversal' in review(row):
+            unresolved[row['model']] = [body_context(row, 'reversal')]
+        if row.get('incompleteAudit'):
+            unresolved.setdefault(row['model'], []).append('incomplete benchmark audit')
+        if row['model'] == 'c0201e0165_dwn--v1':
+            witness = row.get('savedTurns', [])
+            if len(witness)!=2 or any(w['vanilla']>=0. or w['saved']>2. for w in witness):
+                unresolved.setdefault(row['model'], []).append('verify exported rear profile')
+    return dict(missing=missing, unresolved=unresolved)
+
+
+def audit_batch(root,out,additional=()):
     """Scan a benchmark directory after the timed fit. Reuse completed rows."""
     previous=Path(out)/'shape.json'
     import hashlib
     version = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     cache={r['model']:r for r in json.loads(previous.read_bytes())} if previous.exists() else {}
     rows=[]
-    if not (Path(root)/'jobs').is_dir():
-        raise FileNotFoundError('Expected a jobs directory under the benchmark root')
-    for f in sorted((Path(root)/'jobs').glob('*/result.json')):
+    jobs = []
+    for directory in (root, *additional):
+        folder = Path(directory)/'jobs'
+        if not folder.is_dir():
+            raise FileNotFoundError(f'Expected a jobs directory at {folder}')
+        jobs.extend(folder.glob('*/result.json'))
+    for f in sorted(jobs):
         item=json.loads(f.read_bytes())
-        if item['state']!='saved' or item['model'][11:14] not in ('top','dwn'):
+        if item['model'][11:14] not in ('top','dwn'):
             continue
         row=dict(item=item['name'],model=item['model'])
+        if item['state']!='saved':
+            rows.append(dict(row,status='not measured',error=item['state']))
+            continue
         try:
             path=next(f.parent.glob('runtime-refit-jobs/*/output/case'))
             body_file=path.parent.parent/'native-bodies.json'
             version_key = version + str(body_file.stat().st_mtime_ns if body_file.exists() else 0)
-            stamp = version_key+'-'+str(path.resolve())+'-'+str((path/'candidate.npz').stat().st_mtime_ns)
+            inputs = ('candidate.npz','features.json','v4-candidate.json',
+                      'v4-working/reconstruction/normal-map-reference.npz')
+            stamp = version_key+'-'+str(path.resolve())+'-'+'-'.join(
+                str((path/name).stat().st_mtime_ns) for name in inputs)
             prior=cache.get(item['model'],{})
             if prior.get('stamp')==stamp and 'error' not in prior:
-                row=prior
+                row=dict(prior)
+                row.pop('incompleteAudit',None)
             else:
                 row.update(stamp=stamp,**audit(path))
+            if item['model'] == 'c0201e0165_dwn--v1':
+                row['savedTurns'] = export_check(path)
         except Exception as exc:
             row.update(status='not measured',error=str(exc))
+        if item.get('motion') != 'complete' or item.get('seam_error') or item.get('shape_error'):
+            row['incompleteAudit'] = True
         rows.append(row)
+    out=Path(out)
     report(rows,out)
+    (out/'drape-review.json').write_text(json.dumps(release_review(rows), indent=2), encoding='utf8')
     return rows
 
 
@@ -408,7 +520,12 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root',type=Path,help='Run directory containing jobs/')
     parser.add_argument('out',type=Path,help='Destination for the shape review')
+    parser.add_argument('--release',action='store_true',help='Require the drape controls and no outstanding reversals')
+    parser.add_argument('--also',action='append',default=[],type=Path,
+                        help='Another batch from the same candidate, for example the permanent controls')
     args=parser.parse_args()
-    results=audit_batch(args.root,args.out)
+    results=audit_batch(args.root,args.out,args.also)
     print(len(results),'samples,',sum(bool(review(r)) for r in results),'for review,',
           sum('error' in r for r in results),'audit errors')
+    if args.release and any(release_review(results).values()):
+        raise SystemExit('Drape review required. See drape-review.json')

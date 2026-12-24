@@ -169,7 +169,7 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
         rest, triangles = mesh["position"], mesh["triangles"]
         moving = np.intersect1d(np.flatnonzero(moving_faces), cloth)
         if drape_report.get('hangingZones') and len(moving):
-            from v4_shared_drape import soften_free_span
+            from v4_shared_drape import soften_free_span, preserve_flare
             region = np.zeros(len(rest),bool)
             region[triangles[moving]] = True
             proposed = soften_free_span(mesh,proposed,region,anchors,target)
@@ -177,6 +177,8 @@ def fit_with_drape(mesh, features, zones, source_model, atlas, rings, index_maps
         drape_samples = samples_for(np.union1d(sample_faces, nearby), mesh["flatPosition"], triangles, atlas["vanilla"])
         final = solve_drape_contacts(fitted, proposed, anchors, triangles, weld, rest, drape_samples,
                                      target, drape_rounds) if drape_samples.shape[0] else proposed
+        if drape_report.get('hangingZones') and len(moving):
+            final = preserve_flare(mesh, final, anchors, graph, drape_report, mesh['flatPosition'])
     if not np.isfinite(final).all() or not np.array_equal(final[anchors], fitted[anchors]):
         raise ValueError("Drape produced nonfinite geometry or moved a protected anchor")
     return final, fitted, dict(report, drape=drape_report, drape_rounds=drape_rounds, shared_groups=[])
