@@ -57,6 +57,16 @@ public sealed class BodyGeometryMorph
         using var stream=typeof(BodyGeometryMorph).Assembly.GetManifestResourceStream("Aetherform.geometry-morph-rig.json")??throw new InvalidDataException("Missing AF morph reference rig.");
         return JsonSerializer.Deserialize<RigData>(stream)??throw new InvalidDataException("Invalid AF morph reference rig.");
     });
+    // The base game skeleton lacks the secondary joints on refitted skin
+    // and clothing. Preserve every parent provided by the actual wearer.
+    internal static void SupplyMissingParents(Dictionary<string,string?> parents)
+    {
+        var rig=Rig.Value;
+        for(int i=0;i<rig.Names.Length;i++)
+            if(rig.Parents[i]>=0)
+                parents.TryAdd(rig.Names[i],rig.Names[rig.Parents[i]]);
+    }
+
     private static readonly Lazy<string> RigRevision=new(()=>
     {
         using var stream=typeof(BodyGeometryMorph).Assembly.GetManifestResourceStream("Aetherform.geometry-morph-rig.json")??throw new InvalidDataException("Missing AF morph reference rig.");

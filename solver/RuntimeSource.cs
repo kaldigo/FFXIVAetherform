@@ -13,7 +13,9 @@ public static class RuntimeSource
         if(race==201 || back&&race==101)return bytes;
         var rig=skeleton==null?null:HavokSkeleton.Read(skeleton);
         if(rig==null||deformer==null)throw new InvalidDataException("Missing race skeleton or deformer.");
-        var wearer=new RacialModelBake.Wearer(race,rig.ParentMap(),new PbdFile(deformer));
+        var parents=rig.ParentMap();
+        if(back)BodyGeometryMorph.SupplyMissingParents(parents);
+        var wearer=new RacialModelBake.Wearer(race,parents,new PbdFile(deformer));
         var route=new RacialModelBake.Route(race,201,race!=101);
         string? refusal;
         return (back?route.Back(bytes,wearer,out refusal):route.Into(bytes,wearer,out refusal))??throw new InvalidDataException(refusal);

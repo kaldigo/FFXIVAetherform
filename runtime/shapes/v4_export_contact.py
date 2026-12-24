@@ -148,6 +148,25 @@ def _waist_recess(cloth, skin, parent, pins, raw, sk, i, k, native):
     return result
 
 
+def _shared_field(tree, x, triangles, axis, strength):
+    # Translate both sides of a narrow trim together. Use one vector
+    # in each contact core and taper it smoothly into nearby fabric.
+    pts = x[triangles].mean(1)
+    groups = cKDTree(pts).query_ball_tree(cKDTree(pts), 16.)
+    result = np.zeros_like(x)
+    total = np.zeros(len(x))
+    for i, near in enumerate(groups):
+        vec = _unit(np.sum(axis[near] * strength[near, None], axis=0))
+        width = np.linalg.norm(x[triangles[i]]-pts[i],axis=1).max()
+        ids = tree.query_ball_point(pts[i],width+40.)
+        d = np.linalg.norm(x[ids]-pts[i],axis=1)
+        w = np.clip((width+40.-d)/25.,0.,1.)
+        w *= w*(3.-2.*w)
+        result[ids] += (strength[near].max()*w)[:,None]*vec
+        total[ids] += w
+    return result / np.maximum(1.,total[:,None])
+
+
 def solve(cloth, skin, parent, pins, sk, raw, native=None, slot=None):
     prior = np.zeros(len(raw), bool)
     ci = np.flatnonzero(~sk)
@@ -160,6 +179,21 @@ def solve(cloth, skin, parent, pins, sk, raw, native=None, slot=None):
     if not len(i):
         return cloth, report
 
+    result, detail = _repair(cloth, skin, parent, pins, raw, sk, native, slot,
+                             selected, i, k, length, report, False)
+    if (detail.get('rejected') == 'cloth contact' and len(i) <= 64
+            and slot == '_top' and native is not None):
+        # A transverse trim can collide with its own lining when pushed
+        # sideways. Retry on the original assembly along the skin normals.
+        alt, retry = _repair(cloth, skin, parent, pins, raw, sk, native, slot,
+                             selected, i, k, length, report, True)
+        if retry['after'] == 0:
+            return alt, dict(retry, sharedNormal=True)
+    return result, detail
+
+
+def _repair(cloth, skin, parent, pins, raw, sk, native, slot,
+            selected, i, k, length, report, shared):
     recessed = cloth if native is None else _waist_recess(cloth, skin, parent, pins, raw, sk, i, k, native)
     base, inv = np.unique(cloth.reshape(-1, 3).round(5), axis=0, return_inverse=True)
     t = inv.reshape(-1, 3)
@@ -169,9 +203,12 @@ def solve(cloth, skin, parent, pins, sk, raw, native=None, slot=None):
     # Follow the affected source patches as the intersection migrates
     # between their children. Never chase contacts across the whole model.
     patch = selected[np.isin(parent[selected], parent[i])]
-    for step in range(8):
+    for step in range(2 if shared else 8):
         axis, strength, cap = _separation(x[t[i]], skin[k])
-        x += _field(tree, x, t[i], axis, strength, cap, step > 0 or length > 40.)
+        if shared:
+            x += _shared_field(tree, x, t[i], _normal(skin[k]), strength)
+        else:
+            x += _field(tree, x, t[i], axis, strength, cap, step > 0 or length > 40.)
         x[fixed] = base[fixed]
         x = base + _unit(x-base) * np.minimum(np.linalg.norm(x-base, axis=1, keepdims=True), 5.)
         local, k = _pairs(x[t[patch]], skin)
@@ -180,7 +217,7 @@ def solve(cloth, skin, parent, pins, sk, raw, native=None, slot=None):
             break
     moved = recessed + (x-base)[t]
     distance = float(np.linalg.norm(moved-cloth, axis=2).max())
-    if distance > 6.:
+    if distance > (2. if shared else 6.):
         return cloth, dict(report, rejected='displacement')
     active = np.any(moved != cloth, axis=(1, 2))
     def clashes(g):
@@ -193,7 +230,7 @@ def solve(cloth, skin, parent, pins, sk, raw, native=None, slot=None):
     left, _, remaining = _visible(moved, skin, selected)
     if len(left) >= report['before'] or remaining >= length:
         return cloth, dict(report, rejected='no improvement')
-    if recessed is not cloth and slot in ('_top', '_dwn'):
+    if (shared or recessed is not cloth) and slot in ('_top', '_dwn'):
         other = _opposite_surface(native['_dwn' if slot == '_top' else '_top'])
         changed = np.flatnonzero(active)
         after, _, _ = _visible(moved, other, changed)

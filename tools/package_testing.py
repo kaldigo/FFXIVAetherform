@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Improves rear draping on layered skirts. Please check the Orison Skirt from behind and from the side while standing, walking and running. Report the body shape and equipped items with any visible issues.')
+                Changelog='Improves skin clearance on close-fitting trim and corrects race conversion for secondary AF bones. Please check the Hempen Camise with bare legs and during movement. Include race and body settings in reports.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

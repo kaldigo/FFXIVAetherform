@@ -4,6 +4,12 @@ internal static class RefitRigResourcesCheck
 {
     internal static void Run()
     {
+        var parents=new Dictionary<string,string?> { ["iv_c_mune_r"]="wearer_override" };
+        var resolver=typeof(Aetherform.Geometry.BodyGeometryMorph).GetMethod("SupplyMissingParents",
+            System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+        resolver.Invoke(null,[parents]);
+        if(parents["iv_c_mune_l"]!="j_mune_l"||parents["iv_c_mune_r"]!="wearer_override")
+            throw new Exception("Race export must inherit missing AF parents and preserve wearer parents");
         string folder=Path.Combine(Path.GetTempPath(),"af-rig-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
         try
         {

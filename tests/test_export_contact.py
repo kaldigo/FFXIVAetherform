@@ -40,3 +40,18 @@ class ExportContactTests(unittest.TestCase):
                                   np.array([False, True]), self.raw, {'_dwn': {}}, '_top')
         self.assertIs(moved, self.cloth)
         self.assertEqual(report['rejected'], 'opposite side of waist')
+
+    def test_trim_retry_verifies_both_layers_and_clearance(self):
+        from unittest.mock import patch
+        clash = [(0, 1)]
+        for second, accepted in (([], True), (clash, False)):
+            with patch('v4_export_contact.self_crossings', side_effect=[clash, [], second, []]), \
+                 patch('v4_export_contact._opposite_surface', return_value=self.skin - [0., 0., 5.]):
+                moved, report = solve(self.cloth, self.skin, np.array([0]), self.pins,
+                                      np.array([False, True]), self.raw, {'_dwn': {}}, '_top')
+            self.assertEqual(bool(report.get('sharedNormal')), accepted)
+            if accepted:
+                self.assertEqual(report['after'], 0)
+                self.assertGreater(moved[:, :, 2].min(), 0.)
+            else:
+                self.assertIs(moved, self.cloth)
