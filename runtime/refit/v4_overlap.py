@@ -378,7 +378,7 @@ def refine(mesh, zones, groups):
     for key in ('normalMapTarget','normalMapTargetValid'):
         if key in mesh:
             refined[key]=mesh[key][parent]
-    for key in ('controlPosition','authoredCurveBaseline'):
+    for key in ('controlPosition','authoredCurveBaseline','flareDelta'):
         if key in mesh:
             refined[key]=resample(mesh,top,mesh[key])
     refined['normal']=w@mesh['sourceNormal'][src]

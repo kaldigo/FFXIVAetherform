@@ -190,7 +190,7 @@ def preserve_elbow_support(native, weights, names, fixed):
  return weights+gain[:,None]*(native-weights)
 
 
-def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None,driver_path=None):
+def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None,driver_path=None,flare_delta=None):
  raw=Path(job['source']).read_bytes()
  a,g=analysis,geometry
  if relationships is None:
@@ -235,6 +235,7 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
            faces=np.asarray([f['id'] for m in draws for f in m['faces']], dtype=int),
            meshes=np.asarray([m['mesh'] for m in draws for f in m['faces']], dtype=int),
            groups=groups[t],fixed=keep,
+          **({'flare_delta':flare_delta[groups]} if flare_delta is not None else {}),
            source_names=np.asarray(ns),source_rows=rr,source_cols=cc,source_values=native[rr,cc])
  source_mm=np.asarray([corners[i]['sourcePositionMm'] for i in first])
  del corners

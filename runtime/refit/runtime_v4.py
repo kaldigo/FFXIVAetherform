@@ -476,6 +476,9 @@ def run_candidate(config, output, index_maps=None, *, movement=None):
             config = {k: v for k, v in config.items() if k != "waistAddresses"}
             mark("divergent_contact")
             stages["first_reconstruction"] = stages.pop("adaptive_reconstruction")
+    flare_delta = (fit_report.get('drape') or {}).pop('_flareDelta', None)
+    if movement is not None and flare_delta is not None:
+        high['flareDelta'] = flare_delta
     relationships.accept(fit_report["shared_groups"])
     fit_report["relationships"] = relationships.report()
     fit_report["strictReverseRetry"] = strict_reverse
@@ -753,6 +756,8 @@ def run_candidate(config, output, index_maps=None, *, movement=None):
     result = dict(quality=report, fit=fit_report, stages=stages)
     result["bodyBinding"] = stage_native(config, output, source, zones, high, high["position"], mesh, features)
     if movement is not None:
+        if 'flareDelta' in high:
+            movement['flare_delta'] = high['flareDelta']
         movement.update(analysis=zones, geometry=source_geometry,
                         relationships=relationships)
     mark("native_staging")

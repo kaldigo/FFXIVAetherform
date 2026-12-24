@@ -37,6 +37,7 @@
     <RuntimeModule Include="../runtime/refit/v4_movement.py" />
     <RuntimeModule Include="../runtime/refit/v4_movement_export.py" />
     <RuntimeModule Include="../runtime/refit/v4_ring_fit.py" />
+    <RuntimeModule Include="../runtime/refit/v4_overlap.py" />
     <RuntimeModule Include="../runtime/refit/v4_source_contours.py" />
     <RuntimeModule Include="../runtime/refit/v4_quality.py" />
     <RuntimeModule Include="../runtime/refit/v4_ring_contact.py" />

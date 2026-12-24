@@ -4,7 +4,7 @@ from itertools import product
 
 import numpy as np
 from scipy import sparse
-from scipy.ndimage import gaussian_filter, map_coordinates, median_filter
+from scipy.ndimage import maximum_filter1d, gaussian_filter, map_coordinates, median_filter
 from scipy.sparse.linalg import factorized
 from scipy.spatial import cKDTree
 
@@ -780,6 +780,16 @@ def preserve_upper_fit(source, fitted, draped, report):
     return proposal
 
 
+def flare_source(mesh):
+    """Evaluate native garment corners before any fit-space displacement."""
+    if 'sourceBarycentric' not in mesh:
+        return mesh['flatPosition']
+    corners = mesh['sourceBarycentric'] @ mesh['sourcePosition'][mesh['sourceFace']]
+    source = mesh['flatPosition'].copy()
+    source[mesh['triangles']] = corners
+    return source
+
+
 def preserve_flare(mesh, proposed, fixed, graph, report, source):
     """Correct a reversed vanilla flare on the solved driver before emission.
 
@@ -803,13 +813,17 @@ def preserve_flare(mesh, proposed, fixed, graph, report, source):
     height = np.arange(1060., 529., -5.)
     angles = np.arange(-90., 91., 3.)
     field = np.zeros((len(height), len(angles)))
-    for root in roots:
-        faces = tri[labels == root]
+    waist_pressure = 0.
+    # The outer source panel decides support. A hidden layer under a
+    # waistband must not push every panel at the same angle outward.
+    def exterior():
+        faces = tri
+        owner = np.full(field.shape,-1,int)
         p = rest[faces]
         use = (p[:,:,1].max(1)>530.) & (p[:,:,1].min(1)<1060.) & (p[:,:,2].min(1)<0.)
-        p, faces = p[use], faces[use]
+        p, faces, zones = p[use], faces[use], labels[use]
         if not len(p) or np.ptp(p[:,:,1]) < 60.:
-            continue
+            return None
         # Source profiles, carrying barycentric addresses onto the proposal.
         # No comparisons across slits, discontinuities or different sheets.
         src = np.full_like(field, np.nan)
@@ -833,30 +847,61 @@ def preserve_flare(mesh, proposed, fixed, graph, report, source):
             order = good[np.argsort(-r[good])]
             hit = order[np.unique(i[order],return_index=True)[1]]
             q = np.einsum("ij,ijk->ik",w[hit],proposed[faces[f[hit]]])
+            owner[i[hit],j] = zones[f[hit]]
             src[i[hit],j] = r[hit]
             dst[i[hit],j] = sn*q[:,0]-cs*q[:,2]
+
+        return src, dst, owner
+
+    visible = exterior()
+    if visible is None:
+        return proposed
+    src, dst, owner = visible
+    for root in np.intersect1d(roots,owner):
         # Keep the authored pleats. Only propagate the missing radial
         # displacement below a broad reversal, allowing a gradual release.
         correction = np.zeros_like(field)
         for step in (8,16,24):
             flare = src[step:]-src[:-step]
             turn = dst[:-step]-dst[step:]
-            valid = np.isfinite(src) & np.isfinite(dst)
+            valid = (owner == root) & np.isfinite(src) & np.isfinite(dst)
             jump = (abs(np.diff(src,axis=0))>10.) | (abs(np.diff(dst,axis=0))>12.)
             valid[1:] &= ~jump
             continuous = np.lib.stride_tricks.sliding_window_view(valid,step+1,axis=0).all(-1)
             reversal = continuous & (flare>2.) & (turn>1.5)
-            broad = gaussian_filter(reversal.astype(float),(1.,1.5))>.4
-            demand = np.where(continuous & broad & reversal, turn+.4*flare,0.)
+            broad = gaussian_filter(reversal.astype(float),(1.,1.5))>.15
+            # Mixed bends have their own curvature. Keep some of that
+            # turn instead of driving the whole interval to a flat line.
+            bends = np.lib.stride_tricks.sliding_window_view(np.diff(src,axis=0)<-.5,step,axis=0).any(-1)
+            amount = (turn+1.) * np.where(bends,.95,1.)
+            # Near the fitted waistband a short inward section may be
+            # intentional. Fade support into that boundary instead of
+            # propagating a waistband offset down the entire panel.
+            amount *= fade((height[0]-height[:-step])/140.)[:,None]
+            demand = np.where(continuous & broad & reversal,amount,0.)
+            if demand.any():
+                first = np.flatnonzero(demand.any(1))[0]
+                # Wider spread is only useful near the anchor. Taper it
+                # over the last 20 mm of the upper 110 mm so free folds
+                # retain their local support rather than leaking it away.
+                depth = first*5.
+                waist_pressure = max(waist_pressure, fade(1.-depth/140.) * fade((110.-depth)/20.))
             np.maximum(correction[step:],demand,out=correction[step:])
         if not correction.any():
             continue
         for i in range(1,len(height)):
-            correction[i] = np.maximum(correction[i],correction[i-1]-.35)
+            correction[i] = np.maximum(correction[i],correction[i-1]-.2)
         np.maximum(field,correction,out=field)
     if not field.any():
         return proposed
-    field = gaussian_filter(field.clip(0.,18.),(2.5,2.),mode="constant")
+    # Share support with adjacent rays before smoothing so a narrow
+    # crease does not lose most of its correction to adjacent pleats.
+    field = maximum_filter1d(field,5,axis=1)
+    # Close to the waistband distribute the correction over more of
+    # the sheet, avoiding a short hinge immediately below a fixed trim.
+    sigma = (1.7+2.*waist_pressure,1.8+2.*waist_pressure)
+    field = gaussian_filter(field.clip(0.,18.),sigma,mode="constant")
+    report['flareWaistInfluence'] = float(waist_pressure)
     ids = np.flatnonzero(free)
     x,y,z = rest[ids].T
     angle = np.degrees(np.arctan2(x,-z))
@@ -957,13 +1002,16 @@ def solve_handoff(**context):
         original = solve_handoff(**dict(context, soften=False))
         original[2]['automaticHandoff']['smoothingRejected'] = 'body contact plateau'
         return original
+    natural_final = final
     final = preserve_flare(case, final, anchors, graph, report,
-                           mesh['flatPosition'][pair.active_vertices])
+                           flare_source(mesh)[pair.active_vertices])
     result=pair.emit(final)
     if crossing_folds(rest,baseline,result,triangles,weld,zones):
         raise ValueError('Waist handoff introduced a crossing fold')
     if not np.array_equal(final[anchors],fitted[anchors]):
         raise ValueError('Drape changed protected anchors')
+    if final is not natural_final:
+        report['_flareDelta'] = result - pair.emit(natural_final)
     report['automaticHandoff']={'preserve_above_source_y_mm':top,'full_drape_below_source_y_mm':bottom,
         'assembly_zones':sorted(assembly_zones),'original_driver':True}
     return result,anchors,report,rounds
@@ -1002,11 +1050,18 @@ def fallback_shared(**ctx):
             active = pair.active_vertices
             posed = upper[active]
             supported = preserve_flare(driver, posed, anchors, ctx['graph'], report,
-                                       mesh['flatPosition'][active])
-            return upper + pair.map @ (supported-posed), anchors, report, rounds
+                                       flare_source(mesh)[active])
+            delta = pair.map @ (supported-posed)
+            if supported is not posed:
+                report['_flareDelta'] = delta
+            return upper + delta, anchors, report, rounds
+    natural_final = final
     final = preserve_flare(driver, final, anchors, ctx['graph'], report,
-                           mesh['flatPosition'][pair.active_vertices])
-    return pair.emit(final),anchors,report,rounds
+                           flare_source(mesh)[pair.active_vertices])
+    result = pair.emit(final)
+    if final is not natural_final:
+        report['_flareDelta'] = result - pair.emit(natural_final)
+    return result,anchors,report,rounds
 
 
 def wrap_shared(store):

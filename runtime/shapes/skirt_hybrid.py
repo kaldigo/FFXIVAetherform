@@ -85,6 +85,7 @@ def _addresses(folder, mesh, x, t, weights, skirt):
     if not path.exists():
         return None
     with np.load(native/"skirt_groups.npz") as groups:
+        delta = groups.get("flare_delta")
         mask = groups["meshes"] == mesh["id"]
         if not mask.any():
             return None
@@ -99,6 +100,8 @@ def _addresses(folder, mesh, x, t, weights, skirt):
     with np.load(path) as saved:
         data = dict(saved)
     source = data["source"]
+    if delta is not None:
+        data["flare_delta"] = delta
     count = len(source)
     index = np.full(count, -1, int)
     index[tri] = render
@@ -207,7 +210,11 @@ def apply(folder, mesh, x, t, weights, skirt, target, stock, pack, *, continuous
         return weights
     local = np.full(count, -1, int)
     local[ids] = np.arange(len(ids))
+    # Sample motion support before the silhouette adjustment. Keep
+    # clearance, render positions and attachment checks on the final fit.
     X = pts[ids]
+    if "flare_delta" in data:
+        X = X - data["flare_delta"][ids]
     body, faces, W = target
     d, f, bary = closest_surface(X, body[faces])
     goal = np.einsum("ij,ijk->ik", bary, W[faces[f]])
