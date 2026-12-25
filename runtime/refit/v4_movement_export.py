@@ -190,6 +190,31 @@ def preserve_elbow_support(native, weights, names, fixed):
  return weights+gain[:,None]*(native-weights)
 
 
+def waist_motion(x, fixed, y, split, distance, mapped, weights, body_columns):
+ # Use the actual torso/leg interface. A fitted waistband can be above
+ # the waist even when its source mesh contains only leg-slot skin.
+ lower,upper=y[:split],y[split:]
+ if not len(lower) or not len(upper):
+  return weights
+ shared=lower[cKDTree(upper).query(lower,distance_upper_bound=.01)[0]<.01]
+ if len(shared)<3:
+  return weights
+ ids=np.flatnonzero((distance<12.)&~fixed)
+ if not len(ids):
+  return weights
+ span=cKDTree(shared).query(x[ids],distance_upper_bound=32.)[0]
+ # Fade across the thickness of turned rims to avoid folding the return.
+ # Preserve accessory and independent skirt bone bindings.
+ eligible=(span<32.) & (weights[ids][:,~body_columns].sum(1)<.001)
+ ids=ids[eligible]
+ if not len(ids):
+  return weights
+ gain=np.clip((32.-span[eligible])/14.,0.,1.)*np.clip((12.-distance[ids])/9.,0.,1.)
+ out=weights.copy()
+ out[ids]+=gain[:,None]*(mapped[ids]-out[ids])
+ return out
+
+
 def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None,driver_path=None,flare_delta=None):
  raw=Path(job['source']).read_bytes()
  a,g=analysis,geometry
@@ -242,7 +267,8 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
  x,d,f,b=select_clearance('V4',orig,t,y,q)
  if np.any(x[keep]!=orig[keep]):
   x[keep]=orig[keep];d[keep],f[keep],b[keep]=closest_surface(x[keep],y[q])
- W=movement_weights(native,np.einsum('ij,ijk->ik',b,V[q[f]]),d,t,labels,a['zones'],names=ns,source_mm=source_mm)
+ mapped=np.einsum('ij,ijk->ik',b,V[q[f]])
+ W=movement_weights(native,mapped,d,t,labels,a['zones'],names=ns,source_mm=source_mm)
 
  group_ids=groups;index={k:i for i,k in enumerate(groups)}
  def pack(w):
@@ -257,6 +283,7 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
   adjusted=preserve_elbow_support(native,W,ns,keep)
   hinge=np.flatnonzero(np.any(adjusted!=W,axis=1))
   if len(hinge):W[hinge]=pack(adjusted[hinge])
+ body_distance=d
  links=None
  if driver_path is not None and any(name.startswith('j_sk_') for name in ns):
   from skirt_links import MovementLinks
@@ -342,6 +369,9 @@ def apply_movement(job,src,analysis,geometry,shared_groups=(),relationships=None
  if Path(job['source']).stem.endswith('_dwn') and not any(n.startswith('j_sk_') and native[:,i].max()>.1 for i,n in enumerate(ns)):
   skin=np.array([[c['positionMm'] for c in f['corners']] for m in job['meshes'] if m['skin'] for f in m['faces']])
   x,w=opening_transfer(x,t,native,w,ns,keep,skin)
+ # Apply after linked surfaces inherit their host weights.
+ if Path(job['source']).stem.endswith('_dwn'):
+  w=waist_motion(x,keep,y,len(data['_dwn']['vertices']),body_distance,mapped,w,V.max(0)>0)
  # The unlinked rows were already packed by movement_weights.
  changed=np.flatnonzero(np.any(w!=W,axis=1))
  if len(changed):w[changed]=pack(w[changed])

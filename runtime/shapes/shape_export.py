@@ -122,19 +122,29 @@ def soften_close_front(low, rest, skin_parts):
     tree = cKDTree(s / [8., 36., 30.])
     pairs = tree.sparse_distance_matrix(tree, 2.8, output_type='coo_matrix')
     i,j = pairs.row,pairs.col
-    def envelope(points):
+    def envelope(points, slope):
         du,dy,dz = (points[j]-points[i]).T
         reach = np.zeros(len(ids))
-        np.maximum.at(reach,i,np.where(dy>0,dz-.34*dy-.0015*dy**2-.045*du**2,0.))
+        np.maximum.at(reach,i,np.where(dy>0,dz-slope*dy-.0015*dy**2-.045*du**2,0.))
         return reach
-    extra = np.maximum(0.,envelope(x[ids])-envelope(s))
-    # Smooth the proposed depth, never pulling existing clearance inward.
+    extra = np.maximum(0.,envelope(x[ids],.34)-envelope(s,.34))
     if extra.max() < 3.:
         return
     desired = z + extra
     w = np.exp(-.5*(((h[i]-h[j])/9)**2+((u[i]-u[j])/6)**2))
     mean = np.bincount(i,w*desired[j])/np.bincount(i,w)
     push = gate*np.clip(mean-z,0.,30.)
+    # A large lift below a steep chest can introduce a second shelf.
+    # Average the excess travel itself so bust depth cannot leak down
+    # into the abdomen. Keep the original treatment for small lifts.
+    # Broad support is needed on strongly projected shapes. Limit the change
+    # to local peaks and fade back as the upper decile needs more support.
+    local = fade((push.max()-10.)/6.)*fade((16.-np.percentile(push,90))/6.)
+    if local > 0.:
+        excess = gate*np.maximum(0.,envelope(x[ids],.55)-envelope(s,.55))
+        w = np.exp(-.5*(((h[i]-h[j])/15)**2+((u[i]-u[j])/6)**2))
+        support = gate*np.bincount(i,w*excess[j])/np.bincount(i,w)
+        push += local*(np.minimum(support,30.)-push)
     # Restore vertical spacing where the original span folded under the chest.
     dy = h-s[:,1]
     along = np.exp(-.5*(((s[i,1]-s[j,1])/18)**2+((s[i,0]-s[j,0])/9)**2))
