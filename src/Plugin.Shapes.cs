@@ -138,11 +138,28 @@ public sealed partial class Plugin
         if(preset==null)return (false,null);
         return (true,SelectedFit(preset,Layout()));
     }
-    private Aetherform.Geometry.ShapeRefit? SelectedFit(AetherPreset preset,string layout)
+    private readonly Dictionary<string,Dictionary<string,string>> bindingSources=new();
+    private Aetherform.Geometry.ShapeRefit? SelectedFit(AetherPreset preset,string layout,Dictionary<string,string>? state=null)
     {
         var files=ShapeFiles(preset,layout);
         if(files==null)return null;
         var path=files.First(p=>p.Key.EndsWith("_top.mdl",StringComparison.Ordinal)).Value;
-        return new(layout,Path.GetDirectoryName(path)!,preset.Customise);
+        var fit=new Aetherform.Geometry.ShapeRefit(layout,Path.GetDirectoryName(path)!,preset.Customise);
+        if(layout!="female"||preset.Customise==null||bindingFolder=="")return fit;
+        int race=CharacterValue(state,"$race",0),clan=CharacterValue(state,"$clan",4);
+        if(race<1||clan<1)return fit;
+        ushort code=VanillaToAetherform.Race((byte)race,(byte)clan);
+        string key=JsonSerializer.Serialize(preset.Body);
+        if(!bindingSources.TryGetValue(key,out var sources))
+        {
+            if(bindingSources.Count>=32)bindingSources.Clear();
+            sources=ManagedBody.Resolve(CachedCatalogue(bindingFolder),preset.Body,BodyVariantCount).Paths(bindingFolder);
+            bindingSources[key]=sources;
+        }
+        string game=$"chara/human/c{code:D4}/skeleton/base/b0001/skl_c{code:D4}b0001.sklb";
+        return sources.TryGetValue(game,out var rig)&&Path.IsPathFullyQualified(rig)
+            ?fit with{BindingSource=rig,BindingRace=code,
+                HandSource=sources.GetValueOrDefault(fit.Bare("_glv")),
+                FootSource=sources.GetValueOrDefault(fit.Bare("_sho"))}:fit;
     }
 }

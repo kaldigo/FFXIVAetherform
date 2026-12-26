@@ -83,7 +83,7 @@ public sealed partial class Plugin
 
     // Bump only when generated appearance semantics change. Keep the first
     // unified release's key compatible across unrelated plugin updates.
-    private const string AppearanceSchema="private-skin-v1";
+    private const string AppearanceSchema="private-skin-v2-pivots";
     private string LibraryVersion=>bodyDataRevision+"|"+AppearanceSchema+(profiles.BakeLocalSkin?"|bake-v1":"");
 
     private void StartPreparation(Guid source,Dictionary<string,string>[] states,bool dry,bool standalone)

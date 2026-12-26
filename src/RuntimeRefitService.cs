@@ -148,6 +148,12 @@ internal sealed class RuntimeRefitService : IDisposable
                     catch(Exception ex) when(ex is not OperationCanceledException)
                     { warning($"Skirt motion unavailable for {gamePath}: {ex.Message}"); }
                 }
+                if(selection is { Layout:"female", Morph:not null, BindingSource:not null } && slot is "_top" or "_dwn" or "_glv" or "_sho")
+                {
+                    try { bytes=MotionBinding.Apply(bytes,selection,slot,job,start,token); }
+                    catch(Exception ex) when(ex is not OperationCanceledException)
+                    { warning($"Motion binding unavailable for {gamePath}: {ex.Message}"); }
+                }
                 if(entry.SaveLayers is {} save && selection!=null && slot is "_top" or "_dwn")
                 {
                     try

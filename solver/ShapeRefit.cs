@@ -8,6 +8,11 @@ namespace Aetherform.Geometry;
 // Body points at the immutable neutral selection, targets at the visible, morphed MDLs.
 public sealed record ShapeRefit(string Layout,string Body,BodyGeometryMorph? Morph)
 {
+    public string? HandSource {get;init;}
+    public string? FootSource {get;init;}
+    public ushort BindingRace {get;init;}=201;
+    public string? BindingSource {get;init;}
+    public byte[]? BindingDeformer {get;init;}
     public CustomFitBundle? AnchorBundle {get;init;}
     public byte[]? RegistrationBody {get;init;}
     public ushort Race=>Layout switch{"female"=>201,"standard"=>101,"highlander"=>301,_=>throw new InvalidDataException("Unsupported shape layout")};

@@ -7,7 +7,7 @@ using Proteus.Services;
 
 namespace Aetherform.Geometry;
 
-// A saved shape instruction. Skeletons and vertex weights are never rewritten.
+// A saved shape instruction. MotionBinding applies its pivot changes separately.
 public sealed class BodyGeometryMorph
 {
     public int Schema {get;set;}=1;
@@ -72,6 +72,13 @@ public sealed class BodyGeometryMorph
         using var stream=typeof(BodyGeometryMorph).Assembly.GetManifestResourceStream("Aetherform.geometry-morph-rig.json")??throw new InvalidDataException("Missing AF morph reference rig.");
         return Convert.ToHexStringLower(SHA256.HashData(stream));
     });
+    internal static Dictionary<string,Vector3> PivotDeltas(IReadOnlyDictionary<string,Matrix4x4> edits)
+    {
+        var r=Rig.Value;
+        var p=MotionBinding.Positions(r.Names,r.Parents,r.Pose);
+        return r.Names.Select((name,i)=>(name,i)).ToDictionary(x=>x.name,x=>
+            Vector3.Transform(p[x.i],edits[x.name])-p[x.i]);
+    }
     public Dictionary<string,Matrix4x4> Matrices()=>Matrices(Rig.Value.Names,Rig.Value.Parents,Rig.Value.Pose);
     // Public array overload permits independent transform and propagation tests.
     public Dictionary<string,Matrix4x4> Matrices(string[] names,int[] parents,float[] pose)

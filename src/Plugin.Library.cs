@@ -16,6 +16,6 @@ public sealed partial class Plugin
         foreach(var (key,value) in state)
             if(key.StartsWith("shape:",StringComparison.Ordinal))preset.Shapes[key]=value;
         ApplyWardrobeMorph(preset,state);
-        return SelectedFit(preset,layout);
+        return SelectedFit(preset,layout,state);
     }
 }

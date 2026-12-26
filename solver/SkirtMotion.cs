@@ -18,8 +18,14 @@ public static class SkirtMotion
         using(var data=typeof(SkirtMotion).Assembly.GetManifestResourceStream("Aetherform.skirt_samples.npz")
             ??throw new InvalidDataException("Missing skirt pose samples"))
             Aether.IO.AtomicFile.Write(Path.Combine(job,"skirt_samples.npz"),file=>data.CopyTo(file));
+        return Patch(model,job,worker,token,"skirt_motion.py","skirt_rows.json");
+    }
+
+    internal static byte[] Patch(byte[] model,string job,ProcessStartInfo worker,CancellationToken token,string script,string output)
+    {
+        var layout=SecondSkinWriter.Parse(model);
         worker.ArgumentList.Clear();
-        foreach(string arg in new[]{"-I","-B",Path.Combine(job,"skirt_motion.py")})worker.ArgumentList.Add(arg);
+        foreach(string arg in new[]{"-I","-B",Path.Combine(job,script)})worker.ArgumentList.Add(arg);
         token.ThrowIfCancellationRequested();
         using var process=Process.Start(worker)??throw new IOException("Cannot start skirt movement helper");
         using var stop=token.Register(()=>{try{if(!process.HasExited)process.Kill(true);}catch(InvalidOperationException){}});
@@ -29,7 +35,7 @@ public static class SkirtMotion
         token.ThrowIfCancellationRequested();
         var log=stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult();
         if(process.ExitCode!=0)throw new InvalidDataException(log);
-        var rows=JsonSerializer.Deserialize<int[][]>(File.ReadAllBytes(Path.Combine(job,"skirt_rows.json")))
+        var rows=JsonSerializer.Deserialize<int[][]>(File.ReadAllBytes(Path.Combine(job,output)))
             ??throw new InvalidDataException("Missing skirt weights");
         if(rows.Length==0)return model;
         var result=(byte[])model.Clone();

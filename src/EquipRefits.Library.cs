@@ -28,7 +28,7 @@ internal sealed partial class EquipRefits
     {
         if(!data.GetExcelSheet<Lumina.Excel.Sheets.Item>().TryGetRow(item,out var row))return null;
         var slots=row.EquipSlotCategory.Value;
-        string slot=slots.Body>0?"_top":slots.Legs>0?"_dwn":"";
+        string slot=slots.Body>0?"_top":slots.Legs>0?"_dwn":slots.Gloves>0?"_glv":slots.Feet>0?"_sho":"";
         int set=(ushort)row.ModelMain;
         return slot=="" || set is 0 or 279 or 9903 ? null:new(set,slot,(byte)(row.ModelMain>>16));
     }
@@ -37,7 +37,7 @@ internal sealed partial class EquipRefits
         // Item.ModelMain identifies an IMC row. Its material may be shared.
         var imc=data.GetFile($"chara/equipment/e{piece.Set:D4}/e{piece.Set:D4}.imc")?.Data;
         if(imc is not {Length:>=4})return Math.Max(1,piece.Variant);
-        int mask=BitConverter.ToUInt16(imc,2),part=piece.Slot=="_top"?1:3;
+        int mask=BitConverter.ToUInt16(imc,2),part=piece.Slot switch{"_top"=>1,"_glv"=>2,"_dwn"=>3,_=>4};
         int columns=System.Numerics.BitOperations.PopCount((uint)mask);
         int column=System.Numerics.BitOperations.PopCount((uint)(mask&((1<<part)-1)));
         int offset=4+6*(piece.Variant*columns+column);
@@ -90,6 +90,7 @@ internal sealed partial class EquipRefits
         {
             var piece=pieces[pieceIndex];
             string folder=$"chara/equipment/e{piece.Set:D4}",slot=piece.Slot;
+            if(fit.Layout!="female" && slot is "_glv" or "_sho"){AdvanceLibrary();continue;}
             string Model(int code)=>$"{folder}/model/c{code:D4}e{piece.Set:D4}{slot}.mdl";
             var code=new[]{wearer,(int)fit.Race,101}.Distinct().FirstOrDefault(c=>c>0&&data.FileExists(Model(c)));
             if(code==0){libraryErrors++;AdvanceLibrary();continue;}

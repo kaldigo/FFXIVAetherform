@@ -31,6 +31,20 @@ class ArmBoundaries(unittest.TestCase):
                     self.assertEqual(len(regions[1] & regions[2]), 2)
                     self.assertFalse(regions[0] & regions[2])
 
+    def test_mutual_pin_keeps_nearby_distinct_leg_point(self):
+        # A slightly displaced shared point and another nearby skin cut
+        # must not both collapse onto the same canonical vertex.
+        ref=np.array([[92.,700.,0.]])
+        rows=[dict(positionMm=[92.,y,0.]) for y in (700.1,700.1,700.19)]
+        draw=dict(faces=[dict(corners=rows)])
+        with patch.object(arms, 'targets', return_value=[(0,ref,ref,[{'leg':255}])]):
+            arms.canonical_positions(draw,{},'female',legs=True)
+        for c in rows[:2]:
+            self.assertEqual(c['positionMm'],ref[0].tolist())
+            self.assertEqual(c['armWeights'],{'leg':255})
+        self.assertEqual(rows[2]['positionMm'][1],700.19)
+        self.assertNotIn('armWeights',rows[2])
+
     def test_pins_splits_collapses_and_shared_cuff(self):
         def loop(n):
             a = np.arange(n)*2*np.pi/n

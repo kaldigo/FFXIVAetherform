@@ -291,6 +291,9 @@ def export(shape,job,output,movement=None):
         if slot=='_dwn':
             from leg_boundaries import replacement
             replacement(draw,s,request['body'],order,key)
+            if key=='female':
+                from arm_boundaries import canonical_positions
+                canonical_positions(draw,request,key,legs=True)
             info['skin']['triangles']=len(draw['faces'])
         # The worker can add vertices after reconstruction. Allocate skin
         # groups beyond the final garment range, including overlay splits.
@@ -331,6 +334,9 @@ def export(shape,job,output,movement=None):
     if glove_parts:
         from arm_boundaries import gloves
         info['armJoins']=gloves(data,glove_parts,request,key)
+    if slot=='_sho' and key=='female' and native_skin:
+        from arm_boundaries import gloves
+        info['legJoins']=gloves(data,native_skin,request,key,legs=True)
     path=output/'payload.json'
     write(path,data)
     print(info,flush=True)

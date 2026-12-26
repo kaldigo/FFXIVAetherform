@@ -288,10 +288,10 @@ internal sealed partial class EquipRefits : IDisposable
         sourceBodyRevision=null;
         var tree = pi.GetIpcSubscriber<ushort[],Dictionary<string,HashSet<string>>?[]>("Penumbra.GetGameObjectResourcePaths.V5")
             .InvokeFunc([0]).FirstOrDefault();
-        var wornFits=tree?.Where(row=>Path.IsPathFullyQualified(row.Key)&&row.Value.Any(p=>p.EndsWith("_top.mdl",StringComparison.OrdinalIgnoreCase)||p.EndsWith("_dwn.mdl",StringComparison.OrdinalIgnoreCase)))
+        var wornFits=tree?.Where(row=>Path.IsPathFullyQualified(row.Key)&&row.Value.Any(p=>p.EndsWith("_top.mdl",StringComparison.OrdinalIgnoreCase)||p.EndsWith("_dwn.mdl",StringComparison.OrdinalIgnoreCase)||p.EndsWith("_glv.mdl",StringComparison.OrdinalIgnoreCase)||p.EndsWith("_sho.mdl",StringComparison.OrdinalIgnoreCase)))
             .Select(row=>Path.GetRelativePath(root,row.Key).Split(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)[0])
             .Where(d=>d.StartsWith("AF Vanilla Fit ",StringComparison.Ordinal)&&
-                (d.EndsWith("_top",StringComparison.Ordinal)||d.EndsWith("_dwn",StringComparison.Ordinal)))
+                (d.EndsWith("_top",StringComparison.Ordinal)||d.EndsWith("_dwn",StringComparison.Ordinal)||d.EndsWith("_glv",StringComparison.Ordinal)||d.EndsWith("_sho",StringComparison.Ordinal)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if(SyncOptions(root,id,shape,preset,wornFits)) { drawing=true; return null; }
         if (tree == null || !tree.Values.Any(paths => paths.Any(p => p.StartsWith("chara/equipment/", StringComparison.Ordinal) && p.EndsWith(".mdl", StringComparison.Ordinal))))
@@ -321,7 +321,7 @@ internal sealed partial class EquipRefits : IDisposable
             customFits.Request(path);
             var slot = m.Groups["slot"].Value;
             ushort race = ushort.Parse(m.Groups["race"].Value);
-            if(selection!=null&&(slot is not ("_top" or "_dwn")||m.Groups["set"].Value=="0279"||Path.IsPathFullyQualified(actual)))continue;
+            if(selection!=null&&((selection.Layout!="female"&&slot is not ("_top" or "_dwn"))||m.Groups["set"].Value=="0279"||Path.IsPathFullyQualified(actual)))continue;
             if (Path.IsPathFullyQualified(actual))
             {
                 if (race is not (201 or 401 or 601 or 801 or 1001 or 1401 or 1601 or 1801)) continue;
@@ -351,7 +351,7 @@ internal sealed partial class EquipRefits : IDisposable
                     pieces[path]=new(path,path,slot,race,ClassificationStore.Unclassified,source);
                 continue;
             }
-            if (!targets.ContainsKey(slot)) continue;
+            if (!targets.ContainsKey(slot) && !(selection?.Layout=="female" && slot is "_glv" or "_sho")) continue;
             if (!actual.Equals(path, StringComparison.OrdinalIgnoreCase) || !Vanilla(id, path)) continue;
             if(selection!=null&&selection.Race!=201)
             {
@@ -387,7 +387,7 @@ internal sealed partial class EquipRefits : IDisposable
     }
     private (string Shape,string Size) ShapeIdentity(ShapeRefit fit,string rig)
     {
-        string digest=Hash(string.Join("|","shape-v4",fit.Layout,RefitContent.Body(fit.Body),fit.Morph?.Revision,rig,gameVersion,runtime.Generation));
+        string digest=Hash(string.Join("|","shape-v4",fit.Layout,RefitContent.Body(fit.Body),fit.Morph?.Revision,fit.BindingRace,fit.BindingSource==null?"":Path.GetFileName(fit.BindingSource),rig,gameVersion,runtime.Generation));
         return (digest,"V4 "+fit.Layout+" "+digest[..16]);
     }
     internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected,BodyGeometryMorph? morph=null,ShapeRefit? selection=null)
@@ -916,7 +916,9 @@ internal sealed partial class EquipRefits : IDisposable
                 }
                 originals[slot]=file;
             }
-            var worker=item.Runtime;
+            if(selection.BindingSource!=null && selection.BindingRace!=201)
+                selection=selection with{BindingDeformer=pbd??ReadRig("chara/xls/boneDeformer/human.pbd")};
+            var worker=item.Runtime with{Selection=selection};
             if(layerCache!=null)worker=worker with {SaveLayers=(profile,alternate)=>
             {
                 if(alternate!=null)Write(layerCache+".clearance.mdl",alternate);

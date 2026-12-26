@@ -5,7 +5,7 @@ namespace Aetherform;
 public sealed partial class Plugin
 {
     private BodyConfiguration? bodyCatalog;
-    private string bodyCatalogPath = "";
+    private string bodyCatalogPath = "", bindingFolder = "";
     private DateTime bodyCatalogStamp;
     private string bodyDataRevision="";
     private readonly Dictionary<int,int> bodyImcVariants=[];
@@ -68,7 +68,7 @@ public sealed partial class Plugin
         {
             var metadata=CachedCatalogue(folder);
             bodyCatalog=new(metadata);bodyDataRevision=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(metadata.ToJsonString())));
-            bodyCatalogPath=path;bodyCatalogStamp=stamp;
+            bodyCatalogPath=path;bodyCatalogStamp=stamp;bindingFolder=folder;bindingSources.Clear();
         }
         InitializePresets();
         if(profiles.Presets.Migrated && !Busy)ConvertBodyLayout(root,true);

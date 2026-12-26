@@ -4,7 +4,7 @@ import json
 import numpy as np
 from scipy.spatial import cKDTree
 
-from leg_boundaries import arm_distances, arm_streams, split
+from leg_boundaries import arm_distances, arm_streams, split, leg_streams
 
 
 def cycles(points, triangles):
@@ -32,13 +32,14 @@ def cycles(points, triangles):
             yield np.array(chain)
 
 
-def targets(request, layout):
+def targets(request, layout, legs=False):
     """Use the same topology and byte quantization as the bare torso."""
-    folder=Path(request['body'])/'_top'
-    stream,parts=arm_streams(folder,layout)
+    slot='_dwn' if legs else '_top'
+    folder=Path(request['body'])/slot
+    stream,parts=(leg_streams if legs else arm_streams)(folder,layout)
     rest=stream[:,:12].view('<f4').astype(float)*1000
     names=json.loads((folder/'layout.json').read_text())['Bones']
-    native=json.loads(Path(request['nativeBodies']).read_text())['_top']['vertices']
+    native=json.loads(Path(request['nativeBodies']).read_text())[slot]['vertices']
     matrices=request.get('matrices')
     def vertex(i):
         if i<len(native):
@@ -56,23 +57,34 @@ def targets(request, layout):
         t=np.concatenate(parts[:band+1]).reshape(-1,3)
         for ids in cycles(rest,t):
             p=rest[ids]
-            if abs(p[:,0].mean())<170:continue
-            if band<2 and abs(arm_distances(p,layout)[:,band]).max()>.002:continue
+            if not is_limb(p,legs):continue
+            # Cut edges lie on the interpolated field, not necessarily on
+            # the analytic curve. Identify them by the adjoining region.
+            if band<2:
+                other=np.unique(parts[band+1])
+                if cKDTree(rest[other]).query(p)[0].max()>.002:continue
+            elif legs and p[:,1].mean()>300:continue
             coords,weights=zip(*(vertex(i) for i in ids))
             yield band,p,np.asarray(coords),weights
 
 
-def canonical_positions(draw,request,layout):
+def canonical_positions(draw,request,layout,legs=False):
     """Eliminate unit-conversion rounding at shared edges only."""
-    rings=list(targets(request,layout))
+    rings=list(targets(request,layout,legs))
     coords=[x for _,_,x,_ in rings]
     weights=[w for _,_,_,rows in rings for w in rows]
     if not coords:return
     coords=np.vstack(coords)
     corners=[c for f in draw['faces'] for c in f['corners']]
     if not corners:return
-    d,j=cKDTree(coords).query([c['positionMm'] for c in corners],distance_upper_bound=.002)
+    # Interpolating transformed corners and transforming a quantized cut
+    # vertex do not commute. Require a mutual nearest match so nearby
+    # distinct cuts never collapse into the same ring point.
+    points=np.asarray([c['positionMm'] for c in corners])
+    d,j=cKDTree(coords).query(points,distance_upper_bound=.25)
+    _,nearest=cKDTree(points).query(coords)
     for i in np.flatnonzero(np.isfinite(d)):
+        if np.linalg.norm(points[i]-points[nearest[j[i]]])>.0001:continue
         corners[i]['positionMm']=coords[j[i]].tolist()
         corners[i]['armWeights']=weights[j[i]]
 
@@ -113,12 +125,17 @@ def split_arms(draw, snapshot, folder, order, layout):
     for i,f in enumerate(out):f['id']=i
     draw['faces']=out
 
-def stock_loops(request):
+def is_limb(p,legs):
+    return (abs(p[:,0].mean())>15 and p[:,1].mean()<850) if legs else abs(p[:,0].mean())>170
+
+
+def stock_loops(request,legs=False):
     from reference_surface import field,load_snapshot
-    info,raw,meshes=load_snapshot(Path(request['stock']['_top']))
+    info,raw,meshes=load_snapshot(Path(request['stock']['_dwn' if legs else '_top']))
     names=info['tables']['Attributes']
-    if not all(n in names for n in ('atr_ude','atr_hij')):return
-    bits=[1<<names.index(n) for n in ('atr_ude','atr_hij')]
+    attrs=('atr_hiz','atr_sne') if legs else ('atr_ude','atr_hij')
+    if not all(n in names for n in attrs):return
+    bits=[1<<names.index(n) for n in attrs]
     for m in meshes:
         if 'b0001' not in m['material']:continue
         x=field(raw,m,0)[:,:3]*1000
@@ -130,7 +147,7 @@ def stock_loops(request):
             region[i:i+b['IndexCount']//3]=2 if mask&bits[1] else 1 if mask&bits[0] else 0
         for band in range(3):
             for ids in cycles(x,tri[region<=band]):
-                if abs(x[ids,0].mean())>170:yield band,x[ids]
+                if is_limb(x[ids],legs):yield band,x[ids]
 
 
 def on_loop(points,loop):
@@ -229,11 +246,11 @@ def fit_loop(draw,ids,points,target,weights,next_id,shared):
     return {new_ids[i]:w for i,w in enumerate(weights)}
 
 
-def gloves(data,skin_ids,request,layout):
+def gloves(data,skin_ids,request,layout,legs=False):
     if not skin_ids:return []
-    stock=list(stock_loops(request))
+    stock=list(stock_loops(request,legs))
     if not stock:return []
-    rings=list(targets(request,layout))
+    rings=list(targets(request,layout,legs))
     rows=data['meshes']
     fresh=1+max(c['group'] for row in rows for f in row['faces'] for c in f['corners'])
     stats=[]

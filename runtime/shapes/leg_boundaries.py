@@ -91,6 +91,10 @@ def arm_distances(points, layout):
     return np.stack((np.maximum(upper,170.)-x,lower-x),axis=1)
 
 
+def leg_streams(folder,layout):
+    return _streams(folder,layout,False)[:2]
+
+
 def arm_streams(folder,layout):
     return _streams(folder,layout,True)[:2]
 

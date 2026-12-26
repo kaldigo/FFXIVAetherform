@@ -57,6 +57,11 @@ internal static class CustomiseMorphStore
             }
             result[game]=output;
         }
+        if(layout=="female")
+            foreach(var (game,path) in files)
+                if(game.EndsWith("b0001.sklb",StringComparison.OrdinalIgnoreCase)&&
+                   game.Contains("/skeleton/base/",StringComparison.OrdinalIgnoreCase)&&Path.IsPathFullyQualified(path))
+                    result[game]=MotionBinding.Cached(cache,path,morph.Revision,matrices);
         return result;
     }
     internal static Dictionary<string,string>? RefitTargets(string cache,IReadOnlyDictionary<string,string> files,BodyGeometryMorph? morph,ushort race,Func<string,string> resolve,Func<IReadOnlyDictionary<string,string>,Dictionary<string,string>>? publishable=null)

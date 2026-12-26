@@ -206,7 +206,7 @@ public sealed partial class Plugin
                 if(matches.Length>0&&bodyCatalog!=null&&body!=null)
                 {
                     Guid source=WardrobeSource();var selected=WardrobePreset(source,state);string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
-                    var selectedFit=SelectedFit(selected,Layout(state));
+                    var selectedFit=SelectedFit(selected,Layout(state),state);
                     var shape=fits.WardrobeShape(root,body,source,selected.Body,selected.Customise,selectedFit);
                     ready=selectedFit!=null&&matches.Where(p=>p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version).Any(p=>
                         RefitModLayout.SizeGroup(p.Value)["Options"]!.AsArray().OfType<JsonObject>().Any(o=>o["Name"]?.GetValue<string>()==shape.Size&&o["AetherformShape"]?.GetValue<string>()==shape.Shape&&o["Files"] is JsonObject files&&files.Count>0&&files.All(f=>File.Exists(Path.Combine(root,p.Key,f.Value!.GetValue<string>())))));
@@ -359,7 +359,7 @@ public sealed partial class Plugin
                 if(previewMods!=null && bodyResources!=null)
                     previewMods.Set(body,sourceSettings.TryGetValue(body,out var bodySettings)?bodySettings.Priority:profiles.RefitPriority,bodyResources);
                 {
-                var selectedFit=SelectedFit(preset,Layout(state));
+                var selectedFit=SelectedFit(preset,Layout(state),state);
                 var shape=fits.WardrobeShape(root,body,source,preset.Body,preset.Customise,selectedFit);
                 foreach(var (directory,meta) in wardrobeMods.Where(p=>p.Value["AetherformLayoutVersion"]?.GetValue<int>()==RefitModLayout.Version))
                 {
