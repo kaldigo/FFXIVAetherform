@@ -116,7 +116,7 @@ try
     }
     Field(plugin,"pi",api);Field(plugin,"profiles",profiles);Field(plugin,"settings",Path.Combine(root,"profiles.json"));Field(plugin,"body","AF");Field(plugin,"bank",bank);Field(plugin,"bodyCatalog",catalog);Field(plugin,"bodyCatalogPath",metadataPath);
     Field(plugin,"collections",new Dictionary<Guid,string>{{a,"Default"},{b,"Pictures"}});Field(plugin,"selected",a);
-    foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","syncRevision","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
+    foreach(string name in new[]{"active","bodyActive","descriptors","serviceAccess","background","syncRevision","redrawQueue","appearanceJobs","appearanceVersions","waitingForAppearance","appearanceResources","bindingSources","nativeInputs","nativeJobs","wardrobeContexts","wardrobeErrors","liveLayers"})Field(plugin,name,Activator.CreateInstance(T("Plugin").GetField(name,flags)!.FieldType));
     string[] VisiblePages()=>((IEnumerable)Call(plugin,"Pages",Call(plugin,"AetherloomAvailable"))!).Cast<object>().Select(page=>(string)Get(page,"Id")).ToArray();
     var standalonePages=new[]{"body","details","overlays","physics","integrations","refits"};
     Check(VisiblePages().SequenceEqual(standalonePages),"Standalone editors missing");
