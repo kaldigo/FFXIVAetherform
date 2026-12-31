@@ -133,15 +133,21 @@ def sections(tri, stations, skin=None):
         r[(u < -1.e-8) | (u > 1. + 1.e-8)] = 0.
         if skin is None:
             distance = r.max(1)
+            valid = distance > 0.
         else:
             # Take the first exit from the cavity, not the far side of a heel.
-            hit = np.argmin(np.where(r > 0.01, r, np.inf), axis=1)
-            distance = r[np.arange(len(r)), hit]
-            covered[j] = ~skin[idx[hit]]
-        valid = distance > 0.
+            exits = np.where(r > 0.01, r, np.inf)
+            hit = np.argmin(exits, axis=1)
+            distance = exits[np.arange(len(r)), hit]
+            valid = np.isfinite(distance)
         if not valid.any():
             return
         lengths[j] = np.interp(ANGLES, ANGLES[valid], distance[valid], period=2 * np.pi)
+        if skin is not None:
+            # A ray can miss the wall near a narrow heel or a sloped cuff.
+            # Interpolate the material on the same arc as the radius. Using
+            # argmin on a row of infinities would select the first triangle.
+            covered[j] = np.interp(ANGLES, ANGLES[valid], ~skin[idx[hit[valid]]], period=2 * np.pi)
     return centers, lengths, covered
 
 
@@ -198,10 +204,14 @@ def pose(x, t, shoe, skin):
     stations = np.linspace(start, end - 2., 108)
     # Keep the ankle and rear arch in place. Redistribute length toward
     # the toe, reserving tip space for the nail plates and foot rotation.
-    bend = start + 0.38 * (end - start)
-    if bend >= b.max() - 6.:
+    span = end - start
+    bend = start + 0.38 * span
+    # Pitch changes the projected length. Allow that motion without
+    # stretching the toes to the end of a long decorative shoe.
+    tip = min(b.max() - 6., end + 0.10 * span)
+    if bend >= tip:
         return
-    mapped = PchipInterpolator([start, bend, end], [start, bend, b.max() - 6.])
+    mapped = PchipInterpolator([start, bend, end], [start, bend, tip])
     target = mapped(stations)
     src = sections(body, stations)
     dst = sections(outer, target, skin)
@@ -215,6 +225,12 @@ def pose(x, t, shoe, skin):
     # material for the toes to flex without changing the sole shape.
     cavity = np.maximum(wall - covered * 4. * (1. + 0.6 * forefoot), wall * 0.48)
     cavity *= 1. - 0.18 * forefoot * covered
+    # Filling the heel counter can pull skin through its rim when the
+    # ankle bends. Keep the native foot radius where there is room and
+    # reserve up to 2 mm inside the covered heel. Taper out by midfoot.
+    rear = ramp((0.5 - (stations[:, None] - start) / span) / 0.2)
+    heel = np.minimum(cavity, radius)
+    cavity -= covered * rear * (cavity - heel + np.minimum(2., 0.5 * heel))
     local = x @ FRAME
     row = (local[:, 2] - start) / (stations[1] - stations[0])
     ray, angle, _ = radial(local[:, :2], center, row)

@@ -121,6 +121,17 @@ class ShoeLast(unittest.TestCase):
         self.assertIsNone(footwear.pose(self.x, self.t, self.shoe[:-2], self.skin[:-2]))
         self.assertIsNone(footwear.pose(self.x, self.t, self.shoe, self.skin & False))
 
+    def test_long_toe_box_does_not_stretch_the_foot_to_fill_it(self):
+        shoe = self.shoe @ footwear.FRAME
+        shoe[:, :, 2] += 70. * footwear.ramp((shoe[:, :, 2] + 10.) / 90.)
+        y, cuff = footwear.pose(self.x, self.t, shoe @ footwear.FRAME.T, self.skin)
+        original = (self.x @ footwear.FRAME)[:, 2]
+        fitted = (y @ footwear.FRAME)[:, 2]
+        self.assertLessEqual(fitted.max() - original.max(), 0.1 * np.ptp(original))
+        self.assertGreater(fitted.max(), original.max())
+        locked = self.x[:, 1] >= cuff
+        np.testing.assert_array_equal(y[locked], self.x[locked])
+
     def test_hidden_variant_cannot_close_a_toe(self):
         # Only the last two triangles belong to the optional toe cap.
         # The index offset starts in a shared buffer, not at zero.
@@ -138,6 +149,20 @@ class ShoeLast(unittest.TestCase):
         t = mesh["triangles"]
         np.testing.assert_array_equal(t, self.t[:-2])
         self.assertIsNone(footwear.pose(self.x, self.t, self.shoe[:len(t)], self.skin[:len(t)]))
+
+    def test_partial_section_does_not_depend_on_triangle_order(self):
+        # Only the side walls intersect this section. One is shoe, one skin.
+        def wall(x):
+            a, b, c, d = [[x, y, z] for y, z in ((-1., -1.), (1., -1.), (1., 1.), (-1., 1.))]
+            return [[a, b, c], [c, d, a]]
+
+        tri = np.array(wall(-5.) + wall(5.)) @ footwear.FRAME.T
+        skin = np.array([False, False, True, True])
+        _, radius, cover = footwear.sections(tri, [0.], skin)
+        _, flipped_radius, flipped_cover = footwear.sections(tri[::-1], [0.], skin[::-1])
+        np.testing.assert_allclose(radius, flipped_radius)
+        np.testing.assert_allclose(cover, flipped_cover)
+        np.testing.assert_allclose(cover[0, ::32], [0., 0.5, 1., 0.5])
 
     def test_inverted_foot_cannot_be_accepted(self):
         y = self.x.copy()
