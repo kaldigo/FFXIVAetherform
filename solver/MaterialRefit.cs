@@ -32,7 +32,7 @@ public static class MaterialRefit
     }
 
     private static Dictionary<string, string> EquipmentParents(int set, ushort race,
-        HashSet<string> stock, Func<string, byte[]> game)
+        HashSet<string> stock, Func<string, byte[]> game, Dictionary<string, string> roots)
     {
         var est = game(ExtraTop);
         int count = BitConverter.ToInt32(est);
@@ -55,6 +55,11 @@ public static class MaterialRefit
                     parent = next;
                 }
                 if (stock.Contains(parent)) anchors[name] = parent;
+                // Some equipment skeletons are standalone trees. Only pass
+                // verified roots to the worker, never an arbitrary mesh bone.
+                else if (parent.StartsWith("n_ex_", StringComparison.Ordinal) &&
+                         tree.TryGetValue(parent, out var root) && string.IsNullOrEmpty(root))
+                    roots[name] = parent;
             }
             return anchors;
         }
@@ -83,7 +88,7 @@ public static class MaterialRefit
         // preserve each original draw's attribute ownership at export.
         int mask = visibility.Length == 0 ? 1023 : 0;
         foreach (var state in visibility) mask |= JsonSerializer.SerializeToElement(state).GetProperty("variantMask").GetInt32() & 1023;
-        ulong parameters = slot is "_glv" or "_sho" ? Parameters(game(Eqp), set) : 0;
+        ulong parameters = Parameters(game(Eqp), set);
         var assembly = typeof(MaterialRefit).Assembly;
         const string prefix = "Aetherform.v5.";
         string folder = Path.Combine(job, "v5");
@@ -99,7 +104,11 @@ public static class MaterialRefit
         var rig = JsonSerializer.Deserialize<Rig>(File.ReadAllBytes(rigPath))!;
         var joints = rig.Names.ToHashSet();
         if (tables.GetProperty("Bones").EnumerateArray().Any(k => !joints.Contains(k.GetString()!)))
-            request["equipmentParents"] = JsonSerializer.SerializeToNode(EquipmentParents(set, race, joints, game));
+        {
+            var roots = new Dictionary<string, string>();
+            request["equipmentParents"] = JsonSerializer.SerializeToNode(EquipmentParents(set, race, joints, game, roots));
+            if (roots.Count != 0) request["equipmentRoots"] = JsonSerializer.SerializeToNode(roots);
+        }
         if (selection.Morph != null)
         {
             var positions = MotionBinding.Positions(rig.Names, rig.Parents, rig.Pose);
@@ -152,7 +161,21 @@ public static class MaterialRefit
         }
         if (result.GetProperty("export").GetProperty("needsBounds").GetBoolean())
             AtomicFile.WriteAllBytes(Path.Combine(job, "skirt-bounds.mdl"), game(SkirtBounds));
-        AnalyzedWriter.Write(packet);
+        var embedded = new Dictionary<string, byte[]>();
+        if (result.GetProperty("connections").TryGetProperty("embedded", out var parts))
+        {
+            foreach (var region in parts.EnumerateArray())
+            {
+                token.ThrowIfCancellationRequested();
+                var part = region.GetString();
+                if (part is not ("_dwn" or "_glv" or "_sho") || embedded.ContainsKey(part) ||
+                    !(slot == "_top" || (slot == "_dwn" && part == "_sho")))
+                    throw new InvalidDataException("Invalid embedded equipment region");
+                embedded[part] = part == "_dwn" ? File.ReadAllBytes(Path.Combine(torso, "_dwn.mdl")) :
+                    ShapeModel.Build(template, Path.Combine(root, "limbs-0", part == "_glv" ? "_top" : "_dwn"));
+            }
+        }
+        AnalyzedWriter.WriteWithLimbs(packet, embedded.Where(p => p.Key is "_glv" or "_sho").Select(p => p.Value));
         token.ThrowIfCancellationRequested();
         var bytes = File.ReadAllBytes(Path.Combine(folder, "fit.mdl"));
         using var report = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "native-report.json")));
@@ -166,6 +189,17 @@ public static class MaterialRefit
             throw new InvalidDataException("Material export failed model verification");
         if (result.GetProperty("export").GetProperty("skinFaces").GetInt32() == 0)
             bytes = V5Section.Append(Path.Combine(folder, "section.json"), slot, bytes, File.ReadAllBytes(donor));
+        if (embedded.Count > 0)
+        {
+            foreach (var region in result.GetProperty("connections").GetProperty("embeddedSkin").EnumerateArray())
+            {
+                token.ThrowIfCancellationRequested();
+                var part = region.GetString();
+                if (part == null || !embedded.Remove(part, out var skin))
+                    throw new InvalidDataException("Invalid embedded skin region");
+                bytes = V5Section.Append(Path.Combine(folder, "section" + part + ".json"), part, bytes, skin, embedded: true);
+            }
+        }
         return bytes;
     }
 }

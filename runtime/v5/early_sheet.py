@@ -64,7 +64,10 @@ def prepare(
     target = b["x"][b["t"]]
     if len(pin):
         _, face, bc, hit, _, _ = c.vd.surface(y[pin], target, c.vd.normals(target))
-        if skin_source is not None and skin_source[1]["slot"] in ("_top", "_dwn"):
+        # A combined model owns skin outside its nominal UV chart. Its
+        # pins already lie on the complete fitting bank, including limbs.
+        if (skin_source is not None and skin_source[1]["slot"] in ("_top", "_dwn")
+                and not body_inputs.selected().get("embedded")):
             from skin_address import addresses
 
             d, e, domain = skin_source
@@ -90,6 +93,10 @@ def prepare(
                 data["addresses"].update(
                     mapped=len(ids), median=float(np.median(dist)), maximum=float(dist.max())
                 )
+        if skin_source is not None and skin_source[1]["slot"] in ("_glv", "_sho"):
+            from skin_address import reseat
+
+            data["reseated"] = reseat(r["x"], r["t"][r["active"]], pin, target, face, bc, hit)
         y[pin] = hit
         j.update(
             positions=hit, palette=b["names"], weights=pack(np.einsum("ij,ijk->ik", bc, b["w"][b["t"][face]]))
@@ -240,8 +247,11 @@ def surface(q, data, r, mode, paired=False):
             # Inserted attachment points lie on the actual AF boundary.
             depth = np.pad(depth, (0, len(q["x"]) - len(depth)))
         q = dict(q, clearanceOffset=depth * np.clip((-depth - 3.0) / 7.0, 0.0, 1.0))
+    # Keep the correction close to a constrained bend when an attachment
+    # had to slide on the hand or foot.
+    radius = 48.0 if data.get("reseated") else 56.0
     g = inflate(
-        q, pin, b, 30.0, 56.0, 2.2, 10.0, True, reference=r if mode == "guard" else None, paired=paired,
+        q, pin, b, 30.0, radius, 2.2, 10.0, True, reference=r if mode == "guard" else None, paired=paired,
         ground=data.get("ground"),
     )
     g.pop("clearanceOffset", None)
@@ -543,6 +553,14 @@ def carrier_map(e, d):
     from extra import bindings
 
     track = bindings(e, pbd)["parents"]
+    cfg = body_inputs.selected()
+    if cfg.get("equipmentRoots"):
+        from extra import shared_hosts
+
+        with np.load(d / "reference.npz") as ref, np.load(cfg["bank"]) as rig:
+            hosts = shared_hosts(cfg["equipmentRoots"], ref["names"], ref["w"], rig["rigNames"], rig["parents"])
+        # The writer and fitting cache must see the same resolved carriers.
+        cfg["equipmentParents"] = track = {**hosts, **track}
     if missing - set(track):
         raise ValueError("No race transform for " + str(sorted(missing - set(track))))
     return {str(k): str(track[k]) for k in sorted(missing)}
@@ -573,7 +591,7 @@ def build(e, d, carriers):
 
     start = time.perf_counter()
     data = c.basic(e, d, e["profile"], canonical=True)
-    if e["slot"] == "_sho" and body_inputs.selected().get("shoeLast"):
+    if body_inputs.selected().get("shoeLast"):
         # Preserve the sole and heel's support plane throughout attachment
         # fitting and clearance repair. Use the current baked coordinates.
         data["ground"] = data["base"][:, 1].min() + 2.0
@@ -720,6 +738,7 @@ def build(e, d, carriers):
         open=opened,
         anchorRepair=data.get("anchorRepair"),
         skinBindings=data.get("addresses"),
+        reseated=data.get("reseated", 0),
         extraPins=len(pin) - len(data["j"]["vertices"]),
         curved=data.get("curved", False),
         arcCheck=data.get("arcCheck"),

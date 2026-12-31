@@ -37,7 +37,11 @@ def array(path):
 def prepare(cfg, item):
     """Build the neutral chart first. Apply Customize+ once in the selected rig."""
     import streams
+    import terminal_input
 
+    extra = terminal_input.embedded(item)
+    if extra:
+        cfg["embedded"] = extra
     root, source = Path(cfg["cache"]), Path(cfg["geometry"])
     root.mkdir(exist_ok=True)
     folder = root / "surface"
@@ -61,7 +65,7 @@ def prepare(cfg, item):
         core = dict(fit, triangles=fit["triangles"][atlas["bodyRegion"] == REGION[host]])
         loops = limb_loops(core["positions"], core["triangles"], outline(stock[host], stock[slot]))
         part, report[slot] = connect(part, core, loops)
-        if slot == "_sho" and item["slot"] == slot:
+        if slot == "_sho" and (item["slot"] == slot or slot in extra):
             from footwear import adapt
 
             # Derive the worn foot in neutral space. The same AF mesh then
@@ -99,8 +103,13 @@ def prepare(cfg, item):
     )
     cfg["targets"] = {slot: str(folder / (slot + ".mdl")) for slot in ("_top", "_dwn")}
     if item["slot"] in PARENT:
-        import terminal_input
-
         terminal_input.build(cfg, streams, item)
         report["limb"] = terminal_input.coverage(item)
+    elif extra:
+        if any(slot in PARENT for slot in extra):
+            terminal_input.build(cfg, streams, item, extra)
+        report["embedded"] = extra
+        # Full geometry remains in the fit bank and the bone-bounds table.
+        # An EQP-hidden model on its own is not another visible skin draw.
+        report["embeddedSkin"] = cfg["embeddedSkin"] = terminal_input.supplied_skin(item, cfg, extra, stock)
     return report

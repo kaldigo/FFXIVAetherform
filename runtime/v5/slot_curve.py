@@ -131,8 +131,11 @@ def cut_target(e, b):
     # A host can end directly at a stock elbow/knee edge AND at the
     # waist. Keep both address spaces available to the same attachment
     # solve without changing the fitting surface queried by the solver.
-    if not np.array_equal(b["names"], q["names"]):
+    if not np.array_equal(b["names"][:len(q["names"])], q["names"]):
         raise ValueError("Different fitting and boundary palettes")
+    if len(b["names"]) > len(q["names"]):
+        # Terminal influences follow the trunk palette in a combined bank.
+        mass = np.pad(mass, ((0, 0), (0, len(b["names"]) - len(q["names"]))))
     return dict(x=np.vstack((b["x"], x)), w=np.vstack((b["w"], mass)), names=b["names"], cutStart=len(b["x"]))
 
 

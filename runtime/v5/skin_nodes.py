@@ -201,6 +201,12 @@ def insert(cut, bindings, *, fitting_domain=None, bands=None):
                 if l.min() < -1.0e-8:
                     after.append((B, X))
                     continue
+                # Only an exact edge point can omit a child. Dropping a
+                # small but nonzero wedge leaves one unpaired interior
+                # edge, even if the area error is below the area tolerance.
+                # Reject the complete insertion, keeping both sides intact.
+                if np.any((np.abs(l) > 1.0e-12) & (l <= 1.0e-8)):
+                    break
                 if l.max() > 1.0 - 1.0e-7:
                     break
                 for i in np.flatnonzero(l > 1.0e-8):

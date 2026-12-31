@@ -70,8 +70,16 @@ def barrier(q, ref, inv, x):
             # or locked attachment never receives its own correction.
             k = neighbours(bad)
             weight[k] *= 0.5
-        # A chain of extremely thin wedges can reach beyond a local ring.
-        # Backtrack the whole feasible step until the remaining strip clears.
+        # A cell already at its floor can reject every nonzero inward
+        # step. Freeze its support exactly, then check the incident cells.
+        # This keeps unrelated panels free to move even if a tiny reversed
+        # cell would otherwise reduce the whole step almost to zero.
+        for _ in range(32):
+            bad = measure(y + weight[:, None] * candidate) < floor - 1.0e-9
+            if not np.any(bad):
+                return weight[ids, None] * step
+            weight[neighbours(bad)] = 0.0
+        # Bound work on long chains and retain the global safety check.
         for _ in range(24):
             weight *= 0.5
             if np.all(measure(y + weight[:, None] * candidate) >= floor - 1.0e-9):

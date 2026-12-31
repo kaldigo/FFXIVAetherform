@@ -23,6 +23,45 @@ def coverage(e):
     return level(e["slot"], e["eq"])
 
 
+def embedded(e):
+    """Extra regions supplied by the garment when EQP hides a neighbouring model."""
+    flags = int(e.get("eq", 0))
+    top = e["slot"] == "_top" and flags & 1
+    legs = top and not flags & 0x100
+    parts = []
+    if legs:
+        parts.append("_dwn")
+    if top and not flags & 0x200:
+        parts.append("_glv")
+    if (legs or e["slot"] == "_dwn") and flags & 0x10000 and not flags & 0x200000:
+        parts.append("_sho")
+    return parts
+
+
+def supplied_skin(item, cfg, extra, stock):
+    """Which hidden neighbouring slots have skin supplied by the garment?"""
+    from body_inputs import decode
+    from compare_af_bases import closest_surface
+    from footwear import active_triangles
+
+    pieces = [m for m in decode(cfg["snapshot"]) if m["skin"]]
+    active_triangles(item, pieces)
+    faces = [m["positions"][m["triangles"]] for m in pieces if len(m["triangles"])]
+    if not faces:
+        return []
+    # Use whole native faces to disambiguate coincident seam vertices.
+    # The source decides ownership only. Always emit the entire AF region.
+    centers = np.concatenate(faces).mean(1)
+    regions = [item["slot"], *extra]
+    distance = []
+    for slot in regions:
+        ref = stock[slot]
+        d, _, _ = closest_surface(centers, ref["positions"][ref["triangles"]])
+        distance.append(d)
+    owners = np.argmin(distance, axis=0)
+    return [slot for i, slot in enumerate(regions) if i and np.any(owners == i)]
+
+
 def extend_guide(e, x, predicted, stock):
     """Stop extrapolating the last trunk ring down the fingers or foot."""
     from body_inputs import decode
@@ -83,7 +122,7 @@ def compact(parts):
     )
 
 
-def build(cfg, streams, e):
+def build(cfg, streams, e, extra=()):
     from af_bands import sample
     from race import racepos
 
@@ -119,7 +158,12 @@ def build(cfg, streams, e):
             names=np.array(names),
         )
         np.savez(dest / (slot + "-bank.npz"), **body)
-    for count in (coverage(e),):
+        if slot in extra:
+            # Preserve the whole trunk's indices. A combined outfit can own
+            # both terminal pairs and needs one bank for fitting and motion.
+            base = body
+            cfg["bank"] = str(dest / (slot + "-bank.npz"))
+    for count in (0 if extra else coverage(e),):
         folder = dest / ("limbs-" + str(count))
         folder.mkdir(exist_ok=True)
         meshes = []

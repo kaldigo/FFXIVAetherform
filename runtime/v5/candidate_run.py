@@ -104,10 +104,12 @@ def basic(e, d, w, canonical=False):
     T = h["t"]
     guide = body_guide(X, sp.predict(X, rings, 60.0, "lateral")[0], matched, dst)
     stock_surface = stock
-    if e["slot"] in ("_glv", "_sho"):
+    for slot in [e["slot"], *body_inputs.selected().get("embedded", ())]:
+        if slot not in ("_glv", "_sho"):
+            continue
         from terminal_input import extend_guide
 
-        guide, stock_surface = extend_guide(e, X, guide, stock)
+        guide, stock_surface = extend_guide(dict(e, slot=slot), X, guide, stock_surface)
     plain = vd.arap(X, T, guide, vd.positional_pairs(X, X))[0]
     with job_dir(d):
         candidate = localized(9, X, T, guide)

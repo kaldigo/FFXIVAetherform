@@ -88,7 +88,12 @@ def correct(z, r, pin, expand=False):
         wt = alpha * coeff * deficit
         # d normal(a,b,c).n / da = (b-c) x n
         grad = np.cross(y[:, [1, 2, 0]] - y[:, [2, 0, 1]], (wt[:, None] * normals)[:, None])
-        return 0.5 * (x0 @ x0 + wt @ deficit), x0 + (LT @ grad.reshape(-1, 3)).ravel()
+        # Let the neighbourhood share the correction before applying the
+        # hard five-millimetre displacement check.
+        excess = np.maximum(length(d) - 4.9, 0.)
+        energy = x0 @ x0 + wt @ deficit + alpha * (excess @ excess)
+        grad0 = x0 + alpha * (excess[:, None] * unit(d)).ravel()
+        return 0.5 * energy, grad0 + (LT @ grad.reshape(-1, 3)).ravel()
 
     x0 = np.zeros(3 * len(mobile))
     for a in [80.0, 2000.0, 100000.0] if expand else [80.0, 4000.0]:

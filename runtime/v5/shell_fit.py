@@ -30,6 +30,17 @@ def matched_splits(x, a, c, cut, active, radius=3.0):
     return result
 
 
+def available_edges(z, weld, a, c, active):
+    # A separately saved neighbour owns the same socket. Exclude these
+    # edges before pairing a split with its lining, including UV copies.
+    # Dropping a driver at emission would invalidate the companion indices.
+    if "slotVertex" in z:
+        socket = np.zeros(len(weld), bool)
+        socket[weld[z["slotVertex"]]] = True
+        active &= ~(socket[weld[a]] & socket[weld[c]])
+    return active
+
+
 def split(
     z,
     body,
@@ -74,6 +85,7 @@ def split(
             long &= attached
     active = np.zeros(len(a), bool)
     active[rev[z["active"].repeat(3)]] = True
+    active = available_edges(z, weld, a, c, active)
     test = np.flatnonzero(long & active)
     if not len(test):
         return z
@@ -110,12 +122,7 @@ def split(
                 raise ValueError("Invalid edge fractions")
     elif paired:
         cut = matched_splits(x, a, c, cut, active)
-    if "slotVertex" in z:
-        # The adjacent slot is a separately saved model. Its boundary
-        # cannot acquire a midpoint when this surface requests clearance.
-        socket = np.zeros(len(points), bool)
-        socket[weld[z["slotVertex"]]] = True
-        cut &= ~(socket[weld[a]] & socket[weld[c]])
+    cut &= active
     return split_selected(z, edges, rev, cut, fraction=fraction, weld=weld, start=a,
                           attached=attached if curved else None)
 

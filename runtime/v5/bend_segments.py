@@ -1,6 +1,7 @@
 import numpy as np
 from shell_fit import vd
 from shell_fit import unique
+from shell_fit import available_edges
 from unbend import length
 from folded_edge import partners
 
@@ -15,13 +16,14 @@ def select(z, pin, body, band, level=1.0, minimum=21.0, free=False):
     edge = raw[first]
     active = np.zeros(len(edge), bool)
     active[index[z["active"].repeat(3)]] = True
+    active = available_edges(z, weld, *edge.T, active)
     material = z["parent"][z["source"]]
     secure = z["active"] & (band[material] > 0)
     eligible = np.zeros(len(edge), bool)
     eligible[index[secure.repeat(3)]] = True
     x = z["x"]
     span = length(x[edge[:, 0]] - x[edge[:, 1]])
-    sel = np.flatnonzero(eligible & (span > minimum))
+    sel = np.flatnonzero(eligible & active & (span > minimum))
     if not len(sel):
         return
     a, c = edge[sel].T

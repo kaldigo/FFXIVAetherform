@@ -1,7 +1,9 @@
 """V5 checks for physical seams, material shading and closed shoes."""
 
+import ctypes as ct
 import json
 from pathlib import Path
+import runpy
 import sys
 from types import SimpleNamespace
 import unittest
@@ -14,6 +16,189 @@ HERE = Path(__file__).resolve().parents[1] / "runtime" / "v5"
 with patch.object(sys, "path", [str(HERE), *sys.path]):
     import footwear
     import surface_normals
+
+
+class PanelRays(unittest.TestCase):
+    def test_escape_receives_full_addresses_and_fractional_limit(self):
+        # Exercise ctypes even when the packaged native library is unavailable.
+        # Use a second function pointer without a prototype, as CDLL does.
+        P, I = ct.c_void_p, ct.c_int
+        signature = ct.CFUNCTYPE(I, P, I, P, P, I, ct.c_double, P, P)
+        calls = []
+
+        @signature
+        def escape(body, faces, points, directions, count, limit, dist, index):
+            calls.append((body, faces, points, directions, count, limit))
+            ct.cast(dist, ct.POINTER(ct.c_double))[0] = 3.5
+            ct.cast(index, ct.POINTER(I))[0] = 0
+            return 0
+
+        raw = ct.CFUNCTYPE(I)(ct.cast(escape, P).value)
+        unbend = SimpleNamespace(unit=None, normal=None, length=None)
+        with patch.dict(sys.modules, unbend=unbend), patch.object(ct, "CDLL", return_value=SimpleNamespace(escape=raw)):
+            hits = runpy.run_path(str(HERE / "panel_exit.py"))["hits"]
+        triangles = np.zeros((1, 3, 3))
+        points = np.ones((1, 3))
+        directions = np.array([[0., 0., 1.]])
+        distance, face = hits(triangles, points, directions, 4.25)
+        self.assertEqual(calls, [(triangles.ctypes.data, 1, points.ctypes.data, directions.ctypes.data, 1, 4.25)])
+        np.testing.assert_array_equal(distance, [3.5])
+        np.testing.assert_array_equal(face, [0])
+
+
+class ClearanceStep(unittest.TestCase):
+    def test_bounded_orientation_step_shares_work_before_rejecting(self):
+        with patch.object(sys, "path", [str(HERE), *sys.path]), patch.dict(
+            sys.modules, scoring=SimpleNamespace(), race=SimpleNamespace(pbd={})
+        ):
+            correct = runpy.run_path(str(HERE / "unbend.py"))["correct"]
+            x = np.array([[-16., 0., 0.], [16., 0., 0.], [0., 3., 0.]])
+            ref = dict(x=x.copy(), t=np.arange(3).reshape(1, 3), active=np.ones(1, bool), names=["test"])
+            z = dict(ref, x=x, parent=np.array([0]), source=np.array([0]),
+                     sample=np.repeat(np.arange(3)[:, None], 3, 1), sw=np.tile([1., 0., 0.], (3, 1)))
+            # The unconstrained step would displace the tip by over 5 mm.
+            # The base can share the motion without crossing the same bound.
+            x[2, 1] = -8.
+            moved, meta = correct(z, ref, np.empty(0, int), expand=True)
+            self.assertEqual((meta["start"], meta["end"]), (1, 0))
+            self.assertLessEqual(meta["maxCorrection"], 5.)
+            self.assertTrue(np.all(moved["x"][:2, 1] < -2.))
+            # If even a shared step cannot fit the bound, retain the guard.
+            x[2, 1] = -12.
+            unchanged, meta = correct(z, ref, np.empty(0, int), expand=True)
+            np.testing.assert_array_equal(unchanged["x"], x)
+            self.assertEqual(meta["end"], 1)
+
+    def test_reversed_patch_cannot_stop_a_distant_sheet(self):
+        with patch.object(sys, "path", [str(HERE), *sys.path]):
+            import orientation
+        with patch.dict(sys.modules, unbend=orientation, race=SimpleNamespace(pbd={}),
+                        fit=SimpleNamespace(racepos=None)):
+            barrier = runpy.run_path(str(HERE / "winding_barrier.py"))["barrier"]
+            x = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.],
+                          [4., 0., 0.], [5., 0., 0.], [4., 1., 0.]])
+            t = np.arange(6).reshape(2, 3)
+            ref = dict(x=x.copy(), t=t, active=np.ones(2, bool), names=["test"])
+            q = dict(ref, parent=np.arange(2), source=np.arange(2),
+                     sample=np.repeat(np.arange(6)[:, None], 3, 1),
+                     sw=np.tile([1., 0., 0.], (6, 1)))
+            x[2, 1] = -0.1
+            restrict = barrier(q, ref, np.arange(6), x)
+            step = np.zeros_like(x)
+            step[2, 1] = -1.
+            step[3:, 2] = 3.
+            moved = restrict(x, np.arange(6), step)
+            np.testing.assert_allclose(moved[:3], 0., atol=1.e-9)
+            np.testing.assert_array_equal(moved[3:], step[3:])
+            # Motion in the safe direction remains possible on the same cell.
+            np.testing.assert_array_equal(restrict(x, np.arange(6), -step), -step)
+
+
+class SkinSubdivision(unittest.TestCase):
+    def test_folded_sewn_cell_moves_together_at_uv_copies(self):
+        with patch.object(sys, "path", [str(HERE), *sys.path]):
+            from skin_address import reseat
+
+        def plane(points, *args):
+            n = len(points)
+            coords = (points[:, :2] + 10.) / 50.
+            return (None, np.full(n, 7), np.c_[1. - coords.sum(1), coords], points, None, None)
+
+        source = np.array([[0., 0., 0.], [8., 0., 0.], [4., 2., 0.]] * 2)
+        triangles = np.arange(6).reshape(-1, 3)
+        hit = source.copy()
+        hit[[2, 5], 1] = -.1
+        face = np.zeros(6, int)
+        bc = np.zeros_like(hit)
+        limb = SimpleNamespace(surface=plane, normals=lambda _: None)
+        with patch.dict(sys.modules, v4_deformation=limb):
+            self.assertEqual(reseat(source, triangles, np.arange(6), {}, face, bc, hit), 1)
+            self.assertEqual(reseat(source, triangles, np.arange(6), {}, face, bc, hit), 0)
+        np.testing.assert_array_equal(hit[:3], hit[3:])
+        self.assertEqual(np.count_nonzero(face), 2)
+        support = np.array([[-10., -10., 0.], [40., -10., 0.], [-10., 40., 0.]])
+        np.testing.assert_allclose(bc[face == 7] @ support, hit[face == 7], atol=1.e-12)
+        a, b, c = hit[:3]
+        self.assertGreater(np.cross(b - a, c - a)[2], 0.)
+
+    def test_two_nearly_coincident_pins_keep_a_closed_parent(self):
+        with patch.object(sys, "path", [str(HERE), *sys.path]):
+            from skin_nodes import insert
+            from domain_boundary import closed
+
+        face = np.array([[0., 0., 0.], [12., 0., 0.], [0., 12., 0.]])
+        cut = dict(position=face[None], bary=np.eye(3)[None], parent=np.array([0]),
+                   normal=np.tile([0., 0., 1.], (1, 3, 1)), uv=face[None, :, :2])
+        a = np.array([.05, .28, .67])
+        b = np.array([5.e-9, 1.5e-7, 1. - 1.55e-7]) @ np.vstack([np.eye(3)[:2], a])
+        address = np.array([a, b])
+        pins = {tuple(v): {"j": 255} for v in address @ face}
+        nearest = SimpleNamespace(closest_surface=lambda *_: (np.zeros(2), np.zeros(2, int), address))
+        with patch.dict(sys.modules, v4_skin_export=nearest):
+            out, _, _ = insert(cut, pins)
+        closed([0], out["parent"], out["bary"])
+        self.assertEqual(len(out["position"]), 3)
+        self.assertAlmostEqual(np.linalg.det(out["bary"]).sum(), 1.)
+
+
+class CombinedSlots(unittest.TestCase):
+    def test_hidden_slot_requires_native_skin_beyond_the_shared_boundary(self):
+        def patch_at(y):
+            return dict(skin=True, positions=np.array([[0., y, 0.], [1., y, 0.], [0., y, 1.]]),
+                        triangles=np.arange(3).reshape(1, 3))
+
+        def closest(centers, faces):
+            return np.abs(centers[:, 1] - faces[0, 0, 1]), None, None
+
+        meshes = []
+        inputs = SimpleNamespace(selected=None, end=None, decode=lambda _: meshes)
+        with patch.dict(sys.modules, body_inputs=inputs, footwear=footwear,
+                        fixed_connections=SimpleNamespace(PARENT={}, bank=None),
+                        compare_af_bases=SimpleNamespace(closest_surface=closest),
+                        native_visibility=SimpleNamespace(variant_visible=None),
+                        profile_geometry=SimpleNamespace(pack=None)):
+            supplied = runpy.run_path(str(HERE / "terminal_input.py"))["supplied_skin"]
+            native = dict(_top=patch_at(10.), _dwn=patch_at(4.), _glv=patch_at(18.), _sho=patch_at(0.))
+            item = dict(slot="_top", mask=1023, nativeEvidence=dict(verified=True))
+            extra = ["_dwn", "_glv", "_sho"]
+            cfg = dict(snapshot="example")
+            self.assertEqual(supplied(item, cfg, extra, native), [])
+            # Equidistant samples at the waist belong to the host.
+            meshes.extend([patch_at(10.), patch_at(7.)])
+            self.assertEqual(supplied(item, cfg, extra, native), [])
+            meshes.extend([patch_at(4.), patch_at(18.)])
+            self.assertEqual(supplied(item, cfg, extra, native), ["_dwn", "_glv"])
+            meshes.append(patch_at(0.))
+            self.assertEqual(supplied(item, cfg, extra, native), extra)
+
+    def test_detached_equipment_uses_only_native_supports_in_the_same_tree(self):
+        with patch.dict(sys.modules, body_inputs=SimpleNamespace(selected=None)):
+            hosts = runpy.run_path(str(HERE / "extra.py"))["shared_hosts"]
+        joints = ["root", "spine", "left", "right", "leg"]
+        roots = {"a": "cape", "b": "cape", "c": "plate", "d": "unknown"}
+        names = np.array([*joints, *roots])
+        w = np.zeros((5, len(names)))
+        for i, cols in enumerate([[2, 5], [3, 6], [4, 7], [8], [0, 1]]):
+            w[i, cols] = 1. / len(cols)
+        self.assertEqual(hosts(roots, names, w, joints, [-1, 0, 1, 1, 0]),
+                         {"a": "spine", "b": "spine", "c": "leg"})
+
+    def test_add_only_regions_replaced_by_this_item(self):
+        with patch.dict(sys.modules, body_inputs=SimpleNamespace(selected=None, end=None),
+                        fixed_connections=SimpleNamespace(PARENT={}, bank=None),
+                        profile_geometry=SimpleNamespace(pack=None)):
+            embedded = runpy.run_path(str(HERE / "terminal_input.py"))["embedded"]
+
+        self.assertEqual(embedded(dict(slot="_top")), [])
+        self.assertEqual(embedded(dict(slot="_top", eq=0x301)), [])
+        self.assertEqual(embedded(dict(slot="_top", eq=0x101)), ["_glv"])
+        self.assertEqual(embedded(dict(slot="_top", eq=0x210201)), ["_dwn"])
+        self.assertEqual(embedded(dict(slot="_top", eq=0x10001)), ["_dwn", "_glv", "_sho"])
+        self.assertEqual(embedded(dict(slot="_top", eq=0x10301)), [])
+        self.assertEqual(embedded(dict(slot="_dwn", eq=0x10001)), ["_sho"])
+        self.assertEqual(embedded(dict(slot="_dwn", eq=0x210001)), [])
+        for slot in ("_glv", "_sho"):
+            self.assertEqual(embedded(dict(slot=slot, eq=0x10001)), [])
 
 
 class Shading(unittest.TestCase):
@@ -98,6 +283,28 @@ class ShoeLast(unittest.TestCase):
         self.shoe = shell_mesh(-13.)[0][self.t]
         self.skin = (self.shoe.mean(1) @ footwear.FRAME)[:, 2] < 17.
 
+    def test_skinless_shoe_requires_a_closed_front_and_widespread_pressure(self):
+        cuff = footwear.shell(self.x[self.t])[3]
+        tip = np.full((24, 3), [80., 85., -100.]) @ footwear.FRAME.T
+        band = self.shoe[::2][:24, 0]
+        closed = np.concatenate([self.shoe, np.stack([np.roll(band, -1, 0), band, tip], 1)])
+        gap = [0.]
+
+        def pressure(points, *_):
+            distance = np.full(len(points), gap[0])
+            distance[0] = 8.
+            return (distance,)
+
+        with patch.dict(sys.modules, v4_deformation=SimpleNamespace(normals=lambda _: None, surface=pressure)):
+            self.assertIsNone(footwear.enclosed(self.x, closed, cuff))
+            gap[0] = 5.
+            self.assertIsNone(footwear.enclosed(self.x, self.shoe, cuff))
+            self.assertIsNone(footwear.enclosed(self.x, closed[1:], cuff))
+            outer, live, _, locked = footwear.enclosed(self.x, closed, cuff)
+        self.assertTrue(live.all())
+        np.testing.assert_array_equal(outer, closed)
+        np.testing.assert_array_equal(locked, cuff)
+
     def test_closed_toe_with_shared_ankle(self):
         # One material's shared vertices have been rounded independently.
         self.shoe[self.skin, :, 2] += 0.002
@@ -131,6 +338,15 @@ class ShoeLast(unittest.TestCase):
         self.assertGreater(fitted.max(), original.max())
         locked = self.x[:, 1] >= cuff
         np.testing.assert_array_equal(y[locked], self.x[locked])
+
+    def test_heel_lift_backs_off_with_the_rest_of_a_difficult_foot(self):
+        for gain in (1., .8, .7, .6, .5, .4):
+            lift = footwear.heel_share(gain)
+            self.assertGreaterEqual(lift, 0.)
+            self.assertLessEqual(lift, .5 * (1. - gain))
+        self.assertLess(footwear.heel_share(.6), footwear.heel_share(.7))
+        self.assertEqual(footwear.heel_share(.5), 0.)
+        self.assertEqual(footwear.heel_share(.4), 0.)
 
     def test_heel_reserve_preserves_the_sole_and_already_tight_sections(self):
         # The exposed instep crosses the angular boundary at ray zero.
@@ -260,6 +476,8 @@ class SurfaceClearance(unittest.TestCase):
             for name in ("chordal_clearance", "shell_fit", "material_barrier", "unbend", "orientation"):
                 sys.modules.pop(name, None)
             import chordal_clearance
+            import shell_fit
+        self.shell = shell_fit
         self.fit = chordal_clearance
         self.fit.matrices = lambda out, *_: [None] * 6 + [np.zeros(len(out["t"]), bool)]
         self.fit.contacts = lambda _: (np.empty(0, int), np.empty(0, int), None)
@@ -280,6 +498,25 @@ class SurfaceClearance(unittest.TestCase):
         np.testing.assert_array_equal(result["x"][t[:, 0]], x[t[:, 0]])
         np.testing.assert_array_equal(result["w"][t[:, 0]], g["w"][t[:, 0]])
         return result
+
+    def test_folded_edge_selection_matches_emitted_uv_copies(self):
+        x = np.array([[0., 0., 0.], [12., 0., 0.], [0., 14., 0.]] * 2)
+        z = dict(x=x, t=np.arange(6).reshape(2, 3), uv=x[:, :2], slotVertex=np.array([0, 1]),
+                 w=np.full((6, 1), 255, np.uint8), active=np.ones(2, bool),
+                 typ=np.zeros(2, int), source=np.arange(2))
+        chosen = []
+
+        def paired(x, a, c, seed, active):
+            chosen.extend((x[a[seed]] + x[c[seed]]) * 0.5)
+            self.assertEqual(int(active.sum()), 2)
+            return seed
+
+        out = self.shell.split(z, None, None, 7., 1., sewn=np.arange(6), select=paired)
+        self.assertEqual(len(chosen), 2)
+        self.assertEqual(len(out["x"]) - len(x), 2 * len(chosen))
+        for point in chosen:
+            self.assertEqual(int((out["x"] == point).all(1).sum()), 2)
+        self.assertFalse((out["x"] == [6., 0., 0.]).all(1).any())
 
     def test_lip_between_clear_endpoint_and_midpoint(self):
         out = self.trial(24.)

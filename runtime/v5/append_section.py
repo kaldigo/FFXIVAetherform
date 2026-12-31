@@ -21,9 +21,9 @@ def contract(w, slot):
     )
 
 
-def section(e, out):
+def section(e, out, filename="section.json"):
     if e["slot"] in ("_glv", "_sho"):
         transport = terminal_input.contract(e)
     else:
         transport = contract(e["profile"], e["slot"])
-    (out / "section.json").write_text(json.dumps(transport, separators=(",", ":"), allow_nan=False))
+    (out / filename).write_text(json.dumps(transport, separators=(",", ":"), allow_nan=False))

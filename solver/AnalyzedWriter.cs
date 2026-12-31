@@ -165,7 +165,9 @@ public static class AnalyzedWriter
         }
     }
 
-    public static object Write(string jobPath)
+    public static object Write(string jobPath) => WriteWithLimbs(jobPath, Array.Empty<byte[]>());
+
+    internal static object WriteWithLimbs(string jobPath, IEnumerable<byte[]> limbs)
     {
         bool generatedField=Path.GetExtension(jobPath)==".af5";
         var job=generatedField ? PackedDraws.Read(jobPath,Json) :
@@ -310,6 +312,14 @@ public static class AnalyzedWriter
         var perMesh=job.Meshes.ToDictionary(d=>d.Mesh,d=>d.Faces.SelectMany(f=>f.Corners).SelectMany(v=>groupWeights[v.Group].Select(w=>w.Bone)).Concat(finalMotion.BodyBones).Distinct().ToArray());
         // Shape-key vertices can retain vanilla influences absent on the AF body.
         var originalBounds=new Dictionary<string,byte[]>();
+        // A combined costume can use AF finger and toe influences in
+        // its cloth draws. Take those bounds from its actual limb donors.
+        foreach(var limb in limbs)
+        {
+            var extra=SecondSkinWriter.Parse(limb);
+            for(int i=0;i<extra.BoneNames.Length;i++)
+                originalBounds.TryAdd(extra.BoneNames[i],extra.BoneBBoxes.AsSpan(32*i,32).ToArray());
+        }
         foreach(var slot in new[]{"_top","_dwn"})
         {
             var vanilla=SecondSkinWriter.Parse(File.ReadAllBytes(job.Originals[slot]));

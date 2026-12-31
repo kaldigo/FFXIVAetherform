@@ -454,6 +454,12 @@ def export(e, d, z, out, *, complete_slot=False, packed=None):
         from append_section import section
 
         section(e, out)
+    for part in selected(w).get("embeddedSkin", ()):
+        from append_section import section
+
+        # The host already supplies the entire arm/leg. Embedded hands and
+        # feet start at the wrist and ankle with no second sleeve or shank.
+        section(dict(e, slot=part, eq=0), out, "section" + part + ".json")
     return dict(
         skinFaces=info["skinFaces"],
         slot=e["slot"],

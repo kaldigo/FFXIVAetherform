@@ -5,7 +5,7 @@ using static Aetherform.Geometry.SkinCoverage;
 
 namespace Aetherform.Geometry;
 
-// Add one AF slot to a saved V5 LOD0 garment with no native skin draw.
+// Add one missing AF slot to a saved V5 LOD0 garment.
 // The caller supplies the fitting shell, in AF corner order. The bare AF
 // model is the source of the vertex layout and shader channels. Visibility
 // bands come from the actual equip boundaries, never the template masks.
@@ -59,7 +59,7 @@ internal static class V5Section
         return ModelAttributeWriter.Splice(header,[(src.DeclEnd,declaration),(Start(src,count),mesh),(src.SubmeshStart+16*sub,ranges)]);
     }
 
-    internal static byte[] Append(string section,string slot,byte[] original,byte[] body)
+    internal static byte[] Append(string section,string slot,byte[] original,byte[] body,bool embedded=false)
     {
         var job=JsonSerializer.Deserialize<Request>(File.ReadAllBytes(section))
             ?? throw new InvalidDataException("Missing AF coverage request");
@@ -75,7 +75,8 @@ internal static class V5Section
                 donorCount>0,"Body topology mismatch");
         int newMesh=src.MeshCount;
         var material=donor.MatNames[U(body,h+8)];
-        for(int j=0;j<newMesh;j++)Require(!src.MatNames[U(original,Start(src,j)+8)].Contains("b0001",StringComparison.OrdinalIgnoreCase),"Skin draw already exists");
+        if(!embedded)
+            for(int j=0;j<newMesh;j++)Require(!src.MatNames[U(original,Start(src,j)+8)].Contains("b0001",StringComparison.OrdinalIgnoreCase),"Skin draw already exists");
         var edits=original;
         string[] names=job.Slot switch {
             "_top"=>["atr_ude","atr_hij"], "_dwn"=>["atr_hiz","atr_sne"],

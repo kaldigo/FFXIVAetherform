@@ -1,8 +1,8 @@
-"""Pose the AF foot inside a shoe whose own skin completes its outer shell.
+"""Pose the AF foot inside a shoe with a verified outer shell.
 
 The stock shoe is a better reference for heel pitch and toe room than the
-starter sandals. Only a welded skin + shoe enclosure with a single ankle
-opening supplies a last. Keep the actual AF topology, nails, UVs and weights.
+starter sandals. Use a welded skin + shoe enclosure with a single ankle
+opening or a closed boot. Keep the actual AF topology, nails, UVs and weights.
 """
 
 import numpy as np
@@ -188,20 +188,52 @@ def heel_reserve(cavity, radius, cover):
     return near_opening * (expansion + margin)
 
 
+def enclosed(x, shoe, cuff):
+    """Require a closed forefoot and actual evidence that the AF toes protrude."""
+    face, points, labels, edges, count = connectivity(shoe)
+    group = np.bincount(face).argmax()
+    live = face == group
+    rim = edges[(labels[edges[:, 0]] == group) & (count == 1)]
+    fixed = cuff[:, :, 1].min()
+    # A low open rim without native skin does not establish a shoe last.
+    # The boot must enclose the complete socket, not just its lowest point.
+    if points[rim, 1].min(initial=np.inf) <= cuff[:, :, 1].max():
+        return
+    outer = shoe[live]
+    foot = outer[outer[:, :, 1].min(1) < fixed]
+    span = np.ptp(x[:, 2])
+    if (not len(foot) or span < 1. or np.ptp(foot[:, :, 2]) < 0.85 * span
+            or outer[:, :, 1].max() < fixed):
+        return
+    # Empty armour and a high heel are both closed. Only pose a foot
+    # with sustained pressure over the front or rear third. A high heel
+    # can miss the heel cup even when the toe box is wide enough.
+    from v4_deformation import normals, surface
+
+    toe = x[:, 2] > x[:, 2].max() - span / 3.
+    heel = x[:, 2] < x[:, 2].min() + span / 3.
+    pressure = surface(x, outer, normals(outer))[-1] > 4.
+    if not any(np.count_nonzero(pressure & zone) > np.count_nonzero(zone) / 4 for zone in (toe, heel)):
+        return
+    return outer, live, np.empty((0, 3, 3)), cuff
+
+
 def pose(x, t, shoe, skin):
     foot = shell(x[t])
-    last = shell(shoe, skin)
-    if foot is None or last is None:
+    if foot is None:
         return
     body, _, holes, cuff = foot
+    last = shell(shoe, skin) if skin.any() else enclosed(x, shoe, cuff)
+    if last is None:
+        return
     outer, live, cap, rim = last
     skin = skin[live]
-    extent = np.ptp(outer[:, :, 2])
+    extent = np.ptp(outer[:, :, 2]) if skin.any() else np.ptp(x[:, 2])
     # Require an ankle opening and a covered toe. A sandal bottom or
     # an independent cuff doesn't establish a closed front.
     if extent < 1. or length(cuff.mean((0, 1)) - rim.mean((0, 1))) > 0.12 * extent:
         return
-    if outer[skin, :, 2].max() > outer[:, :, 2].max() - 0.11 * extent:
+    if skin.any() and outer[skin, :, 2].max() > outer[:, :, 2].max() - 0.11 * extent:
         return
     body = np.vstack([body, holes])
     outer = np.vstack([outer, cap])
@@ -325,6 +357,12 @@ def active_triangles(item, meshes):
         mesh["triangles"] = mesh["triangles"][show]
 
 
+def heel_share(gain):
+    # Recover at most half the lost rise. The reserve must also taper to
+    # zero as the acceptable adjustment approaches half the full step.
+    return min(.5 * (1. - gain), max(0., gain - .5))
+
+
 def adapt(part, source, item=None):
     """Bind only when both complete feet have an unambiguous enclosing shell."""
     from body_inputs import decode
@@ -333,11 +371,20 @@ def adapt(part, source, item=None):
     if item is not None:
         active_triangles(item, items)
         items = [m for m in items if len(m["triangles"])]
-    if not any(i["skin"] for i in items) or not any(not i["skin"] for i in items):
+    if not any(not i["skin"] for i in items):
         return part, None
     tri = np.vstack([i["positions"][i["triangles"]] for i in items])
     skin = np.repeat([i["skin"] for i in items], [len(i["triangles"]) for i in items])
     x, t = part["positions"], part["triangles"]
+    # A boot can be sewn into a full costume. Exclude the upper dress,
+    # keeping a collar above the ankle to test the shell for openings.
+    low = tri[:, :, 1].min(1) < 1.6 * x[:, 1].max()
+    if not low.any():
+        return part, None
+    if not skin[low].any():
+        tri, skin = tri[low], skin[low]
+    elif item is not None and item["slot"] != "_sho":
+        return part, None
     y = x.copy()
     locked = np.ones(len(x), bool)
     for side in (-1, 1):
@@ -353,7 +400,24 @@ def adapt(part, source, item=None):
         locked[ids] = x[ids, 1] >= cuff
     if not np.isfinite(y).all():
         return part, None
-    normals = transport_normals(x, y, t, part["normals"], locked)
-    if normals is None:
-        return part, None
-    return dict(part, positions=y, normals=normals), dict(maxDisplacementMm=float(length(y - x).max()))
+    # A solid boot can have a narrow tip or a heel pillar. Use one gain
+    # on both feet and back off if any skin or nail triangle would fold.
+    if not skin.any():
+        # When limiting a large pitch change, keep part of the vertical
+        # heel lift. Dropping that motion uniformly pushes the back of the
+        # foot through the heel cup. The toe and socket stay independent.
+        length_z = np.ptp(x[:, 2])
+        heel = ramp((x[:, 2].min() + .75 * length_z - x[:, 2]) / (.38 * length_z))
+        blend = ramp((x[locked, 1].min() - x[:, 1]) / (.40 * length_z))
+        reserve = np.max(y[:, 1] - x[:, 1]) * heel * blend
+        reserve[locked] = 0.
+    for gain in (1.,) if skin.any() else (.8, .7, .6, .5, .4):
+        posed = y if gain == 1. else x + gain * (y - x)
+        if gain < 1.:
+            # A foot that needed substantial backoff cannot safely use
+            # more independent lift as the main adjustment gets smaller.
+            posed[:, 1] += heel_share(gain) * reserve
+        normals = transport_normals(x, posed, t, part["normals"], locked)
+        if normals is not None:
+            return dict(part, positions=posed, normals=normals), dict(maxDisplacementMm=float(length(posed - x).max()))
+    return part, None

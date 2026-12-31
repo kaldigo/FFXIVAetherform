@@ -10,6 +10,13 @@ from unbend import unit
 lib = ct.CDLL(str(Path(__file__).with_name("fit_queries.dll").resolve()))
 
 fn = lib.escape
+# Match native/exit_surface.h. Without a prototype ctypes passes NumPy
+# addresses as 32-bit integers and cannot marshal the floating ray limit.
+fn.argtypes = [
+    ct.c_void_p, ct.c_int, ct.c_void_p, ct.c_void_p,
+    ct.c_int, ct.c_double, ct.c_void_p, ct.c_void_p,
+]
+fn.restype = ct.c_int
 
 
 def hits(body, sites, directions, limit=65.0):
