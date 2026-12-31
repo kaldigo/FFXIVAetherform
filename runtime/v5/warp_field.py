@@ -25,7 +25,7 @@ def graph(points, t):
     return coo_matrix((np.r_[w, w, -w, -w], (np.r_[a, b, a, b], np.r_[a, b, b, a])), shape=(n, n)).tocsc()
 
 
-def solve(z, h, r, pin, stiff=12.0, smoothing=9.0, tie=0.0, seams=False, bind_radius=8.0, pinned_only=False):
+def solve(z, h, r, pin, stiff=12.0, smoothing=9.0, tie=0.0, seams=False, bind_radius=8.0, pinned_only=False, *, ground=None):
     q = dict(corners(z, h), active=r["active"])
     live = np.unique(r["t"])
     X = r["x"]
@@ -78,6 +78,9 @@ def solve(z, h, r, pin, stiff=12.0, smoothing=9.0, tie=0.0, seams=False, bind_ra
     Y = q["x"].copy()
     W = q["w"].copy()
     shift = extend(y - p, q["x"][pin] - X[pin], stiff)
+    if ground is not None:
+        contact = (y[:, 1] < ground) & ~fixed
+        shift[contact] = y[contact] - p[contact]
     Y[live] = (p + shift)[inv]
     field = extend(w, q["w"][pin] / 255.0, smoothing)
     W[live] = pack(field.clip(0.0, 1.0))[inv]
@@ -85,7 +88,8 @@ def solve(z, h, r, pin, stiff=12.0, smoothing=9.0, tie=0.0, seams=False, bind_ra
 
 
 def inflate(
-    q, pin, b, threshold=40.0, radius=28.0, margin=1.7, tie=0.0, adaptive=False, reference=None, paired=False
+    q, pin, b, threshold=40.0, radius=28.0, margin=1.7, tie=0.0, adaptive=False, reference=None, paired=False,
+    *, ground=None,
 ):
     from shell_fit import split, vd
     from unbend import dot
@@ -109,6 +113,8 @@ def inflate(
     T = inv[q["t"][q["active"]]]
     lock = np.zeros(n, bool)
     lock[inv[q["sample"][pin][q["sw"][pin] > 0.0000001]]] = True
+    if ground is not None:
+        lock |= x[:, 1] < ground
     mobile = np.setdiff1d(np.unique(T), np.where(lock)[0])
     if len(mobile) == 0:
         return q

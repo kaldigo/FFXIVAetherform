@@ -102,7 +102,6 @@ def analyse(e, d):
     np.savez(target / "zone9.npz", zone=labels, distance=dist)
     (target / "zones9.json").write_text(json.dumps(zones["zones"], default=lambda x: np.asarray(x).tolist()))
     meshes = list(bank.mesh(d / "snapshot.json"))
-    raw = Path(s["sourcePath"]).read_bytes()
     use = variant_visible(
         s["tables"]["Attributes"], [r["AttributeMask"] for r in s["tables"]["SubMeshes"]], e["mask"]
     )
@@ -120,9 +119,7 @@ def analyse(e, d):
             if m.skin != skin:
                 continue
             desc = s["levels"][0]["meshes"][m.id]
-            f = next(f for f in desc["fields"] if f["usage"] == 3)
-            assert f["type"] == 14
-            n.append(np.ndarray((len(m.x), 3), "<f2", raw, f["offset"], (f["stride"], 2)).astype(float))
+            n.append(m.n)
             w = np.zeros((len(m.x), len(allbones)))
             names = np.array([allbones.index(k) for k in m.palette])
             np.add.at(w, (np.arange(len(w))[:, None], names[m.idx]), m.w)

@@ -106,12 +106,13 @@ def prepare(
         material_frame=material_frame,
     )
     g.update(x=y, w=q["w"], names=np.asarray(q["names"]))
-    z = solve(g, h, r, pin, 12.0, 10.0, 3.0, seams=True, bind_radius=bind_radius, pinned_only=pinned_only)
+    ground = data.get("ground")
+    z = solve(g, h, r, pin, 12.0, 10.0, 3.0, seams=True, bind_radius=bind_radius, pinned_only=pinned_only, ground=ground)
     if selective:
         loss = attachment_conflict(z, r, pin)
         data["anchorRepair"] = False
         if loss > 0.1:
-            wide = solve(g, h, r, pin, 12.0, 10.0, 3.0, seams=True, bind_radius=16.0, pinned_only=True)
+            wide = solve(g, h, r, pin, 12.0, 10.0, 3.0, seams=True, bind_radius=16.0, pinned_only=True, ground=ground)
             if attachment_conflict(wide, r, pin) + 0.1 < loss:
                 data["anchorRepair"] = True
                 return wide
@@ -240,7 +241,8 @@ def surface(q, data, r, mode, paired=False):
             depth = np.pad(depth, (0, len(q["x"]) - len(depth)))
         q = dict(q, clearanceOffset=depth * np.clip((-depth - 3.0) / 7.0, 0.0, 1.0))
     g = inflate(
-        q, pin, b, 30.0, 56.0, 2.2, 10.0, True, reference=r if mode == "guard" else None, paired=paired
+        q, pin, b, 30.0, 56.0, 2.2, 10.0, True, reference=r if mode == "guard" else None, paired=paired,
+        ground=data.get("ground"),
     )
     g.pop("clearanceOffset", None)
     g.pop("outerSupport", None)
@@ -571,6 +573,10 @@ def build(e, d, carriers):
 
     start = time.perf_counter()
     data = c.basic(e, d, e["profile"], canonical=True)
+    if e["slot"] == "_sho" and body_inputs.selected().get("shoeLast"):
+        # Preserve the sole and heel's support plane throughout attachment
+        # fitting and clearance repair. Use the current baked coordinates.
+        data["ground"] = data["base"][:, 1].min() + 2.0
 
     data["retainPatch"] = True
     r = dict(np.load(d / "reference.npz"))
@@ -663,10 +669,16 @@ def build(e, d, carriers):
 
     routes = json.loads((d / "broad/routed9.json").read_bytes())
     g = calibrate(g, r, data["h"], data["b"], pin, order, bodice=routes if e["slot"] == "_top" else None)
-    if (e["slot"] == "_dwn" and len(pin)) or e["slot"] in ("_glv", "_sho"):
+    if len(pin) or e["slot"] in ("_glv", "_sho"):
         from chordal_clearance import apply as support_spans
 
-        g = support_spans(g, r, pin, data["h"], data["b"], routes, order)
+        # The generic foot supplies coarse support for boots and open
+        # sandals. Only a fitted shoe last resolves the local instep well
+        # enough to place extra cuts within a few mm of a skin attachment.
+        g = support_spans(
+            g, r, pin, data["h"], data["b"], routes, order, ground=data.get("ground"),
+            refine_seams=e["slot"] != "_sho" or "ground" in data,
+        )
 
     g = dict(
         g,

@@ -35,6 +35,14 @@ def extend_guide(e, x, predicted, stock):
     dst = end(e["profile"], e["slot"])
     limb = src["positions"][src["triangles"]]
     target = dst["positions"][dst["triangles"]]
+    if e["slot"] == "_sho" and cfg.get("shoeLast"):
+        # The foot already matches the shoe. Transfer only the change from
+        # the neutral fitted foot, never the difference to the starter sandal.
+        with np.load(cfg["ends"][e["slot"]]) as reference:
+            limb = reference["positions"][reference["triangles"]]
+        _, face, bary = closest_surface(x, limb)
+        delta = np.einsum("ij,ijk->ik", bary, (target - limb)[face])
+        return x + delta, np.vstack([stock, limb])
     near, face, bary = closest_surface(x, limb)
     root = closest_surface(x, stock)[0]
     origin = np.einsum("ij,ijk->ik", bary, limb[face])

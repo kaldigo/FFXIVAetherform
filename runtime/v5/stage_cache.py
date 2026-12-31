@@ -54,8 +54,9 @@ MOVEMENT_ONLY = {
     "equipment_motion",
     "material_traits",
     "flex_reserve",
+    "sheet_curvature",
 }
-WRITER_ONLY = {"native_payload", "append_section", "skin_partition"}
+WRITER_ONLY = {"native_payload", "append_section", "skin_partition", "surface_normals"}
 
 
 def sha(data):

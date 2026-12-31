@@ -327,8 +327,15 @@ def resolve(z, q, slot, report, source=None):
     sleeve = ramp((w[:, np.isin(q["region"], ["arml", "armr"])].sum(1) - 0.015) / 0.27)
     panel = ramp((q["hanging"] - 0.35) / 0.43)
     fitted = slot == "_dwn" and not np.any(q["hanging"] > 0.20)
+    target = prior
     if fitted:
         size = np.full(len(x), 6.0)
+        # Let the slope solve see the same change of support as the
+        # exported cloth. A blend added only after solving can fold a
+        # short face where the skin switches from pelvis to thigh.
+        proximity = ramp((7.0 - q["dist"]) / 4.0)
+        amount = proximity * ramp((q["chain"] - 0.75) / 0.18) * move
+        target = prior + amount[:, None] * (q["goal"] - prior)
     else:
         span = 36.0 if slot == "_top" else 19.0
         size = np.maximum(
@@ -339,14 +346,22 @@ def resolve(z, q, slot, report, source=None):
     A = tangent(x, t)
     H = A.T @ A
     K = diags(size**-2) + H + 4.0 * stencil(x, t)
-    used = np.any(prior > 0.0, axis=0)
-    inc = splu(K.tocsc()[ids][:, ids]).solve(-H[ids] @ prior[:, used])
+    used = np.any(target > 0.0, axis=0)
+    inc = splu(K.tocsc()[ids][:, ids]).solve(-H[ids] @ target[:, used])
     if not np.isfinite(inc).all():
         raise ValueError("Non-finite movement field")
     variation = abs(inc).sum(1) * 0.5
     limit = (
         0.012 + (0.45 if fitted else 0.10) * ramp(q["dist"][ids] / 16.0) + 0.015 * ramp(q["dist"][ids] / 50.0)
     )
+    if fitted:
+        # Permit more fairing only when the solve finds a steep change
+        # inside the 3–7 mm transition. At either end the ordinary limit
+        # and the original contact influence are unchanged.
+        p = proximity[ids]
+        transition = 4.0 * p * (1.0 - p) * ramp((variation - 0.03) / 0.08)
+        limit += 0.08 * transition
+        amount[ids] *= 1.0 - 0.5 * transition
     scale = np.minimum(1.0, limit / variation.clip(0.0001))
     new = prior.copy()
     new[np.ix_(ids, used)] += inc * scale[:, None]
@@ -355,6 +370,9 @@ def resolve(z, q, slot, report, source=None):
         new += trunk_hold(z["names"], q)[:, None] * (w - new)
         anchored(z, q, source, new, report)
         new = shared_hang(q, new, move)
+    if fitted:
+        # Restore direct AF contact without changing pins or rigid parts.
+        new += amount[:, None] * (q["goal"] - new)
     new = coupled(w, new, links, move)
     out = z["w"][q["head"]].copy()
     out[move] = pack(new[move].clip(0.0, 1.0))

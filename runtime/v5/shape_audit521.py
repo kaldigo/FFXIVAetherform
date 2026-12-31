@@ -20,7 +20,7 @@ def mesh(meta):
 
         def col(k):
             f = next(q for q in m["fields"] if q["usage"] == k and q["usageIndex"] == 0)
-            dtype, n = {2: ("<f4", 3), 14: ("<f2", 4), 5: ("u1", 4), 17: ("u1", 8)}[f["type"]]
+            dtype, n = {2: ("<f4", 3), 3: ("<f4", 4), 14: ("<f2", 4), 5: ("u1", 4), 17: ("u1", 8)}[f["type"]]
             return np.ndarray(
                 (m["vertexCount"], n), dtype, raw, f["offset"], (f["stride"], np.dtype(dtype).itemsize)
             )
@@ -44,6 +44,7 @@ def mesh(meta):
             hide=hide,
             x=x,
             t=t,
+            n=col(3)[:, :3].astype(float),
             uv=col(4)[:, :2].astype(float),
             w=w,
             idx=idx,

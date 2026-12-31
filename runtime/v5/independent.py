@@ -13,7 +13,6 @@ from native_lineage import face_domains
 from v4_skin_export import registered, project_uv
 from uv_fitting_skin import cut_fitting_skin
 from zone_binding import skin_uv
-from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 read = lambda path: json.loads(Path(path).read_bytes())
@@ -122,17 +121,10 @@ def clothed(z, x, raw, shape, sub, faces, start, base, *, packed=False):
     bc /= bc.sum(2, keepdims=True)
     assert abs(np.einsum("ijk,ijkl->ijl", bc, ax) - z["uv"][t]).max() < 1e-5
     orig = np.einsum("ijk,ijkl->ijl", bc, raw.x[raw.t[addr]])
-    tri = x[t]
-    norm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-    n = np.zeros_like(x)
-    for col in t.T:
-        np.add.at(n, col, norm)
-    weak = np.linalg.norm(n, axis=1) < 1e-10
-    if np.any(weak[t]):
-        good = np.unique(t)[~weak[np.unique(t)]]
-        ids = np.unique(t[weak[t]])
-        n[ids] = n[good[cKDTree(x[good]).query(x[ids])[1]]]
-    n /= np.maximum(1.0e-12, np.linalg.norm(n, axis=1, keepdims=True))
+    from surface_normals import normals
+
+    authored = np.einsum("ijk,ijkl->ijl", bc, raw.n[raw.t[addr]])
+    n = normals(x, t, orig, authored)
     assert np.isfinite(n[t]).all()
     if packed:
         from native_payload import clothing

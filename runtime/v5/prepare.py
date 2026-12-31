@@ -61,6 +61,14 @@ def prepare(cfg, item):
         core = dict(fit, triangles=fit["triangles"][atlas["bodyRegion"] == REGION[host]])
         loops = limb_loops(core["positions"], core["triangles"], outline(stock[host], stock[slot]))
         part, report[slot] = connect(part, core, loops)
+        if slot == "_sho" and item["slot"] == slot:
+            from footwear import adapt
+
+            # Derive the worn foot in neutral space. The same AF mesh then
+            # receives Customize+ once, for both clearance and export.
+            part, last = adapt(part, cfg["snapshot"], item)
+            if last is not None:
+                cfg["shoeLast"] = report["shoeLast"] = last
         live = part["weights"].any(0)
         part.update(weights=part["weights"][:, live], bones=part["bones"][live])
         cfg["ends"][slot] = str(folder / (slot + ".npz"))

@@ -50,7 +50,6 @@ def split(
     # Position-equivalent UV charts share the decision, not the UV value.
     t = z["t"]
     x = z["x"]
-    w = z["w"]
     points, weld = unique(x.round(6))
     edges = t[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2)
     first, rev = unique(np.sort(weld[edges], 1))
@@ -117,6 +116,13 @@ def split(
         socket = np.zeros(len(points), bool)
         socket[weld[z["slotVertex"]]] = True
         cut &= ~(socket[weld[a]] & socket[weld[c]])
+    return split_selected(z, edges, rev, cut, fraction=fraction, weld=weld, start=a,
+                          attached=attached if curved else None)
+
+
+def split_selected(z, edges, rev, cut, *, fraction=None, weld=None, start=None, attached=None):
+    """Emit a chosen set of physical edges in all of their material charts."""
+    x, t, w = z["x"], z["t"], z["w"]
     selected = cut[rev]
     if not selected.any():
         return z
@@ -130,7 +136,7 @@ def split(
         weights = pack(w[u].astype(float) + w[v])
     else:
         keys = rev[selected][k]
-        forward = weld[u] == weld[a[keys]]
+        forward = weld[u] == weld[start[keys]]
         left, right = np.where(forward, u, v), np.where(forward, v, u)
 
         def blend(field):
@@ -141,7 +147,7 @@ def split(
     inserted = blend(x)
     mid = np.full(len(edges), -1, int)
     mid[selected] = idx + len(x)
-    if curved:
+    if attached is not None:
         fixed = attached[rev[selected][k]]
         if not fixed.any():
             return z
