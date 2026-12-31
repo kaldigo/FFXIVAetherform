@@ -69,6 +69,83 @@ class ClearanceStep(unittest.TestCase):
             np.testing.assert_array_equal(unchanged["x"], x)
             self.assertEqual(meta["end"], 1)
 
+    def test_cut_fan_can_recover_without_moving_original_samples(self):
+        with patch.object(sys, "path", [str(HERE), *sys.path]), patch.dict(
+            sys.modules, scoring=SimpleNamespace(), race=SimpleNamespace(pbd={})
+        ):
+            correct = runpy.run_path(str(HERE / "unbend.py"))["correct"]
+            source = np.array([[0., 0., 0.], [12., 0., 0.], [0., 12., 0.]])
+            ref = dict(x=source, t=np.array([[0, 1, 2]]), active=np.ones(1, bool), names=["test"])
+            z = dict(x=np.vstack((source, [4., -0.3, 0.])), t=np.array([[0, 1, 3], [1, 2, 3], [2, 0, 3]]),
+                     parent=np.array([0]), source=np.zeros(3, int), active=np.ones(3, bool),
+                     sample=np.repeat(np.arange(3)[:, None], 3, 1), sw=np.tile([1., 0., 0.], (3, 1)))
+            moved, meta = correct(z, ref, np.arange(3), expand=True, wide=True)
+            np.testing.assert_array_equal(moved["x"][:3], source)
+            self.assertGreater(moved["x"][3, 1], 0.)
+            self.assertEqual((meta["start"], meta["end"], meta["remain"]), (1, 0, 0))
+
+    def test_protected_pressure_preserves_the_crossed_triangulation(self):
+        src = dict(x=np.eye(3), t=np.array([[0, 1, 2]]), active=np.array([True]),
+                   sample=np.arange(3)[:, None], sw=np.ones((3, 1)), outerLength=24.)
+        cuts = []
+
+        def split(g, *args, **kw):
+            cuts.append(g)
+            return g
+
+        def hits(faces):
+            return np.array([0]), np.array([0]), np.array([1.])
+
+        def unique(x):
+            return np.arange(len(x)), np.arange(len(x))
+
+        shell = SimpleNamespace(split=split, unique=unique, vd=SimpleNamespace(normals=lambda x: None))
+        with patch.dict(sys.modules, shell_fit=shell, material_barrier=SimpleNamespace(contacts=hits),
+                        continuous=SimpleNamespace(corners=None), fit=SimpleNamespace(pack=None),
+                        unbend=SimpleNamespace(dot=None, length=None)):
+            inflate = runpy.run_path(str(HERE / "warp_field.py"))["inflate"]
+            # With a crossed cell the entire patch must be immobile, even
+            # when no authored sample is pinned. No new edges may be cut.
+            self.assertIs(inflate(src, np.array([], int), src, preserve_contacts=True), src)
+            self.assertEqual(len(cuts), 0)
+            self.assertIs(inflate(src, np.arange(3), src), src)
+            self.assertEqual(len(cuts), 1)
+
+    def test_outer_pressure_uses_a_guard_only_after_a_cloth_rejection(self):
+        src = dict(x=np.eye(3), t=np.array([[0, 1, 2]]), active=np.array([True]),
+                   parent=np.array([0]), source=np.array([0]), metrics=[30., 40., 6., 0., 0.])
+        calls = []
+
+        def push(g, *args, preserve_contacts=False, **kw):
+            calls.append(preserve_contacts)
+            return dict(g, metrics=retry if preserve_contacts else trial)
+
+        def unchanged(g, *args, **kw):
+            return g, {}
+
+        policy = SimpleNamespace(
+            conditions=lambda g, *_: (np.asarray(g["metrics"]), None, np.zeros(1, bool)),
+            feasible=lambda a, b: (b[0] <= a[0]).all(),
+        )
+        with patch.dict(sys.modules, material_policy=policy, unbend=SimpleNamespace(correct=unchanged),
+                        source_surface=SimpleNamespace(exposed_zone=lambda *_: np.ones(3)),
+                        warp_field=SimpleNamespace(inflate=push)):
+            attempt = runpy.run_path(str(HERE / "retained_panel.py"))["attempt"]
+        sheet = SimpleNamespace(c=SimpleNamespace(stock=None), correct=unchanged)
+        for trial, retry, modes, accepted in [
+            ([0., 0., 5., 0., 0.], None, [False], True),
+            ([0., 0., 7., 0., 0.], [0., 0., 6., 0., 0.], [False, True], True),
+            ([0., 0., 7., 0., 0.], [0., 0., 6., 1., 0.], [False, True], False),
+            ([0., 0., 7., 1., 0.], None, [False], False),
+        ]:
+            calls.clear()
+            out, _, result = attempt(sheet, src, src, src, src, {"b": {}}, None, np.array([], int),
+                                     False, False, 42., 24., 10., 56., {}, finished=True)
+            self.assertEqual(calls, modes)
+            self.assertEqual(result["applied"], accepted)
+            self.assertEqual(out is not src, accepted)
+            self.assertNotIn("outerSupport", out)
+
     def test_reversed_patch_cannot_stop_a_distant_sheet(self):
         with patch.object(sys, "path", [str(HERE), *sys.path]):
             import orientation
@@ -305,6 +382,34 @@ class ShoeLast(unittest.TestCase):
         np.testing.assert_array_equal(outer, closed)
         np.testing.assert_array_equal(locked, cuff)
 
+    def test_separate_shank_can_cover_a_high_rear_rim_but_an_open_toe_cannot(self):
+        cuff = np.array([[[0., 100., 2.], [1., 100., 2.]]])
+        x = np.array([[0., 0., 0.], [0., 0., 100.]])
+        shell = np.array([[-5., 0., 0.], [5., 0., 0.], [5., 0., 90.], [-5., 0., 90.],
+                          [-5., 80., 0.], [5., 80., 0.], [5., 80., 25.], [-5., 80., 25.]])
+        t = [[0, 1, 2], [0, 2, 3]]
+        for i in range(4):
+            j = (i + 1) % 4
+            t.extend([[i, j, j + 4], [i, j + 4, i + 4]])
+        shank = np.array([[[-6., 79., 3.], [6., 79., 3.], [6., 130., 3.]]])
+        boot = np.vstack([shell[t], shank])
+        vd = SimpleNamespace(normals=lambda _: None, surface=lambda p, *_: (np.full(len(p), 6.),))
+        with patch.dict(sys.modules, v4_deformation=vd):
+            self.assertIsNotNone(footwear.enclosed(x, boot, cuff))
+            self.assertIsNone(footwear.enclosed(x, boot[:-1], cuff))
+            self.assertIsNone(footwear.enclosed(x, boot[1:], cuff))
+            boot[(boot[:, :, 1] == 80.) & (boot[:, :, 2] == 25.), 2] = 80.
+            self.assertIsNone(footwear.enclosed(x, boot, cuff))
+
+    def test_steep_last_leaves_socket_fixed(self):
+        stations = np.linspace(-90., 80., 24)
+        axis = np.column_stack((np.full(24, 80.), np.full(24, 110.)))
+        fixed = np.percentile(self.x[:, 1], 75)
+        y = footwear.follow_pitch(self.x, stations, stations * .8, axis, axis + [0., 3.], fixed)
+        locked = self.x[:, 1] >= fixed
+        np.testing.assert_array_equal(y[locked], self.x[locked])
+        self.assertGreater(np.max(abs(y[~locked] - self.x[~locked])), 1.)
+
     def test_closed_toe_with_shared_ankle(self):
         # One material's shared vertices have been rounded independently.
         self.shoe[self.skin, :, 2] += 0.002
@@ -440,6 +545,18 @@ class FittedMovement(unittest.TestCase):
         np.testing.assert_array_equal(out["w"].sum(1), 255)
         return out["w"][:, 1]
 
+    def test_open_knuckles_follow_the_hand_without_changing_capped_fingers(self):
+        # The non-hand branch also has two joints. Names below the wrist
+        # deliberately do not identify any particular finger.
+        rig = np.array(["j_te_l", "open", "end", "covered", "tip", "other", "aux"])
+        x = np.array([[0., 0., 0.], [21., 0., 0.], [0., 21., 0.]])
+        goal = np.eye(len(rig))[np.repeat([1, 3, 4, 6], 3)]
+        q = dict(body=dict(rigNames=rig, parents=np.array([-1, 0, 1, 0, 3, -1, 5]), names=rig),
+                 x=np.tile(x, (4, 1)), t=np.arange(12).reshape(-1, 3), goal=goal,
+                 free=np.ones(12, bool), dist=np.zeros(12))
+        q["dist"][2] = 10.
+        np.testing.assert_array_equal(self.solver.knuckle_contact(rig, q), [1., 1.] + [0.] * 10)
+
     def test_contact_and_release(self):
         self.assertEqual(self.panel(3.)[0], 255)
         self.assertEqual(self.panel(7.)[0], 0)
@@ -482,7 +599,7 @@ class SurfaceClearance(unittest.TestCase):
         self.fit.matrices = lambda out, *_: [None] * 6 + [np.zeros(len(out["t"]), bool)]
         self.fit.contacts = lambda _: (np.empty(0, int), np.empty(0, int), None)
 
-    def trial(self, length, count=1, locked=False, refine_seams=True):
+    def trial(self, length, count=1, locked=False, refine_seams=True, preserve_contacts=False):
         t = np.arange(3 * count).reshape(-1, 3)
         x = np.array([[0., 0., 0.], [length, 0., length / 5.], [length, 2., length / 5.]])
         x = np.vstack([x + [0., 10. * i, 0.] for i in range(count)])
@@ -494,7 +611,10 @@ class SurfaceClearance(unittest.TestCase):
         if locked:
             g["slotVertex"] = t.ravel()
         report = {}
-        result = self.fit.contour(g, {}, np.arange(count), h, b, [], report, refine_seams=refine_seams)
+        result = self.fit.contour(
+            g, {}, np.arange(count), h, b, [], report, refine_seams=refine_seams,
+            preserve_contacts=preserve_contacts,
+        )
         np.testing.assert_array_equal(result["x"][t[:, 0]], x[t[:, 0]])
         np.testing.assert_array_equal(result["w"][t[:, 0]], g["w"][t[:, 0]])
         return result
@@ -559,6 +679,35 @@ class SurfaceClearance(unittest.TestCase):
         np.testing.assert_allclose(out["x"][6:], [[2., 0., 0.], [2., 0., 0.]])
         np.testing.assert_allclose(out["uv"][6:], [[2., 0.], [22., 10.]])
         np.testing.assert_array_equal(np.bincount(out["source"]), [2, 2])
+
+    def test_only_a_contact_rejection_can_retry_and_clearance_remains_required(self):
+        g = np.array([1., 1., 4., 0., 0.])
+        policy = SimpleNamespace(conditions=lambda z, *_: (z, None, None),
+                                 feasible=lambda old, new: bool((new[0] <= old[0]).all()))
+        for cloth, skin, attempts, accepted in [
+            (4., 0., 1, True), (5., 0., 2, True), (5., 2., 2, False), (3., 2., 1, False),
+        ]:
+            modes = []
+
+            def trial(z, _ref, _pin, _h, _b, _routes, metrics, **opts):
+                keep = opts.get("preserve_contacts", False)
+                modes.append(keep)
+                metrics.update(shifted=0, retained=0, subdivided=2 if keep else 3)
+                return np.array([skin, 1., 4. if keep else cloth, 0., 0.])
+
+            with patch.dict(sys.modules, material_policy=policy), patch.object(self.fit, "contour", trial):
+                out = self.fit.apply(g, None, None, None, None, None, {})
+            self.assertEqual(modes, [False, True][:attempts])
+            self.assertEqual(out is not g, accepted)
+
+    def test_existing_contact_retains_its_cells_and_allows_a_distant_cut(self):
+        def contacts(_):
+            return np.array([0]), np.array([1]), None
+        self.fit.contacts = contacts
+        out = self.trial(24., count=3, preserve_contacts=True)
+        split = np.bincount(out["source"])
+        np.testing.assert_array_equal(split[:2], [1, 1])
+        self.assertGreater(split[2], 1)
 
     def test_three_local_withdrawals_keep_unaffected_curve(self):
         # Each removal exposes a different conflict. A three-iteration

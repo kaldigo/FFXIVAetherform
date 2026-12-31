@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='V5 fixes refit failures on layered garments, shared seams and armour with extra joints. It improves clearance on close-fitting bottoms and closed boots, keeps glove seams aligned, and respects the skin regions supplied by one-piece outfits.')
+                Changelog='V5 improves the fit of high heels and boots with separate ankle sections, helps fingerless gloves follow the knuckles, and fixes flipped faces near tight wrist seams. Existing cloth intersections are less likely to prevent shoulder and torso clearance repairs.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

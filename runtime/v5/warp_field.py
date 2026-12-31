@@ -89,7 +89,7 @@ def solve(z, h, r, pin, stiff=12.0, smoothing=9.0, tie=0.0, seams=False, bind_ra
 
 def inflate(
     q, pin, b, threshold=40.0, radius=28.0, margin=1.7, tie=0.0, adaptive=False, reference=None, paired=False,
-    *, ground=None,
+    *, ground=None, preserve_contacts=False,
 ):
     from shell_fit import split, vd
     from unbend import dot
@@ -102,7 +102,11 @@ def inflate(
         T = q["t"][q["active"]]
         if scoring.measure(q["x"][T], body, 0.5)[0] == 0.0:
             return q
-    for turn in range(3 if q.get("outerLength", 0.0) else 2):
+    # The protected retry reuses the finished topology. Splitting a
+    # crossed face can change its measured penetration even with every
+    # old vertex fixed, and invalidate an otherwise safe correction.
+    passes = 3 if q.get("outerLength", 0.0) else 2
+    for turn in range(0 if preserve_contacts else passes):
         trial = split(q, body, bn, np.inf if turn == 2 else threshold, 2.5, paired=paired)
         if trial is q:
             break
@@ -113,6 +117,14 @@ def inflate(
     T = inv[q["t"][q["active"]]]
     lock = np.zeros(n, bool)
     lock[inv[q["sample"][pin][q["sw"][pin] > 0.0000001]]] = True
+    if preserve_contacts:
+        # Keep an unrelated intersection at its original positions so
+        # pressure can spread to the rest of the exposed panel.
+        from material_barrier import contacts
+
+        left, right, _ = contacts(x[T])
+        affected = T[np.r_[left, right]]
+        lock[affected] = True
     if ground is not None:
         lock |= x[:, 1] < ground
     mobile = np.setdiff1d(np.unique(T), np.where(lock)[0])

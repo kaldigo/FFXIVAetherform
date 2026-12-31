@@ -45,7 +45,7 @@ def matrices(z, r, pin):
     return F, x, tri, v, a, scale, bad, fixed, alias
 
 
-def correct(z, r, pin, expand=False):
+def correct(z, r, pin, expand=False, *, wide=False):
     F, x, tri, v, area, scale, bad, fixed, alias = matrices(z, r, pin)
     if not np.any(bad):
         return z, {}
@@ -53,9 +53,13 @@ def correct(z, r, pin, expand=False):
     # Lock untouched regions and apply the constraints on every incident triangle.
     mobile = np.unique(F[tri[bad].ravel()].indices)
     mobile = mobile[~fixed[mobile]]
-    if expand and len(mobile):
-        # An inverted sliver can be wedged between two short, healthy cells.
-        # Include its adjacent ring rather than collapsing it against the edge.
+    # A skinny cut cell can be trapped between healthy neighbours.
+    # With the complete source cage locked, give its neighbours a ring
+    # of their own in which to distribute the change.
+    rings = 2 if wide else int(expand)
+    for _ in range(rings):
+        if not len(mobile):
+            return z, {}
         touched = np.diff(F[:, mobile].indptr) > 0
         extra = np.unique(F[tri[touched[tri].any(1)].ravel()].indices)
         mobile = extra[~fixed[extra]]
@@ -69,9 +73,9 @@ def correct(z, r, pin, expand=False):
     base = area[sel]
     maxLen = scale[sel]
     dir0 = v[sel]
-    # A healthy triangle should keep at least a quarter of its projected area.
+    # Target a quarter of the projected area, or a fifth for a trapped cut cell.
     # Express deficits as distances, so submillimetre cells do not dominate.
-    goal = base * 0.25
+    goal = base * (0.20 if wide else 0.25)
     problem = bad[sel]
     goal[base <= 0] = base[base <= 0]
     goal[problem] = np.minimum(0.08 * length(normal(p[problem])), 0.05 * maxLen[problem])
@@ -96,9 +100,10 @@ def correct(z, r, pin, expand=False):
         return 0.5 * energy, grad0 + (LT @ grad.reshape(-1, 3)).ravel()
 
     x0 = np.zeros(3 * len(mobile))
+    options = dict(maxiter=160 if wide else 60, maxcor=12 if wide else 6, ftol=1.0e-10)
     for a in [80.0, 2000.0, 100000.0] if expand else [80.0, 4000.0]:
         x0 = minimize(
-            cost, x0, args=(a,), method="L-BFGS-B", jac=True, options=dict(maxiter=60, maxcor=6, ftol=1.0e-10)
+            cost, x0, args=(a,), method="L-BFGS-B", jac=True, options=options
         ).x
     delta = np.zeros_like(x)
     delta[mobile] = x0.reshape(-1, 3)

@@ -309,9 +309,10 @@ def recover_inlay(result, cleared, r, pin, body, diagnostic=None):
         take = (bc.min(1) > -0.001) & (np.linalg.norm(points - result["x"][ids], axis=1) <= 4.0)
         for i, p in zip(ids[take], points[take]):
             x[alias == alias[i]] = result["x"][i] + 0.25 * (p - result["x"][i])
-    if np.array_equal(x, result["x"]):
-        return result
-    trial, _ = orient(dict(result, x=x), r, np.arange(len(result["sample"])), expand=True)
+    # Even with no unique UV seed, the cut corners can be redistributed
+    # geometrically. Hold every sampled address and check the final mesh
+    # against the unmodified sheet, including the effect of the seed.
+    trial, _ = orient(dict(result, x=x), r, np.arange(len(result["sample"])), expand=True, wide=True)
     if matrices(trial, r, pin)[6].any():
         return result
     if np.linalg.norm(trial["x"] - result["x"], axis=1).max() > 2.0:

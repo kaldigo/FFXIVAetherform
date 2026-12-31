@@ -314,6 +314,41 @@ def shared_hang(q, w, mask):
     return w
 
 
+def knuckle_contact(names, q):
+    """Carry the rim of a fingerless glove with the knuckle it covers."""
+    body, tri = q["body"], q["t"]
+    rig, parents = body["rigNames"], body["parents"]
+    support = set(body["names"])
+    free = q["free"] & (q["dist"] < 6.0)
+    a, b, c = q["x"][tri].transpose(1, 0, 2)
+    area = 0.5 * length(np.cross(b - a, c - a))
+    amount = np.zeros(len(free))
+    for palm, name in enumerate(rig):
+        if not name.startswith("j_te_"):
+            continue
+        for root in np.flatnonzero(parents == palm):
+            if rig[root] not in support:
+                continue
+            # A cap over the distal joint already has its own movement
+            # support. Use area, so subdividing the glove cannot change
+            # an open finger into a closed one.
+            branch = {root}
+            tip = set()
+            for j in range(len(rig)):
+                if parents[j] in branch:
+                    branch.add(j)
+                    if rig[j] in support:
+                        tip.discard(parents[j])
+                        tip.add(j)
+            if not tip:
+                continue
+            covered = q["goal"][:, np.isin(names, rig[list(tip)])].sum(1)
+            if area[((covered > 0.5) & free)[tri].sum(1) >= 2].sum() > 140.0:
+                continue
+            amount += q["goal"][:, np.isin(names, rig[list(branch)])].sum(1)
+    return ramp((amount - 0.03) / 0.6) * ramp((9.0 - q["dist"]) / 6.0)
+
+
 def resolve(z, q, slot, report, source=None):
     x, t, w = q["x"], q["t"], q["w"]
     move = q["free"] & (q["rigid"] < 0.01) & (q["extra"] < 0.1)
@@ -341,6 +376,10 @@ def resolve(z, q, slot, report, source=None):
         size = np.maximum(
             3.0, np.maximum(13.0 * sleeve, span * panel) * (0.45 + 0.55 * ramp(q["dist"] / 20.0))
         )
+    if slot == "_glv":
+        contact = knuckle_contact(z["names"], q) * move
+        report["knuckleContact"] = int((contact > 0.1).sum())
+        target = prior + contact[:, None] * (q["goal"] - prior)
     # Penalize a change in slope along the physical edges. A normal
     # gradient in support, e.g. down a sleeve, should cost nothing.
     A = tangent(x, t)
@@ -362,8 +401,10 @@ def resolve(z, q, slot, report, source=None):
         transition = 4.0 * p * (1.0 - p) * ramp((variation - 0.03) / 0.08)
         limit += 0.08 * transition
         amount[ids] *= 1.0 - 0.5 * transition
+    if slot == "_glv":
+        limit += 0.08 * contact[ids]
     scale = np.minimum(1.0, limit / variation.clip(0.0001))
-    new = prior.copy()
+    new = (target if slot == "_glv" else prior).copy()
     new[np.ix_(ids, used)] += inc * scale[:, None]
     links = pairs(q)
     if slot == "_top":

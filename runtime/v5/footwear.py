@@ -195,15 +195,23 @@ def enclosed(x, shoe, cuff):
     live = face == group
     rim = edges[(labels[edges[:, 0]] == group) & (count == 1)]
     fixed = cuff[:, :, 1].min()
-    # A low open rim without native skin does not establish a shoe last.
-    # The boot must enclose the complete socket, not just its lowest point.
-    if points[rim, 1].min(initial=np.inf) <= cuff[:, :, 1].max():
-        return
     outer = shoe[live]
     foot = outer[outer[:, :, 1].min(1) < fixed]
     span = np.ptp(x[:, 2])
-    if (not len(foot) or span < 1. or np.ptp(foot[:, :, 2]) < 0.85 * span
-            or outer[:, :, 1].max() < fixed):
+    if not len(foot) or span < 1. or fixed < 1.:
+        return
+    # A separate shank can overlap a short boot instead of sharing its
+    # ankle loop. Require coverage above the ankle, with all openings high
+    # and behind the forefoot. Never infer a closed last from an open toe.
+    if points[rim, 1].min(initial=np.inf) <= cuff[:, :, 1].max():
+        floor = foot[:, :, 1].min()
+        if (shoe[:, :, 1].max() <= cuff[:, :, 1].max()
+                or points[rim, 1].min() < floor + 0.75 * (fixed - floor)
+                or points[rim, 2].max() > x[:, 2].max() - span / 3.):
+            return
+    elif outer[:, :, 1].max() < fixed:
+        return
+    if np.ptp(foot[:, :, 2]) < 0.58 * span:
         return
     # Empty armour and a high heel are both closed. Only pose a foot
     # with sustained pressure over the front or rear third. A high heel
@@ -218,7 +226,27 @@ def enclosed(x, shoe, cuff):
     return outer, live, np.empty((0, 3, 3)), cuff
 
 
-def pose(x, t, shoe, skin):
+def follow_pitch(x, stations, target, center, axis, fixed):
+    """Move the whole section together when the natural toe points past a steep sole."""
+    local = x @ FRAME
+    u = local[:, 2]
+    # Fit the centreline, rather than pulling individual nail and toe
+    # vertices towards opposing walls at the sharp turn of the instep.
+    def spine(points):
+        smoothed = gaussian_filter1d(points, 3., axis=0, mode="nearest")
+        return np.column_stack([np.interp(u, stations, column) for column in smoothed.T])
+
+    span = np.ptp(stations)
+    phase = (u - stations[0]) / span
+    z = u + np.interp(u, stations, target - stations)
+    z -= 0.055 * span * ramp((phase - 0.40) / 0.55)
+    lateral = spine(axis) + 0.65 * (local[:, :2] - spine(center))
+    posed = np.c_[lateral, z] @ FRAME.T
+    blend = ramp((0.98 * fixed - x[:, 1]) / (0.53 * fixed))
+    return x + (posed - x) * blend[:, None]
+
+
+def pose(x, t, shoe, skin, *, pitch=None):
     foot = shell(x[t])
     if foot is None:
         return
@@ -260,6 +288,11 @@ def pose(x, t, shoe, skin):
         return
     center, radius, _ = src
     axis, wall, cover = dst
+    if not skin.any() and np.ptp(outer[:, :, 2]) < 0.85 * extent:
+        fixed = cuff[:, :, 1].min()
+        if pitch is not None:
+            pitch.append(True)
+        return follow_pitch(x, stations, target, center, axis, fixed), fixed
     covered = smooth(cover, 1.8, 3.5)
     forefoot = ramp((stations[:, None] - 16.) / 36.)
     # The exposed instep has no offset. Leave extra room inside closed
@@ -387,18 +420,19 @@ def adapt(part, source, item=None):
         return part, None
     y = x.copy()
     locked = np.ones(len(x), bool)
+    pitch = []
     for side in (-1, 1):
         ids = np.flatnonzero(x[:, 0] * side > 0)
         faces = t[(x[t, 0] * side > 0).all(1)]
         mask = (tri[:, :, 0] * side > 0).all(1)
         if not len(faces) or not mask.any():
             return part, None
-        result = pose(x[ids], np.searchsorted(ids, faces), tri[mask], skin[mask])
+        result = pose(x[ids], np.searchsorted(ids, faces), tri[mask], skin[mask], pitch=pitch)
         if result is None:
             return part, None
         y[ids], cuff = result
         locked[ids] = x[ids, 1] >= cuff
-    if not np.isfinite(y).all():
+    if not np.isfinite(y).all() or len(pitch) == 1:
         return part, None
     # A solid boot can have a narrow tip or a heel pillar. Use one gain
     # on both feet and back off if any skin or nail triangle would fold.
@@ -411,7 +445,7 @@ def adapt(part, source, item=None):
         blend = ramp((x[locked, 1].min() - x[:, 1]) / (.40 * length_z))
         reserve = np.max(y[:, 1] - x[:, 1]) * heel * blend
         reserve[locked] = 0.
-    for gain in (1.,) if skin.any() else (.8, .7, .6, .5, .4):
+    for gain in (1.,) if skin.any() or pitch else (.8, .7, .6, .5, .4):
         posed = y if gain == 1. else x + gain * (y - x)
         if gain < 1.:
             # A foot that needed substantial backoff cannot safely use

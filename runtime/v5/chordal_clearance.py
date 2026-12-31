@@ -23,7 +23,10 @@ def cell_edges(alias, registered, a, c):
     return np.isin(key(alias[a], alias[c]), key(cells, np.roll(cells, -1, axis=1)))
 
 
-def contour(g, ref, pin, h, b, routes, report, margin=1.0, *, residual=False, ground=None, refine_seams=True):
+def contour(
+    g, ref, pin, h, b, routes, report, margin=1.0, *,
+    residual=False, ground=None, refine_seams=True, preserve_contacts=False,
+):
     """Keep the original attachment positions, even at a two-sided UV seam."""
     x = g["x"]
     t = g["t"]
@@ -169,6 +172,14 @@ def contour(g, ref, pin, h, b, routes, report, margin=1.0, *, residual=False, gr
         if residual:
             ok &= (sg < 0.0) | (rise[ids] > 0)
         use[ids] = ok
+    if preserve_contacts and use.any():
+        # Cutting an edge adjacent to an existing cloth crossing can
+        # lengthen that crossing even after withdrawing the new vertex.
+        # Leave its fan intact so it cannot veto a distant seam repair.
+        left, right, _ = contacts(x[t[active]])
+        if len(left):
+            involved = group(t[active][np.r_[left, right]].ravel())
+            use &= ~(involved[a] | involved[c])
     if not use.any() and not orig.any():
         return g
 
@@ -243,6 +254,19 @@ def apply(g, ref, pin, h, b, routes, order, *, ground=None, refine_seams=True):
             if detail["applied"]:
                 order["curvedSpan"] = dict(report, applied=True)
                 return refined
-    ok = feasible(before, conditions(trial, ref, pin, b))
+    after = conditions(trial, ref, pin, b)
+    ok = feasible(before, after)
+    if not ok and after[0][2] > before[0][2] + 0.001 and before[0][2] > 0.0:
+        # Only reconsider a rejected cut. Protecting contacts by default
+        # also suppresses working clearance on close waistbands.
+        limited = {}
+        local = contour(
+            g, ref, pin, h, b, routes, limited, ground=ground,
+            refine_seams=refine_seams, preserve_contacts=True,
+        )
+        if local is not g and limited["subdivided"] < report["subdivided"]:
+            if feasible(before, conditions(local, ref, pin, b)):
+                order["curvedSpan"] = dict(limited, applied=True, preservedContacts=True)
+                return local
     order["curvedSpan"] = dict(report, applied=bool(ok))
     return trial if ok else g
