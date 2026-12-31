@@ -387,8 +387,8 @@ internal sealed partial class EquipRefits : IDisposable
     }
     private (string Shape,string Size) ShapeIdentity(ShapeRefit fit,string rig)
     {
-        string digest=Hash(string.Join("|","shape-v4",fit.Layout,RefitContent.Body(fit.Body),fit.Morph?.Revision,fit.BindingRace,fit.BindingSource==null?"":Path.GetFileName(fit.BindingSource),rig,gameVersion,runtime.Generation));
-        return (digest,"V4 "+fit.Layout+" "+digest[..16]);
+        string digest=Hash(string.Join("|",fit.Layout=="female"?"shape-v5":"shape-v4",fit.Layout,RefitContent.Body(fit.Body),fit.Morph?.Revision,fit.BindingRace,fit.BindingSource==null?"":Path.GetFileName(fit.BindingSource),rig,gameVersion,runtime.Generation));
+        return (digest,(fit.Layout=="female"?"V5 ":"V4 ")+fit.Layout+" "+digest[..16]);
     }
     internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected,BodyGeometryMorph? morph=null,ShapeRefit? selection=null)
     {
@@ -918,7 +918,7 @@ internal sealed partial class EquipRefits : IDisposable
             }
             if(selection.BindingSource!=null && selection.BindingRace!=201)
                 selection=selection with{BindingDeformer=pbd??ReadRig("chara/xls/boneDeformer/human.pbd")};
-            var worker=item.Runtime with{Selection=selection};
+            var worker=item.Runtime with{Selection=selection,ReadGame=Game};
             if(layerCache!=null)worker=worker with {SaveLayers=(profile,alternate)=>
             {
                 if(alternate!=null)Write(layerCache+".clearance.mdl",alternate);

@@ -85,8 +85,8 @@ public static class AnalyzedWriter
         Aether.IO.AtomicFile.WriteAllText(config.GetProperty("output").GetString()!,JsonSerializer.Serialize(result));
     }
     public sealed record Vertex(int Group,int NativeFace,double[] Bary,double[] PositionMm,double[] Normal,double[] Uv,int AfFace,double[] AfBary,double[] SourcePositionMm,double[] SourceBodyAnchorMm,int? RenderAfFace=null,double[]? RenderAfBary=null,bool WaistPin=false,bool FittingSkin=false,Dictionary<string,int>? ArmWeights=null);
-    public sealed record Face(int Id,int Submesh,bool Shaped,Vertex[] Corners);
-    public sealed record Draw(int Mesh,bool Skin,Face[] Faces);
+    public sealed record Face(int Id,int Submesh,bool Shaped,Vertex[] Corners) { public int Band {get;init;} = -1; }
+    public sealed record Draw(int Mesh,bool Skin,Face[] Faces) { public string? Coverage {get;init;} }
     public sealed record Job(string Source,string SourceSha256,string Output,string Report,string ChestOption,string LegOption,string[] LegOptions,
         Dictionary<string,string> Originals,Dictionary<string,string> Targets,Dictionary<int,double[]?[]> NativePositions,Dictionary<int,int[]> HeldNative,Draw[] Meshes,Dictionary<int,Dictionary<string,int>>? Movement=null);
 
@@ -167,7 +167,9 @@ public static class AnalyzedWriter
 
     public static object Write(string jobPath)
     {
-        var job=JsonSerializer.Deserialize<Job>(File.ReadAllBytes(jobPath),Json)??throw new InvalidDataException("Invalid native job");
+        bool generatedField=Path.GetExtension(jobPath)==".af5";
+        var job=generatedField ? PackedDraws.Read(jobPath,Json) :
+            JsonSerializer.Deserialize<Job>(File.ReadAllBytes(jobPath),Json)??throw new InvalidDataException("Invalid native job");
         byte[] original=File.ReadAllBytes(job.Source);
         var inputHashes=job.Originals.Values.Concat(job.Targets.Values).Append(job.Source).Distinct().ToDictionary(p=>p,p=>Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(p))));
         if(Convert.ToHexStringLower(SHA256.HashData(original))!=job.SourceSha256)throw new InvalidDataException("Native source changed");
@@ -238,6 +240,13 @@ public static class AnalyzedWriter
         }
         Dictionary<string,float> FinalWeights(Draw d,Vertex v,int capacity,Vector3 fitted,int[]? alternate=null,Vector3 sourceShift=default)
         {
+            if(generatedField && !d.Skin)
+            {
+                if (job.Movement==null || !job.Movement.TryGetValue(v.Group,out var generated) || generated.Count>capacity ||
+                    generated.Values.Sum()!=255 || generated.Values.Any(q=>q<=0))
+                    throw new InvalidDataException("Incomplete generated movement field");
+                return generated.ToDictionary(p=>p.Key,p=>p.Value/255f);
+            }
             var ids=alternate??indicesByMesh[d.Mesh].AsSpan(3*v.NativeFace,3).ToArray();
             if(v.ArmWeights is { } arm)
             {
@@ -307,6 +316,14 @@ public static class AnalyzedWriter
             for(int i=0;i<vanilla.BoneNames.Length;i++)
                 originalBounds.TryAdd(vanilla.BoneNames[i],vanilla.BoneBBoxes.AsSpan(32*i,32).ToArray());
         }
+        var requiredSkirt=perMesh.Values.SelectMany(x=>x).Where(k=>k.StartsWith("j_sk_",StringComparison.Ordinal)).ToHashSet();
+        foreach(var donor in job.Originals.Where(p=>p.Key.StartsWith("bounds-",StringComparison.Ordinal)))
+        {
+            var references=SecondSkinWriter.Parse(File.ReadAllBytes(donor.Value));
+            for(int i=0;i<references.BoneNames.Length;i++)
+                if(requiredSkirt.Contains(references.BoneNames[i]))
+                    originalBounds.TryAdd(references.BoneNames[i],references.BoneBBoxes.AsSpan(32*i,32).ToArray());
+        }
         byte[] rebound=converted;
         foreach(string slot in new[]{"_top","_dwn"})
         {
@@ -318,6 +335,8 @@ public static class AnalyzedWriter
             var required=perMesh.ToDictionary(p=>p.Key,p=>p.Value.Where(supplied.Contains).ToArray());
             rebound=SkinDrawBindings.Add(rebound,bodies[slot],material,required,job.Meshes.Where(d=>d.Skin).Select(d=>d.Mesh).ToHashSet(),originalBounds);
         }
+        var equipped=new EquippedSkin();
+        rebound=equipped.Prepare(rebound,job.Meshes);
         var meta=SecondSkinWriter.Parse(rebound);
         var rangeOrigins=new Dictionary<int,int[]>();
         var draws=new List<LodMeshWriter.Draw>();var emitted=new List<(int Mesh,int Face,Vertex Vertex,NativeSkinChart.Influence[] Weights)>();var outputPoints=new List<Vector3>();var margin=Vector3.Zero;var vertexCompaction=new List<object>();
@@ -401,7 +420,13 @@ public static class AnalyzedWriter
             var ranges=schedule.Select(domain=>(Domain:domain,Slot:domain-sub,
                 Faces:d.Faces.Where(f=>f.Submesh==domain).OrderByDescending(f=>f.Shaped).ToArray())).ToArray();
             int lastShape=Array.FindLastIndex(ranges.SelectMany(r=>r.Faces).ToArray(), f=>f.Shaped);
-            if(subcount>1 && 3L*lastShape+2>ushort.MaxValue)
+            if(d.Coverage!=null)
+            {
+                ranges=equipped.Split(d,ranges,sub,meta,rebound);
+                rangeOrigins[d.Mesh]=ranges.Select(r=>r.Domain-sub).ToArray();
+                subs=new (int,int)[ranges.Length];
+            }
+            else if(subcount>1 && 3L*lastShape+2>ushort.MaxValue)
             {
                 // Keep every triangle, but move the unshaped tails behind all
                 // shape references. Both spans inherit the same source mask.
@@ -474,12 +499,12 @@ public static class AnalyzedWriter
             ushort EncodedIndex(int id)=>checked((ushort)remap[id]);
             draws.Add(new(d.Mesh,vertexCount,result,indices.Select(EncodedIndex).ToArray(),subs,changes.ToDictionary(p=>p.Key,p=>p.Value.Select(v=>(v.Base,EncodedIndex(v.Replace))).ToArray()),decl,d.Skin?skinFormat!.Strides:new byte[]{(byte)strides[0],original[h+33],original[h+34],original[h+35]}));
         }
-        byte[] output=LodMeshWriter.Replace(LodMeshWriter.ExpandRanges(rebound,rangeOrigins),draws);
+        byte[] output=LodMeshWriter.Replace(equipped.Apply(LodMeshWriter.ExpandRanges(rebound,rangeOrigins)),draws);
         if(ModelLodTrimmer.LodCount(output)>1)output=ModelLodTrimmer.KeepLod0(output,out var refusal)??throw new InvalidDataException("Cannot emit fitted LOD0 alone: "+refusal);
         OrderSubmeshes(output);
         if(ModelPartReader.Read(output)==null)throw new InvalidDataException("Analyzed model failed native read-back");
         var check=SecondSkinWriter.Parse(output);
-        if(!check.AttrNames.SequenceEqual(source.AttrNames)||!check.Shapes.Keys.Order().SequenceEqual(source.Shapes.Keys.Order()))throw new InvalidDataException("Native attributes or shape names were lost");
+        if(!check.AttrNames.SequenceEqual(meta.AttrNames)||!check.AttrNames.Take(source.AttrNames.Length).SequenceEqual(source.AttrNames)||!check.Shapes.Keys.Order().SequenceEqual(source.Shapes.Keys.Order()))throw new InvalidDataException("Native attributes or shape names were lost");
         double positionError=0,normalError=0,skinUvError=0,skinColourError=0;int checkedCorners=0;
         foreach(var d in job.Meshes)
         {
@@ -517,7 +542,13 @@ public static class AnalyzedWriter
             count=owners.Length;
             if(count!=BitConverter.ToUInt16(output,newHeader+12))throw new InvalidDataException("Native submesh count changed");
             var submeshOrder=draws.Single(draw=>draw.Mesh==d.Mesh).Submeshes.Select((span,i)=>(span.First,span.Item2,i)).OrderBy(x=>x.First).ThenBy(x=>x.Item2).Select(x=>x.i).ToArray();
-            for(int i=0;i<count;i++)if(BitConverter.ToUInt32(original,source.SubmeshStart+16*(start+owners[submeshOrder[i]])+8)!=BitConverter.ToUInt32(output,check.SubmeshStart+16*(newStart+i)+8))throw new InvalidDataException("Native submesh attribute masks changed");
+            for(int i=0;i<count;i++)
+            {
+                int group=submeshOrder[i];
+                uint oldMask=BitConverter.ToUInt32(original,source.SubmeshStart+16*(start+owners[group])+8);
+                if(equipped.Expected(d.Mesh,group,oldMask)!=BitConverter.ToUInt32(output,check.SubmeshStart+16*(newStart+i)+8))
+                    throw new InvalidDataException("Native submesh attribute masks changed");
+            }
         }
         if(positionError>1.0||normalError>.025)throw new InvalidDataException("Native encoding exceeds the fitted geometry/frame error budget");
         var minimum=outputPoints.Aggregate(new Vector3(float.PositiveInfinity),Vector3.Min);var maximum=outputPoints.Aggregate(new Vector3(float.NegativeInfinity),Vector3.Max);
@@ -552,7 +583,7 @@ public static class AnalyzedWriter
         var snapshot=new{schema=1,modelToMm=1000,sourcePath=Path.GetFullPath(job.Output),sha256=hash,exportAuditOnly=true,
             levels=new[]{new{id=0,meshes=Enumerable.Range(check.Lod0MeshIndex,check.Lod0MeshCount).Select(MeshSnapshot)}},tables=new{Bones=check.BoneNames,Materials=check.MatNames,Attributes=check.AttrNames}};
         Aether.IO.AtomicFile.WriteAllText(Path.Combine(Path.GetDirectoryName(job.Report)!,"native-snapshot.json"),JsonSerializer.Serialize(snapshot,Json));
-        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,splitSubmeshOrigins=rangeOrigins,movementMethod="Final fitted vertices: reconstructed source positions, exact selected AF body addresses, preserved garment influences and shared packed contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
+        var report=new{status="analyzed-native-model",lodProfile="LOD0_ONLY",analyzedShapeVertices,legacyShapePositionFallback=false,submeshIndexRangesOrdered=true,splitSubmeshOrigins=rangeOrigins,movementMethod=generatedField?"V5 generated movement and AF surface supports":"Final fitted vertices: reconstructed source positions, exact selected AF body addresses, preserved garment influences and shared packed contact weights",sourceSha256=job.SourceSha256,outputSha256=hash,outputBytes=output.Length,inputHashes,shapes=check.Shapes.Keys.ToArray(),attributes=check.AttrNames,
             vertexCompaction,movementPacking=new{convertedGroups=job.Movement?.Count??0,finalVertexGroups=groups.Count,garmentInfluenceReducedGroups=movementPacking.Count(p=>p.Reduced),maximumGarmentMassError=movementPacking.Max(p=>p.MassError)},
             readback=new{checkedCorners,maximumPositionErrorMm=positionError,maximumNormalVectorError=normalError,maximumSkinUvChannelError=skinUvError,maximumSkinColourError=skinColourError,skinUvChannelsVerified=true,skinColoursVerified=true,weightsAndSubmeshMasksVerified=true},
             faceOrder=emitted.Chunk(3).Select(c=>new{mesh=c[0].Mesh,face=c[0].Face})};

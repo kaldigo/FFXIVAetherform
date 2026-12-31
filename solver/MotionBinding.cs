@@ -30,16 +30,8 @@ public static class MotionBinding
         var raw=MemoryMarshal.AsBytes(rig.Pose.AsSpan());
         int offset=data.AsSpan().IndexOf(raw);
         if(raw.Length==0||offset<0||data.AsSpan().LastIndexOf(raw)!=offset)throw new InvalidDataException("Ambiguous reference pose");
-        var delta=BodyGeometryMorph.PivotDeltas(edits);
         var pos=Positions(rig.Names.ToArray(),rig.Parents.ToArray(),rig.Pose);
-        var change=rig.Names.Select(n=>delta.GetValueOrDefault(n)).ToArray();
-        const float tolerance=.00005f;
-        for(int p=0;p<pos.Length;p++)
-        {
-            var group=Enumerable.Range(p+1,pos.Length-p-1).Where(i=>rig.Parents[i]==p&&Vector3.Distance(pos[p],pos[i])<tolerance).ToArray();
-            if(group.Length>=2&&group.Append(p).Count(i=>change[i].Length()<tolerance)*2>group.Length+1)
-                foreach(int i in group)change[i]=Vector3.Zero;
-        }
+        var change=PivotChanges(rig.Names.ToArray(),rig.Parents.ToArray(),pos,edits);
         var copy=(byte[])data.Clone();
         var dest=MemoryMarshal.Cast<byte,float>(copy.AsSpan(offset,raw.Length));
         var linear=new Matrix4x4[pos.Length];
@@ -60,6 +52,20 @@ public static class MotionBinding
             pos[i]+=change[i];
         }
         return (rig,pos,copy);
+    }
+
+    internal static Vector3[] PivotChanges(string[] names,int[] parents,Vector3[] pos,IReadOnlyDictionary<string,Matrix4x4> edits)
+    {
+        var delta=BodyGeometryMorph.PivotDeltas(edits);
+        var change=names.Select(n=>delta.GetValueOrDefault(n)).ToArray();
+        const float tolerance=.00005f;
+        for(int p=0;p<pos.Length;p++)
+        {
+            var group=Enumerable.Range(p+1,pos.Length-p-1).Where(i=>parents[i]==p&&Vector3.Distance(pos[p],pos[i])<tolerance).ToArray();
+            if(group.Length>=2&&group.Append(p).Count(i=>change[i].Length()<tolerance)*2>group.Length+1)
+                foreach(int i in group)change[i]=Vector3.Zero;
+        }
+        return change;
     }
 
     public static byte[] Apply(byte[] model,ShapeRefit selection,string slot,string job,

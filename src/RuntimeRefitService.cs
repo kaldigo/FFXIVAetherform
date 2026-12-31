@@ -7,12 +7,13 @@ using Dalamud.Plugin.Services;
 
 namespace Aetherform;
 
-// Every incoming source is inspected and analyzed. Only shared body assets persist.
+// All refit inputs are native captures. V5 can reuse content-addressed analysis.
 internal sealed class RuntimeRefitService : IDisposable
 {
     internal sealed record Entry(string Revision,string Python,string Backend,string[] PythonPaths,string Pipeline,string GeometryMethod="source-zones-neutral-1x")
     {
         internal Action<string,byte[]?>? SaveLayers {get;init;}
+        internal Func<string,byte[]>? ReadGame {get;init;}
         internal ShapeRefit? Selection {get;init;}
         internal Func<string,object[]>? CaptureIndexMaps { get; init; }
     }
@@ -77,11 +78,31 @@ internal sealed class RuntimeRefitService : IDisposable
     {
         bootstrap.Request(Path.GetFileNameWithoutExtension(gamePath),Hash(source));
         if(entry==null||entry.Pipeline.Length==0)throw new IOException("The new refit runtime is preparing or unavailable. Retry when it is ready; no old solver was used.");
+        byte[] Solve(bool material)=>GenerateCore(entry,gamePath,source,slot,race,originals,targets,legOptions,
+            deformer,skeleton,bindings,classification,log,chestOption,legOption,token,material);
+        if(entry.ReadGame!=null && MaterialRefit.Supports(entry.Selection,slot))
+        {
+            try { return Solve(true); }
+            catch(Exception ex) when(ex is not (OperationCanceledException or OutOfMemoryException))
+            {
+                token.ThrowIfCancellationRequested();
+                warning($"V5 could not fit {gamePath}. Retrying with V4. {ex.GetBaseException().Message}");
+            }
+        }
+        return Solve(false);
+    }
+
+    private byte[] GenerateCore(Entry entry,string gamePath,byte[] source,string slot,ushort race,
+        Dictionary<string,string> originals,Dictionary<string,string> targets,string[] legOptions,
+        byte[]? deformer,byte[]? skeleton,string bindings,GarmentClassification? classification,IPluginLog log,
+        string chestOption,string legOption,CancellationToken token,bool material)
+    {
         var selection=entry.Selection;
         byte[] Space(byte[] model,bool back)=>selection?.ConvertRace(model,race,deformer,skeleton,back)??RuntimeSource.RaceSpace(model,race,deformer,skeleton,back);
         var original=source;
         source=Space(source,false);
         string modelName=Path.GetFileNameWithoutExtension(gamePath);
+        string diagnosticName=material?modelName+".v5":modelName;
         string job=Path.Combine(config,"runtime-refit-jobs",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(job);
         try
         {
@@ -90,10 +111,11 @@ internal sealed class RuntimeRefitService : IDisposable
             var configuration=pipeline.RootElement.Deserialize<Dictionary<string,object>>()!;
             string snapshot=RuntimeSource.Inspect(input,Path.Combine(job,"incoming"));
             configuration["snapshot"]=snapshot;configuration["assets"]=Path.Combine(job,"incoming","materials");
-            if (entry.GeometryMethod == "ring-v4-adaptive" && entry.CaptureIndexMaps != null)
+            if (!material && entry.GeometryMethod == "ring-v4-adaptive" && entry.CaptureIndexMaps != null)
                 configuration["indexMaps"] = entry.CaptureIndexMaps(Path.Combine(job,"incoming","materials"));
             configuration["densityGroups"]=new[]{slot is "_dwn" or "_sho"?"legs":"top"};
-            configuration["nativeVisibilityStates"]=visibilityStates?.Invoke(gamePath,slot)??[];
+            var visibility=visibilityStates?.Invoke(gamePath,slot)??[];
+            configuration["nativeVisibilityStates"]=visibility;
             string nativeBodies=Path.Combine(job,"native-bodies.json");
             string inspect=Path.Combine(job,"inspect.json");Aether.IO.AtomicFile.WriteAllText(inspect,JsonSerializer.Serialize(new{targets,originals,legOptions,output=nativeBodies}));
             AnalyzedWriter.InspectBodies(inspect);
@@ -108,6 +130,11 @@ internal sealed class RuntimeRefitService : IDisposable
             else
             {
                 string worker=selection.Prepare(job,entry.Backend,snapshot,input,nativeBodies,original,originals,targets,configuration.GetValueOrDefault("indexMaps"));
+                if(material)
+                {
+                    worker=MaterialRefit.Prepare(job,selection,slot,race,visibility,entry.ReadGame!,Path.Combine(config,"v5-checkpoints"));
+                    start.WorkingDirectory=job;
+                }
                 foreach(string argument in new[]{"-I","-B","-u",worker,requestPath})start.ArgumentList.Add(argument);
             }
             start.Environment["PYTHONPATH"]=string.Join(Path.PathSeparator,entry.PythonPaths);start.Environment["OPENBLAS_NUM_THREADS"]="1";start.Environment["OMP_NUM_THREADS"]="1";
@@ -119,11 +146,13 @@ internal sealed class RuntimeRefitService : IDisposable
             process.WaitForExitAsync(token).GetAwaiter().GetResult();
             string transcript=stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult();token.ThrowIfCancellationRequested();
             string diagnostics=Path.Combine(config,"runtime-refit-diagnostics");Directory.CreateDirectory(diagnostics);
-            string diagnostic=Path.Combine(diagnostics,modelName+".log");
+            string diagnostic=Path.Combine(diagnostics,diagnosticName+".log");
             Aether.IO.AtomicFile.WriteAllText(diagnostic,transcript.Length>65536?transcript[^65536..]:transcript);
             if(process.ExitCode!=0)throw new IOException("Analyzed helper failed; see "+diagnostic);
             using var result=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","result.json")));var value=result.RootElement;
             if(value.GetProperty("status").GetString()=="failed")throw new InvalidDataException(value.TryGetProperty("error",out var error)?error.GetString():"Source analysis or refit failed");
+            if(material && value.GetProperty("status").GetString()!="native-export-payload")
+                throw new InvalidDataException("The material solver did not supply a native model");
             if(value.GetProperty("status").GetString()=="custom-lower")
             {
                 if(selection?.AnchorBundle==null || slot!="_dwn" || selection.Layout!="female" ||
@@ -134,25 +163,35 @@ internal sealed class RuntimeRefitService : IDisposable
             }
             if(value.GetProperty("status").GetString()=="native-export-payload")
             {
-                if(!value.TryGetProperty("geometryMethod",out var method)||method.GetString()!=entry.GeometryMethod)throw new InvalidDataException("Worker did not use the configured refit resolver.");
-                string payload=Path.GetFullPath(value.GetProperty("nativePayload").GetString()!);
-                if(!payload.StartsWith(Path.GetFullPath(job)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Native payload escaped its job folder");
-                token.ThrowIfCancellationRequested();AnalyzedWriter.Write(payload);token.ThrowIfCancellationRequested();
-                using var emitted=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","native","native-report.json")));var nativeReport=emitted.RootElement;
-                string modelPath=Path.Combine(job,"output","native","fit.mdl");byte[] bytes=File.ReadAllBytes(modelPath);
-                if(Hash(bytes)!=nativeReport.GetProperty("outputSha256").GetString()||Hash(source)!=nativeReport.GetProperty("sourceSha256").GetString()||!nativeReport.GetProperty("readback").GetProperty("weightsAndSubmeshMasksVerified").GetBoolean())throw new InvalidDataException("Native parent output failed verification");
-                token.ThrowIfCancellationRequested();
-                if(selection?.Layout=="female" && (slot is "_top" or "_dwn") && targets.TryGetValue("_dwn",out var lowerBody))
+                byte[] bytes;
+                if(material)
                 {
-                    try { bytes=SkirtMotion.Apply(bytes,modelPath,lowerBody,job,start,token); }
-                    catch(Exception ex) when(ex is not OperationCanceledException)
-                    { warning($"Skirt motion unavailable for {gamePath}: {ex.Message}"); }
+                    // The field is already generated on the baked rig. A second
+                    // V4 transfer here would discard the shared layer weights.
+                    bytes=MaterialRefit.Finish(job,slot,source,value,entry.ReadGame!,token);
                 }
-                if(selection is { Layout:"female", Morph:not null, BindingSource:not null } && slot is "_top" or "_dwn" or "_glv" or "_sho")
+                else
                 {
-                    try { bytes=MotionBinding.Apply(bytes,selection,slot,job,start,token); }
-                    catch(Exception ex) when(ex is not OperationCanceledException)
-                    { warning($"Motion binding unavailable for {gamePath}: {ex.Message}"); }
+                    if(!value.TryGetProperty("geometryMethod",out var method)||method.GetString()!=entry.GeometryMethod)throw new InvalidDataException("Worker did not use the configured refit resolver.");
+                    string payload=Path.GetFullPath(value.GetProperty("nativePayload").GetString()!);
+                    if(!payload.StartsWith(Path.GetFullPath(job)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Native payload escaped its job folder");
+                    token.ThrowIfCancellationRequested();AnalyzedWriter.Write(payload);token.ThrowIfCancellationRequested();
+                    using var emitted=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(job,"output","native","native-report.json")));var nativeReport=emitted.RootElement;
+                    string modelPath=Path.Combine(job,"output","native","fit.mdl");bytes=File.ReadAllBytes(modelPath);
+                    if(Hash(bytes)!=nativeReport.GetProperty("outputSha256").GetString()||Hash(source)!=nativeReport.GetProperty("sourceSha256").GetString()||!nativeReport.GetProperty("readback").GetProperty("weightsAndSubmeshMasksVerified").GetBoolean())throw new InvalidDataException("Native parent output failed verification");
+                    token.ThrowIfCancellationRequested();
+                    if(selection?.Layout=="female" && (slot is "_top" or "_dwn") && targets.TryGetValue("_dwn",out var lowerBody))
+                    {
+                        try { bytes=SkirtMotion.Apply(bytes,modelPath,lowerBody,job,start,token); }
+                        catch(Exception ex) when(ex is not OperationCanceledException)
+                        { warning($"Skirt motion unavailable for {gamePath}: {ex.Message}"); }
+                    }
+                    if(selection is { Layout:"female", Morph:not null, BindingSource:not null } && slot is "_top" or "_dwn" or "_glv" or "_sho")
+                    {
+                        try { bytes=MotionBinding.Apply(bytes,selection,slot,job,start,token); }
+                        catch(Exception ex) when(ex is not OperationCanceledException)
+                        { warning($"Motion binding unavailable for {gamePath}: {ex.Message}"); }
+                    }
                 }
                 if(entry.SaveLayers is {} save && selection!=null && slot is "_top" or "_dwn")
                 {
@@ -182,11 +221,13 @@ internal sealed class RuntimeRefitService : IDisposable
                 string folder=Path.Combine(config,"runtime-refit-diagnostics");Directory.CreateDirectory(folder);
                 string receipt=Path.Combine(job,"output","result.json");
                 string? worker=File.Exists(receipt)&&new FileInfo(receipt).Length<=65536?File.ReadAllText(receipt):null;
-                Aether.IO.AtomicFile.WriteAllText(Path.Combine(folder,modelName+".json"),JsonSerializer.Serialize(new{
+                Aether.IO.AtomicFile.WriteAllText(Path.Combine(folder,diagnosticName+".json"),JsonSerializer.Serialize(new{
                     gamePath,sourceSha256=Hash(source),runtimeRevision=entry.Revision,
-                    error=ex.GetBaseException().Message,workerResult=worker,oldSolverUsed=false}));
+                    error=ex.GetBaseException().Message,workerResult=worker,oldSolverUsed=false,
+                    attemptedResolver=material?MaterialRefit.Method:entry.GeometryMethod}));
             }
             catch(IOException){}catch(UnauthorizedAccessException){}
+            if(material)throw;
             throw new InvalidDataException($"New refit failed for {gamePath}: {ex.GetBaseException().Message}. No old solver was used.",ex);
         }
         finally

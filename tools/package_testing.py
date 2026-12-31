@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Improves skin clearance on close-fitting trim and corrects race conversion for secondary AF bones. Please check the Hempen Camise with bare legs and during movement. Include race and body settings in reports.')
+                Changelog='Introduces V5 automatic refits for female gear with movement-driven topology, shared layers and matched glove and boot joins. Male gear and custom anchors retain V4. If V5 cannot generate a fit, Aetherform retries with V4. Please include race, body settings and equipment in reports.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
@@ -45,6 +45,10 @@ def main():
         for name in ['Aetherform.dll','Aetherform.deps.json','AetherglassUI.dll','runtime-refit.json']:z.write(build/name,name)
     with ZipFile(archive) as z:
         verify_plugin_contents(z.namelist())
+        solver = z.read('Proteus.Refit.dll')
+        for component in ['fit_queries.dll', *(p.name for p in (root/'runtime/v5').glob('*.py'))]:
+            if ('Aetherform.v5.'+component).encode() not in solver:
+                raise ValueError('Missing embedded V5 component '+component)
         runtime = json.loads((root/'assets/refit-runtime-release.json').read_text(encoding='utf-8-sig'))
         if json.loads(z.read('runtime-refit.json')) != runtime:
             raise ValueError('Packaged runtime descriptor differs from the verified runtime release')

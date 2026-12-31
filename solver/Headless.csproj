@@ -53,8 +53,18 @@
     <Reference Include="XivLiveMesh" HintPath="../vendor/proteus/lib/XivLiveMesh.dll" />
     <Reference Include="Dalamud" HintPath="$(DalamudDir)/Dalamud.dll" Private="false"/>
   </ItemGroup>
-  <Target Name="FingerprintResolver" BeforeTargets="AssignTargetPaths">
+  <ItemGroup>
+    <V5Module Include="../runtime/v5/*.py" />
+    <V5Native Include="../runtime/v5/native/*.cpp;../runtime/v5/native/*.h;../runtime/v5/native/build.cmd" />
+    <EmbeddedResource Include="@(V5Module)" LogicalName="Aetherform.v5.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="BuildV5Queries" Inputs="@(V5Native)" Outputs="$(IntermediateOutputPath)v5/fit_queries.dll">
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\..\runtime\v5\native\build.cmd&quot; &quot;$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/$(IntermediateOutputPath)v5'))&quot;" />
+  </Target>
+  <Target Name="FingerprintResolver" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildV5Queries">
     <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)v5/fit_queries.dll" LogicalName="Aetherform.v5.fit_queries.dll" />
+      <ResolverInput Include="@(V5Module);@(V5Native)" />
       <ResolverInput Include="@(RuntimeModule)" />
       <ResolverInput Include="*.cs;skirt_samples.npz;CustomAnchors/*.npz;SkinRoutes/*.gz;WrapSizes/*.gz;*.map.gz;../runtime/shapes/*.py;../runtime/shapes/*.json;../assets/geometry-morph-rig.json;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll;../src/RefitIndexMaps.cs" />
     </ItemGroup>
