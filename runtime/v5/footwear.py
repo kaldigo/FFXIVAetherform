@@ -179,6 +179,15 @@ def radial(xy, center, row):
     return ray, angle, origin
 
 
+def heel_reserve(cavity, radius, cover):
+    # Reserve room only where the last would expand the heel near exposed
+    # skin. A fully enclosed sole needs its full depth to support the arch.
+    near_opening = ramp((1. - smooth(cover, 5., 9.)) / 0.12)
+    expansion = np.maximum(cavity - radius, 0.)
+    margin = np.minimum(2., 0.5 * radius) * ramp(expansion / 2.)
+    return near_opening * (expansion + margin)
+
+
 def pose(x, t, shoe, skin):
     foot = shell(x[t])
     last = shell(shoe, skin)
@@ -226,11 +235,9 @@ def pose(x, t, shoe, skin):
     cavity = np.maximum(wall - covered * 4. * (1. + 0.6 * forefoot), wall * 0.48)
     cavity *= 1. - 0.18 * forefoot * covered
     # Filling the heel counter can pull skin through its rim when the
-    # ankle bends. Keep the native foot radius where there is room and
-    # reserve up to 2 mm inside the covered heel. Taper out by midfoot.
+    # ankle bends. Taper the reserve out by midfoot.
     rear = ramp((0.5 - (stations[:, None] - start) / span) / 0.2)
-    heel = np.minimum(cavity, radius)
-    cavity -= covered * rear * (cavity - heel + np.minimum(2., 0.5 * heel))
+    cavity -= covered * rear * heel_reserve(cavity, radius, cover)
     local = x @ FRAME
     row = (local[:, 2] - start) / (stations[1] - stations[0])
     ray, angle, _ = radial(local[:, :2], center, row)

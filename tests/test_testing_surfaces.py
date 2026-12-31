@@ -132,6 +132,19 @@ class ShoeLast(unittest.TestCase):
         locked = self.x[:, 1] >= cuff
         np.testing.assert_array_equal(y[locked], self.x[locked])
 
+    def test_heel_reserve_preserves_the_sole_and_already_tight_sections(self):
+        # The exposed instep crosses the angular boundary at ray zero.
+        cover = np.ones((24, 128))
+        cover[:, :24] = 0.
+        radius = np.full_like(cover, 20.)
+        cavity = radius + 6.
+        cavity[:, 24:26] = [20., 19.]
+        reserve = footwear.heel_reserve(cavity, radius, cover)
+        np.testing.assert_array_equal(reserve[:, 24:26], 0.)
+        np.testing.assert_allclose(reserve[:, 76], 0., atol=1.e-10)
+        np.testing.assert_allclose(reserve[:, [26, -1]], 8.)
+        self.assertTrue(np.all((reserve >= 0.) & (reserve <= 8.)))
+
     def test_hidden_variant_cannot_close_a_toe(self):
         # Only the last two triangles belong to the optional toe cap.
         # The index offset starts in a shared buffer, not at zero.
