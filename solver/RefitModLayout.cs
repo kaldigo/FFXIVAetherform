@@ -41,7 +41,16 @@ public static partial class RefitModLayout
         var extras=new[]{"Hip Dips","Soft Butt"}.Where(active.Contains);
         return string.Join(" + ",new[]{Read(top)+" | "+Read(bottom)}.Concat(extras));
     }
-    internal static bool ShapeSize(string name)=>Regex.IsMatch(name,@"^V4 (female|standard|highlander) [a-f0-9]{16}$");
+    // Stable V4 retains labels containing the size separator when it rewrites a
+    // shared mod. Keep the V5 namespace distinct while allowing users to opt out.
+    public static string ShapePreset(string layout,string digest,bool useV5)
+    {
+        string label=(useV5?"V5 ":"V4 ")+layout+(useV5?" | ":" ")+digest[..16];
+        if(!ShapeSize(label))throw new InvalidDataException("Unsupported refit shape: "+layout);
+        return label;
+    }
+    // Also accept the original 0.5.0.0 preset when reading a pending request.
+    internal static bool ShapeSize(string name)=>Regex.IsMatch(name,@"\A(?:V4 (?:female|standard|highlander) |V5 female (?:\| )?)[a-f0-9]{16}\z");
     public static string SizeFromPreset(string preset)
     {
         if(ShapeSize(preset))return preset;

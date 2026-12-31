@@ -237,7 +237,7 @@ public sealed partial class Plugin
             var morphLabels=customiseChoices.ToDictionary(c=>c.Id,c=>c.Name);morphLabels["none"]="None";
             if(preset.Customise is {} savedMorph)morphLabels.TryAdd(savedMorph.SourceId,savedMorph.Name+" (saved)");
             controls.Add(new("customise:preset","Customise+ preset","Integrations","Choice",preset.Customise?.SourceId??"none",morphLabels.Keys.ToArray(),ChoiceLabels:morphLabels));
-            return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision+"|"+Layout(state)+"|"+shapes.Status,Status="Aetherform V4. "+shapes.Status,Settings=controls});
+            return JsonSerializer.Serialize(new{Revision=wardrobeRevision+"|"+NativeWardrobeRevision+"|"+Layout(state)+"|"+shapes.Status,Status="Aetherform. "+shapes.Status,Settings=controls});
         }
         catch(Exception ex){return JsonSerializer.Serialize(new{Status=ex.Message,Settings=Array.Empty<WardrobeControl>()});}
     }

@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Introduces V5 automatic refits for female gear with movement-driven topology, shared layers and matched glove and boot joins. Male gear and custom anchors retain V4. If V5 cannot generate a fit, Aetherform retries with V4. Please include race, body settings and equipment in reports.')
+                Changelog='Fixes automatic refits stopping with “A refit size needs both top and bottom labels” in 0.5.0.0. V5 body presets now select the correct saved fit. Existing V4 sizes remain available when switching back to stable.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

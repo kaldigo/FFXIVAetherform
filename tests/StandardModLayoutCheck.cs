@@ -19,17 +19,27 @@ internal static class StandardModLayoutCheck
         Check(RefitModLayout.Size("Small","Medium - A")==RefitModLayout.Size("Small","Medium - C"),"ABC creates duplicate size labels");
         Check(RefitModLayout.Choice("[AL] [AL] Open")=="[AL] Open","AL choice prefix is not idempotent");
         Check(RefitModLayout.Choice("  [AL] Open  ")=="[AL] Open","Leading whitespace duplicates AL prefix");
-        foreach(string layout in new[]{"female","standard","highlander"})
+        var bank=RefitModLayout.New("Shapes",Guid.NewGuid().ToString());
+        const string digest="0123456789abcdef";
+        string[] labels=["V4 female "+digest,"V4 standard "+digest,"V4 highlander "+digest,
+            "V5 female "+digest,"V5 female | "+digest];
+        Check(RefitModLayout.ShapePreset("female",digest,true)==labels[4],"V5 label must survive normalization by stable V4");
+        Check(RefitModLayout.ShapePreset("standard",digest,false)==labels[1],"Existing male key changed");
+        foreach(string label in labels)
         {
-            string label="V4 "+layout+" 0123456789abcdef";
             Check(RefitModLayout.SizeFromPreset(label)==label,"Shape lookup changed the generated key");
-            var bank=RefitModLayout.New("Shapes",Guid.NewGuid().ToString());
-            RefitModLayout.AddSize(bank,label,RefitModLayout.EmptyData(),"shape","revision");
-            RefitModLayout.NormalizeGenerated(bank);
-            Check(RefitModLayout.HasSize(bank,label,"shape","revision"),"Shape normalization lost a saved fit");
+            RefitModLayout.AddSize(bank,label,RefitModLayout.EmptyData(),label,"revision");
+        }
+        RefitModLayout.EnsureEmptySize(bank);
+        RefitModLayout.NormalizeGenerated(bank);
+        foreach(string label in labels)
+        {
+            Check(RefitModLayout.HasSize(bank,label,label,"revision"),"Shape normalization lost a saved fit");
             Check(!RefitModLayout.HasSize(bank,label,"other","revision"),"Reused another shape");
         }
-        Declines(()=>RefitModLayout.SizeFromPreset("V4 hr3 0123456789abcdef"),"Male Large is held");
+        foreach(string invalid in new[]{"V4 hr3 "+digest,"V5 hr3 "+digest,"V5 standard "+digest,"V5 female abc",
+            "V5 female "+digest+"x","V5 female | "+digest+"\n","V6 female "+digest,"Medium"})
+            Declines(()=>RefitModLayout.SizeFromPreset(invalid),"Unsupported or incomplete preset accepted: "+invalid);
         var modifiers=RefitModLayout.New("Modifier combinations",Guid.NewGuid().ToString());
         foreach(var active in new string[][]{[],["Hip Dips"],["Soft Butt"],["Hip Dips","Soft Butt"]})
             RefitModLayout.AddSize(modifiers,RefitModLayout.Size("Medium","Medium - B",active),RefitModLayout.EmptyData(),"shape",string.Join('/',active));
@@ -119,6 +129,15 @@ internal static class StandardModLayoutCheck
     }
     private static void NativeExample(string root,string model,string source)
     {
+        string mixed=Directory.CreateDirectory(Path.Combine(root,"native-shapes")).FullName;
+        RefitModLayout.Write(mixed,RefitModLayout.New("Shared shapes",Guid.NewGuid().ToString()));
+        foreach(string key in new[]{"V4 female 0123456789abcdef","V5 female | 0123456789abcdef","V4 female 0000000000000000"})
+        {
+            var size=RefitModLayout.SizeFromPreset(key);
+            Check(RefitModLayout.SaveVanilla(mixed,Game,Game,"_dwn","Aetherform",size,key,[],model,key,"version"),"Failed to publish "+key);
+            Check(!RefitModLayout.SaveVanilla(mixed,Game,Game,"_dwn","Aetherform",size,key,[],model,key,"version"),"Republished "+key);
+        }
+        Check(RefitModLayout.HasSize(Read(mixed),"V5 female | 0123456789abcdef","V5 female | 0123456789abcdef","version",mixed),"Lost V5 size after another V4 write");
         string folder=Path.Combine(root,"native-example");Directory.CreateDirectory(folder);
         var meta=RefitModLayout.New("No.2 Type B Leggings — Aetherform",Guid.NewGuid().ToString());
         RefitStorage.Stamp(meta,RefitStorage.Manual,"vanilla");meta["AetherformLayoutTestProvenance"]="retained";RefitModLayout.Write(folder,meta);

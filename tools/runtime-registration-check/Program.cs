@@ -28,6 +28,7 @@ try
         var entry=type.GetMethod("Get",flags)!.Invoke(service,[model+".mdl"])!;
         if((entry.GetType().GetProperty("Pipeline")!.GetValue(entry) as string)?.Length is not >0)throw new Exception("Incoming gear did not receive the generic runtime: "+model);
     }
+    RefitSizeCheck.Run(assembly,service,root);
     if(warnings.Count!=0)throw new Exception(string.Join("; ",warnings));
     Console.WriteLine("In-memory plugin selects the generic runtime for unseen models, races and slots without an index or per-gear analysis files.");
 }

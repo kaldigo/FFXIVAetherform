@@ -387,8 +387,9 @@ internal sealed partial class EquipRefits : IDisposable
     }
     private (string Shape,string Size) ShapeIdentity(ShapeRefit fit,string rig)
     {
-        string digest=Hash(string.Join("|",fit.Layout=="female"?"shape-v5":"shape-v4",fit.Layout,RefitContent.Body(fit.Body),fit.Morph?.Revision,fit.BindingRace,fit.BindingSource==null?"":Path.GetFileName(fit.BindingSource),rig,gameVersion,runtime.Generation));
-        return (digest,(fit.Layout=="female"?"V5 ":"V4 ")+fit.Layout+" "+digest[..16]);
+        bool useV5=fit.Layout=="female";
+        string digest=Hash(string.Join("|",useV5?"shape-v5":"shape-v4",fit.Layout,RefitContent.Body(fit.Body),fit.Morph?.Revision,fit.BindingRace,fit.BindingSource==null?"":Path.GetFileName(fit.BindingSource),rig,gameVersion,runtime.Generation));
+        return (digest,RefitModLayout.ShapePreset(fit.Layout,digest,useV5));
     }
     internal (string Shape,string Size) WardrobeShape(string root,string body,Guid collection,Dictionary<string,List<string>> selected,BodyGeometryMorph? morph=null,ShapeRefit? selection=null)
     {
@@ -812,7 +813,7 @@ internal sealed partial class EquipRefits : IDisposable
                     Write(output,fit.Model);
                     log.Information("[Aetherform] Standalone {Path}: {Option}",model.GamePath,fit.Option);
                     return fit.Model;
-                },token,meta=>variants.Append(meta,family.Directory,request.Custom),RefitModLayout.Size(request.ChestOption,request.LegOption,request.LegOptions));
+                },token,meta=>variants.Append(meta,family.Directory,request.Custom),RefitModLayout.SizeFromPreset(request.Preset));
                 exports.Add(new(directory,family,family.SourcePriority));
                 // Activate this complete mod on the main thread now. The next
                 // snapshot excludes it and starts the remaining source mods,
@@ -1074,7 +1075,7 @@ internal sealed partial class EquipRefits : IDisposable
         }
         var previousSettings=collectionSettings.GetValueOrDefault(directory).Options??export.Source.Settings;
         var settings=CustomFitOptions.Selections(generated,previousSettings,snapshot.Custom);
-        settings[RefitModLayout.Sizes]=[RefitModLayout.Size(snapshot.ChestOption,snapshot.LegOption,snapshot.LegOptions)];
+        settings[RefitModLayout.Sizes]=[RefitModLayout.SizeFromPreset(snapshot.Preset)];
         void Enabled(string mod,bool enabled)
         {
             Ok(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TrySetMod.V5")
