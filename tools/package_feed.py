@@ -20,7 +20,7 @@ url = f"{repo}/releases/download/{tag}/Aetherform.zip"
 manifest.update(AssemblyVersion=tag.removeprefix("v"),
                 IconUrl=f"https://raw.githubusercontent.com/kaldigo/FFXIVAetherform/{tag}/assets/icon.png",
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,
-                Changelog="Adds native tails and ears plus reusable shader/texture overlays with all fifteen JxT packs, colour presets and independent custom inks. Includes the Aetherloom-style overlay editor, shared Kitty/Wolfy palettes and the skin/body-hair material routing fix. Removes standalone Aethertuft/Aetherstripe linking and management; saved legacy keys cannot re-enable mods, and existing standalone mod states are preserved. Preserves native ordered Aetherloom overlay lists, disabled selections and remembered colours. Retains the validated refit runtime and body features. In-game visual confirmation remains separate from artifact and regression checks.")
+                Changelog="Promotes the tested V4 refitter and current female and male body shapes to stable. Includes Customize+ alignment, updated physics and movement, automatic gear refits with improved drape and clearance, matching glove and boot boundaries, and appearance fixes. Existing settings and integrations are retained.")
 package = out / "Aetherform.zip"
 with ZipFile(package, "w", ZIP_DEFLATED) as archive:
     add_solver(archive, root, build)
