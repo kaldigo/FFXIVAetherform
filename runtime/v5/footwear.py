@@ -182,7 +182,7 @@ def radial(xy, center, row):
 def heel_reserve(cavity, radius, cover):
     # Reserve room only where the last would expand the heel near exposed
     # skin. A fully enclosed sole needs its full depth to support the arch.
-    near_opening = ramp((1. - smooth(cover, 5., 9.)) / 0.12)
+    near_opening = ramp((1. - smooth(cover, 3., 6.)) / 0.1)
     expansion = np.maximum(cavity - radius, 0.)
     margin = np.minimum(2., 0.5 * radius) * ramp(expansion / 2.)
     return near_opening * (expansion + margin)

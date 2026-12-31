@@ -141,6 +141,8 @@ class ShoeLast(unittest.TestCase):
         cavity[:, 24:26] = [20., 19.]
         reserve = footwear.heel_reserve(cavity, radius, cover)
         np.testing.assert_array_equal(reserve[:, 24:26], 0.)
+        # Leave the rear panel alone an eighth of a turn from the lip.
+        self.assertLess(reserve[:, 40].max(), 0.05)
         np.testing.assert_allclose(reserve[:, 76], 0., atol=1.e-10)
         np.testing.assert_allclose(reserve[:, [26, -1]], 8.)
         self.assertTrue(np.all((reserve >= 0.) & (reserve <= 8.)))
