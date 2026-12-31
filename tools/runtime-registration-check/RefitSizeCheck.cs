@@ -21,7 +21,7 @@ internal static class RefitSizeCheck
         Set("classifications",Activator.CreateInstance(classifications,[Path.Combine(root,"config"),(Action<string>)(s=>throw new Exception(s))])!);
         var custom=type.GetField("customCurrent",Instance)!.FieldType.GetField("Empty",Static)!.GetValue(null)!;
         Set("customCurrent",custom);
-        foreach(string field in new[]{"collectionSettings","winningFamilySources","organizedRefitMods","layerFits","missingSizes"})
+        foreach(string field in new[]{"collectionSettings","winningFamilySources","organizedRefitMods","placements","layerFits","missingSizes"})
             Set(field,Activator.CreateInstance(type.GetField(field,Instance)!.FieldType)!);
         var ipc=(TestRefitIpc)DispatchProxy.Create(type.GetField("pi",Instance)!.FieldType,typeof(TestRefitIpc));
         Set("pi",ipc);
@@ -67,7 +67,31 @@ internal static class RefitSizeCheck
                         throw new Exception("Wrong activation or redraw for "+key);
                     if(Sync(digest,key)||redraws!=count)throw new Exception("Repeated refit selection was not a no-op");
                 }
-                Expect(shape,preset,size,1);
+                const string top="AF Vanilla Fit c0201e0001_top";
+                var topFolder=Path.Combine(root,top);
+                string manifest=Path.Combine(topFolder,"meta.json");
+                string asset="aetherform/clearance/held.mdl";
+                var topMeta=JsonNode.Parse(File.ReadAllBytes(manifest))!.AsObject();
+                Directory.CreateDirectory(Path.Combine(topFolder,"aetherform","clearance"));
+                var model=Path.Combine(topFolder,asset);
+                File.WriteAllBytes(model,[1,2,3]);
+                var hashes=new JsonObject{[asset]=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData([1,2,3]))};
+                ((JsonObject)Layout("SizeGroup",topMeta)!)["Options"]![0]!["AetherformAssetHashes"]=hashes;
+                Layout("Write",topFolder,topMeta);
+                var placements=type.GetField("placements",Instance)!.GetValue(fits)!;
+                using(var busy=new FileStream(model,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+                {
+                    Expect(shape,preset,size,1);
+                    if(ipc.Placed.ContainsKey(top)||ipc.Placed.Count!=3)throw new Exception("An unreadable model was placed or blocked other slots.");
+                    busy.WriteByte(99);
+                }
+                // Expire only the retry delay. The normal cached selection must
+                // perform a fresh scan without another reload or activation.
+                placements.GetType().GetMethod("Defer",Instance)!.Invoke(placements,[root,top,Environment.TickCount64-5000]);
+                if(Sync(shape,preset)||redraws!=1||ipc.Writes!=4||!ipc.Placed[top].StartsWith("Aetherform/Refits/",StringComparison.Ordinal))
+                    throw new Exception("An edited clearance file was not protected after release.");
+                if(Sync(shape,preset)||ipc.Placements!=4)throw new Exception("A completed placement was retried.");
+                Console.WriteLine("Busy clearance model activated once, then classified as manual on a cached poll with no redraw.");
                 var (other,key)=((string,string))type.GetMethod("ShapeIdentity",Instance)!.Invoke(fits,[fit,"other-rig"])!;
                 Expect(other,key,"No fit",2);
                 Expect(shape,preset,size,3);
@@ -83,7 +107,8 @@ internal static class RefitSizeCheck
 public class TestRefitIpc:DispatchProxy
 {
     public readonly Dictionary<string,string> Mods=[];
-    public int Writes;
+    public int Writes,Placements;
+    public readonly Dictionary<string,string> Placed=[];
     private TestRefitIpc? owner;
     private string? label;
     protected override object? Invoke(MethodInfo? method,object?[]? args)
@@ -98,7 +123,10 @@ public class TestRefitIpc:DispatchProxy
         switch(label)
         {
             case "Penumbra.GetModList":return state.Mods;
-            case "Penumbra.SetModPath.V5":return 0;
+            case "Penumbra.SetModPath.V5":
+                state.Placed[(string)args![0]!]=(string)args[2]!;
+                state.Placements++;
+                return 0;
             case "Penumbra.GetCurrentModSettingsWithTemp":
                 Dictionary<string,List<string>> options=new(){["Sizes"]=[state.Mods[(string)args![1]!]]};
                 (bool,int,Dictionary<string,List<string>>,bool,bool)? current=(true,0,options,false,false);

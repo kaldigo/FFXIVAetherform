@@ -32,6 +32,39 @@ try
         AtomicFile.WriteAllBytes(path,second);using var before=new MemoryStream();reader.CopyTo(before);
         Check(before.ToArray().SequenceEqual(first)&&File.ReadAllBytes(path).SequenceEqual(second),"Replacement corrupted an open reader or the new target.");
     }
+    var cannotRemove=new IOException("Unable to remove the file to be replaced.",unchecked((int)0x80070497));
+    Check(AtomicFile.Retryable(cannotRemove,path)&&!AtomicFile.Retryable(cannotRemove,path+".missing"),
+        "Windows error 1175 must retry only while a complete staged file remains.");
+    Check(!AtomicFile.Retryable(new IOException("Denied",unchecked((int)0x80070005)),path),"Access denial classified as contention.");
+    string settings=Path.Combine(root,"AF","aetherform-settings.json");
+    Check(AtomicFile.TryExchange(settings,first,out var previous)&&previous==null,"First preset publication failed.");
+    foreach(var share in new[]{FileShare.Read,FileShare.None})
+    {
+        using(var reader=new FileStream(settings,FileMode.Open,FileAccess.Read,share))
+        {
+            if(share==FileShare.Read)Check(AtomicFile.TryExchange(settings,first,out previous)&&previous!.SequenceEqual(first),"Identical settings should not require replacement.");
+            Check(!AtomicFile.TryExchange(settings,second,out previous)&&previous==null,"A locked preset was applied.");
+        }
+        Check(File.ReadAllBytes(settings).SequenceEqual(first),"A deferred apply damaged the old preset.");
+        Check(AtomicFile.TryExchange(settings,second,out previous)&&previous!.SequenceEqual(first),"Resumed preset lost its rollback bytes.");
+        AtomicFile.WriteAllBytes(settings,previous!);
+    }
+    using(var held=new ManualResetEventSlim())
+    using(var releaseWriter=new ManualResetEventSlim())
+    {
+        var publisher=Task.Run(()=>
+        {
+            using var mutex=new Mutex(false,AtomicFile.MutexName(settings));
+            mutex.WaitOne();
+            try{held.Set();releaseWriter.Wait(5000);}finally{mutex.ReleaseMutex();}
+        });
+        try
+        {
+            Check(held.Wait(3000)&&!AtomicFile.TryExchange(settings,second,out previous),"Preset apply failed to defer to an active publisher.");
+        }
+        finally{releaseWriter.Set();publisher.GetAwaiter().GetResult();}
+        Check(File.ReadAllBytes(settings).SequenceEqual(first),"A competing writer changed the active preset.");
+    }
     foreach(var share in new[]{FileShare.Read,FileShare.None})
     {
         var reader=new FileStream(path,FileMode.Open,FileAccess.Read,share);

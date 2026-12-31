@@ -47,7 +47,11 @@ public static class LayerOptions
         string hash=Convert.ToHexStringLower(SHA256.HashData(bytes));
         string file="aetherform/clearance/"+hash+".mdl";
         Directory.CreateDirectory(Path.Combine(folder,"aetherform","clearance"));
-        Aether.IO.AtomicFile.WriteAllBytes(Path.Combine(folder,file),bytes);
+        // The name is derived from the bytes. Leave a prior publication
+        // alone, including an in-use or hand-edited copy. Placement checks
+        // the actual hash before classifying the mod.
+        string target=Path.Combine(folder,file);
+        if(!File.Exists(target))Aether.IO.AtomicFile.Write(target,stream=>stream.Write(bytes),overwrite:false);
         var option=row.DeepClone().AsObject();
         option.Remove(Profile);
         option["Name"]=name;

@@ -32,7 +32,7 @@ public static class StandardStandalonePublisher
             if(Canon(previous)!=Canon(settings))throw new IOException("The source configuration changed; existing size fits were preserved");
             if(RefitModLayout.HasSize(meta,size,shape,revision,destination))return;
             if(replacing?["AetherformAssetHashes"] is JsonObject oldHashes)foreach(var row in oldHashes)
-                if(File.Exists(Path.Combine(destination,row.Key))&&Hash(File.ReadAllBytes(Path.Combine(destination,row.Key)))!=row.Value!.GetValue<string>())
+                if(RefitStorage.AssetChanged(destination,row.Key,row.Value!.GetValue<string>()))
                     throw new IOException("An existing refit asset was manually edited; it was preserved");
         }
         else meta=RefitModLayout.New((sourceMeta["Name"]?.GetValue<string>()??Path.GetFileName(source))+" — Aetherform",StandaloneRefit.Identity(Path.GetFileName(destination)).ToString());

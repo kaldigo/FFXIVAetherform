@@ -9,10 +9,15 @@ internal static class ManagedBody
 {
     internal const string FileName="aetherform-settings.json";
     internal static bool IsManaged(JsonObject meta)=>meta["AetherformManaged"]?.GetValue<int>()==1||meta["Groups"] is JsonArray{Count:0};
-    internal static string CataloguePath(string directory)=>IsManaged(JsonNode.Parse(File.ReadAllBytes(Path.Combine(directory,"meta.json")))!.AsObject())?Path.Combine(directory,FileName):Path.Combine(directory,"meta.json");
+    internal static string CataloguePath(string directory)=>IsManaged(ReadJson(Path.Combine(directory,"meta.json")))?Path.Combine(directory,FileName):Path.Combine(directory,"meta.json");
+    internal static JsonObject ReadJson(string path)
+    {
+        using var input=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
+        return JsonNode.Parse(input)!.AsObject();
+    }
     internal static JsonObject ReadCatalogue(string directory)
     {
-        string path=CataloguePath(directory);var value=JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        string path=CataloguePath(directory);var value=ReadJson(path);
         return path.EndsWith(FileName,StringComparison.Ordinal)?value["Catalogue"]!.AsObject():Clean(value);
     }
     internal static JsonObject Clean(JsonObject meta)
@@ -25,10 +30,8 @@ internal static class ManagedBody
     {
         ["Schema"]=1,["BodyVersion"]=catalogue["Version"]?.DeepClone(),["Catalogue"]=Clean(catalogue),["Presets"]=JsonSerializer.SerializeToNode(book)
     };
-    internal static void Write(string path,JsonObject value)
-    {
-        Aether.IO.AtomicFile.WriteAllText(path,value.ToJsonString(new(){WriteIndented=true}),new UTF8Encoding(false));
-    }
+    internal static byte[] Encode(JsonObject value)=>Encoding.UTF8.GetBytes(value.ToJsonString(new(){WriteIndented=true}));
+    internal static void Write(string path,JsonObject value)=>Aether.IO.AtomicFile.WriteAllBytes(path,Encode(value));
     internal sealed record Resolved(JsonObject Data)
     {
         internal Dictionary<string,string> Paths(string directory)

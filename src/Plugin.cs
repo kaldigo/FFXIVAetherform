@@ -199,8 +199,18 @@ public sealed partial class Plugin : IDalamudPlugin
                     status="Body imported. Restoring missing body options…";
                 }
             }
-            bodyNeedsUpdate = body != null && (missingCatalogue||!BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version) ||
-                installedBodyVersion == bodyRelease.Version && (!BodySetup.RequiredSlots(CachedCatalogue(Path.Combine(root,body))) || !NailExtension.IsPresent(CachedCatalogue(Path.Combine(root,body)))));
+            try
+            {
+                bodyNeedsUpdate = body != null && (missingCatalogue||!BodySetup.IsCurrentVersion(installedBodyVersion,bodyRelease.Version) ||
+                    installedBodyVersion == bodyRelease.Version && (!BodySetup.RequiredSlots(CachedCatalogue(Path.Combine(root,body))) || !NailExtension.IsPresent(CachedCatalogue(Path.Combine(root,body)))));
+            }
+            catch(IOException ex)when(waitingForSettings&&Aether.IO.AtomicFile.IsSharingViolation(ex))
+            {
+                // A locked catalogue can prevent this poll reaching ResumePreset.
+                if(Environment.TickCount64>stageDeadline)ResumePreset();
+                nextPoll=Environment.TickCount64+500;
+                return;
+            }
             if (bodyUpdate != null)
             {
                 var completed = bodyUpdate; bodyUpdate = null;

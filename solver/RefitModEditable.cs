@@ -66,7 +66,7 @@ public static partial class RefitModLayout
         if(HasSize(meta,size,shape,revision,folder))return normalized;
         var old=SizeGroup(meta)["Options"]!.AsArray().OfType<JsonObject>().FirstOrDefault(o=>o["Name"]?.GetValue<string>()==size);
         if(old?["AetherformAssetHashes"] is JsonObject hashes)foreach(var file in hashes)
-            if(File.Exists(Path.Combine(folder,file.Key))&&Hash(File.ReadAllBytes(Path.Combine(folder,file.Key)))!=file.Value!.GetValue<string>())
+            if(RefitStorage.AssetChanged(folder,file.Key,file.Value!.GetValue<string>()))
                 throw new IOException("The existing size contains a manually edited asset; it was preserved");
         if(old==null&&RealSizes(meta)>0&&meta["Groups"]!.AsArray().OfType<JsonObject>().Where(g=>g["Name"]?.GetValue<string>()!=Sizes)
             .Any(ModelChoices))
@@ -86,7 +86,7 @@ public static partial class RefitModLayout
         var option=SizeGroup(meta)["Options"]!.AsArray().OfType<JsonObject>().Single(o=>o["Name"]?.GetValue<string>()==size);
         option["AetherformShape"]=shape;option["AetherformRevision"]=revision;
         SizeGroup(meta)["DefaultSettings"]=SizeGroup(meta)["Options"]!.AsArray().IndexOf(option);
-        option["AetherformAssetHashes"]=new JsonObject(option["Files"]!.AsObject().Select(f=>f.Value!.GetValue<string>()).Distinct(StringComparer.OrdinalIgnoreCase).Select(file=>new KeyValuePair<string,JsonNode?>(file,JsonValue.Create(Hash(File.ReadAllBytes(Path.Combine(folder,file)))))));
+        option["AetherformAssetHashes"]=new JsonObject(option["Files"]!.AsObject().Select(f=>f.Value!.GetValue<string>()).Distinct(StringComparer.OrdinalIgnoreCase).Select(file=>new KeyValuePair<string,JsonNode?>(file,JsonValue.Create(Aether.IO.AtomicFile.Hash(Path.Combine(folder,file))))));
         Write(folder,meta);MigrateRecord(folder,meta);return true;
     }
     public static bool SaveCustom(string folder,string gamePath,IReadOnlyList<CustomFitOptions.VanillaVariant> variants)

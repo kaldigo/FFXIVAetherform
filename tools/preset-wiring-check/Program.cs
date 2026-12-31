@@ -263,7 +263,35 @@ try
         new[]{a,b}.All(id=>state.Paths[id]["chara/equipment/e0000/model/c0201e0000_top.mdl"].EndsWith("large.mdl")),
         "Recovery failure interrupted rollback or replaced the primary exception.");
     Call(plugin,"DiscardPreset");Check(Get(Editing(),"Shapes") is Dictionary<string,string> restored&&restored["shape:f:breast:size"]=="L","Discard kept rejected edits.");
-    var editedBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;ResetCalls();Apply();
+    var editedBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;ResetCalls();
+    string settingsFile=Path.Combine(directory,"aetherform-settings.json");
+    bool PendingSettings()=>(bool)T("Plugin").GetField("waitingForSettings",flags)!.GetValue(plugin)!;
+    using(var reader=new FileStream(settingsFile,FileMode.Open,FileAccess.Read,FileShare.Read))
+    {
+        Check(Call(plugin,"ApplyPresets")!.ToString()=="Preparing"&&PendingSettings(),"A locked preset was not deferred.");
+        Call(plugin,"ResumePreset");
+        Check(PendingSettings()&&state.Mods[(a,"AF")].Enabled&&Count("physics-remove")==0&&Count("redraw")==0&&
+            JsonSerializer.Serialize(Get(profiles,"Presets"))==beforeBook&&File.ReadAllBytes(settingsFile).SequenceEqual(beforeRecord),
+            "A retry leaked a partial collection change.");
+        Field(plugin,"stageDeadline",Environment.TickCount64-1);
+        Call(plugin,"ResumePreset");
+        Check(!PendingSettings()&&(int)Get(plugin,"Changes")>0&&state.Mods[(a,"AF")].Enabled,"Settings timeout lost the draft or committed its changes.");
+        Check(Call(plugin,"ApplyPresets")!.ToString()=="Preparing"&&PendingSettings(),"Retry after timeout failed.");
+        ((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=presetId;
+        Call(plugin,"ResumePreset");
+        Check(!PendingSettings()&&state.Mods[(a,"AF")].Enabled,"An obsolete staged edit survived a draft change.");
+        ((Dictionary<Guid,Guid?>)Get(editedBook,"Assignments"))[a]=null;
+        Check(Call(plugin,"ApplyPresets")!.ToString()=="Preparing"&&PendingSettings(),"New draft did not wait for settings.");
+    }
+    Field(plugin,"cachedCatalogue",null);
+    using(var exclusive=new FileStream(settingsFile,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+    {
+        Call(plugin,"ResumePreset");
+        Check(PendingSettings()&&state.Mods[(a,"AF")].Enabled,"An exclusive writer broke a cold catalogue retry.");
+    }
+    Call(plugin,"ResumePreset");Drain();
+    Check(!PendingSettings()&&(int)Get(plugin,"Changes")==0&&!File.ReadAllBytes(settingsFile).SequenceEqual(beforeRecord),"Deferred preset did not publish after unlock.");
+    Console.WriteLine("Settings lock held across Apply and retry, timeout retained the draft, superseded changes cancelled, unlock committed once.");
     Check(!state.Mods[(a,"AF")].Enabled&&state.Mods[(b,"AF")].Enabled&&Count("physics-remove")==1&&((HashSet<Guid>)Get(profiles,"RefitDisabled")).Contains(a),"Disabled collection did not stop its body, physics and refits independently.");
     Check(File.ReadAllBytes(Path.Combine(directory,"finger.mtrl")).SequenceEqual(material),"Apply changed a source material.");
     var switchBook=T("Plugin").GetField("editBook",flags)!.GetValue(plugin)!;

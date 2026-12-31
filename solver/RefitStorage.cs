@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using System.Security.Cryptography;
+using Aether.IO;
 
 namespace Aetherform.Geometry;
 
@@ -42,6 +42,21 @@ public static class RefitStorage
         meta["AetherformFitKind"]=fitKind;meta["AetherformSourceBody"]=topology;
         return changed;
     }
+    internal static bool AssetChanged(string folder,string file,string expected)
+    {
+        try{return !AtomicFile.Hash(Path.Combine(folder,file)).Equals(expected,StringComparison.OrdinalIgnoreCase);}
+        catch(FileNotFoundException){return false;}
+        catch(DirectoryNotFoundException){return false;}
+    }
+
+    // An active writer is neither proof of a manual edit nor permission to
+    // stamp a disposable fit. Defer folder placement until the scan succeeds.
+    public static bool TryHasManualEdits(JsonObject meta,string folder,out bool edited)
+    {
+        try{edited=HasManualEdits(meta,folder);return true;}
+        catch(IOException ex)when(AtomicFile.IsSharingViolation(ex)){edited=false;return false;}
+    }
+
     public static bool HasManualEdits(JsonObject meta,string folder)
     {
         if(meta["Groups"] is not JsonArray groups)return false;
@@ -49,7 +64,8 @@ public static class RefitStorage
             .SelectMany(g=>g["Options"]!.AsArray().OfType<JsonObject>())
             .Where(o=>o["AetherformAssetHashes"] is JsonObject)
             .SelectMany(o=>o["AetherformAssetHashes"]!.AsObject())
-            .Any(p=>File.Exists(Path.Combine(folder,p.Key)) &&
-                Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(folder,p.Key))))!=p.Value!.GetValue<string>());
+            .Select(p=>(File:p.Key,Hash:p.Value!.GetValue<string>()))
+            .Distinct()
+            .Any(p=>AssetChanged(folder,p.File,p.Hash));
     }
 }

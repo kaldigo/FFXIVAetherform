@@ -55,7 +55,7 @@ public sealed partial class Plugin
         var path=descriptor.Catalogue;
         var stamp=File.GetLastWriteTimeUtc(path);
         if(cachedCatalogue is {} prior && prior.Path==path && prior.Stamp==stamp)return prior.Data;
-        var data=descriptor.Managed?JsonNode.Parse(File.ReadAllBytes(path))!["Catalogue"]!.AsObject():ManagedBody.Clean(descriptor.Metadata);
+        var data=descriptor.Managed?ManagedBody.ReadJson(path)["Catalogue"]!.AsObject():ManagedBody.Clean(descriptor.Metadata);
         cachedCatalogue=(path,stamp,data);
         return data;
     }

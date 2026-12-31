@@ -68,6 +68,7 @@ internal sealed partial class EquipRefits : IDisposable
     private string committed = "";
     private readonly HashSet<Guid> migrated = [];
     private readonly HashSet<string> organizedRefitMods = [];
+    private readonly RefitPlacements placements=new();
     public string Status { get; private set; } = "";
     private readonly RefitQueue queue = new();
     internal RefitQueue.View Queue => queue.Snapshot;
@@ -445,6 +446,10 @@ internal sealed partial class EquipRefits : IDisposable
         string key=root+"|"+collection+"|"+shape+"|"+priority+"|"+classifications.Generation+"|"+runtime.Generation;
         bool changed=false;
         var mods=pi.GetIpcSubscriber<Dictionary<string,string>>("Penumbra.GetModList").InvokeFunc();
+        // A busy model only defers organisation. Retry even if the selected
+        // size and the collection key below have not changed.
+        foreach(var directory in placements.Due(root,mods,Environment.TickCount64))
+            PlaceRefit(root,directory,"vanilla");
         foreach(string directory in mods.Keys.Where(d=>d.StartsWith(StandaloneRefit.Prefix,StringComparison.Ordinal) ||
             d.StartsWith("AF Family Fit ",StringComparison.Ordinal)))
         {
@@ -1122,9 +1127,12 @@ internal sealed partial class EquipRefits : IDisposable
         string folder=Path.Combine(root,directory),key=folder+"|"+customCurrent.CatalogRevision;
         // Reload can recreate Penumbra's tree entry at its root. A successful
         // placement before regeneration does not establish its current path.
-        if(!force&&organizedRefitMods.Contains(key))return;
+        if(!force&&(organizedRefitMods.Contains(key)||placements.Waiting(folder)))return;
         string path=Path.Combine(folder,"meta.json");
-        var meta=JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
+        if(!File.Exists(path))return;
+        var meta=ManagedBody.ReadJson(path);
+        if(sourceKind=="vanilla"&&(!Guid.TryParse(meta["Identifier"]?.GetValue<string>(),out var id)||
+            id!=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(directory)).AsSpan(0,16))))return;
         string fitKind=RefitStorage.Automatic,sourceBody=meta["AetherformSourceBody"]?.GetValue<string>()??RefitStorage.Topology(sourceKind);
         string leaf=directory;
         void ReadRecipe(CustomFitRecipe? recipe)
@@ -1148,7 +1156,18 @@ internal sealed partial class EquipRefits : IDisposable
                     if(customCurrent.Bundles.Any(b=>b.Recipe.GamePath==file.Key && b.Recipe.SourceKind=="family") && File.Exists(file.Value))
                         ReadRecipe(customCurrent.Match(file.Key,"family",File.ReadAllBytes(file.Value))?.Recipe);
         }
-        if(RefitStorage.HasManualEdits(meta,folder))fitKind=RefitStorage.Manual;
+        if(fitKind!=RefitStorage.Manual&&meta["AetherformFitKind"]?.GetValue<string>()!=RefitStorage.Manual)
+        {
+            if(!RefitStorage.TryHasManualEdits(meta,folder,out var edited))
+            {
+                organizedRefitMods.Remove(key);
+                // Family mods already pass through placement every poll.
+                if(sourceKind=="vanilla")placements.Defer(root,directory,Environment.TickCount64);
+                return;
+            }
+            if(edited)fitKind=RefitStorage.Manual;
+        }
+        placements.Complete(folder);
         if(RefitStorage.Stamp(meta,fitKind,sourceKind,sourceBody))Write(path,JsonSerializer.SerializeToUtf8Bytes(meta,new JsonSerializerOptions{WriteIndented=true}));
         string destination=RefitStorage.Folder(meta["AetherformFitKind"]!.GetValue<string>(),sourceKind,meta["AetherformSourceBody"]!.GetValue<string>());
         Ok(pi.GetIpcSubscriber<string,string,string,int>("Penumbra.SetModPath.V5")

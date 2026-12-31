@@ -70,17 +70,33 @@ public sealed partial class Plugin
     private void CancelStage()
     {
         if(stagedPreset!=null)preparingBodies.ExceptWith(stagedPreset.Assignments.Keys);
-        stagedPreset=null;stageDeadline=0;beforeStage.Clear();switchAfterApply=null;
+        stagedPreset=null;stageDeadline=0;waitingForSettings=false;beforeStage.Clear();switchAfterApply=null;
     }
     private Guid? switchAfterApply;
     private enum ApplyResult { Blocked, Preparing, Applied }
     private PresetBook? stagedPreset;
     private readonly Dictionary<Guid,PreparedBody> beforeStage=[];
     private long stageDeadline;
+    private bool waitingForSettings;
+    private ApplyResult WaitForSettings()
+    {
+        if(!waitingForSettings)stageDeadline=Environment.TickCount64+15000;
+        waitingForSettings=true;
+        stagedPreset=CopyBook(editBook!);
+        status="Aetherform settings are in use. Retrying the pending changes…";
+        nextPoll=Environment.TickCount64+500;
+        return ApplyResult.Preparing;
+    }
     private void ResumePreset()
     {
         if(stagedPreset is not {} staged)return;
-        if(Environment.TickCount64>stageDeadline){CancelStage();throw new TimeoutException("Body preparation timed out. Check the shape download status and retry.");}
+        if(Environment.TickCount64>stageDeadline)
+        {
+            bool locked=waitingForSettings;
+            CancelStage();
+            if(locked){status="Aetherform settings are still in use. Your changes are pending. Close the other writer and apply again.";return;}
+            throw new TimeoutException("Body preparation timed out. Check the shape download status and retry.");
+        }
         if(editBook==null||PresetPlan.Changes(staged,editBook)!=0)
         {
             CancelStage();status="Settings changed during preparation. Apply when ready.";
@@ -126,6 +142,10 @@ public sealed partial class Plugin
         bool bodyChanged=PresetPlan.BodyChanged(before,after);
         string root=pi.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc(),folder=Path.Combine(root,body);
         string path=Path.Combine(folder,ManagedBody.FileName);
+        // A cache miss reads the same settings file before we can publish it.
+        JsonObject catalogue;
+        try{catalogue=CachedCatalogue(folder);}
+        catch(IOException ex)when(Aether.IO.AtomicFile.IsSharingViolation(ex)){return WaitForSettings();}
         var oldBody=profiles.Body;var oldPhysics=profiles.Applied;var oldDisabled=profiles.RefitDisabled.ToHashSet();
         var snapshots=new Dictionary<(Guid,string),ModSnapshot>();
         foreach(Guid id in affected)
@@ -141,18 +161,23 @@ public sealed partial class Plugin
         if(affected.Any(id=>after.Assignments.GetValueOrDefault(id)!=null && preparingBodies.Contains(id)))
         {
             stagedPreset=CopyBook(editBook);
-            if(stageDeadline==0)stageDeadline=Environment.TickCount64+3600000;
+            if(stageDeadline==0||waitingForSettings)stageDeadline=Environment.TickCount64+3600000;
+            waitingForSettings=false;
             status="Preparing body files…";nextPoll=Environment.TickCount64+250;
             return ApplyResult.Preparing;
         }
-        stageDeadline=0;
-        byte[]? oldRecord=File.Exists(path)?File.ReadAllBytes(path):null;
         var nextBody=oldBody.ToDictionary(p=>p.Key,p=>BodyConfiguration.Copy(p.Value));var nextPhysics=oldPhysics.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
         foreach(Guid id in affected)
         {
             if(after.Assignments.GetValueOrDefault(id) is {} assigned){nextBody[id]=BodyConfiguration.Copy(after.Items[assigned].Body);nextPhysics[id]=[..after.Items[assigned].Physics];}
             else{nextBody.Remove(id);nextPhysics.Remove(id);}
         }
+        // Commit the settings before changing any live collection. A busy
+        // file can then use the normal staged apply, including cancel/switch.
+        byte[] record=ManagedBody.Encode(ManagedBody.Record(catalogue,after));
+        if(!Aether.IO.AtomicFile.TryExchange(path,record,out var oldRecord))return WaitForSettings();
+        stageDeadline=0;
+        waitingForSettings=false;
         void ApplyChanges()
         {
             foreach(Guid id in affected)
@@ -166,7 +191,6 @@ public sealed partial class Plugin
                 else{SetMod(id,body,false);profiles.RefitDisabled.Add(id);Remove(id);}
             }
             profiles.Body=nextBody;profiles.Applied=nextPhysics;profiles.Presets=after;profiles.RefitPriority=after.RefitPriority;
-            RecordBodyChoices(root);
             foreach(Guid id in affected)if(nextPhysics.ContainsKey(id))Sync(id);
             Save();
         }
@@ -174,7 +198,8 @@ public sealed partial class Plugin
         {
             profiles.Body=oldBody;profiles.Applied=oldPhysics;profiles.RefitDisabled=oldDisabled;profiles.Presets=before;profiles.RefitPriority=before.RefitPriority;
             Recover(Save);
-            Recover(()=>{if(oldRecord==null)Aether.IO.AtomicFile.Delete(path);else Aether.IO.AtomicFile.WriteAllBytes(path,oldRecord);});
+            if(oldRecord==null||!record.AsSpan().SequenceEqual(oldRecord))
+                Recover(()=>{if(oldRecord==null)Aether.IO.AtomicFile.Delete(path);else Aether.IO.AtomicFile.WriteAllBytes(path,oldRecord);});
             foreach(var ((id,mod),snapshot) in snapshots)
             {
                 if(snapshot.Inherited)Recover(()=>Check(pi.GetIpcSubscriber<Guid,string,string,bool,int>("Penumbra.TryInheritMod.V5").InvokeFunc(id,mod,"",true)));

@@ -56,6 +56,18 @@ internal static class RefitStorageCheck
             for(int i=0;i<8;i++)lower[cells+i]=144;
             Check(!LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Clear pair requested clearance");
             Check(!RefitStorage.HasManualEdits(assetMeta,root),"Clearance asset classified as an edit");
+            var clearance=Directory.GetFiles(Path.Combine(root,"aetherform","clearance"),"*.mdl").Single();
+            using(var busy=new FileStream(clearance,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+            {
+                Check(!RefitStorage.TryHasManualEdits(assetMeta,root,out _),"A busy clearance file was classified prematurely.");
+                LayerOptions.Publish(assetMeta,size,root,"game",model);
+            }
+            Check(RefitStorage.TryHasManualEdits(assetMeta,root,out var edited)&&!edited,"An unchanged asset stayed blocked.");
+            File.WriteAllBytes(clearance,[9,8,7]);
+            LayerOptions.Publish(assetMeta,size,root,"game",model);
+            Check(RefitStorage.TryHasManualEdits(assetMeta,root,out edited)&&edited&&File.ReadAllBytes(clearance).SequenceEqual(new byte[]{9,8,7}),
+                "Republication lost a hand-edited clearance file.");
+            File.WriteAllBytes(clearance,[7,8,9]);
             File.WriteAllBytes(Path.Combine(root,"one.mdl"),[4,5,6]);
             Check(RefitStorage.HasManualEdits(assetMeta,root),"Manually edited generated model was not protected");
         }
