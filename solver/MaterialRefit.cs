@@ -69,7 +69,11 @@ public static class MaterialRefit
     // ShapeRefit.Prepare already captured unscaled stock, pose matrices,
     // native body references and the actual source snapshot for this job.
     public static string Prepare(string job, ShapeRefit selection, string slot, ushort race,
-        object[] visibility, Func<string, byte[]> game, string? checkpoints)
+        object[] visibility, Func<string, byte[]> game, string? checkpoints) =>
+        Prepare(job, selection, slot, race, visibility, game, checkpoints, out _);
+
+    public static string Prepare(string job, ShapeRefit selection, string slot, ushort race,
+        object[] visibility, Func<string, byte[]> game, string? checkpoints, out bool hidesWaist)
     {
         if (!Supports(selection, slot)) throw new ArgumentException("Unsupported V5 slot or body");
         string path = Path.Combine(job, "request.json");
@@ -89,6 +93,7 @@ public static class MaterialRefit
         int mask = visibility.Length == 0 ? 1023 : 0;
         foreach (var state in visibility) mask |= JsonSerializer.SerializeToElement(state).GetProperty("variantMask").GetInt32() & 1023;
         ulong parameters = Parameters(game(Eqp), set);
+        hidesWaist = slot == "_top" && (parameters & 2) != 0; // EQP BodyHideWaist
         var assembly = typeof(MaterialRefit).Assembly;
         const string prefix = "Aetherform.v5.";
         string folder = Path.Combine(job, "v5");

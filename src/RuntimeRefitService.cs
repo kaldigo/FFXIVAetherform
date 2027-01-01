@@ -125,6 +125,7 @@ internal sealed class RuntimeRefitService : IDisposable
                     originals,targets,legOptions,chestOption,legOption,race,slot,nativeBodies}};
             string requestPath=Path.Combine(job,"request.json");Aether.IO.AtomicFile.WriteAllText(requestPath,JsonSerializer.Serialize(request));
             var start=new ProcessStartInfo(entry.Python){WorkingDirectory=entry.Backend,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+            bool hidesWaist=false;
             if(selection==null)
                 foreach(string argument in new[]{"-u",Path.Combine(entry.Backend,"run_refit.py"),"run",requestPath})start.ArgumentList.Add(argument);
             else
@@ -132,7 +133,7 @@ internal sealed class RuntimeRefitService : IDisposable
                 string worker=selection.Prepare(job,entry.Backend,snapshot,input,nativeBodies,original,originals,targets,configuration.GetValueOrDefault("indexMaps"));
                 if(material)
                 {
-                    worker=MaterialRefit.Prepare(job,selection,slot,race,visibility,entry.ReadGame!,Path.Combine(config,"v5-checkpoints"));
+                    worker=MaterialRefit.Prepare(job,selection,slot,race,visibility,entry.ReadGame!,Path.Combine(config,"v5-checkpoints"),out hidesWaist);
                     start.WorkingDirectory=job;
                 }
                 foreach(string argument in new[]{"-I","-B","-u",worker,requestPath})start.ArgumentList.Add(argument);
@@ -199,7 +200,7 @@ internal sealed class RuntimeRefitService : IDisposable
                     {
                         var layers=LayerDrape.Calculate(source,bytes,File.ReadAllBytes(originals["_dwn"]),
                             File.ReadAllBytes(targets["_dwn"]),slot=="_top" && LayerDrape.CanLayerOverLegs(value));
-                        save(layers.Profile,layers.Clearance==null?null:Space(layers.Clearance,true));
+                        save(LayerOptions.CacheProfile(layers,hidesWaist),layers.Clearance==null?null:Space(layers.Clearance,true));
                     }
                     catch(Exception ex) when(ex is not OperationCanceledException)
                     { warning($"Layer clearance unavailable for {gamePath}: {ex.Message}"); }

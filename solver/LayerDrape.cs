@@ -10,15 +10,16 @@ public static class LayerDrape
 {
     // Small allowance for motion and the loss of local clearance during smoothing.
     const float ClearanceMarginMm=3f;
-    const int Rays=64, Rows=32, Count=Rays*Rows;
+    const int Rays=64, Rows=32, Count=Rays*Rows, WaistRows=6;
     public const int AlternateProfileLength=Count*4;
     static readonly Vector2[] Directions=Enumerable.Range(0,Rays)
         .Select(i=>new Vector2(MathF.Cos(i*MathF.Tau/Rays),MathF.Sin(i*MathF.Tau/Rays))).ToArray();
-    record Draw(Vector3[] P,int[] Faces,int Offset,int Stride,SecondSkinWriter.VElem Field,int Mesh,bool Skin);
+    record Draw(Vector3[] P,int[] Faces,int Offset,int Stride,SecondSkinWriter.VElem Field,int Mesh,bool Skin,int[]? WithoutWaist);
     static Draw[] Read(byte[] bytes)
     {
         var src=SecondSkinWriter.Parse(bytes);
         var list=new List<Draw>();
+        int waist=Array.IndexOf(src.AttrNames,"atr_kod");
         for(int m=src.Lod0MeshIndex;m<src.Lod0MeshIndex+src.Lod0MeshCount;m++)
         {
             int h=src.MeshStart+36*m,first=BitConverter.ToInt32(bytes,h+16);
@@ -33,7 +34,24 @@ public static class LayerDrape
             }
             var faces=new int[BitConverter.ToInt32(bytes,h+4)];
             for(int i=0;i<faces.Length;i++)faces[i]=BitConverter.ToUInt16(bytes,src.Ib+2*(first+i));
-            list.Add(new(p,faces,start,stride,f,m,src.MatNames[BitConverter.ToUInt16(bytes,h+8)].Contains("b0001",StringComparison.OrdinalIgnoreCase)));
+            // An equipped top can hide the waistband submeshes of the lower
+            // piece. Keep their natural shape available to tops that display it.
+            int[]? without=null;
+            bool skin=src.MatNames[BitConverter.ToUInt16(bytes,h+8)].Contains("b0001",StringComparison.OrdinalIgnoreCase);
+            if(!skin&&waist is >=0 and <32)
+            {
+                int begin=BitConverter.ToUInt16(bytes,h+10),count=BitConverter.ToUInt16(bytes,h+12);
+                for(int j=begin;j<begin+count;j++)
+                {
+                    int s=src.SubmeshStart+16*j;
+                    if((BitConverter.ToUInt32(bytes,s+8)&(1u<<waist))==0)continue;
+                    int offset=BitConverter.ToInt32(bytes,s)-first,length=BitConverter.ToInt32(bytes,s+4);
+                    // The zeroed triangles contribute no intersections to Section.
+                    without??=(int[])faces.Clone();
+                    Array.Clear(without,offset,length);
+                }
+            }
+            list.Add(new(p,faces,start,stride,f,m,skin,without));
         }
         return list.ToArray();
     }
@@ -88,7 +106,7 @@ public static class LayerDrape
         }
         int Id(Vector3 p)
         {
-            if(p.Y>waist+step)return -1;
+            if(p.Y>waist+step*4)return -1;
             var key=Vector3.Round(p*100);
             if(keys.TryGetValue(key,out var id))return id;
             keys.Add(key,parent.Count);
@@ -132,7 +150,10 @@ public static class LayerDrape
     }
 
 
-    public sealed record Result(string Profile,byte[]? Clearance);
+    public sealed record Result(string Profile,byte[]? Clearance)
+    {
+        public string? CoveredWaist {get; init;}
+    }
     // An equipped lower item can still be present in the wardrobe when
     // the top owns the legs. Expanding that top would move its trousers
     // or boots away from their own skin, with no second layer to clear.
@@ -152,10 +173,23 @@ public static class LayerDrape
         float step=y/84,sourceStep=sy/84;
         var draws=Read(fit);
         var cloth=draws.Where(d=>!d.Skin).ToArray();
-        var original=Section(Read(stock).Where(d=>!d.Skin),sy,sourceStep);
+        var source=Read(stock).Where(d=>!d.Skin).ToArray();
+        var original=Section(source,sy,sourceStep);
         var natural=Section(cloth,y,step);
         string profile=Convert.ToBase64String(Pack(original,natural));
-        if(!top||!natural.Skip(4*Rays).Any(x=>x>0))return new(profile,null);
+        if(!top)
+        {
+            if(!cloth.Any(d=>d.WithoutWaist!=null)&&!source.Any(d=>d.WithoutWaist!=null))return new(profile,null);
+            static Draw Visible(Draw d)=>d.WithoutWaist==null?d:d with {Faces=d.WithoutWaist};
+            // Only replace samples in the waistband. The deeper support
+            // envelope retains the shared skirt motion and stand-off.
+            float[] a=Section(source.Select(Visible),sy,sourceStep), b=Section(cloth.Select(Visible),y,step);
+            Array.Copy(a,original,WaistRows*Rays);
+            Array.Copy(b,natural,WaistRows*Rays);
+            var covered=Convert.ToBase64String(Pack(original,natural));
+            return new(profile,null){CoveredWaist=covered==profile?null:covered};
+        }
+        if(!natural.Skip(4*Rays).Any(x=>x>0))return new(profile,null);
         var oldBody=Section(vanilla,sy,sourceStep);
         var newBody=Section([body],y,step);
         var field=new float[Count];
@@ -180,25 +214,40 @@ public static class LayerDrape
             field=tmp;
         }
         if(field.Max()<1)return new(profile,null);
+        // Ease the alternate over the height occupied by an underlying waistband.
+        for(int i=0;i<Count;i++)
+        {
+            int row=i/Rays;
+            if(row>=10)break;
+            field[i]=float.Lerp(field[i],Math.Max(field[i],3f*ClearanceMarginMm),Ramp((10f-row)/7f));
+        }
         static float Ramp(float v){v=Math.Clamp(v,0,1);return v*v*(3-2*v);}
+        // Taper the same field into the shared anchors on both sides of a
+        // material split. A hard pin creates a crease one triangle away.
+        float reach=4*step,limit=reach*reach;
+        var skin=draws.Where(d=>d.Skin).SelectMany(d=>d.P).Where(p=>p.Y<y+4*step+reach);
+        var pinned=skin.Select(p=>Vector3.Round(p*100)).ToHashSet();
+        pinned.IntersectWith(cloth.SelectMany(d=>d.P).Select(p=>Vector3.Round(p*100)));
+        var anchors=pinned.Select(p=>p/100).ToArray();
         Vector3 Move(Vector3 p)
         {
             float row=(y-p.Y)/step;
             var dir=new Vector2(p.X,p.Z);float r=dir.Length();
-            if(row<=0||r<1||r>=y*.31f)return p;
+            if(row<=-4f||r<1||r>=y*.31f)return p;
             float theta=MathF.Atan2(p.Z,p.X)*Rays/MathF.Tau+Rays;
             int col=(int)theta%Rays;float u=theta-MathF.Floor(theta);
             float At(int j)=>field[j*Rays+col]*(1-u)+field[j*Rays+(col+1)%Rays]*u;
-            float sample=Math.Min(row,Rows-1);int k=(int)sample;
-            float d=float.Lerp(At(k),At(Math.Min(k+1,Rows-1)),sample-k)*Ramp(row/7)*Ramp((.31f*y-r)/65)*Ramp(r/75);
+            float sample=Math.Clamp(row,0,Rows-1);int k=(int)sample;
+            float d=float.Lerp(At(k),At(Math.Min(k+1,Rows-1)),sample-k)*Ramp((row+4f)/5.5f)*Ramp((.31f*y-r)/65)*Ramp(r/75);
+            float nearest=limit;
+            foreach(var anchor in anchors)nearest=Math.Min(nearest,Vector3.DistanceSquared(p,anchor));
+            if(nearest<limit)d*=Ramp(MathF.Sqrt(nearest)/reach);
             return p+new Vector3(p.X,0,p.Z)*(d/r);
         }
         var layout=SecondSkinWriter.Parse(fit);
         var components=new float[4];
         var result=(byte[])fit.Clone();
         // Skin must remain identical in both options, including shared joins.
-        var skin=draws.Where(d=>d.Skin).SelectMany(d=>d.P).Where(p=>p.Y<y).ToArray();
-        var pinned=skin.Select(p=>Vector3.Round(p*100)).ToHashSet();
         var free=FreePanels(cloth,y,step,Move);
         pinned.UnionWith(free);
         foreach(var draw in cloth)
@@ -212,7 +261,14 @@ public static class LayerDrape
                 return Vector3.Cross(points[draw.Faces[i+1]]-a,points[draw.Faces[i+2]]-a);
             }
             for(int j=0;j<draw.Faces.Length;j+=3)
-                if(Vector3.Dot(Normal(draw.P,j),Normal(moved,j))<0)return new(profile,null);
+            {
+                var before=Normal(draw.P,j);var after=Normal(moved,j);
+                float dot=Vector3.Dot(before,after);
+                // A sharp crease at a fixed join is already visible well
+                // before the triangle turns inside out. Ignore numeric slivers.
+                if(dot<0 || (before.LengthSquared()>4e-8f &&
+                    dot<0.819152f*before.Length()*after.Length()))return new(profile,null);
+            }
             for(int j=0;j<moved.Length;j++)
             {
                 if(moved[j]==draw.P[j])continue;
@@ -254,6 +310,8 @@ public static class LayerDrape
         {
             if(a[i]==0||b[i]==0||a[Count+i]==0||b[Count+i]==0)continue;
             int gap=a[i]-b[i],now=a[Count+i]-b[Count+i],extra=a[Count*2+i]-a[Count+i];
+            // A return inside the waistband is intentional in the source.
+            if(i<WaistRows*Rays&&gap<=0)continue;
             // Include tight positive gaps where movement can consume the margin.
             if(now<Math.Min((int)ClearanceMarginMm,gap)&&extra>=2&&++improved>=3)return true;
         }

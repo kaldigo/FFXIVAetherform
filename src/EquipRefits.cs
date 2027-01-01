@@ -412,7 +412,7 @@ internal sealed partial class EquipRefits : IDisposable
         return(shape,RefitModLayout.SizeFromPreset(preset));
     }
 
-    private readonly Dictionary<string,(string Size,string Profile,bool Alternate)> layerFits=new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string,(string Size,LayerOptions.Equipment Layer,bool Alternate)> layerFits=new(StringComparer.OrdinalIgnoreCase);
     private string lastPair="",activeClearance="";
     internal Func<Guid,string,string,bool?>? WardrobeLayer { get; init; }
     internal void RefreshLayers()=>synced="";
@@ -427,7 +427,7 @@ internal sealed partial class EquipRefits : IDisposable
             var bottom=worn.FirstOrDefault(d=>d.EndsWith("_dwn",StringComparison.Ordinal)&&layerFits.ContainsKey(d)&&!ProtectedOverride(d));
             if(bottom!=null)
                 next=worn.FirstOrDefault(d=>layerFits.TryGetValue(d,out var top)&&top.Alternate&&
-                    LayerDrape.Needed(top.Profile,layerFits[bottom].Profile))??"";
+                    top.Layer.NeedsClearance(layerFits[bottom].Layer))??"";
         }
         bool changed=false;
         if(refresh||activeClearance!=next)
@@ -535,7 +535,7 @@ internal sealed partial class EquipRefits : IDisposable
             {
                 var folder=Path.Combine(root,dir);
                 var node=JsonNode.Parse(meta.GetRawText())!.AsObject();
-                if(LayerOptions.Read(node,selected,shape,folder) is {} profile)
+                if(LayerOptions.ForEquipment(node,selected,shape,folder) is {} profile)
                 {
                     bool alternate=dir.EndsWith("_top",StringComparison.Ordinal)&&LayerOptions.HasAlternate(node,selected,shape,folder);
                     layerFits[dir]=(selected,profile,alternate);

@@ -59,6 +59,31 @@ internal static class RefitStorageCheck
             Check(!LayerOptions.HasAlternate(assetMeta,"Medium | Medium","other",root),"Wrong body matched");
             Check(LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Missed garment overlap");
             Check(!LayerDrape.Needed(profile,null),"Bare legs requested clearance");
+            // Normalization replaces the group with copies of its options.
+            size=RefitModLayout.SizeGroup(assetMeta)["Options"]!.AsArray().OfType<JsonObject>()
+                .Single(row=>row["Name"]?.GetValue<string>()=="Medium | Medium");
+            var plain=new LayerOptions.Equipment(profile!,null);
+            var belt=new LayerOptions.Equipment(Convert.ToBase64String(lower),Convert.ToBase64String(new byte[lower.Length]));
+            Check(plain.NeedsClearance(belt),"A visible belt failed to request clearance");
+            string cap=LayerOptions.CacheProfile(new(profile!,[7,8,9]),true);
+            File.WriteAllText(model+".profile",cap);
+            Check(LayerOptions.Publish(assetMeta,size,root,"game",model),"Coverage metadata was dropped");
+            Check(!LayerOptions.Publish(assetMeta,size,root,"game",model),"Unchanged coverage was republished");
+            var reloaded=JsonNode.Parse(assetMeta.ToJsonString())!.AsObject();
+            RefitModLayout.NormalizeGenerated(reloaded);
+            var tucked=LayerOptions.ForEquipment(reloaded,"Medium | Medium","shape",root)!;
+            Check(tucked.Profile==profile && !tucked.NeedsClearance(belt),"Hidden belt changed the natural drape");
+            Check(tucked.NeedsClearance(belt with {WaistData=null}),"A legacy lower lost full support");
+            Check(LayerOptions.HasAlternate(assetMeta,"Medium | Medium","shape",root),"Coverage hid the alternate option");
+            File.WriteAllText(model+".profile",profile!);
+            Check(LayerOptions.Publish(assetMeta,size,root,"game",model),"Old coverage flag was retained");
+            Check(LayerOptions.ForEquipment(assetMeta,"Medium | Medium","shape",root)!.NeedsClearance(belt),
+                "Replaced top still hides the belt");
+            byte[] buried=(byte[])lower.Clone();
+            for(int i=0;i<8;i++)buried[i]=156;
+            Check(!LayerDrape.Needed(profile,Convert.ToBase64String(buried)),"Inside return mistaken for a new overlap");
+            var unbelted=new LayerDrape.Result(belt.Profile,null){CoveredWaist=belt.WaistData};
+            Check(LayerOptions.CacheProfile(unbelted,false)==belt.Profile+"\n"+belt.WaistData,"Lower coverage was lost");
             for(int i=0;i<8;i++)lower[cells+i]=158;
             Check(LayerDrape.Needed(profile,Convert.ToBase64String(lower)),"Missed tight moving pair");
             for(int i=0;i<8;i++)lower[cells+i]=157;
