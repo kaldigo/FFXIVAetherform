@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Applying a preset now retries briefly when the settings file is in use and keeps your edits if it stays locked. Busy clearance models no longer interrupt refit activation. Aetherform checks for manual edits again before placing the mod in Penumbra. Existing 0.5.0.4 fits remain valid for unchanged bodies and settings.')
+                Changelog='V5 improves skin clearance, shared seams and movement across tops, bottoms, gloves and footwear. Paired outfits now account for hidden waist sections when choosing a clearance fit. Automatic fits will regenerate as needed because the resolver has changed. Please report any layers showing through during ground sitting or crouching, or skirts that curve inward at the back.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
