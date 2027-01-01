@@ -45,8 +45,13 @@ def main():
         for name in ['Aetherform.dll','Aetherform.deps.json','AetherglassUI.dll','runtime-refit.json']:z.write(build/name,name)
     with ZipFile(archive) as z:
         verify_plugin_contents(z.namelist())
+        shared_skin = ['legacy_skin.py', 'legacy.npz']
+        plugin = z.read('Aetherform.dll')
+        for component in shared_skin:
+            if ('Aetherform.movement.'+component).encode() not in plugin:
+                raise ValueError('Missing bare body Legacy component '+component)
         solver = z.read('Proteus.Refit.dll')
-        for component in ['fit_queries.dll', *(p.name for p in (root/'runtime/v5').glob('*.py'))]:
+        for component in ['fit_queries.dll', *shared_skin, *(p.name for p in (root/'runtime/v5').glob('*.py'))]:
             if ('Aetherform.v5.'+component).encode() not in solver:
                 raise ValueError('Missing embedded V5 component '+component)
         runtime = json.loads((root/'assets/refit-runtime-release.json').read_text(encoding='utf-8-sig'))

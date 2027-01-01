@@ -203,7 +203,8 @@ def build(cfg, streams, e, extra=()):
             weights=whole["w"] / 255.0,
             bones=whole["names"],
         )
-        streams.target_reference(folder, cfg["layout"], render, np.where(whole["band"] == 0, "top", "legs"))
+        # Hands and feet borrow the two stream slots, never the back decal.
+        streams.target_reference(folder, cfg["layout"], render, np.where(whole["band"] == 0, "top", "legs"), limbs=True)
 
 
 def donor(e):

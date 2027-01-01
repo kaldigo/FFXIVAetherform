@@ -26,6 +26,9 @@ runs:
     - name: Check silhouette measurements and release coverage rules
       shell: pwsh
       run: python -m unittest discover -s tests -p 'test_v4_shape_review.py' -v
+    - name: Check the V5 Legacy tattoo against the bare body and limb charts
+      shell: pwsh
+      run: python -m unittest discover -s tests -p 'test_v5_skin_channels.py' -v
     - name: Download Dalamud API 15 references
       shell: pwsh
       run: |

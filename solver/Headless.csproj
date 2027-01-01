@@ -54,7 +54,7 @@
     <Reference Include="Dalamud" HintPath="$(DalamudDir)/Dalamud.dll" Private="false"/>
   </ItemGroup>
   <ItemGroup>
-    <V5Module Include="../runtime/v5/*.py" />
+    <V5Module Include="../runtime/v5/*.py;../runtime/movement/legacy_skin.py;../runtime/movement/legacy.npz" />
     <V5Native Include="../runtime/v5/native/*.cpp;../runtime/v5/native/*.h;../runtime/v5/native/build.cmd" />
     <EmbeddedResource Include="@(V5Module)" LogicalName="Aetherform.v5.%(Filename)%(Extension)" />
   </ItemGroup>

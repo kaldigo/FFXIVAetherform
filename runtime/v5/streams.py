@@ -21,7 +21,7 @@ def pack(w):
     return idx.astype("u1"), vals.astype("u1")
 
 
-def target_reference(root, key, mesh, groups):
+def target_reference(root, key, mesh, groups, *, limbs=False):
     # Keep the selected chart's resolved game material.
     layout = Path(selected()["geometry"]) / "_top" / "layout.json"
     material = json.loads(layout.read_bytes())["Material"]
@@ -39,7 +39,6 @@ def target_reference(root, key, mesh, groups):
         arr[:, :12] = np.ascontiguousarray(p / 1000, dtype="<f4").view("u1")
         arr[:, 12:20] = mass
         arr[:, 20:] = ids
-        arr.tofile(folder / "positions.bin")
         bounds = {}
         for i, name in enumerate(bones):
             points = p[w[:, i] > 0] / 1000
@@ -61,7 +60,15 @@ def target_reference(root, key, mesh, groups):
         attr[:, :8] = np.c_[n, np.zeros(len(p))].astype("<f2").view("u1")
         attr[:, 8:11] = np.round(127.5 * (1 + axis)).clip(0, 255)
         attr[:, 11] = 255 * ((np.cross(n, axis) * tangent).sum(1) > 0)
-        attr[:, 16:] = np.c_[u, u].astype("<f2").view("u1")
+        attr[:, 16:20] = u.astype("<f2").view("u1")
+        if key == "female":
+            from legacy_skin import skin_streams
+
+            back = u if slot == "_top" and not limbs else None
+            t, arr, attr = skin_streams(t, arr, attr, back_uv=back)
+        else:
+            attr[:, 20:24] = attr[:, 16:20]
+        arr.tofile(folder / "positions.bin")
         attr.tofile(folder / "attributes.bin")
         t.astype("<u2").tofile(folder / "indices.bin")
         write(folder / "layout.json", dict(Material=material, Bones=bones.tolist(), Bounds=bounds))

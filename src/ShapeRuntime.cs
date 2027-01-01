@@ -117,7 +117,7 @@ internal sealed partial class ShapeRuntime
             if(!Directory.Exists(output)||!Directory.Exists(physics))
             {
                 using(var zip=Resource("movement.zip"))ZipFile.ExtractToDirectory(zip,tools);
-                foreach(string script in new[]{"generate107.py","leg_boundaries.py","regional.py","stomach.py","legacy.npz"})
+                foreach(string script in new[]{"generate107.py","leg_boundaries.py","regional.py","stomach.py","legacy_skin.py","legacy.npz"})
                 {
                     using var input=Resource(script);
                     Aether.IO.AtomicFile.Write(Path.Combine(tools,script),outputStream=>input.CopyTo(outputStream));

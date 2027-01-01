@@ -17,62 +17,19 @@ if len(sys.argv) in (5,7):
     def reference(root,layout,mesh,groups):
         original_reference(root,layout,mesh,groups)
         if layout!='female' or root.name=='hair':return
-        from scipy.spatial import cKDTree
-        with np.load(HERE/'legacy.npz') as source:
-            # Use authored Bibo triangles so UV seams remain independent.
-            # Only the decal island has nonconstant UV2. The surrounding
-            # chart is parked at a single point, separated by a donor seam.
-            faces=source['triangles']
-            patch=np.ptp(source['decal'][faces],axis=1).max(axis=1)>1e-6
-            parked=source['decal'][faces[~patch][0,0]]
-            faces=faces[patch]
-            tri=source['uv'][faces]
-            vertices,t=np.unique(mesh['triangles'][groups=='top'],return_inverse=True)
-            t=t.reshape(-1,3)
-            query=mesh['uv'][vertices]%1
-            # Find the donor island in primary UV space, including its blank margin.
-            tree=cKDTree(tri.mean(axis=1))
-            near=np.flatnonzero(tree.query(query)[0]<.04)
-            _,ids=tree.query(query[near],k=min(64,len(tri)))
-            inverse=np.linalg.pinv(tri[:,1:]-tri[:,:1])
-            local=query[near,None]-tri[ids,0]
-            pair=np.einsum('vki,vkij->vkj',local,inverse[ids])
-            bary=np.concatenate([1-pair.sum(axis=2,keepdims=True),pair],axis=2)
-            projected=np.maximum(bary,0)
-            projected/=projected.sum(axis=2,keepdims=True)
-            closest=np.einsum('vki,vkij->vkj',projected,tri[ids])
-            error=np.linalg.norm(closest-query[near,None],axis=2)
-            best=error.argmin(axis=1)
-            rows=np.arange(len(near))
-            decal=np.tile(parked,(len(vertices),1))
-            decal[near]=np.einsum('vi,vij->vj',bary[rows,best],source['decal'][faces[ids[rows,best]]])
-            on_patch=np.zeros(len(vertices),bool)
-            on_patch[near]=error[rows,best]<.014
-            active=on_patch[t].all(axis=1)
-            if not active.any():raise ValueError('Missing Legacy decal island')
+        from legacy_skin import skin_streams
+        vertices=np.unique(mesh['triangles'][groups=='top'])
         for slot in ('_top','_dwn'):
             folder=root/slot
-            path=folder/'attributes.bin'
-            attrs=np.fromfile(path,'u1').reshape(-1,24)
-            # Bibo and YAB encode -dP/dV. Keep the same handedness.
-            attrs[:,8:11]=255-attrs[:,8:11]
-            attrs[:,20:24]=parked.astype('<f2').view('u1')
+            attrs=np.fromfile(folder/'attributes.bin','u1').reshape(-1,24)
+            positions=np.fromfile(folder/'positions.bin','u1').reshape(-1,28)
+            t=np.fromfile(folder/'indices.bin','<u2').reshape(-1,3)
+            back=mesh['uv'][vertices] if slot=='_top' else None
+            t,positions,attrs=skin_streams(t,positions,attrs,back_uv=back)
             if slot=='_top':
-                # Split render vertices only. Face numbers and corner order
-                # remain stable for refit, morph and skin chart addresses.
-                used=np.unique(t[active])
-                seam=np.intersect1d(used,t[~active])
-                if len(attrs)+len(seam)>65535:raise ValueError('Legacy decal split exceeds vertex limit')
-                remap=np.arange(len(attrs))
-                remap[seam]=len(attrs)+np.arange(len(seam))
-                t[active]=remap[t[active]]
-                attrs=np.vstack([attrs,attrs[seam]])
-                attrs[remap[used],20:24]=decal[used].astype('<f2').view('u1')
-                positions=folder/'positions.bin'
-                packed=np.fromfile(positions,'u1').reshape(-1,28)
-                np.vstack([packed,packed[seam]]).tofile(positions)
+                positions.tofile(folder/'positions.bin')
                 t.astype('<u2').tofile(folder/'indices.bin')
-            attrs.tofile(path)
+            attrs.tofile(folder/'attributes.bin')
     generate.target_reference=reference
     generate.generate(key,request,out)
     if key=='female':
