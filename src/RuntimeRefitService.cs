@@ -198,7 +198,7 @@ internal sealed class RuntimeRefitService : IDisposable
                     try
                     {
                         var layers=LayerDrape.Calculate(source,bytes,File.ReadAllBytes(originals["_dwn"]),
-                            File.ReadAllBytes(targets["_dwn"]),slot=="_top");
+                            File.ReadAllBytes(targets["_dwn"]),slot=="_top" && LayerDrape.CanLayerOverLegs(value));
                         save(layers.Profile,layers.Clearance==null?null:Space(layers.Clearance,true));
                     }
                     catch(Exception ex) when(ex is not OperationCanceledException)

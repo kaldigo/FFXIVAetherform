@@ -127,7 +127,55 @@ def split(
                           attached=attached if curved else None)
 
 
-def split_selected(z, edges, rev, cut, *, fraction=None, weld=None, start=None, attached=None):
+def rebind_samples(z, children, order, split, left, right, blend):
+    """Carry barycentric source addresses into the child that contains them."""
+    sw, sample = z["sw"], z["sample"]
+    rows = np.flatnonzero((sw > 1.e-8).sum(1) > 1)
+    if not len(rows):
+        return z
+    # A registered address is a specific triangle in a specific UV chart.
+    # Two charts may have exactly coincident model coordinates.
+    changed = np.flatnonzero(split[order])
+    n = len(z["x"])
+
+    def key(t):
+        a, b, c = t.astype(np.int64, copy=False).T
+        return (a * n + b) * n + c
+
+    group = key(z["t"][order[changed]])
+    idx = np.argsort(group, kind="stable")
+    target = key(sample[rows])
+    begin = np.searchsorted(group[idx], target)
+    count = np.searchsorted(group[idx], target, side="right") - begin
+    if not count.any():
+        return z
+    # Expand each address to its two, three or four possible children.
+    which = np.repeat(rows, count)
+    where = np.repeat(begin + count - np.cumsum(count), count) + np.arange(len(which))
+    triangle = children[changed[idx[where]]]
+    # Work on the parent simplex, independent of UV scale and body curvature.
+    basis = np.arange(n)
+    a = np.r_[basis, left][triangle]
+    b = np.r_[basis, right][triangle]
+    alpha = np.r_[np.zeros(n), blend][triangle, None]
+    old = sample[which, None, :]
+    cell = (a[..., None] == old) * (1. - alpha) + (b[..., None] == old) * alpha
+    weights = np.linalg.solve(cell.transpose(0, 2, 1), sw[which, :, None])[:, :, 0]
+    inside = weights.min(1) >= -1.e-7
+    # A point on the new edge belongs to both children. Keep one address
+    # deterministically, with zero support across the edge.
+    dest, first = np.unique(which[inside], return_index=True)
+    if len(dest) != np.count_nonzero(count):
+        raise ValueError("A split lost a source address")
+    s = sample.copy()
+    w = sw.copy()
+    s[dest] = triangle[inside][first]
+    updated = weights[inside][first].clip(0., 1.)
+    w[dest] = updated / updated.sum(1, keepdims=True)
+    return dict(z, sample=s, sw=w)
+
+
+def split_selected(z, edges, rev, cut, *, fraction=None, weld=None, start=None, attached=None, rebind=False):
     """Emit a chosen set of physical edges in all of their material charts."""
     x, t, w = z["x"], z["t"], z["w"]
     selected = cut[rev]
@@ -186,6 +234,13 @@ def split_selected(z, edges, rev, cut, *, fraction=None, weld=None, start=None, 
     order = np.concatenate(parent)
     nt = np.vstack(parts)
     assert nt.min() >= 0
+    if rebind:
+        if fraction is None:
+            left, right = u, v
+            factor = np.full(len(left), 0.5)
+        else:
+            factor = fraction[keys]
+        z = rebind_samples(z, nt, order, code != 0, left, right, factor)
     if "clearanceOffset" in z:
         depth = z["clearanceOffset"]
         z = dict(z, clearanceOffset=np.r_[depth, blend(depth)])

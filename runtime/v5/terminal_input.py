@@ -74,18 +74,30 @@ def extend_guide(e, x, predicted, stock):
     dst = end(e["profile"], e["slot"])
     limb = src["positions"][src["triangles"]]
     target = dst["positions"][dst["triangles"]]
+    neutral = target
+    # The prepared limb is already fitted to the socket and shoe last.
+    # Its positions before skeleton transforms retain the native addresses.
+    if cfg.get("matrices") and (e["slot"] == "_glv" or cfg.get("shoeLast")):
+        path = Path(cfg["ends"][e["slot"]])
+        if path.suffix == ".json":
+            part, = (mesh for mesh in decode(path) if mesh["skin"])
+            neutral = part["positions"][dst["triangles"]]
+        else:
+            with np.load(path) as raw:
+                neutral = raw["positions"][dst["triangles"]]
     if e["slot"] == "_sho" and cfg.get("shoeLast"):
         # The foot already matches the shoe. Transfer only the change from
         # the neutral fitted foot, never the difference to the starter sandal.
-        with np.load(cfg["ends"][e["slot"]]) as reference:
-            limb = reference["positions"][reference["triangles"]]
-        _, face, bary = closest_surface(x, limb)
-        delta = np.einsum("ij,ijk->ik", bary, (target - limb)[face])
-        return x + delta, np.vstack([stock, limb])
+        _, face, bary = closest_surface(x, neutral)
+        delta = np.einsum("ij,ijk->ik", bary, (target - neutral)[face])
+        return x + delta, np.vstack([stock, neutral])
     near, face, bary = closest_surface(x, limb)
     root = closest_surface(x, stock)[0]
     origin = np.einsum("ij,ijk->ik", bary, limb[face])
-    _, hit, uv = closest_surface(origin, target)
+    # Find the matching surface before Customize+ translates the limb.
+    # A wrist translation can exceed a finger width. Establish the finger
+    # correspondence before applying the target skeleton to the hand.
+    _, hit, uv = closest_surface(origin, neutral if e["slot"] == "_glv" else target)
     moved = np.einsum("ij,ijk->ik", uv, target[hit])
     # Blend by support distance. Hard thresholds make the wrist turn
     # into a crease where a glove continues onto the forearm.

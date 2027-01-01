@@ -688,16 +688,15 @@ def build(e, d, carriers):
 
     routes = json.loads((d / "broad/routed9.json").read_bytes())
     g = calibrate(g, r, data["h"], data["b"], pin, order, bodice=routes if e["slot"] == "_top" else None)
-    if len(pin) or e["slot"] in ("_glv", "_sho"):
-        from chordal_clearance import apply as support_spans
+    # A curved free panel can cross the body between corners even when
+    # the item has no sewn skin. Keep coarse support for generic feet. Only
+    # a fitted shoe last resolves contact close to the instep.
+    from chordal_clearance import apply as support_spans
 
-        # The generic foot supplies coarse support for boots and open
-        # sandals. Only a fitted shoe last resolves the local instep well
-        # enough to place extra cuts within a few mm of a skin attachment.
-        g = support_spans(
-            g, r, pin, data["h"], data["b"], routes, order, ground=data.get("ground"),
-            refine_seams=e["slot"] != "_sho" or "ground" in data,
-        )
+    g = support_spans(
+        g, r, pin, data["h"], data["b"], routes, order, ground=data.get("ground"),
+        refine_seams=e["slot"] != "_sho" or "ground" in data,
+    )
 
     g = dict(
         g,
@@ -796,6 +795,8 @@ def movement(d, e, sol, z):
     channels, classes = material["channels"], material["classes"]
     if channels and len(pin) and len(classes) <= pin.max():
         classes = np.pad(classes, ((0, 1 + pin.max() - len(classes)), (0, 0)))
+    if channels:
+        body["equipmentParents"] = body_inputs.selected().get("equipmentParents", {})
     z, info = equipment_weights(z, pin, channels, classes)
     sol.update(info)
     z = resolve(d, e, z, body, sol, material["panels"], cuffs=material["cuffs"])

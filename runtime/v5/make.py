@@ -91,12 +91,39 @@ def refill(pts, P, faces, typ, Z, A, limit=8.0):
     return u, pos, tri, tags
 
 
+def inlay(base, target, faces):
+    """Back off only the projected corners that reduce oriented area."""
+    reference = normal(base[faces])
+    scale = dot(reference, reference)
+    x = target
+    for _ in range(24):
+        area = dot(reference, normal(x[faces]))
+        bad = area < .25 * scale
+        if not bad.any():
+            return x
+        tri = faces[bad]
+        a, b, c = x[tri].transpose(1, 0, 2)
+        grad = np.cross(np.stack([b-c, c-a, a-b], axis=1), reference[bad, None])
+        restore = base - x
+        gain = (grad * restore[tri]).sum(2).clip(0.)
+        rate = (.28 * scale[bad] - area[bad]) / (gain ** 2).sum(1).clip(1.e-20)
+        fraction = np.zeros(len(x))
+        np.maximum.at(fraction, tri, gain * rate[:, None])
+        x = x + restore * fraction.clip(0., 1.)[:, None]
+    return base
+
+
 def stencil(idx, X, T, U, x, t, n, alias, pins, restore=False, preserve=False):
     R = T[idx]
     Z = U[R]
     A = X[R]
     bd = boundary(R)
     if len(idx) < 2 or not len(bd) or len(np.setdiff1d(np.intersect1d(pins, R), bd)):
+        return
+    # A self-touching UV polygon can map one address to two distinct
+    # physical corners. Retain its original seam vertices in that case.
+    corners = np.unique(R)
+    if len(np.unique(U[corners].round(12), axis=0)) != len(corners):
         return
     if not (abs(tri2(Z).sum()) > abs(tri2(Z)).sum() * 0.999999):
         return
@@ -113,7 +140,10 @@ def stencil(idx, X, T, U, x, t, n, alias, pins, restore=False, preserve=False):
         return
     if len(uv) and (not preserve or preserve == "inlay"):
         dist, ip = cKDTree(uv).query(pts)
-        P[dist < 1e-8] = pos[ip[dist < 1e-8]]
+        target = P.copy()
+        match = dist < 1e-8
+        target[match] = pos[ip[match]]
+        P = inlay(P, target, faces)
     if restore:
         pts, P, faces, typ = refill(pts, P, faces, typ, Z, A, 18.0 if restore == "severe" else 8.0)
     rims = []
@@ -138,7 +168,7 @@ def stencil(idx, X, T, U, x, t, n, alias, pins, restore=False, preserve=False):
         nedge += len(ix) - 1
     assert len(boundary(faces)) == nedge
     assert abs(abs(tri2(new)).sum() - abs(tri2(Z)).sum()) < 1e-7
-    assert addr(U[np.unique(R)], pts[faces])[1].min() > -1e-5
+    assert addr(U[corners], pts[faces])[1].min() > -1e-5
     return idx, pts, P, faces, typ, rims
 
 

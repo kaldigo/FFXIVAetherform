@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json;
 using Proteus.Services;
 
 namespace Aetherform.Geometry;
@@ -132,6 +133,16 @@ public static class LayerDrape
 
 
     public sealed record Result(string Profile,byte[]? Clearance);
+    // An equipped lower item can still be present in the wardrobe when
+    // the top owns the legs. Expanding that top would move its trousers
+    // or boots away from their own skin, with no second layer to clear.
+    public static bool CanLayerOverLegs(JsonElement result) =>
+        !result.TryGetProperty("connections",out var slots) ||
+        slots.ValueKind!=JsonValueKind.Object ||
+        !slots.TryGetProperty("embedded",out var embedded) ||
+        embedded.ValueKind!=JsonValueKind.Array ||
+        !embedded.EnumerateArray().Any(slot=>slot.ValueKind==JsonValueKind.String && slot.ValueEquals("_dwn"));
+
     static byte[] Pack(params float[][] fields)=>fields.SelectMany(f=>f.Select(v=>(byte)Math.Clamp(MathF.Round(v),0,255))).ToArray();
 
     public static Result Calculate(byte[] stock,byte[] fit,byte[] vanillaLegs,byte[] targetLegs,bool top)

@@ -349,8 +349,146 @@ def knuckle_contact(names, q):
     return ramp((amount - 0.03) / 0.6) * ramp((9.0 - q["dist"]) / 6.0)
 
 
+def sleeve_support(z, q, hosts):
+    """Allocate each sleeve joint's support from its own moving arm."""
+    if not hosts:
+        return q
+    w = q["w"]
+    names = list(z["names"])
+    # Keep detached decoration independent. On a fitted, joint-driven
+    # sleeve the accessory's share belongs to its shoulder or arm.
+    local = ramp((49.0 - q["dist"]) / 19.0) * ramp((q["chain"] + q["extra"] - 0.45) / 0.35)
+    admitted = np.zeros(len(w))
+    goal = q["goal"].copy()
+    for host in sorted(set(hosts.values())):
+        if host not in names or q["region"][names.index(host)] not in ("arml", "armr"):
+            continue
+        ix = np.flatnonzero([hosts.get(k) == host for k in names])
+        load = w[:, ix].sum(1)
+        if not load.any():
+            continue
+        j = names.index(host)
+        # Use the host budget first. Preserve a majority share for a
+        # hanging detail even when the nearest arm section has moved
+        # from the shoulder to the forearm.
+        shift = np.minimum(load, np.maximum(0.56 * load, goal[:, j]))
+        budget = np.minimum(shift, goal[:, j])
+        goal[:, j] -= budget
+        goal *= (1.0 - (shift - budget) / (1.0 - budget).clip(1.e-7))[:, None]
+        goal[:, ix] = w[:, ix] * (shift / load.clip(1.e-8))[:, None]
+        admitted += load
+    if admitted.any():
+        arm = q["goal"][:, np.isin(q["region"], ("arml", "armr"))].sum(1)
+        scale = local * ramp((arm - 0.5) / 0.35)
+        goal = q["goal"] + scale[:, None] * (goal - q["goal"])
+        # Protect contacts and permit a smooth transition back to
+        # independent response as the material leaves the arm.
+        extra = np.maximum(q["extra"] - admitted * scale, 0.)
+        chain = np.minimum(q["chain"] + admitted * scale, 1.0)
+        return dict(q, goal=goal, extra=extra, chain=chain, hosts=hosts)
+    return q
+
+
+def sleeve_root(q, weight, move):
+    """Allow cloth spanning a rotating limb to keep its torso support."""
+    region = q["region"]
+    arm = np.isin(region, ("arml", "armr"))
+    trunk = region == "upper"
+    if not arm.any() or not trunk.any():
+        return weight
+    distal = weight[:, arm].sum(1)
+    fixed = weight[:, trunk].sum(1)
+    blend = ramp((fixed - .23) / .38) * ramp((.70 - distal) / .37)
+    room = ramp((q["dist"] - 2.) / 9.) * ramp((49. - q["dist"]) / 17.)
+    free = ramp((.32 - q["hanging"]) / .27) * ramp((.10 - q["extra"]) / .09)
+    # A panel bridging the back of the arm root should roll over it
+    # instead of following the full swing of the upper arm.
+    pivot = (weight[:, arm] @ q["pivots"][arm]) / distal.clip(1.e-8)[:, None]
+    toward = unit(pivot - q["x"])
+    rear = ramp((toward[:, 2] - .05) / .37) * ramp((toward[:, 1] - .05) / .60)
+    amount = .48 * move * free * room * blend * rear
+    value = weight.copy()
+    value[:, arm] *= (1. - amount[:, None])
+    value[:, trunk] *= (1. + amount * distal / fixed.clip(1.e-8))[:, None]
+    return value
+
+
+def fitted_field(z, q, prior, move, report, upper=False):
+    # Measure differential joint motion perpendicular to the supporting skin.
+    # Sum descendant loads first so common movement cancels in the chain.
+    names = list(z["names"])
+    rig = list(q["body"]["rigNames"])
+    if not rig:
+        return prior
+    parents = q["body"]["parents"]
+    delta = q["goal"] - prior
+    cols = {k: i for i, k in enumerate(rig)}
+    loads = {}
+    # A sleeve channel follows its native parent at bind. Count its
+    # load there so rotating a common ancestor cancels exactly.
+    for j, name in enumerate(names):
+        carrier = name if name in cols else q.get("hosts", {}).get(name)
+        if carrier in cols and np.any(delta[:, j]):
+            i = cols[carrier]
+            if i in loads:
+                loads[i] += delta[:, j]
+            else:
+                loads[i] = delta[:, j].copy()
+    x, normal = q["x"], q["normal"]
+    projected = np.zeros(len(x))
+    for i in range(len(rig) - 1, -1, -1):
+        if i not in loads or parents[i] < 0:
+            continue
+        w = loads[i]
+        parent = parents[i]
+        if parent in loads:
+            loads[parent] += w
+        else:
+            loads[parent] = w.copy()
+        use = np.flatnonzero(abs(w) > 1.e-4)
+        if len(use):
+            r = x[use] - q["body"]["bind"][i, :3, 3]
+            # Average squared normal excursion under a finite joint turn.
+            lateral = length(np.cross(r, normal[use]))
+            if upper:
+                forward = dot(r, normal[use])
+                projected[use] += w[use] ** 2 * (lateral ** 2 + (0.32 * forward) ** 2)
+            else:
+                projected[use] += (w[use] * lateral) ** 2
+    # Infer mobility from the available normal gap. Absolute rotation of
+    # the entire skeleton cancels, so a shared carrier never needs a change.
+    rms = np.sqrt(projected)
+    gap = np.maximum(q["gap"], 0.5)
+    risk = ramp((rms - 0.12 * gap) / np.maximum(0.5 * gap, 1.5))
+    near = ramp((50.0 - q["dist"]) / 28.0)
+    support = ramp((q["chain"] - 0.30) / 0.40)
+    free = ramp((0.32 - q["hanging"]) / 0.27) * ramp((0.10 - q["extra"]) / 0.09)
+    if not upper:
+        strength = 0.96 * move * free * near * support * risk
+        report["articulatedSupport"] = int((strength > 0.1).sum())
+        return prior + strength[:, None] * delta
+    arm = q["goal"][:, np.isin(q["region"], ("arml", "armr"))].sum(1)
+    extend = ramp((arm - 0.12) / 0.38) * ramp((rms - gap) / gap)
+    support = np.maximum(support, ramp((q["chain"] - 0.2) / 0.35) * extend)
+    near = np.maximum(near, ramp((65.0 - q["dist"]) / 35.0) * extend)
+    # A small estimated swing calls for a fraction of the new support.
+    pressure = ramp((rms - 0.45 * gap) / np.maximum(0.82 * gap, 1.1))
+    # When the existing response and the local body frame are already
+    # close, leave slack in suspended fabric. Arms turn much farther.
+    turns = ramp((arm - 0.07) / 0.36)
+    attached = ramp((10.0 - q["dist"]) / 8.0) * (1.0 - ramp(q["hanging"] / 0.15))
+    reach = np.maximum(turns, attached)
+    urgent = ramp((rms - 0.65 * gap) / np.maximum(1.05 * gap, 1.3))
+    slack = reach + (1.0 - reach) * (0.05 + 0.95 * urgent)
+    strength = (0.31 + 0.67 * pressure) * move * free * near * support * risk * slack
+    report["articulatedSupport"] = int((strength > 0.1).sum())
+    return prior + strength[:, None] * delta
+
+
 def resolve(z, q, slot, report, source=None):
     x, t, w = q["x"], q["t"], q["w"]
+    if slot == "_top" and np.any(q["extra"] > 0.0):
+        q = sleeve_support(z, q, q["body"].get("equipmentParents", {}))
     move = q["free"] & (q["rigid"] < 0.01) & (q["extra"] < 0.1)
     ids = np.flatnonzero(move)
     if not len(ids) or not len(t):
@@ -359,6 +497,10 @@ def resolve(z, q, slot, report, source=None):
     prior = support(z, q, w, gain=0.40 if slot == "_dwn" else 0.56)
     if slot == "_dwn":
         prior = medial(z, q, prior)
+    if slot in ("_top", "_dwn"):
+        prior = fitted_field(z, q, prior, move, report, upper=slot == "_top")
+    if slot == "_top":
+        prior = sleeve_root(q, prior, move)
     sleeve = ramp((w[:, np.isin(q["region"], ["arml", "armr"])].sum(1) - 0.015) / 0.27)
     panel = ramp((q["hanging"] - 0.35) / 0.43)
     fitted = slot == "_dwn" and not np.any(q["hanging"] > 0.20)
@@ -415,6 +557,10 @@ def resolve(z, q, slot, report, source=None):
         # Restore direct AF contact without changing pins or rigid parts.
         new += amount[:, None] * (q["goal"] - new)
     new = coupled(w, new, links, move)
+    if slot == "_dwn" and source is not None:
+        from side_support import calf_ownership
+
+        new = calf_ownership(z, q, source, new, move)
     out = z["w"][q["head"]].copy()
     out[move] = pack(new[move].clip(0.0, 1.0))
     report["gradientVertices"] = int(np.any(out != z["w"][q["head"]], axis=1).sum())

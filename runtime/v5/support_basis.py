@@ -142,10 +142,10 @@ def project(z, data, method, reach, *, digits=False):
     return dict(z, w=packed[data["alias"]])
 
 
-def owned(z, h, b, paths, *, tubes=False):
+def owned(z, h, b, paths):
     from side_support import oriented
 
     if not np.any(h["legSide"]):
         return z
     field = inspect(z, h, b, paths)
-    return oriented(field, z, h["legSide"], "tube" if tubes else "flare", h)
+    return oriented(field, z, h["legSide"], "flare", h)

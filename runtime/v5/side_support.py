@@ -56,42 +56,38 @@ def boot_ownership(z, query, labels, report):
     return dict(z, w=result) if changed.any() else z
 
 
-def tube_floor(q, z, side, leg, analysis, loose, strength):
-    """A loose cuff can share response, but cannot change its driving leg.
-
-    Only restore independent movement on stiff panels where a corner would
-    be driven primarily by the opposite leg after the usual flare taper.
-    Use the full source island, including mirrored UV seams, to prevent
-    a second hinge immediately beside that corner.
-    """
-    if not loose.any():
-        return strength
-    names = list(z["names"])
-    w = q["w"]
-    opposite = np.zeros(len(side))
-    for sign, suffix in ((1, "_r"), (-1, "_l")):
-        cols = leg & np.array([k.endswith(suffix) for k in names])
-        opposite += w[:, cols].sum(1) * (side == sign)
-    candidates = (
-        (opposite * (1.0 - strength) > 0.5) & (loose > 0.0) & (q["extra"] < 0.05) & (q["hanging"] < 0.05)
-    )
-    if not candidates.any():
-        return strength
-    t = q["t"]
+def calf_ownership(z, q, source, weights, move):
+    """Keep each trouser leg on its own calf after the sheet has been smoothed."""
+    labels = source["legSide"]
+    if not np.any(labels):
+        return weights
+    # The nearest skin may belong to the other calf at an inner cuff.
+    # Only unambiguous source assignments survive across material seams.
+    side = sides(z, q, labels, include_mixed=True)
     src = z["parent"][z["source"][z["active"]]]
-    island = analysis["island"][analysis["t"][src, 0]]
-    stiff = (analysis["kind"][src] == 3) & (analysis["legSide"][src] != 0)
-    region = np.unique(island[stiff & candidates[t].any(1)])
-    if not len(region):
-        return strength
-    inside = np.zeros(len(side), bool)
-    inside[t[np.isin(island, region)]] = True
-    inside[t[analysis["kind"][src] == 1]] = False
-    rig = dict(zip(q["body"]["rigNames"], q["body"]["bind"][:, :3, 3]))
-    height = np.mean([rig["j_asi_c_" + s][1] for s in "lr"])
-    ankle = np.mean([rig["j_asi_d_" + s][1] for s in "lr"])
-    v = (height - q["x"][:, 1]) / max(10.0, height - ankle)
-    return np.maximum(strength, inside * (q["hanging"] < 0.05) * ramp((v + 0.05) / 0.24))
+    side[q["t"][source["kind"][src] == 1]] = 0
+    heights = dict(zip(q["body"]["rigNames"], q["body"]["bind"][:, 1, 3]))
+    if not all("j_asi_" + k + "_" + s in heights for k in "ab" for s in "lr"):
+        return weights
+    hip, knee = [np.mean([heights["j_asi_" + k + "_" + s] for s in "lr"]) for k in "ab"]
+    # Ease out at the knee. Above it a saddle or a short skirt needs
+    # shared support. Leave drapes, rigid accessories and fixed joins alone.
+    lower = ramp((knee + 0.12 * (hip - knee) - q["x"][:, 1]) / max(1.0, 0.25 * (hip - knee)))
+    lower *= ramp((0.10 - q["hanging"]) / 0.09)
+    columns = {name: j for j, name in enumerate(z["names"])}
+    for sign, home, other in ((1, "_l", "_r"), (-1, "_r", "_l")):
+        ids = np.flatnonzero(move & (side == sign) & (lower > 0.0))
+        if not len(ids):
+            continue
+        for name, j in columns.items():
+            if not name.startswith("j_asi_") or not name.endswith(other):
+                continue
+            k = columns.get(name[:-2] + home)
+            if k is not None:
+                share = np.maximum(weights[ids, j], 0.0) * lower[ids]
+                weights[ids, j] -= share
+                weights[ids, k] += share
+    return weights
 
 
 def oriented(q, z, labels, method, analysis=None):
@@ -109,7 +105,7 @@ def oriented(q, z, labels, method, analysis=None):
     knee = np.mean([q["pivots"][name.index("j_asi_b_" + k), 1] for k in "lr"])
     strength = ramp((hip - x[:, 1]) / (0.45 * max(1.0, hip - knee)))
     strength *= ramp((w[:, leg].sum(1) - 0.45) / 0.40)
-    if method in ("flare", "soft", "give", "stretch", "cuff", "tube"):
+    if method in ("flare", "soft", "give", "stretch", "cuff"):
         # A cuff extending between the ankles can be wide enough for its
         # inner wall to travel through the opposite calf. Preserve some
         # shared motion only at the loose opening, well below the knee.
@@ -118,10 +114,8 @@ def oriented(q, z, labels, method, analysis=None):
         loose = ramp((q["gap"] - 8.0) / 20.0)
         strength *= (
             1.0
-            - lower * loose * dict(flare=1.0, soft=0.7, give=0.45, stretch=0.25, cuff=1.0, tube=1.0)[method]
+            - lower * loose * dict(flare=1.0, soft=0.7, give=0.45, stretch=0.25, cuff=1.0)[method]
         )
-        if method == "tube":
-            strength = tube_floor(q, z, side, leg, analysis, lower * loose, strength)
         if method == "cuff":
             down = (hip - x[:, 1]) / max(1.0, hip - knee)
             strength *= 0.70 + 0.30 * ramp((down - 0.35) / 0.28)

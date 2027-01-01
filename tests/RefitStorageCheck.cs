@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Security.Cryptography;
 using Aetherform.Geometry;
@@ -7,6 +8,15 @@ internal static class RefitStorageCheck
     internal static void Run()
     {
         void Check(bool value,string error){if(!value)throw new Exception(error);}
+        static bool CanLayer(string json)
+        {
+            using var report=JsonDocument.Parse(json);
+            return LayerDrape.CanLayerOverLegs(report.RootElement);
+        }
+        Check(CanLayer("{}"),"Missing connection report suppressed ordinary layering");
+        Check(CanLayer("""{"connections":{"embedded":["_glv"]}}"""),"Integrated sleeves hid the leg slot");
+        Check(!CanLayer("""{"connections":{"embedded":["_dwn"],"embeddedSkin":[]}}"""),"Covered legs requested a clearance drape");
+        Check(!CanLayer("""{"connections":{"embedded":["_glv","_dwn","_sho"],"embeddedSkin":["_dwn"]}}"""),"One-piece outfit cleared its own hidden bottoms");
         Check(RefitStorage.Folder("automatic","vanilla")=="Aetherform/AutoRefits/Vanilla","Vanilla automatic folder is wrong");
         Check(RefitStorage.Folder("automatic","family")=="Aetherform/AutoRefits/YAB","YAB automatic folder is wrong");
         Check(RefitStorage.Folder("automatic","family","Rue")=="Aetherform/AutoRefits/YAB","Rue split from the YAB topology family");

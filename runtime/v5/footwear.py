@@ -188,10 +188,43 @@ def heel_reserve(cavity, radius, cover):
     return near_opening * (expansion + margin)
 
 
-def enclosed(x, shoe, cuff):
+def relief_caps(points, rim, floor, fixed, tip, span):
+    """Close small trim cutouts for section sampling only. Keep open toes open."""
+    ids, pairs, degree = np.unique(rim, return_inverse=True, return_counts=True)
+    pairs = pairs.reshape(-1, 2)
+    loop = components(len(ids), pairs)
+    caps = []
+    for label in np.unique(loop):
+        arc = points[ids[loop == label]]
+        size = np.ptp(arc, axis=0)
+        if arc[:, 1].min() < floor + .28 * (fixed - floor):
+            # A thin transverse slit near the sole cannot establish
+            # heel support. Wider counters need confirmed toe pressure below.
+            if (size[0] > .25 * span and size[2] < .05 * span) or size.max() > .50 * span:
+                return
+        if arc[:, 2].max() > tip - .15 * span or size[2] > .62 * span:
+            return
+        if np.any(degree[loop == label] != 2):
+            # Rivets and folded trim sometimes end on the upper. A short
+            # dangling edge has no interior to fill.
+            if size.max() > .5 * span or np.any(degree[loop == label] > 2):
+                return
+            continue
+        edges = rim[loop[pairs[:, 0]] == label]
+        center = np.broadcast_to(arc.mean(0), (len(edges), 1, 3))
+        caps.append(np.concatenate([points[edges], center], axis=1))
+    return np.vstack(caps) if caps else np.empty((0, 3, 3))
+
+
+def enclosed(x, shoe, cuff, *, low_shoe=False, toe_only=None):
     """Require a closed forefoot and actual evidence that the AF toes protrude."""
     face, points, labels, edges, count = connectivity(shoe)
-    group = np.bincount(face).argmax()
+    # A dense, separate shaft can have more faces than the whole shoe.
+    # Identify the enclosing component at foot height.
+    low = shoe[:, :, 1].min(1) < .75 * cuff[:, :, 1].min()
+    if not low.any():
+        return
+    group = np.bincount(face[low]).argmax()
     live = face == group
     rim = edges[(labels[edges[:, 0]] == group) & (count == 1)]
     fixed = cuff[:, :, 1].min()
@@ -201,15 +234,19 @@ def enclosed(x, shoe, cuff):
     if not len(foot) or span < 1. or fixed < 1.:
         return
     # A separate shank can overlap a short boot instead of sharing its
-    # ankle loop. Require coverage above the ankle, with all openings high
-    # and behind the forefoot. Never infer a closed last from an open toe.
+    # ankle loop. Allow small, closed reliefs behind the toe when
+    # the rest of the footwear extends above the ankle.
+    cap = np.empty((0, 3, 3))
     if points[rim, 1].min(initial=np.inf) <= cuff[:, :, 1].max():
         floor = foot[:, :, 1].min()
-        if (shoe[:, :, 1].max() <= cuff[:, :, 1].max()
-                or points[rim, 1].min() < floor + 0.75 * (fixed - floor)
-                or points[rim, 2].max() > x[:, 2].max() - span / 3.):
+        if shoe[:, :, 1].max() <= cuff[:, :, 1].max():
             return
-    elif outer[:, :, 1].max() < fixed:
+        tip = x[:, 2].max()
+        if points[rim, 1].min() < floor + .75 * (fixed - floor) or points[rim, 2].max() > tip - span / 3.:
+            cap = relief_caps(points, rim, floor, fixed, tip, span)
+            if cap is None:
+                return
+    elif outer[:, :, 1].max() < fixed and not low_shoe and len(rim):
         return
     if np.ptp(foot[:, :, 2]) < 0.58 * span:
         return
@@ -221,9 +258,33 @@ def enclosed(x, shoe, cuff):
     toe = x[:, 2] > x[:, 2].max() - span / 3.
     heel = x[:, 2] < x[:, 2].min() + span / 3.
     pressure = surface(x, outer, normals(outer))[-1] > 4.
-    if not any(np.count_nonzero(pressure & zone) > np.count_nonzero(zone) / 4 for zone in (toe, heel)):
-        return
-    return outer, live, np.empty((0, 3, 3)), cuff
+    # The exposed ankle above a separate shoe is not heel pressure.
+    # With an ambiguous detached counter require sustained toe contact.
+    if low_shoe:
+        if np.count_nonzero(pressure & toe) <= np.count_nonzero(toe) / 4:
+            return
+    else:
+        pressed = pressure & heel
+        if len(cap):
+            pressed &= x[:, 1] < .6 * fixed
+        toe_load = pressure[toe].mean() if toe.any() else 0.0
+        rear = np.count_nonzero(pressed) > np.count_nonzero(heel) / 8
+        # Open counters can report false heel pressure. When a cap
+        # supplies the closure require substantial real toe pressure.
+        cutout = len(cap) and np.ptp(cap[:, :, 0]) > 0.18 * span
+        if cutout and toe_load <= 0.125:
+            return
+        if len(cap) and np.ptp(outer[:, :, 2]) < .9 * span:
+            # A partial armour plate with a sampling cap is not a
+            # reliable guide to the heel or the full length of a foot.
+            return
+        if toe_load <= 1. / 36. and not rear:
+            return
+        if toe_only is not None and toe_load <= 0.125 and not rear:
+            # Mild toe pressure should have little or no effect on the
+            # heel. Release that pin smoothly as the contact broadens.
+            toe_only.append(1. - ramp((toe_load - .07) / .05))
+    return outer, live, cap, cuff
 
 
 def follow_pitch(x, stations, target, center, axis, fixed):
@@ -246,20 +307,135 @@ def follow_pitch(x, stations, target, center, axis, fixed):
     return x + (posed - x) * blend[:, None]
 
 
-def pose(x, t, shoe, skin, *, pitch=None):
+def exposed_foot(x, shoe, skin, cuff):
+    """Use the exposed stock toes to locate the AF forefoot inside a sandal."""
+    if not skin.any() or skin.all() or cuff[:, :, 1].min() <= 1.:
+        return
+    raw = np.unique(shoe[skin].reshape(-1, 3), axis=0)
+    tip = x[:, 2].max()
+    reach = np.ptp(x[:, 2])
+    end = raw[:, 2].max()
+    if reach < 1. or abs(tip - end) > .12 * reach:
+        return
+    # A single high strap is not an exposed toe cap. Require both the
+    # width of a forefoot and an actual arc extending back from the tip.
+    toe = x[x[:, 2] >= tip - .19 * reach]
+    contact = raw[raw[:, 2] >= end - .19 * reach]
+    if len(contact) < 8 or np.ptp(contact[:, 2]) < .09 * reach:
+        return
+    af = np.ptp(toe, axis=0)
+    stock = np.ptp(contact, axis=0)
+    if np.any(af[:2] < 1.) or np.any((stock[:2] < [.65, .45] * af[:2]) | (stock[:2] > [1.20, 1.35] * af[:2])):
+        return
+    a = toe.min(0) + .5 * af
+    b = contact.min(0) + .5 * stock
+    if length(b - a) > .24 * reach:
+        return
+    # Reposition each cross section together. A toe-by-toe projection
+    # would pull nails and small joints back to the coarse stock cage.
+    target = x.copy()
+    scale = np.clip(stock[:2] / af[:2], [.88, .76], [1., 1.])
+    target[:, :2] = b[:2] + scale * (x[:, :2] - a[:2])
+    target[:, 2] += end - tip
+    fixed = cuff[:, :, 1].min()
+    phase = ramp((x[:, 2] - (tip - .85 * reach)) / (.59 * reach))
+    phase *= ramp((fixed - x[:, 1]) / (.51 * fixed))
+    return x + phase[:, None] * (target - x), fixed
+
+
+def heel_lift(x, shoe, fixed):
+    """Recover the height of a raised heel even if the toe and throat are open."""
+    span = np.ptp(x[:, 2])
+    if span < 1. or not len(shoe):
+        return 0.
+    phase = (x[:, 2] - x[:, 2].min()) / span
+    heel = phase < .30
+    floor = x[heel, 1].min()
+    rise = fixed - floor
+    if rise < .25 * span:
+        return 0.
+    middle = np.median(x[heel & (x[:, 1] <= floor + .25 * rise), 0])
+    # Only downward surfaces close to the ground can be a sole.
+    # Use several lateral rays so a narrow heel post cannot set the pitch.
+    a, b, c = shoe.transpose(1, 0, 2)
+    u, v = b - a, c - a
+    n = np.cross(u, v)
+    selected = (n[:, 1] < -.30 * length(n)) & (shoe[:, :, 1].min(1) < floor + .65 * rise)
+    if not selected.any():
+        return 0.
+    z = x[:, 2].min() + span * np.array([.105, .15, .195, .24, .53, .62, .71, .80])
+    lateral = span * np.linspace(-.092, .092, 9) + middle
+    a, u, v = a[selected], u[selected], v[selected]
+    # Intersect the footprint with the lowest triangle at each station.
+    dx = lateral[None, :, None] - a[:, 0]
+    dz = z[:, None, None] - a[:, 2]
+    det = -n[selected, 1]
+    p = (dx * v[:, 2] - dz * v[:, 0]) / det
+    r = (dz * u[:, 0] - dx * u[:, 2]) / det
+    inside = (p >= 0.) & (r >= 0.) & (p + r <= 1.)
+    height = np.where(inside, a[:, 1] + p * u[:, 1] + r * v[:, 1], np.inf).min(2)
+    valid = np.isfinite(height)
+    if valid[:4].sum() < 24 or valid[4:].sum() < 24:
+        return 0.
+    rear = height[:4][valid[:4]]
+    front = height[4:][valid[4:]]
+    high = np.quantile(rear, .80)
+    if np.mean(rear > floor + .12 * rise) < .40 or high - np.median(front) < .14 * span:
+        return 0.
+    return min(.60 * rise, high + .055 * span - floor)
+
+
+def heel_pose(x, shoe, skin, fixed, exposed, modes):
+    lift = heel_lift(x, shoe[~skin], fixed)
+    if not lift:
+        return exposed
+    # Raise the plantar surface under the heel. Taper up the ankle and
+    # across the arch to leave the socket and forefoot unchanged.
+    u = (x[:, 2] - x[:, 2].min()) / np.ptp(x[:, 2])
+    taper = ramp((.66 - u) / .54)
+    height = np.clip((fixed - x[:, 1]) / (fixed - x[:, 1].min()), 0., 1.)
+    y = (exposed[0] if exposed is not None else x).copy()
+    y[:, 1] += lift * taper * height
+    if modes is not None and exposed is None:
+        modes.append('lift')
+    return y, fixed
+
+
+def pose(x, t, shoe, skin, *, modes=None):
     foot = shell(x[t])
     if foot is None:
         return
     body, _, holes, cuff = foot
-    last = shell(shoe, skin) if skin.any() else enclosed(x, shoe, cuff)
+    exposed = exposed_foot(x, shoe, skin, cuff)
+    if exposed is not None:
+        if modes is not None:
+            modes.append('exposed')
+        return heel_pose(x, shoe, skin, exposed[1], exposed, modes)
+    toe_only = []
+    last = shell(shoe, skin) if skin.any() else enclosed(x, shoe, cuff, toe_only=toe_only)
+    if last is None and skin.any() and not skin.all():
+        # Some closed shoes supply the exposed ankle as a separate mesh.
+        # Never pose a bare forefoot or a sandal from the sole alone.
+        case = shoe[~skin]
+        if shoe[skin, :, 2].max() < x[:, 2].max() - .28 * np.ptp(x[:, 2]):
+            last = enclosed(x, case, cuff, low_shoe=True)
+            if last is not None:
+                skin = np.zeros(len(case), bool)
     if last is None:
-        return
+        return heel_pose(x, shoe, skin, cuff[:, :, 1].min(), None, modes)
     outer, live, cap, rim = last
     skin = skin[live]
     extent = np.ptp(outer[:, :, 2]) if skin.any() else np.ptp(x[:, 2])
     # Require an ankle opening and a covered toe. A sandal bottom or
     # an independent cuff doesn't establish a closed front.
-    if extent < 1. or length(cuff.mean((0, 1)) - rim.mean((0, 1))) > 0.12 * extent:
+    if extent < 1.:
+        return
+    # A high-heeled shell can continue past the ankle with its only
+    # opening on the underside of the forefoot. The skin and toe
+    # coverage checks still apply to the complete original shell.
+    sole = (skin.any() and rim[:, :, 1].max() < .35 * cuff[:, :, 1].min()
+            and outer[:, :, 1].max() > cuff[:, :, 1].max() and rim[:, :, 2].min() > 0.)
+    if not sole and length(cuff.mean((0, 1)) - rim.mean((0, 1))) > 0.12 * extent:
         return
     if skin.any() and outer[skin, :, 2].max() > outer[:, :, 2].max() - 0.11 * extent:
         return
@@ -277,7 +453,7 @@ def pose(x, t, shoe, skin, *, pitch=None):
     bend = start + 0.38 * span
     # Pitch changes the projected length. Allow that motion without
     # stretching the toes to the end of a long decorative shoe.
-    tip = min(b.max() - 6., end + 0.10 * span)
+    tip = min(b.max() - 6., end if toe_only else end + 0.10 * span)
     if bend >= tip:
         return
     mapped = PchipInterpolator([start, bend, end], [start, bend, tip])
@@ -288,10 +464,10 @@ def pose(x, t, shoe, skin, *, pitch=None):
         return
     center, radius, _ = src
     axis, wall, cover = dst
-    if not skin.any() and np.ptp(outer[:, :, 2]) < 0.85 * extent:
+    if sole or (not skin.any() and np.ptp(outer[:, :, 2]) < 0.85 * extent):
         fixed = cuff[:, :, 1].min()
-        if pitch is not None:
-            pitch.append(True)
+        if modes is not None:
+            modes.append('pitch')
         return follow_pitch(x, stations, target, center, axis, fixed), fixed
     covered = smooth(cover, 1.8, 3.5)
     forefoot = ramp((stations[:, None] - 16.) / 36.)
@@ -329,6 +505,10 @@ def pose(x, t, shoe, skin, *, pitch=None):
     height = max(20., fixed - shoe[:, :, 1].min())
     cut = fixed - 0.24 * height
     y = x + (fit - x) * ramp((cut - x[:, 1]) / (0.26 * height))[:, None]
+    if toe_only:
+        reach = np.ptp(x[:, 2])
+        front = ramp((x[:, 2] - (x[:, 2].max() - .6 * reach)) / (.32 * reach))
+        y = x + (1. - toe_only[0] * (1. - front))[:, None] * (y - x)
     return y, fixed
 
 
@@ -397,7 +577,7 @@ def heel_share(gain):
 
 
 def adapt(part, source, item=None):
-    """Bind only when both complete feet have an unambiguous enclosing shell."""
+    """Use a consistent footwear reference on both complete feet."""
     from body_inputs import decode
 
     items = list(decode(source))
@@ -420,19 +600,20 @@ def adapt(part, source, item=None):
         return part, None
     y = x.copy()
     locked = np.ones(len(x), bool)
-    pitch = []
+    modes = []
     for side in (-1, 1):
         ids = np.flatnonzero(x[:, 0] * side > 0)
         faces = t[(x[t, 0] * side > 0).all(1)]
         mask = (tri[:, :, 0] * side > 0).all(1)
         if not len(faces) or not mask.any():
             return part, None
-        result = pose(x[ids], np.searchsorted(ids, faces), tri[mask], skin[mask], pitch=pitch)
+        result = pose(x[ids], np.searchsorted(ids, faces), tri[mask], skin[mask], modes=modes)
         if result is None:
             return part, None
         y[ids], cuff = result
         locked[ids] = x[ids, 1] >= cuff
-    if not np.isfinite(y).all() or len(pitch) == 1:
+    # Either both feet agree on the kind of reference or neither is modified.
+    if not np.isfinite(y).all() or len(modes) == 1 or len(set(modes)) > 1:
         return part, None
     # A solid boot can have a narrow tip or a heel pillar. Use one gain
     # on both feet and back off if any skin or nail triangle would fold.
@@ -445,9 +626,9 @@ def adapt(part, source, item=None):
         blend = ramp((x[locked, 1].min() - x[:, 1]) / (.40 * length_z))
         reserve = np.max(y[:, 1] - x[:, 1]) * heel * blend
         reserve[locked] = 0.
-    for gain in (1.,) if skin.any() or pitch else (.8, .7, .6, .5, .4):
+    for gain in (1., .9, .8, .7, .6, .5, .4) if skin.any() or modes else (.8, .7, .6, .5, .4):
         posed = y if gain == 1. else x + gain * (y - x)
-        if gain < 1.:
+        if gain < 1. and not skin.any():
             # A foot that needed substantial backoff cannot safely use
             # more independent lift as the main adjustment gets smaller.
             posed[:, 1] += heel_share(gain) * reserve

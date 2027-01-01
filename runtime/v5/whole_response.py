@@ -35,7 +35,7 @@ def resolve(folder, e, z, body, report, panels=None, *, cuffs=None):
     query = inspect(z, h, body, routes)
     result = project(z, query, "sheet", 25.0, digits=e["slot"] == "_glv")
     if e["slot"] == "_dwn":
-        result = owned(result, h, body, routes, tubes=True)
+        result = owned(result, h, body, routes)
     pins = z["skinPins"]
     locks = z["sample"][pins][z["sw"][pins] > 1.0e-8]
     if not np.array_equal(result["w"][locks], original["w"][locks]):
