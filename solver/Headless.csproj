@@ -66,7 +66,10 @@
       <EmbeddedResource Include="$(IntermediateOutputPath)v5/fit_queries.dll" LogicalName="Aetherform.v5.fit_queries.dll" />
       <ResolverInput Include="@(V5Module);@(V5Native)" />
       <ResolverInput Include="@(RuntimeModule)" />
-      <ResolverInput Include="*.cs;skirt_samples.npz;CustomAnchors/*.npz;SkinRoutes/*.gz;WrapSizes/*.gz;*.map.gz;../runtime/shapes/*.py;../runtime/shapes/*.json;../assets/geometry-morph-rig.json;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll;../src/RefitIndexMaps.cs" />
+      <!-- Storage and cache bookkeeping never produce geometry. Keep the
+           default inclusion of new solver sources and all runtime modules. -->
+      <ResolverInput Include="*.cs" Exclude="AtomicFile.cs;LayerOptions.cs;RefitModEditable.cs;RefitStorage.cs;StandardStandalonePublisher.cs;ResolverRevision.cs" />
+      <ResolverInput Include="skirt_samples.npz;CustomAnchors/*.npz;SkinRoutes/*.gz;WrapSizes/*.gz;*.map.gz;../runtime/shapes/*.py;../runtime/shapes/*.json;../assets/geometry-morph-rig.json;../vendor/proteus/lib/Proteus.dll;../vendor/proteus/lib/XivLiveMesh.dll;../src/RefitIndexMaps.cs" />
     </ItemGroup>
     <GetFileHash Files="@(ResolverInput)" Algorithm="SHA256">
       <Output TaskParameter="Items" ItemName="ResolverHashes" />

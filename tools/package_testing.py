@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='Applying a preset now retries briefly when the settings file is in use and keeps your edits if it stays locked. Busy clearance models no longer interrupt refit activation. Aetherform checks for manual edits again before placing the mod in Penumbra.')
+                Changelog='Applying a preset now retries briefly when the settings file is in use and keeps your edits if it stays locked. Busy clearance models no longer interrupt refit activation. Aetherform checks for manual edits again before placing the mod in Penumbra. Existing 0.5.0.4 fits remain valid for unchanged bodies and settings.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

@@ -10,6 +10,14 @@ internal static class RefitSizeCheck
     internal static void Run(Assembly plugin,object runtime,string root)
     {
         var geometry=Assembly.Load("Proteus.Refit");
+        // Known equal geometry from the .4 release and its storage-only update.
+        // A change to any remaining input must still invalidate installed sizes.
+        var revisionType=geometry.GetType("Aetherform.Geometry.ResolverRevision",true)!;
+        string Key(string value)=>(string)revisionType.GetMethod("ForGeometry",Static)!.Invoke(null,[value])!;
+        const string geometryOnly="32cfa4fb2a7dcdc9d0f0d332a216ed869d50cb2a89cba037f6425892d346eaab";
+        const string existing="a51ea699617da8b0da5cf63a518aeee1d649b248bc5cef001ac8d576edfe087c";
+        string changed="0"+geometryOnly[1..];
+        if(Key(geometryOnly)!=existing||Key(changed)!=changed)throw new Exception("Unsafe resolver cache migration");
         var selection=geometry.GetType("Aetherform.Geometry.ShapeRefit",true)!;
         var layout=geometry.GetType("Aetherform.Geometry.RefitModLayout",true)!;
         var type=plugin.GetType("Aetherform.EquipRefits",true)!;
