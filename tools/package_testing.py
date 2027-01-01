@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='V5 improves skin clearance, shared seams and movement across tops, bottoms, gloves and footwear. Paired outfits now account for hidden waist sections when choosing a clearance fit. Automatic fits will regenerate as needed because the resolver has changed. Please report any layers showing through during ground sitting or crouching, or skirts that curve inward at the back.')
+                Changelog='The Legacy tattoo now uses the upper-back coordinates from the bare body on V5 refits. This fixes the oversized tattoo on legs. Close-fitting tops such as the Ao Dai now follow a smoother curve across the chest, with softer highlights. Equipped V5 gear will refit as needed. Stable V4 is unchanged.')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
