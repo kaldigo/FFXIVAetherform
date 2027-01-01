@@ -31,7 +31,7 @@ def visible(q, body):
     return pix
 
 
-def project(z, r, pin, b, stock, pix, margin=0.35):
+def project(z, r, pin, b, stock, pix, margin=0.35, authored=False):
     # Only outward-facing contact with the adjacent body surface. This
     # excludes an opposite limb travelling in front of the garment.
     F, x, faces, dirs, area, scale, bad, fixed, alias = matrices(z, r, pin)
@@ -54,7 +54,7 @@ def project(z, r, pin, b, stock, pix, margin=0.35):
     orig = r["x"][r["t"][parents]]
     probe = np.concatenate((orig, orig.mean(1)[:, None, :]), axis=1)
     source = vd.surface(probe.reshape(-1, 3), stock, vd.normals(stock))[-1].reshape(-1, 4)
-    exposed = (source.max(1) > -0.5) & (source[:, 3] > -8.0)
+    exposed = ((source.max(1) > -0.5) & (source[:, 3] > -8.0)) | authored
     selected = np.unique(idx[aligned & exposed[:, None]])
     eligible = (gap < -0.01) & (d < 8.0) & (~fixed[points])
     selected = selected[eligible[selected]]
@@ -71,6 +71,7 @@ def decision(z, r, pin, b, stock, *, assembly=True, source=None, arc=None):
     from sheet_pressure import field
 
     info = {}
+    authored = False
     with session(facing=True):
         pixels = visible(z, b["x"][b["t"]])
         if pixels is None:
@@ -80,11 +81,22 @@ def decision(z, r, pin, b, stock, *, assembly=True, source=None, arc=None):
             from material_origin import risk
 
             live, origin = risk(z, source, pixels, stock)
+            if not live.any() and origin["known"] > 0.8:
+                # The clothing can replace stock skin under a visible patch.
+                # Verify the parent against the actual drawn source first.
+                from source_surface import visible as exterior
+
+                face = np.flatnonzero(z["active"])[pixels[:, 4].astype(int)]
+                parent = z["parent"][z["source"][face]]
+                selected = np.unique(parent)
+                live = exterior(r, stock, selected).sum(1)[parent] >= 3
+                authored = True
+                info["authored"] = int(live.sum())
             pixels = pixels[live]
             info.update(origin=origin, eligible=len(pixels) / 64.0)
             if not len(pixels):
                 return z, info
-        candidate = project(z, r, pin, b, stock, pixels)
+        candidate = project(z, r, pin, b, stock, pixels, authored=authored)
         before = None
         if candidate is not None:
             before = conditions(z, r, pin, b)
@@ -93,7 +105,7 @@ def decision(z, r, pin, b, stock, *, assembly=True, source=None, arc=None):
             after = conditions(trial, r, pin, b)
             if feasible(before, after) and (after[0][0] <= before[0][0] * 0.90):
                 return trial, dict(info, **meta, after=float(after[0][0]), kind="direct")
-        if arc is not None and len(pin):
+        if arc is not None and len(pin) and not authored:
             from edge_support import anchors
 
             touched = z["t"][z["active"]][np.unique(pixels[:, 4].astype(int))].ravel()
@@ -107,7 +119,7 @@ def decision(z, r, pin, b, stock, *, assembly=True, source=None, arc=None):
                         info.update(kind="arc", points=len(locks) - len(pin), after=float(after[0][0]))
                         return trial, info
         if assembly:
-            use = field(z, r, pin, b, stock, radius=5.0, binding=1.0, limit=5, pixels=pixels)
+            use = field(z, r, pin, b, None if authored else stock, radius=5.0, binding=1.0, limit=5, pixels=pixels)
             if use is not None:
                 if before is None:
                     before = conditions(z, r, pin, b)

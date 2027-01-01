@@ -37,14 +37,16 @@ def trace(a, b, points, norm, directions):
     return out
 
 
-def visible(ref, stock):
+def visible(ref, stock, query=None):
     cloth = ref["x"][ref["t"][ref["active"]]]
     own = ref["skin_x"][ref["skin_t"]]
-    normals = unit(normal(cloth))
+    chosen = ref["active"] if query is None else query
+    sample_cloth = cloth if query is None else ref["x"][ref["t"][chosen]]
+    normals = unit(normal(sample_cloth))
     # Four interior sample points. An isolated line of sight on a grazed
     # edge is insufficient to reclassify a buried cap as an outer layer.
     sample = np.vstack((np.eye(3) * 0.76 + 0.08, np.full(3, 1.0 / 3.0)))
-    points = (sample @ cloth).reshape(-1, 3)
+    points = (sample @ sample_cloth).reshape(-1, 3)
     axis = normals.repeat(4, 0)
     half = np.arange(14) * np.pi * (3.0 - np.sqrt(5.0))
     z = (np.arange(14) + 0.5) / 14.0
@@ -55,7 +57,7 @@ def visible(ref, stock):
     sight = ((flags == 0) & ((axis @ directions.T) > 0.32)).sum(1)
     alignment = np.einsum("ij,ij->i", axis, vd.surface(points, stock, vd.normals(stock))[-2])
     shown = np.zeros((len(ref["t"]), 4), bool)
-    shown[ref["active"]] = ((sight >= 2) & (alignment > 0.24)).reshape(-1, 4)
+    shown[chosen] = ((sight >= 2) & (alignment > 0.24)).reshape(-1, 4)
     return shown
 
 

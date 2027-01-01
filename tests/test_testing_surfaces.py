@@ -291,7 +291,97 @@ class SkinSubdivision(unittest.TestCase):
         self.assertAlmostEqual(np.linalg.det(out["bary"]).sum(), 1.)
 
 
+class SourceExposure(unittest.TestCase):
+    def test_query_keeps_whole_occluding_mesh_and_parent_indices(self):
+        # Only faces 1 and 3 are of interest. Another active face and
+        # the authored skin still have to occlude the queried points.
+        x = np.array([[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]])
+        faces = np.array([x + i for i in range(4)])
+        ref = dict(x=faces.reshape(-1, 3), t=np.arange(12).reshape(4, 3),
+                   active=np.array([True, True, False, True]), skin_x=x, skin_t=np.arange(3)[None])
+        normal = lambda a: np.tile([0., 0., 1.], (len(a), 1))
+        vd = SimpleNamespace(normals=normal, surface=lambda p, *_: (normal(p), None))
+        with patch.dict(sys.modules, unbend=SimpleNamespace(unit=lambda v: v, normal=normal),
+                        v4_deformation=vd):
+            visible = runpy.run_path(str(HERE / "source_surface.py"))["visible"]
+
+        def occlusion(a, b, points, normals, directions):
+            np.testing.assert_array_equal(a, faces[ref["active"]])
+            np.testing.assert_array_equal(b, x[None])
+            # Face 3 is occluded and the other sampled faces are visible.
+            return np.broadcast_to(np.isclose(points[:, 2], 3.)[:, None], (len(points), len(directions)))
+
+        wanted = np.array([3, 1])
+        with patch.dict(visible.__globals__, trace=occlusion):
+            complete = visible(ref, faces)
+            partial = visible(ref, faces, wanted)
+        np.testing.assert_array_equal(partial[wanted], complete[wanted])
+        np.testing.assert_array_equal(partial.sum(1), [0, 4, 0, 0])
+
+    def test_only_verified_native_surfaces_relax_the_body_reference(self):
+        import contextlib
+
+        # Both materials would be hidden by a full reference body.
+        # The first is a drawn layer, the second a hidden closure.
+        z = dict(x=np.zeros((3, 3)), active=np.array([True, False, True]),
+                 parent=np.array([0, 1, 2]), source=np.array([2, 1, 0]))
+        body = dict(x=np.zeros((3, 3)), t=np.array([[0, 1, 2]]))
+        pixels = np.zeros((2, 12))
+        pixels[:, 4] = [0., 1.]
+        shown = np.array([[1, 0, 0, 0], [1, 1, 1, 1], [1, 1, 1, 0]], bool)
+        evidence = dict(known=1.)
+        stubs = dict(unbend=SimpleNamespace(matrices=None, unit=None, normal=None, length=None),
+                     independent_repairs=SimpleNamespace(material_pairs=None),
+                     shell_fit=SimpleNamespace(vd=None), scoring=SimpleNamespace(audit=None),
+                     fit_queries=SimpleNamespace(session=lambda **_: contextlib.nullcontext()),
+                     material_policy=SimpleNamespace(conditions=lambda *a: ([1.],), feasible=lambda *a: False),
+                     source_surface=SimpleNamespace(visible=lambda *args: shown),
+                     material_origin=SimpleNamespace(risk=lambda *_: (np.zeros(2, bool), evidence)),
+                     sheet_pressure=SimpleNamespace(field=None))
+        with patch.dict(sys.modules, stubs):
+            decide = runpy.run_path(str(HERE / "contour_clearance.py"))["decision"]
+            with patch.dict(decide.__globals__, visible=lambda *_: pixels), \
+                 patch.dict(decide.__globals__, project=lambda *args, **kw: (np.ones((3, 3)), {})):
+                result, report = decide(z, {}, [], body, object(), assembly=False, source={})
+                self.assertIs(result, z)  # The ordinary acceptance checks still apply.
+                self.assertEqual(report["eligible"], 1. / 64.)
+                evidence["known"] = 0.
+                result, report = decide(z, {}, [], body, object(), assembly=False, source={})
+                self.assertIs(result, z)
+                self.assertEqual(report["eligible"], 0.)
+
+
 class CombinedSlots(unittest.TestCase):
+    def test_embedded_limb_keeps_existing_torso_and_hand_guides(self):
+        # The integrated model includes a boot, a point in the transition
+        # and two points already positioned by earlier body charts.
+        foot = np.array([[0., 0., 0.], [0., 1., 0.], [0., 0., 1.]])
+        part = dict(skin=True, triangles=np.array([[0, 1, 2]]), positions=foot)
+        profile = dict(stock={"_sho": "ref"}, shoeLast=True, embedded=("_glv", "_sho"))
+        inputs = SimpleNamespace(selected=lambda _: profile, end=lambda *_: part, decode=lambda _: [part])
+
+        def closest(points, faces):
+            delta = np.linalg.norm(points[:, None] - faces[None, :, 0], axis=2)
+            return delta.min(1), delta.argmin(1), np.tile([1., 0., 0.], (len(points), 1))
+
+        cloth = np.array([[0., y, 0.] for y in (0., 50., 100., 200.)])
+        prior = cloth + [[10., 0., 0.], [4., 0., 0.], [3., 5., 0.], [-6., 0., 9.]]
+        stock = np.array([foot + [0., y, 0.] for y in (100., 200.)])
+        with patch.dict(sys.modules, body_inputs=inputs,
+                        fixed_connections=SimpleNamespace(PARENT={}, bank=None),
+                        compare_af_bases=SimpleNamespace(closest_surface=closest),
+                        profile_geometry=SimpleNamespace(pack=None)):
+            guide = runpy.run_path(str(HERE / "terminal_input.py"))["extend_guide"]
+            e = dict(profile="test", slot="_sho")
+            joined, surfaces = guide(e, cloth, prior, stock)
+            profile["embedded"] = ()
+            separate, _ = guide(e, cloth, prior, stock)
+        np.testing.assert_allclose(joined[0], cloth[0])
+        np.testing.assert_allclose(joined[1], (cloth[1] + prior[1]) * 0.5)
+        np.testing.assert_array_equal(joined[2:], prior[2:])
+        np.testing.assert_array_equal(surfaces, np.vstack([stock, foot[None]]))
+        np.testing.assert_array_equal(separate, cloth)
+
     def test_translated_hand_uses_same_finger_across_the_wrist_shift(self):
         tri = np.arange(6).reshape(2, 3)
         digit = np.array([[0., 0., 0.], [0., 1., 0.], [0., 0., 1.]])
@@ -697,14 +787,14 @@ class FittedMovement(unittest.TestCase):
             import sheet_curvature
         self.solver = sheet_curvature
 
-    def panel(self, distance, *, free=(0,), chain=1., rigid=0., extra=0.):
+    def panel(self, distance, *, free=(0,), chain=1., rigid=0., extra=0., hanging=(0.,) * 4):
         idx = np.arange(4)
         w = np.tile([1., 0.], (4, 1))
         q = dict(
             x=np.array([[0., 0., 0.], [4., 0., 0.], [0., 4., 0.], [4., 4., 0.]]),
             t=np.array([[0, 1, 2], [1, 3, 2]]), head=idx, alias=idx,
             w=w, goal=1. - w, dist=np.full(4, distance), chain=np.full(4, chain),
-            region=np.array(["lower", "legl"]), hanging=np.zeros(4),
+            region=np.array(["lower", "legl"]), hanging=np.asarray(hanging),
             free=np.isin(idx, free), rigid=np.full(4, rigid), extra=np.full(4, extra),
             body=dict(rigNames=[], bind=np.empty((0, 4, 4))),
         )
@@ -713,6 +803,42 @@ class FittedMovement(unittest.TestCase):
         np.testing.assert_array_equal(out["w"][~q["free"]], z["w"][~q["free"]])
         np.testing.assert_array_equal(out["w"].sum(1), 255)
         return out["w"][:, 1]
+
+    def test_close_backing_can_share_a_slot_with_a_free_skirt(self):
+        # A panel in the same item must not release a fitted patch or
+        # introduce skin movement into the hanging end.
+        near = self.panel(2., free=(0, 3), hanging=(0., 0., 1., 1.))
+        self.assertEqual(near[0], 255)
+        self.assertLessEqual(near[3], 6)
+        far = self.panel(20., free=(0, 3), hanging=(0., 0., 1., 1.))
+        np.testing.assert_array_equal(far, 0)
+        pinned = self.panel(2., free=(1,), hanging=(0., 0., 1., 1.), rigid=1.)
+        np.testing.assert_array_equal(pinned, 0)
+
+    def test_contact_shares_added_support_between_layers_except_at_sleeves(self):
+        from scipy.sparse import eye, bmat
+
+        # Two independent sheets with identical slope and a fitted
+        # response added only to the first. Constrain their relative change.
+        w = np.tile([1., 0.], (6, 1))
+        z = dict(w=(w * 255).astype(np.uint8), names=["main", "alternate"])
+        q = dict(x=np.array([[i, j, k] for k in (0., 2.) for i, j in ((0., 0.), (3., 0.), (0., 3.))]),
+                 t=np.arange(6).reshape(2, 3), w=w, head=np.arange(6), alias=np.arange(6),
+                 hanging=np.zeros(6), dist=np.full(6, 2.), rigid=np.zeros(6), extra=np.zeros(6),
+                 free=np.ones(6, bool), region=np.array(["lower", "legl"]), goal=w)
+        before = w.copy()
+        before[:3] = [.94, .06]
+        hit = eye(3)
+        contacts = bmat([[hit, -hit], [-hit, hit]], format="csr")
+        with patch.object(self.solver, "fitted_field", return_value=before), \
+             patch.object(self.solver, "stencil", return_value=contacts):
+            result = self.solver.resolve(z, q, "_top", {})["w"]
+            q["region"][0] = "arml"
+            sleeve = self.solver.resolve(z, q, "_top", {})["w"]
+        self.assertTrue((result[3:, 1] > 0).all())
+        self.assertTrue((result[:3, 1] < sleeve[:3, 1]).all())
+        np.testing.assert_array_equal(sleeve[3:], z["w"][3:])
+        np.testing.assert_array_equal(result.sum(1), 255)
 
     def test_open_knuckles_follow_the_hand_without_changing_capped_fingers(self):
         # The non-hand branch also has two joints. Names below the wrist

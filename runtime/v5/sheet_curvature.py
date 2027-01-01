@@ -150,7 +150,15 @@ def medial(z, q, w):
     # knee. A long hem needs to swing across both legs as a sheet.
     if np.any(q["hanging"] > 0.20):
         _, lower = measure(x, q["t"], q["hanging"], hip[1], knee[1], half)
-        amount *= 1.0 - 0.8 * ramp(np.asarray((lower - 0.05) / 0.35))
+        # Near the waist the fitted backing can remain with a single
+        # thigh even when another part of this garment reaches the knee.
+        descent = ramp((below - 0.08) / 0.30)
+        wrapped = ramp((centre - 0.56) / 0.83)
+        ease = ramp((q["dist"] - 9.0) / 26.0)
+        backing = (1.0 - descent) * (1.0 - ease) * np.maximum(wrapped, 1.0 - ramp(q["hanging"] / 0.18))
+        amount *= 1.0 - 0.8 * ramp(np.asarray((lower - 0.05) / 0.35)) * (1.0 - backing)
+        root = backing * ramp((below + 0.18) / 0.24) * ramp((q["hanging"] - 0.10) / 0.35)
+        amount = np.maximum(amount, 0.48 * root * free)
     # Fade directly into the AF carrier along a sewn skin boundary.
     # Other layers keep their backing response. Only query the near,
     # unpinned cloth, using actual nonzero support of each skin pin.
@@ -497,6 +505,7 @@ def resolve(z, q, slot, report, source=None):
     prior = support(z, q, w, gain=0.40 if slot == "_dwn" else 0.56)
     if slot == "_dwn":
         prior = medial(z, q, prior)
+    support_base = prior
     if slot in ("_top", "_dwn"):
         prior = fitted_field(z, q, prior, move, report, upper=slot == "_top")
     if slot == "_top":
@@ -507,17 +516,20 @@ def resolve(z, q, slot, report, source=None):
     target = prior
     if fitted:
         size = np.full(len(x), 6.0)
-        # Let the slope solve see the same change of support as the
-        # exported cloth. A blend added only after solving can fold a
-        # short face where the skin switches from pelvis to thigh.
-        proximity = ramp((7.0 - q["dist"]) / 4.0)
-        amount = proximity * ramp((q["chain"] - 0.75) / 0.18) * move
-        target = prior + amount[:, None] * (q["goal"] - prior)
     else:
         span = 36.0 if slot == "_top" else 19.0
         size = np.maximum(
             3.0, np.maximum(13.0 * sleeve, span * panel) * (0.45 + 0.55 * ramp(q["dist"] / 20.0))
         )
+    if slot == "_dwn":
+        # Put the change from pelvis to thigh into the slope solve too.
+        # A hanging panel can share a slot with fitted shorts or a lining.
+        # Only release the direct support where the cloth actually hangs.
+        proximity = ramp((7.0 - q["dist"]) / 4.0)
+        if not fitted:
+            proximity *= ramp((0.20 - q["hanging"]) / 0.18)
+        amount = proximity * ramp((q["chain"] - 0.75) / 0.18) * move
+        target = prior + amount[:, None] * (q["goal"] - prior)
     if slot == "_glv":
         contact = knuckle_contact(z["names"], q) * move
         report["knuckleContact"] = int((contact > 0.1).sum())
@@ -526,9 +538,21 @@ def resolve(z, q, slot, report, source=None):
     # gradient in support, e.g. down a sleeve, should cost nothing.
     A = tangent(x, t)
     H = A.T @ A
-    K = diags(size**-2) + H + 4.0 * stencil(x, t)
+    contacts = 4.0 * stencil(x, t)
+    K = diags(size**-2) + H + contacts
     used = np.any(target > 0.0, axis=0)
-    inc = splu(K.tocsc()[ids][:, ids]).solve(-H[ids] @ target[:, used])
+    rhs = -H[ids] @ target[:, used]
+    factor = splu(K.tocsc()[ids][:, ids])
+    inc = factor.solve(rhs)
+    if slot == "_top" and contacts.nnz:
+        # Contacts constrain the total change in support across layers.
+        # Reuse the same factorization and taper out at independently
+        # articulated sleeves, which can brush against the torso at rest.
+        added = prior[:, used] - support_base[:, used]
+        change = factor.solve(-contacts[ids] @ added)
+        arm = np.isin(q["region"], ("arml", "armr"))
+        reach = np.maximum(w[:, arm].sum(1), q["goal"][:, arm].sum(1))
+        inc += (1.0 - ramp(reach[ids] / 0.08))[:, None] * change
     if not np.isfinite(inc).all():
         raise ValueError("Non-finite movement field")
     variation = abs(inc).sum(1) * 0.5
@@ -553,7 +577,7 @@ def resolve(z, q, slot, report, source=None):
         new += trunk_hold(z["names"], q)[:, None] * (w - new)
         anchored(z, q, source, new, report)
         new = shared_hang(q, new, move)
-    if fitted:
+    if slot == "_dwn":
         # Restore direct AF contact without changing pins or rigid parts.
         new += amount[:, None] * (q["goal"] - new)
     new = coupled(w, new, links, move)

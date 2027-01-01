@@ -88,22 +88,33 @@ def extend_guide(e, x, predicted, stock):
     if e["slot"] == "_sho" and cfg.get("shoeLast"):
         # The foot already matches the shoe. Transfer only the change from
         # the neutral fitted foot, never the difference to the starter sandal.
-        _, face, bary = closest_surface(x, neutral)
+        near, face, bary = closest_surface(x, neutral)
         delta = np.einsum("ij,ijk->ik", bary, (target - neutral)[face])
-        return x + delta, np.vstack([stock, neutral])
+        fitted = x + delta
+        if "_sho" in cfg.get("embedded", ()):
+            # Integrated pieces also supply a torso or a lower body. Respect
+            # the guide already established there, including any hand chart.
+            fitted = join_guide(x, predicted, fitted, stock, near)
+        return fitted, np.vstack([stock, neutral])
     near, face, bary = closest_surface(x, limb)
-    root = closest_surface(x, stock)[0]
     origin = np.einsum("ij,ijk->ik", bary, limb[face])
     # Find the matching surface before Customize+ translates the limb.
     # A wrist translation can exceed a finger width. Establish the finger
     # correspondence before applying the target skeleton to the hand.
     _, hit, uv = closest_surface(origin, neutral if e["slot"] == "_glv" else target)
     moved = np.einsum("ij,ijk->ik", uv, target[hit])
+    return join_guide(x, predicted, x + moved - origin, stock, near), np.vstack([stock, limb])
+
+
+def join_guide(x, predicted, local, stock, near):
+    from compare_af_bases import closest_surface
+
+    root = closest_surface(x, stock)[0]
     # Blend by support distance. Hard thresholds make the wrist turn
     # into a crease where a glove continues onto the forearm.
     mix = np.clip(0.5 + (root - near) / 50.0, 0.0, 1.0)
     mix = mix * mix * (3.0 - 2.0 * mix)
-    return predicted + mix[:, None] * (x + moved - origin - predicted), np.vstack([stock, limb])
+    return predicted + mix[:, None] * (local - predicted)
 
 
 def compact(parts):
