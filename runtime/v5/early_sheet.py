@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import body_inputs
 import candidate_run as c
@@ -645,7 +647,15 @@ def build(e, d, carriers):
         source_pins = q["slotPins"]
         targets = q["slotAF"]
 
+    routes = json.loads((d / "broad/routed9.json").read_bytes())
     g = surface(q, data, r, "guard", paired=True)
+    # Keep the coarse pressure solve independent of display density.
+    # The AF inlay can now sample curvature instead of flat chords.
+    curved = None
+    if e["slot"] == "_top":
+        from panel_arcs import arcs
+
+        g, curved = arcs(g, pin, data["h"], data["b"], routes)
     second = time.perf_counter()
     protect = data.get("anchorRepair", False)
     preserve = "inlay"
@@ -683,10 +693,8 @@ def build(e, d, carriers):
         # Rebind the slot addresses as soon as cut indices are known.
         g, boundary["cut"] = slot_material.recover(g, socket, source_pins, targets, movement=False)
         g["slotShared"] = np.intersect1d(source_pins, own)
-    import json
     from panel_width import calibrate
 
-    routes = json.loads((d / "broad/routed9.json").read_bytes())
     g = calibrate(g, r, data["h"], data["b"], pin, order, bodice=routes if e["slot"] == "_top" else None)
     # A curved free panel can cross the body between corners even when
     # the item has no sewn skin. Keep coarse support for generic feet. Only
@@ -706,6 +714,8 @@ def build(e, d, carriers):
         liveAttachments=np.array(True),
         reboundMask=np.array(bool(hidden)),
     )
+    if curved is not None:
+        g["curvedPanel"] = curved
     af = int((g["typ"] > 0).sum())
     final = time.perf_counter()
 

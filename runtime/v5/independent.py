@@ -124,7 +124,8 @@ def clothed(z, x, raw, shape, sub, faces, start, base, *, packed=False):
     from surface_normals import normals
 
     authored = np.einsum("ijk,ijkl->ijl", bc, raw.n[raw.t[addr]])
-    n = normals(x, t, orig, authored)
+    panel = z["curvedPanel"][index] if "curvedPanel" in z else None
+    n = normals(x, t, orig, authored, panel)
     assert np.isfinite(n[t]).all()
     if packed:
         from native_payload import clothing

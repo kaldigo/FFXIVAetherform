@@ -39,7 +39,67 @@ def _smooth_short_edges(x, t, n, authored, normal, combine):
     return unit(n + 0.45 * delta / np.maximum(1., 3.5 * np.linalg.norm(delta, axis=1, keepdims=True)))
 
 
-def normals(x, t, original, authored):
+def _panel_normals(x, t, reference, n, fallback, face, panel, i, j):
+    """Estimate shading on the same smooth patch, independent of cut density."""
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import splu
+
+    # Reuse the exact UV seam equivalences from normals(). No proximity links to
+    # nearby linings, opposing charts or discontinuous source normals.
+    welded = np.arange(len(x))
+    if len(i):
+        from scipy.sparse.csgraph import connected_components
+
+        seam = coo_matrix((np.ones(len(i)), (i, j)), shape=(len(x), len(x)))
+        _, labels = connected_components(seam, directed=False)
+        welded = np.unique(labels, return_index=True)[1][labels]
+    ids, rev = np.unique(welded[t[panel]], return_inverse=True)
+    cells = rev.reshape(-1, 3)
+    a, b, c = (np.roll(cells, k, axis=1).ravel() for k in (0, -1, 1))
+    p = x[ids]
+    e, f = p[a] - p[c], p[b] - p[c]
+    area = np.linalg.norm(np.cross(e, f), axis=1)
+    mass = np.bincount(a, weights=area / 6., minlength=len(p)).clip(min=0.05)
+    # A cotangent stencil replaces a fixed number of smoothing steps.
+    # A sliver cannot dominate a broad panel or create a negative weight.
+    cot = 0.5 * np.sum(e * f, axis=1) / np.maximum(area, 1.e-8)
+    edges = coo_matrix((cot, (a, b)), shape=(len(p), len(p))).tocsr()
+    edges = (edges + edges.T).tocoo()
+    v = n[ids]
+    src = reference[ids]
+    a, b = edges.row, edges.col
+    align = np.sum(v[a] * v[b], axis=1)
+    smooth = np.sum(src[a] * src[b], axis=1)
+    w = edges.data.clip(0., 12.) * np.clip((align - 0.34) / 0.35, 0., 1.)
+    w *= np.clip((smooth - 0.77) / 0.16, 0., 1.)
+    graph = coo_matrix((w, (a, b)), shape=edges.shape).tocsc()
+    radius = 10.
+    system = diags(mass + radius**2 * np.asarray(graph.sum(1)).ravel(), format="csc") - radius**2 * graph
+    # Retain the broad highlight and the curvature of the authored panel.
+    base = 0.6 * src
+    fit = unit(base + splu(system).solve(mass[:, None] * (v - base)))
+    # Ease out at the edge of an eligible patch. Keep grazing faces,
+    # hard creases and the backs of double-sided draws unchanged.
+    count = np.bincount(welded[t].ravel(), minlength=len(x))[ids]
+    weight = np.bincount(cells.ravel(), minlength=len(ids)) / count
+    hold = np.sum(n[t] * face[:, None], axis=2) < 0.24
+    locked = np.zeros(len(x), bool)
+    locked[welded[t[hold]]] = True
+    weight[locked[ids] | (np.sum(src * v, axis=1) < 0.40)] = 0.
+    delta = fit - v
+    size = np.linalg.norm(delta, axis=1)
+    gain = weight / np.maximum(1., size / 0.205)
+    result = fallback.copy()
+    result[ids] = unit(fallback[ids] + gain[:, None] * (fit - fallback[ids]))
+    affected = np.zeros(len(x), bool)
+    affected[ids] = True
+    out = fallback.copy()
+    selected = affected[welded]
+    out[selected] = result[welded[selected]]
+    return out
+
+
+def normals(x, t, original, authored, panel=None):
     # Use corner angles so a dense cut or a thin triangle on one side of
     # a chart boundary cannot dominate the normal on the other side.
     tri = x[t]
@@ -81,4 +141,8 @@ def normals(x, t, original, authored):
         n[bad] = n[good[cKDTree(x[good]).query(x[bad])[1]]]
     reference = np.zeros_like(n)
     reference[ids] = direction
-    return _smooth_short_edges(x, t, unit(n), reference, faces, combine)
+    n = unit(n)
+    result = _smooth_short_edges(x, t, n, reference, faces, combine)
+    if panel is not None and panel.any():
+        result = _panel_normals(x, t, reference, n, result, faces, panel, i, j)
+    return result
