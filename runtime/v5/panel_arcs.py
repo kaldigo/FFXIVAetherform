@@ -15,6 +15,35 @@ def select_panel(h, routes):
     return panel
 
 
+def attached_panel(g, pin, h, routes, original_count):
+    """Shade the short cuts along a fitted hem on the original material fan."""
+    if not len(pin) or len(g["x"]) == original_count:
+        return
+    t = g["t"]
+    sewn = np.zeros(len(g["x"]), bool)
+    sewn[g["sample"][pin][g["sw"][pin] > 1.e-8]] = True
+    # Only newly supported spans meeting a skin join can request this.
+    near = np.flatnonzero(g["active"] & sewn[t].any(1) & (t >= original_count).any(1))
+    if not len(near):
+        return
+    a = t[near]
+    b = np.roll(a, 1, axis=1)
+    short = np.linalg.norm(g["x"][a] - g["x"][b], axis=2) < 8.
+    link = (sewn[a] & (b >= original_count)) | (sewn[b] & (a >= original_count))
+    near = near[(link & short).any(1)]
+    parent = g["parent"][g["source"]]
+    allowed = select_panel(h, routes)
+    seeds = np.unique(parent[near])
+    seeds = seeds[allowed[seeds]]
+    if not len(seeds):
+        return
+    # Include the rest of each source triangle's fan. A UV neighbour
+    # on a different panel, rigid trim or backing gets no new smoothing.
+    native = h["t"]
+    adjacent = np.isin(native, native[seeds]).any(1)
+    return allowed & adjacent
+
+
 def arcs(q, pin, h, body, routes):
     from shell_fit import split_selected, unique, vd
     from unbend import dot, length, normal, unit

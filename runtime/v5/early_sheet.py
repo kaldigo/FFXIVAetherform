@@ -254,7 +254,7 @@ def surface(q, data, r, mode, paired=False):
     radius = 48.0 if data.get("reseated") else 56.0
     g = inflate(
         q, pin, b, 30.0, radius, 2.2, 10.0, True, reference=r if mode == "guard" else None, paired=paired,
-        ground=data.get("ground"), closure=data.get("waistClosure"),
+        ground=data.get("ground"), closure=data.get("waistClosure"), front=data.get("waistFront", False),
     )
     g.pop("clearanceOffset", None)
     g.pop("outerSupport", None)
@@ -651,12 +651,13 @@ def build(e, d, carriers):
 
     routes = json.loads((d / "broad/routed9.json").read_bytes())
     if e["slot"] == "_top":
-        from source_clearance import waist_closure
+        from source_clearance import continuous_front, waist_closure
 
         closure = waist_closure(r, data["h"], q.get("sourceBody"))
         if closure is not None:
             linked = linked_faces(r, slice(None))
             data["waistClosure"] = closure, np.unique(r["t"][linked])
+            data["waistFront"] = continuous_front(q, data["h"], data["b"], closure)
     g = surface(q, data, r, "guard", paired=True)
     # Keep the coarse pressure solve independent of display density.
     # The AF inlay can now sample curvature instead of flat chords.
@@ -712,6 +713,7 @@ def build(e, d, carriers):
     # a fitted shoe last resolves contact close to the instep.
     from chordal_clearance import apply as support_spans
 
+    before_support = len(g["x"])
     g = support_spans(
         g, r, pin, data["h"], data["b"], routes, order, ground=data.get("ground"),
         refine_seams=e["slot"] != "_sho" or "ground" in data,
@@ -725,12 +727,19 @@ def build(e, d, carriers):
         liveAttachments=np.array(True),
         reboundMask=np.array(bool(hidden)),
     )
+    if e["slot"] == "_top":
+        from panel_arcs import attached_panel
+
+        attached = attached_panel(g, pin, data["h"], routes, before_support)
+        if attached is not None:
+            g["attachedPanel"] = attached
     if curved is not None:
         g["curvedPanel"] = curved
     if "waistDelta" in g:
         from waist_panel import finish
 
         g = finish(g, r, pin, data["b"], order)
+        order["waistPanel"]["continuousFront"] = data["waistFront"]
     af = int((g["typ"] > 0).sum())
     final = time.perf_counter()
 

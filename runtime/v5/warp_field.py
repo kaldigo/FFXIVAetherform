@@ -89,7 +89,7 @@ def solve(z, h, r, pin, stiff=12.0, smoothing=9.0, tie=0.0, seams=False, bind_ra
 
 def inflate(
     q, pin, b, threshold=40.0, radius=28.0, margin=1.7, tie=0.0, adaptive=False, reference=None, paired=False,
-    *, ground=None, preserve_contacts=False, closure=None,
+    *, ground=None, preserve_contacts=False, closure=None, front=False,
 ):
     from shell_fit import split, vd
     from unbend import dot
@@ -213,7 +213,7 @@ def inflate(
             if (inside & take).any():
                 tied = q["sample"][linked][q["sw"][linked] > 1.0e-7]
                 links = x[np.unique(inv[tied])]
-                local = relief(x[mobile], probe, inside, links, depth, g, margin, radius, maximum, b)
+                local = relief(x[mobile], probe, inside, links, depth, g, margin, radius, maximum, b, front)
                 if local is not None:
                     sheet = y.copy()
         E = L[take]
@@ -244,6 +244,10 @@ def inflate(
         difference = np.zeros_like(y)
         difference[mobile] = np.where(local > 0.0, sheet[mobile] - y[mobile], 0.0)
         delta = connected_shift(T, difference, np.isin(parent, faces))
+        if front:
+            from waist_panel import blend_load
+
+            delta = blend_load(T, y, delta)
         if delta.any():
             initial = original["x"][original["t"][original["active"]]]
             trial = y + delta

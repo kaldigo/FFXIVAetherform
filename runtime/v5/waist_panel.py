@@ -29,6 +29,27 @@ def connected_shift(t, shift, closure, *, through=None):
     return np.where(np.isin(label, label[seed])[:, None], shift, 0.0)
 
 
+def blend_load(t, points, delta):
+    """Diffuse only the pressure change on its connected patch, with fixed borders."""
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import splu
+
+    active = np.flatnonzero(np.linalg.norm(delta, axis=1) > 1.e-5)
+    if not len(active):
+        return delta
+    a, b = t.ravel(), np.roll(t, 1, axis=1).ravel()
+    span = np.linalg.norm(points[a] - points[b], axis=1)
+    # Beyond one ordinary pressure cell, a long triangle should not carry
+    # a sharp correction to an unrelated part of the drape.
+    w = np.exp(-np.square(span / 30.0)) / np.maximum(1., span)
+    edges = coo_matrix((w, (a, b)), shape=(len(points),) * 2).tocsr()
+    edges = (edges + edges.T) * 0.5
+    system = diags(1. + 5. * np.asarray(edges.sum(1)).ravel()) - 5. * edges
+    result = delta.copy()
+    result[active] = splu(system[active][:, active].tocsc()).solve(delta[active])
+    return result
+
+
 def side_gain(reference, ordinary, relaxed, body):
     """Compare both flanks at matching heights about this rig's waist."""
     if "bind" not in body or "rigNames" not in body:

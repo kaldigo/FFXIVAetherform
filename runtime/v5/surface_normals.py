@@ -39,7 +39,7 @@ def _smooth_short_edges(x, t, n, authored, normal, combine):
     return unit(n + 0.45 * delta / np.maximum(1., 3.5 * np.linalg.norm(delta, axis=1, keepdims=True)))
 
 
-def _panel_normals(x, t, reference, n, fallback, face, panel, i, j):
+def _panel_normals(x, t, reference, n, fallback, face, panel, i, j, attached):
     """Estimate shading on the same smooth patch, independent of cut density."""
     from scipy.sparse import coo_matrix, diags
     from scipy.sparse.linalg import splu
@@ -88,7 +88,13 @@ def _panel_normals(x, t, reference, n, fallback, face, panel, i, j):
     weight[locked[ids] | (np.sum(src * v, axis=1) < 0.40)] = 0.
     delta = fit - v
     size = np.linalg.norm(delta, axis=1)
-    gain = weight / np.maximum(1., size / 0.205)
+    # Short clearance cuts anchored to skin can turn one side of a
+    # smooth fan by more than the usual limit. Relax that bound locally,
+    # retaining the same authored-normal, crease and grazing checks.
+    limit = 0.205
+    if attached is not None:
+        limit = np.where(np.isin(ids, welded[t[attached]]), 0.35, limit)
+    gain = weight / np.maximum(1., size / limit)
     result = fallback.copy()
     result[ids] = unit(fallback[ids] + gain[:, None] * (fit - fallback[ids]))
     affected = np.zeros(len(x), bool)
@@ -99,7 +105,7 @@ def _panel_normals(x, t, reference, n, fallback, face, panel, i, j):
     return out
 
 
-def normals(x, t, original, authored, panel=None, *, carrier=None):
+def normals(x, t, original, authored, panel=None, *, carrier=None, attached=None):
     # Use corner angles so a dense cut or a thin triangle on one side of
     # a chart boundary cannot dominate the normal on the other side.
     tri = x[t]
@@ -143,8 +149,10 @@ def normals(x, t, original, authored, panel=None, *, carrier=None):
     reference[ids] = direction
     n = unit(n)
     result = _smooth_short_edges(x, t, n, reference, faces, combine)
+    if attached is not None and attached.any():
+        panel = attached if panel is None else panel | attached
     if panel is not None and panel.any():
-        result = _panel_normals(x, t, reference, n, result, faces, panel, i, j)
+        result = _panel_normals(x, t, reference, n, result, faces, panel, i, j, attached)
     if carrier is not None and (carrier[t] != x[t]).any():
         # Only affected triangles and their immediate fan can change the
         # highlight. Follow the same continuous seams as the normals above.
@@ -155,6 +163,6 @@ def normals(x, t, original, authored, panel=None, *, carrier=None):
             local[t[local[t].any(1)]] = True
             combine(local)
         if not local[ids].all():
-            fixed = normals(carrier, t, original, authored, panel)
+            fixed = normals(carrier, t, original, authored, panel, attached=attached)
             result[~local] = fixed[~local]
     return result

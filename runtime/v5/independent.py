@@ -124,8 +124,12 @@ def clothed(z, x, raw, shape, sub, faces, start, base, *, packed=False, carrier=
     from surface_normals import normals
 
     authored = np.einsum("ijk,ijkl->ijl", bc, raw.n[raw.t[addr]])
-    panel = z["curvedPanel"][index] if "curvedPanel" in z else None
-    n = normals(x, t, orig, authored, panel, carrier=carrier)
+    # Shading eligibility is stored on the whole garment. Only the
+    # native draw below uses chart-local triangle addresses.
+    source = index + start
+    panel = z["curvedPanel"][source] if "curvedPanel" in z else None
+    attached = z["attachedPanel"][source] if "attachedPanel" in z else None
+    n = normals(x, t, orig, authored, panel, carrier=carrier, attached=attached)
     assert np.isfinite(n[t]).all()
     if packed:
         from native_payload import clothing

@@ -153,6 +153,7 @@ public static class LayerDrape
     public sealed record Result(string Profile,byte[]? Clearance)
     {
         public string? CoveredWaist {get; init;}
+        public byte[]? Natural {get; init;}
     }
     // An equipped lower item can still be present in the wardrobe when
     // the top owns the legs. Expanding that top would move its trousers
@@ -166,7 +167,22 @@ public static class LayerDrape
 
     static byte[] Pack(params float[][] fields)=>fields.SelectMany(f=>f.Select(v=>(byte)Math.Clamp(MathF.Round(v),0,255))).ToArray();
 
+    // The closed front carries a separate, body-derived thigh allowance
+    // even with no lower garment. An open front can swing around the legs.
+    public static Result ForOutfit(byte[] stock,byte[] fit,byte[] vanillaLegs,byte[] targetLegs,bool top,JsonElement report)
+    {
+        bool overLegs=top && CanLayerOverLegs(report);
+        bool skirt=overLegs && report.TryGetProperty("materialOrder",out var order) &&
+            order.ValueKind==JsonValueKind.Object && order.TryGetProperty("waistPanel",out var panel) &&
+            panel.ValueKind==JsonValueKind.Object && panel.TryGetProperty("continuousFront",out var front) &&
+            front.ValueKind==JsonValueKind.True && panel.TryGetProperty("finalPeak",out var peak) && peak.GetDouble()>0;
+        return Build(stock,fit,vanillaLegs,targetLegs,overLegs,skirt);
+    }
+
     public static Result Calculate(byte[] stock,byte[] fit,byte[] vanillaLegs,byte[] targetLegs,bool top)
+        =>Build(stock,fit,vanillaLegs,targetLegs,top,false);
+
+    static Result Build(byte[] stock,byte[] fit,byte[] vanillaLegs,byte[] targetLegs,bool top,bool skirt)
     {
         var body=Read(targetLegs)[0];var vanilla=Read(vanillaLegs);
         float y=body.P.Max(p=>p.Y),sy=vanilla.SelectMany(d=>d.P).Max(p=>p.Y);
@@ -181,12 +197,11 @@ public static class LayerDrape
         {
             if(!cloth.Any(d=>d.WithoutWaist!=null)&&!source.Any(d=>d.WithoutWaist!=null))return new(profile,null);
             static Draw Visible(Draw d)=>d.WithoutWaist==null?d:d with {Faces=d.WithoutWaist};
-            // Only replace samples in the waistband. The deeper support
-            // envelope retains the shared skirt motion and stand-off.
-            float[] a=Section(source.Select(Visible),sy,sourceStep), b=Section(cloth.Select(Visible),y,step);
-            Array.Copy(a,original,WaistRows*Rays);
-            Array.Copy(b,natural,WaistRows*Rays);
-            var covered=Convert.ToBase64String(Pack(original,natural));
+            // BodyHideWaist removes entire tagged submeshes. A panel hanging
+            // below the waistband cannot request extra room while hidden.
+            // Re-slice both meshes so a visible layer underneath still counts.
+            var covered=Convert.ToBase64String(Pack(Section(source.Select(Visible),sy,sourceStep),
+                Section(cloth.Select(Visible),y,step)));
             return new(profile,null){CoveredWaist=covered==profile?null:covered};
         }
         if(!natural.Skip(4*Rays).Any(x=>x>0))return new(profile,null);
@@ -214,6 +229,9 @@ public static class LayerDrape
             field=tmp;
         }
         if(field.Max()<1)return new(profile,null);
+        // The two fits share a lower envelope. Only the alternate needs room
+        // for the waistband. Do not propagate its minimum into the base fit.
+        var thigh=skirt ? (float[])field.Clone() : null;
         // Ease the alternate over the height occupied by an underlying waistband.
         for(int i=0;i<Count;i++)
         {
@@ -229,30 +247,56 @@ public static class LayerDrape
         var pinned=skin.Select(p=>Vector3.Round(p*100)).ToHashSet();
         pinned.IntersectWith(cloth.SelectMany(d=>d.P).Select(p=>Vector3.Round(p*100)));
         var anchors=pinned.Select(p=>p/100).ToArray();
-        Vector3 Move(Vector3 p)
+        Vector3 Move(Vector3 p,float[] displacement,bool forThighs)
         {
             float row=(y-p.Y)/step;
             var dir=new Vector2(p.X,p.Z);float r=dir.Length();
             if(row<=-4f||r<1||r>=y*.31f)return p;
             float theta=MathF.Atan2(p.Z,p.X)*Rays/MathF.Tau+Rays;
             int col=(int)theta%Rays;float u=theta-MathF.Floor(theta);
-            float At(int j)=>field[j*Rays+col]*(1-u)+field[j*Rays+(col+1)%Rays]*u;
+            float At(int j)=>displacement[j*Rays+col]*(1-u)+displacement[j*Rays+(col+1)%Rays]*u;
             float sample=Math.Clamp(row,0,Rows-1);int k=(int)sample;
-            float d=float.Lerp(At(k),At(Math.Min(k+1,Rows-1)),sample-k)*Ramp((row+4f)/5.5f)*Ramp((.31f*y-r)/65)*Ramp(r/75);
+            float d=float.Lerp(At(k),At(Math.Min(k+1,Rows-1)),sample-k)*Ramp((row+4f)/5.5f);
+            // Preserve the fitted front at the waist. Blend into the original
+            // leg stand-off over the hip, in the same body-relative rows.
+            if(skirt)
+            {
+                float swing=Ramp((row-2f)/7f);
+                if(forThighs)d*=swing;
+                // A closed front spans both thighs. Reserve the movement
+                // margin for forward leg swing in either equip state.
+                d+=ClearanceMarginMm*swing*Ramp(p.Z/(8*step));
+            }
+            d=d*Ramp((.31f*y-r)/65)*Ramp(r/75);
             float nearest=limit;
             foreach(var anchor in anchors)nearest=Math.Min(nearest,Vector3.DistanceSquared(p,anchor));
             if(nearest<limit)d*=Ramp(MathF.Sqrt(nearest)/reach);
             return p+new Vector3(p.X,0,p.Z)*(d/r);
         }
         var layout=SecondSkinWriter.Parse(fit);
+        var result=Displace(fit,layout,cloth,pinned,y,step,p=>Move(p,field,false));
+        if(result==null)return new(profile,null);
+        var alternate=Section(Read(result).Where(d=>!d.Skin),y,step);
+        byte[]? baseFit=null;
+        if(thigh!=null)
+        {
+            baseFit=Displace(fit,layout,cloth,pinned,y,step,p=>Move(p,thigh,true));
+            if(baseFit!=null)natural=Section(Read(baseFit).Where(d=>!d.Skin),y,step);
+        }
+        return new(Convert.ToBase64String(Pack(original,natural,alternate)),result){Natural=baseFit};
+    }
+
+    static byte[]? Displace(byte[] fit,SecondSkinWriter.Source layout,Draw[] cloth,HashSet<Vector3> anchors,
+        float y,float step,Func<Vector3,Vector3> move)
+    {
         var components=new float[4];
         var result=(byte[])fit.Clone();
         // Skin must remain identical in both options, including shared joins.
-        var free=FreePanels(cloth,y,step,Move);
-        pinned.UnionWith(free);
+        var pinned=FreePanels(cloth,y,step,move);
+        pinned.UnionWith(anchors);
         foreach(var draw in cloth)
         {
-            var moved=draw.P.Select(Move).ToArray();
+            var moved=draw.P.Select(move).ToArray();
             for(int i=0;i<moved.Length;i++)
                 if(pinned.Contains(Vector3.Round(draw.P[i]*100)))moved[i]=draw.P[i];
             Vector3 Normal(Vector3[] points,int i)
@@ -267,7 +311,7 @@ public static class LayerDrape
                 // A sharp crease at a fixed join is already visible well
                 // before the triangle turns inside out. Ignore numeric slivers.
                 if(dot<0 || (before.LengthSquared()>4e-8f &&
-                    dot<0.819152f*before.Length()*after.Length()))return new(profile,null);
+                    dot<0.819152f*before.Length()*after.Length()))return null;
             }
             for(int j=0;j<moved.Length;j++)
             {
@@ -275,11 +319,11 @@ public static class LayerDrape
                 // Transport the authored frame through the same continuous
                 // displacement field, preserving UV splits and handedness.
                 var p=draw.P[j];
-                var dx=Move(p+Vector3.UnitX*.5f)-Move(p-Vector3.UnitX*.5f);
-                var dy=Move(p+Vector3.UnitY*.5f)-Move(p-Vector3.UnitY*.5f);
-                var dz=Move(p+Vector3.UnitZ*.5f)-Move(p-Vector3.UnitZ*.5f);
+                var dx=move(p+Vector3.UnitX*.5f)-move(p-Vector3.UnitX*.5f);
+                var dy=move(p+Vector3.UnitY*.5f)-move(p-Vector3.UnitY*.5f);
+                var dz=move(p+Vector3.UnitZ*.5f)-move(p-Vector3.UnitZ*.5f);
                 var jacobian=new Matrix4x4(dx.X,dx.Y,dx.Z,0,dy.X,dy.Y,dy.Z,0,dz.X,dz.Y,dz.Z,0,0,0,0,1);
-                if(jacobian.GetDeterminant()<=0||!Matrix4x4.Invert(jacobian,out var inverse))return new(profile,null);
+                if(jacobian.GetDeterminant()<=0||!Matrix4x4.Invert(jacobian,out var inverse))return null;
                 int h=layout.MeshStart+36*draw.Mesh;
                 foreach(var f in layout.Decls[draw.Mesh])
                 {
@@ -296,8 +340,7 @@ public static class LayerDrape
                 SecondSkinWriter.WriteXYZ(result,draw.Offset+draw.Stride*j,draw.Field.Type,v.X,v.Y,v.Z);
             }
         }
-        var alternate=Section(Read(result).Where(d=>!d.Skin),y,step);
-        return new(Convert.ToBase64String(Pack(original,natural,alternate)),result);
+        return result;
     }
     public static bool Needed(string? top,string? lower)
     {

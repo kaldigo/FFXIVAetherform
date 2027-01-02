@@ -74,6 +74,23 @@ internal static class RefitStorageCheck
             var tucked=LayerOptions.ForEquipment(reloaded,"Medium | Medium","shape",root)!;
             Check(tucked.Profile==profile && !tucked.NeedsClearance(belt),"Hidden belt changed the natural drape");
             Check(tucked.NeedsClearance(belt with {WaistData=null}),"A legacy lower lost full support");
+            // A tagged waist submesh can hang well below the belt. Hidden
+            // triangles must not mask a *visible* layer in the same rows.
+            var deepTop=new byte[top.Length];var skirt=new byte[lower.Length];
+            int row=cells/2;
+            for(int i=row;i<row+8;i++)
+            {
+                deepTop[i]=155;deepTop[cells+i]=160;deepTop[2*cells+i]=174;
+                skirt[i]=150;skirt[cells+i]=167;
+            }
+            var deep=Convert.ToBase64String(deepTop);
+            var hanging=new LayerOptions.Equipment(Convert.ToBase64String(skirt),belt.WaistData);
+            Check((plain with {Profile=deep}).NeedsClearance(hanging),"Exposed lower panel was ignored");
+            var covering=tucked with {Profile=deep};
+            Check(!covering.NeedsClearance(hanging),"Hidden lower panel requested clearance at thigh height");
+            for(int i=row;i<row+8;i++)skirt[cells+i]=161;
+            Check(covering.NeedsClearance(hanging with {WaistData=Convert.ToBase64String(skirt)}),
+                "Hidden panel suppressed a visible lower layer");
             Check(LayerOptions.HasAlternate(assetMeta,"Medium | Medium","shape",root),"Coverage hid the alternate option");
             File.WriteAllText(model+".profile",profile!);
             Check(LayerOptions.Publish(assetMeta,size,root,"game",model),"Old coverage flag was retained");

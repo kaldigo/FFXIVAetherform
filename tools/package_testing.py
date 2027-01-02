@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog="Fixes the reported hip bulge on the Oracle Top and Far Eastern Lady's Dress. Waist clearance now preserves the fitted silhouette without changing sleeve movement, seams or shading elsewhere. Equipped V5 gear will refit as needed. Please recheck the waist from the front and side while standing, walking and sitting.")
+                Changelog="Hidden lower panels no longer widen the waist. Closed skirts retain room for thigh movement. Small double-sided fasteners no longer push out the belt on the Far Eastern Enforcer's Robe. Smoother shading on fitted hems, including the Leisurewear High-cut Knit Top. Equipped V5 gear will refit as needed. Please check the Oracle Top with the Far Eastern Lady's Loincloth, especially when sitting and jumping.")
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()

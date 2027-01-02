@@ -66,6 +66,56 @@ class WaistClearance(unittest.TestCase):
         self.h["island"][0] = 1
         self.assertIsNone(self.closure())
 
+    def test_trim_on_one_flank_is_not_a_lining(self):
+        self.r["w"][4:] = [1., 0.]
+        self.r["t"] = np.vstack([self.r["t"], [6, 5, 4]])
+        self.r["active"] = np.ones(4, bool)
+        np.testing.assert_array_equal(self.closure(), [0, 1])
+        # A second copy facing the same way is not a two-sided card.
+        self.r["t"][3] = [4, 5, 6]
+        self.assertIsNone(self.closure())
+        self.r["t"][3] = [6, 5, 4]
+        # Check the whole island, even if only its tip is in the band.
+        self.x[4, 1] = 145.
+        self.assertIsNone(self.closure())
+        self.x[4, 1] = 40.
+        self.x[4, 0] = -15.
+        self.gap = np.array([-15., 0.7, 0.7])
+        self.assertIsNone(self.closure())
+
+    def test_closed_front_must_cover_the_thighs_below_the_hip(self):
+        closed = self.unit["continuous_front"]
+        bind = np.tile(np.eye(4), (2, 1, 1))
+        bind[:, 0, 3] = [-50., 50.]
+        skin = np.array([[x, y, 0.] for x in (-100., 100.) for y in (0., -25., -50.)])
+        body = dict(bind=bind, rigNames=np.array(["j_asi_a_l", "j_asi_a_r"]), x=skin)
+        points = np.array([[x, y, 60.] for y in (10., -30., -60.) for x in (-90., 90.)])
+        faces = np.array([[0, 1, 2], [2, 1, 3], [2, 3, 4], [4, 3, 5]])
+        h = dict(t=faces, island=np.zeros(6, int), kind=np.ones(4, int))
+        q = dict(x=points, t=faces, active=np.ones(4, bool), source=np.arange(4), parent=np.arange(4))
+        self.assertTrue(closed(q, h, body, [0]))
+        q["active"][-1] = False
+        self.assertFalse(closed(q, h, body, [0]))
+        q["active"][-1] = True
+        h["island"][4] = 2
+        self.assertFalse(closed(q, h, body, [0]))
+        h["island"][4] = 0
+        # A slit on either side can leave the hips and both pivots covered.
+        points[-2:, 0] = [-60., 60.]
+        self.assertFalse(closed(q, h, body, [0]))
+        self.assertFalse(closed(q, h, {}, [0]))
+
+    def test_blend_keeps_fixed_borders_and_disconnected_parts_exact(self):
+        blend = runpy.run_path(str(HERE / "waist_panel.py"))["blend_load"]
+        t = np.array([[0, 1, 2], [3, 4, 5]])
+        x = np.array([[0., 0., 0.], [2., 0., 0.], [0., 2., 0.]] * 2)
+        delta = np.zeros_like(x)
+        delta[:2, 2] = [10., 2.]
+        out = blend(t, x, delta)
+        self.assertTrue(0. < out[0, 2] < 10.)
+        self.assertLess(abs(out[0, 2] - out[1, 2]), 8.)
+        np.testing.assert_array_equal(out[2:], delta[2:])
+
     def test_split_closure_respects_active_shared_edges_and_vertices(self):
         from scipy.sparse import csr_matrix
 
@@ -752,6 +802,23 @@ class Shading(unittest.TestCase):
         np.testing.assert_array_equal(normals[[0, 2]], normals[[3, 4]])
         np.testing.assert_allclose(normals[0], [np.sin(np.pi/8), 0., np.cos(np.pi/8)])
         np.testing.assert_array_equal(self.x, x)
+
+    def test_supported_hem_requires_a_short_skin_attachment_and_respects_trim(self):
+        attached = runpy.run_path(str(HERE / "panel_arcs.py"))["attached_panel"]
+        h = dict(t=np.array([[0, 1, 2], [2, 1, 3], [0, 2, 4], [0, 1, 5]]),
+                 support=np.zeros(4, int), kind=np.array([0, 0, 0, 1]),
+                 uv=np.array([[0., 0.], [1., 0.], [0., 1.], [1., 1.], [-1., 1.], [1., -1.]]))
+        g = dict(x=np.array([[0., 0., 0.], [10., 0., 0.], [0., 10., 0.], [3., 0., 0.]]),
+                 active=np.ones(2, bool), t=np.array([[0, 3, 2], [3, 1, 2]]),
+                 sample=np.array([[0, 1]]), sw=np.array([[1., 0.]]),
+                 parent=np.array([0]), source=np.array([0, 0]))
+        routes = [dict(kind="rigid-shell", faces=[2])]
+        out = attached(g, [0], h, routes, 3)
+        np.testing.assert_array_equal(out, [True, True, False, False])
+        self.assertIsNone(attached(g, [], h, routes, 3))
+        self.assertIsNone(attached(g, [0], h, routes, 4))
+        g["x"][3, 0] = 9.
+        self.assertIsNone(attached(g, [0], h, routes, 3))
 
     def test_panel_shading_stops_after_the_edited_fan(self):
         xy = np.mgrid[-5:6, -5:6].reshape(2, -1).T.astype(float) * 6.
