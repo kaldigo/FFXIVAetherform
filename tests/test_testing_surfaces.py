@@ -18,6 +18,265 @@ with patch.object(sys, "path", [str(HERE), *sys.path]):
     import surface_normals
 
 
+class WaistClearance(unittest.TestCase):
+    def setUp(self):
+        self.x = np.array([
+            [-100., 0., -60.], [100., 0., -60.], [100., 0., 60.], [-100., 0., 60.],
+            [105., 40., 0.], [125., 5., 0.], [105., 5., 20.],
+        ])
+        self.r = dict(
+            x=self.x, t=np.array([[0, 1, 2], [0, 2, 3], [4, 5, 6]]),
+            names=["j_kosi", "j_ude_a_l"], active=np.ones(3, bool),
+            w=np.array([[1., 0.]] * 4 + [[0., 1.]] * 3),
+        )
+        self.h = dict(island=np.array([0] * 4 + [1] * 3))
+        self.gap = np.array([-15., 0.7])
+
+        def normals(faces):
+            v = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+            return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+        def surface(centres, body, directions):
+            n = np.tile([1., 0., 0.], (len(centres), 1))
+            return None, None, None, None, n, self.gap[:len(centres)]
+
+        vd = SimpleNamespace(normals=normals, surface=surface)
+        with patch.dict(sys.modules, v4_deformation=vd):
+            self.unit = runpy.run_path(str(HERE / "source_clearance.py"))
+
+    def closure(self):
+        return self.unit["waist_closure"](self.r, self.h, self.x[self.r["t"]])
+
+    def test_native_return_extends_to_its_rim_and_excludes_the_sleeve(self):
+        np.testing.assert_array_equal(self.closure(), [0, 1])
+        self.gap[0] = -2.
+        self.assertIsNone(self.closure())
+        self.gap[0] = -12.
+        self.r["t"] = self.r["t"][:, ::-1]
+        self.assertIsNone(self.closure())
+
+    def test_one_sided_and_independent_waist_layers_do_not_qualify(self):
+        self.x[:, 0] += 150.
+        self.assertIsNone(self.closure())
+        self.x[:, 0] -= 150.
+        self.r["w"][4:] = [1., 0.]
+        self.assertIsNone(self.closure())
+        self.r["active"][2] = False
+        np.testing.assert_array_equal(self.closure(), [0, 1])
+        self.h["island"][0] = 1
+        self.assertIsNone(self.closure())
+
+    def test_split_closure_respects_active_shared_edges_and_vertices(self):
+        from scipy.sparse import csr_matrix
+
+        t = np.array([[0, 1, 4], [4, 1, 2], [0, 4, 3], [4, 2, 3], [1, 2, 5]])
+        # Both halves of a cut face inherit its native address. A hidden
+        # variant does not own any sample on the visible model.
+        q = dict(parent=np.array([3, 9, 8]), source=np.array([0, 0, 2, 1, 1, 2]),
+                 active=np.array([True, True, False, True, True, True]))
+        M = csr_matrix(np.vstack([np.eye(6), [0., .5, .5, 0., 0., 0.],
+                                   [0., .5, 0., 0., .5, 0.], [0., .2, .2, 0., .6, 0.]]))
+        got = self.unit["interior_samples"](q, t, M, np.array([3, 9]))
+        np.testing.assert_array_equal(got, [True, False, False, True, True, False, False, True, True])
+
+    def test_gain_uses_the_outer_edges_from_this_rig(self):
+        gain = runpy.run_path(str(HERE / "waist_panel.py"))["side_gain"]
+        body = dict(rigNames=["j_kosi", "j_asi_a_l", "j_asi_a_r"], bind=np.tile(np.eye(4), (3, 1, 1)))
+        body["bind"][:, :2, 3] = [[20., 950.], [70., 850.], [-30., 850.]]
+        # An internal panel changes dramatically without changing the profile.
+        side = np.array([[[100., 880., 0.], [100., 1020., 0.], [70., 950., 0.]]])
+        a = np.vstack((side, -side * [1., -1., -1.], side * [.7, 1., 1.]))
+        a[:, :, 0] += 20.
+        b = a.copy()
+        b[2, :, 0] -= 25.
+        self.assertEqual(gain(a, b, a, body), 0.)
+        b[:2, :, 0] += np.array([2., -2.])[:, None]
+        self.assertAlmostEqual(gain(a, b, a, body), 2.)
+        self.assertEqual(gain(a, b, a, {}), 0.)
+
+    def test_pressure_stops_at_fixed_boundary_and_separate_material(self):
+        shift = runpy.run_path(str(HERE / "waist_panel.py"))["connected_shift"]
+        t = np.array([[0, 1, 2], [2, 3, 4], [3, 4, 5], [6, 7, 8]])
+        d = np.ones((9, 3))
+        d[[3, 4]] = 0.
+        limited = shift(t, d, np.array([True, False, False, False]))
+        np.testing.assert_array_equal(limited[:3], d[:3])
+        np.testing.assert_array_equal(limited[3:], 0.)
+
+    def test_bend_margin_uses_the_same_hinge_even_across_a_uv_seam(self):
+        panel = runpy.run_path(str(HERE / "waist_panel.py"))
+        shape = SimpleNamespace(**runpy.run_path(str(HERE / "orientation.py")))
+        base = np.array([[0., 0., 0.], [2., 0., 0.], [1., 1., 0.], [1., -1., 0.]])
+        t = np.array([[0, 1, 2], [1, 0, 3]])
+        with patch.dict(sys.modules, unbend=shape):
+            check = panel["crease_guard"](base, t, np.array([True, False]))
+            rotated = base.copy()
+            rotated[:, 2] = rotated[:, 1]
+            self.assertFalse(len(check(rotated)))
+            rotated[3, 2] *= -1.
+            self.assertEqual(set(check(rotated)), {0, 1, 2, 3})
+
+    def test_flex_limit_only_restricts_the_articulated_cells(self):
+        limit = runpy.run_path(str(HERE / "waist_panel.py"))["limit_motion"]
+        p = np.array([[0., 0., 0.], [80., 0., 0.], [0., 5., 0.]] * 2)
+        t = np.arange(6).reshape(-1, 3)
+        w = np.tile(np.array([255, 0], np.uint8), (6, 1))
+        w[2] = [30, 225]
+        old = w.copy()
+        d = np.ones_like(p)
+        limit(p, w, t, np.arange(6), d)
+        np.testing.assert_array_equal(w, old)
+        np.testing.assert_array_equal(d[:3], 0.)
+        np.testing.assert_array_equal(d[3:], 1.)
+
+    def test_articulated_return_stays_together_across_a_fixed_centre(self):
+        limit = runpy.run_path(str(HERE / "waist_panel.py"))["limit_motion"]
+        # The first two underside faces share a fixed corner. A third
+        # return lies just above them but belongs to a different sheet.
+        p = np.array([[0., 0., 0.], [100., 0., 0.], [0., 0., 10.],
+                      [-100., 0., 0.], [0., 0., -10.],
+                      [0., .1, 0.], [100., .1, 0.], [0., .1, 10.]])
+        faces = np.array([[0, 1, 2], [0, 3, 4], [5, 6, 7]])
+        w = np.tile(np.array([255, 0], np.uint8), (8, 1))
+        w[2] = [120, 135]
+        d = np.ones_like(p)
+        d[0] = 0.
+        limit(p, w, faces, np.arange(8), d)
+        np.testing.assert_array_equal(d[:5], 0.)
+        np.testing.assert_array_equal(d[5:], 1.)
+
+    def test_contact_reduces_only_its_load_and_preserves_the_other_side(self):
+        from scipy.sparse import eye, vstack
+
+        unit = runpy.run_path(str(HERE / "waist_panel.py"))
+        shape = SimpleNamespace(**runpy.run_path(str(HERE / "orientation.py")))
+        first = np.array([[0., 0., 0.], [10., 0., 0.], [0., 10., 0.]])
+        x = np.vstack([first, first + [40., 0., 0.], first + [0., 0., .75]])
+        t = np.arange(9).reshape(3, 3)
+        # Two mobile panels and one fixed obstacle, plus a duplicate
+        # on the first UV seam. Lock one corner of the second panel.
+        alias = np.r_[np.arange(9), 0]
+        d = np.zeros((10, 3))
+        d[:6, 2] = 1.
+        d[-1] = d[0]
+        z = dict(x=x[alias], t=t, active=np.ones(3, bool), waistDelta=d)
+        empty = np.empty(0, int)
+
+        def matrices(z, ref, pins):
+            faces = np.vstack([t, t + 9])
+            fixed = np.zeros(9, bool)
+            fixed[pins] = True
+            return (vstack([eye(9), eye(9)], format="csr"), x, faces,
+                    np.tile([0., 0., 1.], (6, 1)), np.full(6, 100.), None, None, fixed, alias)
+
+        def contacts(points, faces, body, affected):
+            np.testing.assert_array_equal(affected, [True, True, False])
+            return ({(0, 2): 1.} if points[0, 2] > .75 else {}), {}
+
+        shape.matrices = matrices
+        pairs = SimpleNamespace(material_pairs=lambda ref: (empty, empty))
+        policy = SimpleNamespace(reversals=lambda *args: np.zeros(0, bool))
+        body = dict(x=x, t=t)
+        solve = unit["constrain"]
+        with patch.dict(sys.modules, unbend=shape, independent_repairs=pairs, material_policy=policy), \
+                patch.dict(solve.__globals__, contacts=contacts):
+            result, retries = solve(z, z, np.array([3]), body)
+        self.assertEqual(retries, 1)
+        np.testing.assert_array_equal(result[:, 2], [.5, .5, .5, 0., 1., 1., 0., 0., 0., .5])
+        np.testing.assert_array_equal(d[:6, 2], 1.)
+
+    def test_exterior_contact_and_nearby_layer_use_the_full_field(self):
+        def ramp(x):
+            u = x.clip(0., 1.)
+            return u * u * (3. - 2. * u)
+
+        probes = np.array([[-100., 0., 0.], [100., 0., 0.], [0., 0., -70.]])
+        inside = np.array([True, True, False])
+        link = np.array([[80., 0., 10.]])
+        x = np.vstack((probes[0], probes[-1], link, [-50., 180., 0.], [320., 0., 0.],
+                       [-100., -75., 0.], [-100., 0., 60.], [-100., -38., 0.], [20., 0., -10.]))
+        body = dict(rigNames=["j_asi_a_l", "j_asi_a_r"], bind=np.array([np.eye(4), np.eye(4)]))
+        body["bind"][:, 1, 3] = -75.
+        body["bind"][:, 0, 3] = [55., -55.]
+        args = (x, probes, inside, link, np.ones(3), np.ones(3), 2.2, 56., 18.)
+        with patch.dict(sys.modules, free_response=SimpleNamespace(ramp=ramp)):
+            weight = self.unit["relief"](*args, body)
+            self.assertIsNone(self.unit["relief"](*args, {}))
+            body["bind"][:, 1, 3] = 10.
+            self.assertIsNone(self.unit["relief"](*args, body))
+        np.testing.assert_allclose(weight[:7, 0], [.90, 0., 0., 0., 0., 0., 0.])
+        self.assertEqual(weight[8, 0], 0.)
+        self.assertTrue(0. < weight[7, 0] < 1.)
+
+    def test_closure_load_does_not_inflate_a_clear_panel_and_rejection_is_exact(self):
+        # A buried triangle and a clear panel share a rim. Ordinary pressure
+        # diffuses across it even though the exterior needs no displacement.
+        x = np.array([[0., 0., -.3], [1., 0., -.3], [1., 1., 3.],
+                      [2., 1., 3.], [2., 2., 3.]])
+        mesh = dict(x=x, t=np.array([[0, 1, 2], [2, 3, 4]]), active=np.ones(2, bool),
+                    sample=np.arange(len(x))[:, None], sw=np.ones((len(x), 1)),
+                    parent=np.arange(2), source=np.arange(2))
+        empty = np.array([], int)
+
+        def unique(a):
+            _, first, inv = np.unique(a, return_index=True, return_inverse=True, axis=0)
+            return first, inv.ravel()
+
+        def surface(points, *args):
+            gap = points[:, 2]
+            return abs(gap), None, None, None, np.tile([0., 0., 1.], (len(points), 1)), gap
+
+        vd = self.unit["retains_clearance"].__globals__["vd"]
+        vd.surface = surface
+        shell = SimpleNamespace(split=lambda g, *a, **kw: g, unique=unique, vd=vd)
+        policy = SimpleNamespace(interior_samples=self.unit["interior_samples"],
+                                 relief=lambda mobile, *a: np.ones((len(mobile), 1)),
+                                 retains_clearance=self.unit["retains_clearance"])
+        barrier = SimpleNamespace(barrier=lambda *a: lambda x, i, delta: delta)
+        vectors = SimpleNamespace(dot=None, length=lambda x: np.linalg.norm(x, axis=-1))
+        panel = SimpleNamespace(**runpy.run_path(str(HERE / "waist_panel.py")))
+        panel.side_gain = lambda *a: .5
+        with patch.dict(sys.modules, shell_fit=shell, source_clearance=policy, winding_barrier=barrier,
+                        waist_panel=panel,
+                        continuous=SimpleNamespace(corners=None), fit=SimpleNamespace(pack=None), unbend=vectors):
+            inflate = runpy.run_path(str(HERE / "warp_field.py"))["inflate"]
+            stock = inflate(mesh, empty, mesh, reference=mesh)
+            args = dict(reference=mesh, closure=(np.array([0]), empty))
+            actual = inflate(mesh, empty, mesh, **args)
+            self.assertGreater(stock["x"][4, 2], x[4, 2] + .1)
+            np.testing.assert_array_equal(actual["x"], stock["x"])
+            np.testing.assert_allclose(actual["x"] + actual["waistDelta"], x, atol=1.e-12)
+            panel.side_gain = lambda *a: .499
+            suppressed = inflate(mesh, empty, mesh, **args)
+            self.assertNotIn("waistDelta", suppressed)
+            np.testing.assert_array_equal(suppressed["x"], stock["x"])
+            panel.side_gain = lambda *a: 5.
+            policy.retains_clearance = lambda *a: False
+            fallback = inflate(mesh, empty, mesh, **args)
+            self.assertNotIn("waistDelta", fallback)
+            np.testing.assert_array_equal(fallback["x"], stock["x"])
+
+    def test_candidate_cannot_spend_real_clearance_or_deepen_a_contact(self):
+        from scipy.sparse import eye
+
+        def surface(x, *_):
+            return (x[:, 2],)
+
+        fn = self.unit["retains_clearance"]
+        fn.__globals__["vd"].surface = surface
+        base = np.array([[0., 0., -5.], [1., 0., 8.], [2., 0., -0.4]])
+        trial = base.copy()
+        trial[:, 2] = [-15., 2.3, -0.4]
+        args = (eye(3, format="csr"), np.array([True, False, False]), None, None,
+                np.full(3, 2.2), base, trial)
+        self.assertTrue(fn(*args))
+        trial[1, 2] = 1.8
+        self.assertFalse(fn(*args))
+        trial[1, 2] = 2.3
+        trial[2, 2] = -0.5
+        self.assertFalse(fn(*args))
+
+
 class LegSupport(unittest.TestCase):
     def test_calf_ownership_is_a_final_constraint_on_separate_trouser_legs(self):
         support = SimpleNamespace(pack=None, ramp=lambda x: np.clip(x, 0.0, 1.0))
@@ -493,6 +752,40 @@ class Shading(unittest.TestCase):
         np.testing.assert_array_equal(normals[[0, 2]], normals[[3, 4]])
         np.testing.assert_allclose(normals[0], [np.sin(np.pi/8), 0., np.cos(np.pi/8)])
         np.testing.assert_array_equal(self.x, x)
+
+    def test_panel_shading_stops_after_the_edited_fan(self):
+        xy = np.mgrid[-5:6, -5:6].reshape(2, -1).T.astype(float) * 6.
+        x = np.c_[xy, np.zeros(len(xy))]
+        mesh = np.array([i for i in range(110) if i % 11 != 10])
+        t = (mesh[:, None] + [0, 11, 12, 0, 12, 1]).reshape(-1, 3)
+        p = x.copy()
+        p[60, 2] = 3.
+        args = (t, x[t], np.broadcast_to([0., 0., 1.], x[t].shape), np.ones(len(t), bool))
+        before = surface_normals.normals(x, *args)
+        full = surface_normals.normals(p, *args)
+        local = surface_normals.normals(p, *args, carrier=x)
+        near = t[(t == 60).any(1)]
+        far = np.max(abs(xy), axis=1) > 12.
+        self.assertFalse(np.array_equal(full[far], before[far]))
+        self.assertFalse(np.array_equal(local[near], before[near]))
+        np.testing.assert_array_equal(local[near], full[near])
+        np.testing.assert_array_equal(local[far], before[far])
+
+    def test_local_shading_keeps_the_uv_join(self):
+        changed = self.x.copy()
+        changed[1, 2] += 0.25
+        out = surface_normals.normals(changed, self.t, self.source, self.authored, carrier=self.x)
+        np.testing.assert_array_equal(out[[0, 2]], out[[3, 4]])
+        self.assertFalse(np.array_equal(out[0], self.evaluate()[0]))
+
+    def test_sub_float_displacement_does_not_seed_the_shading_fan(self):
+        x = self.x + 1000.
+        p = x.copy()
+        p[1, 2] += 1.e-6
+        baseline = surface_normals.normals(x, self.t, self.source, self.authored)
+        self.assertFalse(np.array_equal(surface_normals.normals(p, self.t, self.source, self.authored), baseline))
+        out = surface_normals.normals(p, self.t, self.source, self.authored, carrier=x)
+        np.testing.assert_array_equal(out, baseline)
 
     def test_hard_split_retained(self):
         self.authored[1] = [1., 0., 0.]
@@ -993,7 +1286,7 @@ class SurfaceClearance(unittest.TestCase):
         sw = np.array([[.7, .3, 0.], [.1, .4, .5], [.3, .3, .4]] * 2)
         z = dict(x=x, t=t, uv=uv, w=np.full((6, 1), 255, np.uint8),
                  active=np.ones(2, bool), typ=np.arange(2), source=np.arange(2),
-                 sw=sw, sample=t.repeat(3, axis=0))
+                 sw=sw, sample=t.repeat(3, axis=0), waistDelta=x * [0.07, -0.08, 0.02])
         edges = t[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2)
         rev = np.arange(6) % 3
 
@@ -1006,7 +1299,7 @@ class SurfaceClearance(unittest.TestCase):
                     z, edges, rev, (np.array([1, 2, 4]) & code) > 0,
                     fraction=np.array([.3, .55, .1]), weld=rev, start=np.arange(3), rebind=True,
                 )
-                for field in ("uv", "x"):
+                for field in ("uv", "x", "waistDelta"):
                     np.testing.assert_allclose(sample(result, field), sample(z, field), atol=1.e-10)
                 np.testing.assert_allclose(result["sw"].sum(1), 1.)
                 self.assertTrue(np.all(result["sw"] >= 0.))

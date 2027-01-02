@@ -89,7 +89,7 @@ def solve(z, h, r, pin, stiff=12.0, smoothing=9.0, tie=0.0, seams=False, bind_ra
 
 def inflate(
     q, pin, b, threshold=40.0, radius=28.0, margin=1.7, tie=0.0, adaptive=False, reference=None, paired=False,
-    *, ground=None, preserve_contacts=False,
+    *, ground=None, preserve_contacts=False, closure=None,
 ):
     from shell_fit import split, vd
     from unbend import dot
@@ -105,6 +105,7 @@ def inflate(
     # The protected retry reuses the finished topology. Splitting a
     # crossed face can change its measured penetration even with every
     # old vertex fixed, and invalidate an otherwise safe correction.
+    original = q
     passes = 3 if q.get("outerLength", 0.0) else 2
     for turn in range(0 if preserve_contacts else passes):
         trial = split(q, body, bn, np.inf if turn == 2 else threshold, 2.5, paired=paired)
@@ -176,6 +177,7 @@ def inflate(
     L = M[:, mobile]
     gain = np.asarray(L.sum(1)).ravel()
     y = x.copy()
+    local = None
     if reference is not None:
         from winding_barrier import barrier
 
@@ -203,6 +205,17 @@ def inflate(
             take &= weight > 0.05
         if not take.any():
             break
+        if it == 0 and closure is not None and reference is not None:
+            from source_clearance import interior_samples, relief
+
+            faces, linked = closure
+            inside = interior_samples(q, T, M, faces)
+            if (inside & take).any():
+                tied = q["sample"][linked][q["sw"][linked] > 1.0e-7]
+                links = x[np.unique(inv[tied])]
+                local = relief(x[mobile], probe, inside, links, depth, g, margin, radius, maximum, b)
+                if local is not None:
+                    sheet = y.copy()
         E = L[take]
         rhs = deficit[take].clip(max=8.0)[:, None] * ns[take]
         if axis:
@@ -210,6 +223,35 @@ def inflate(
         # Penalize differential movement most on narrow gaps. Iterations
         # on active constraints make unsampled faces follow their neighbours.
         step = 4.0 * 2**it
-        shift = splu(P + step * (E.T @ E)).solve(step * (E.T @ rhs))
+        factor = splu(P + step * (E.T @ E))
+        shift = factor.solve(step * (E.T @ rhs))
+        if local is not None:
+            # Resolve the two loads with the same contact matrix. The
+            # ordinary field carries pressure to remote parts of the mesh.
+            # Here a closure-only contact holds its ARAP offset instead
+            # of driving a radial expansion of the entire outer panel.
+            rhs[inside[take]] = 0.0
+            outer = factor.solve(step * (E.T @ rhs))
+            sheet[mobile] += limit(sheet, mobile, shift + local * (outer - shift))
         y[mobile] += shift if reference is None else limit(y, mobile, shift)
+    if local is not None:
+        from source_clearance import retains_clearance
+        from waist_panel import MIN_SIDE_GAIN, side_gain, connected_shift
+
+        # Discard any nearby, disconnected material before measuring the
+        # outside. Only the original waist panel can request this change.
+        parent = q["parent"][q["source"][q["active"]]]
+        difference = np.zeros_like(y)
+        difference[mobile] = np.where(local > 0.0, sheet[mobile] - y[mobile], 0.0)
+        delta = connected_shift(T, difference, np.isin(parent, faces))
+        if delta.any():
+            initial = original["x"][original["t"][original["active"]]]
+            trial = y + delta
+            benefit = side_gain(initial, y[T], trial[T], b)
+            if benefit >= MIN_SIDE_GAIN and retains_clearance(
+                M, inside, body, bn, gain * margin + reserve, y, trial
+            ):
+                # Keep the original array, not a subtraction from the trial.
+                # Its exact coordinates determine weld order and contact rows.
+                return dict(q, x=y[inv], waistDelta=delta[inv], waistGain=benefit)
     return dict(q, x=y[inv])

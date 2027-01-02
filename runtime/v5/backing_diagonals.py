@@ -124,6 +124,11 @@ def conform(z, allowed, body, bn):
         **{key: z[key][source] for key in ("typ", "source", "active")},
     )
     out["x"] = np.vstack([x, pair["at"][valid][index // 4]])
+    if "waistDelta" in z:
+        # As with the physical crossing, one address shared by both diagonals.
+        d = z["waistDelta"]
+        m = (1.0 - f[:, :, None]) * d[q[valid, ::2]] + f[:, :, None] * d[q[valid, 1::2]]
+        out["waistDelta"] = np.vstack((d, m.mean(1)[index // 4]))
     for key in ("uv", "clearanceOffset", "sourceSurface", "outerSupport"):
         if key in z:
             src = z[key]

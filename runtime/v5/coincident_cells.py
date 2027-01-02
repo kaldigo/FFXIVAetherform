@@ -137,6 +137,9 @@ def attempt(z, h, layer, source, child, links, kind="frame"):
     )
     for k, values in [("x", x), ("w", w), ("uv", uv)]:
         out[k] = np.vstack((z[k], values[u]))
+    if "waistDelta" in z:
+        shift = z["waistDelta"]
+        out["waistDelta"] = np.vstack((shift, shift[driver.ravel()[u]]))
     from edge_splice import splice
 
     out = splice(z, remove, out, nt)
@@ -149,6 +152,8 @@ def attempt(z, h, layer, source, child, links, kind="frame"):
         out[k] = index[out[k]]
     for k in ("x", "w", "uv"):
         out[k] = out[k][keep]
+    if "waistDelta" in out:
+        out["waistDelta"] = out["waistDelta"][keep]
     return out, dict(
         driver=int(source),
         follower=int(child),

@@ -250,6 +250,9 @@ def split_selected(z, edges, rev, cut, *, fraction=None, weld=None, start=None, 
     if "outerSupport" in z:
         field = z["outerSupport"]
         z = dict(z, outerSupport=np.r_[field, blend(field)])
+    if "waistDelta" in z:
+        field = z["waistDelta"]
+        z = dict(z, waistDelta=np.vstack((field, blend(field))))
     return dict(
         z,
         x=np.vstack([x, inserted]),

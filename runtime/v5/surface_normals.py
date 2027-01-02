@@ -99,7 +99,7 @@ def _panel_normals(x, t, reference, n, fallback, face, panel, i, j):
     return out
 
 
-def normals(x, t, original, authored, panel=None):
+def normals(x, t, original, authored, panel=None, *, carrier=None):
     # Use corner angles so a dense cut or a thin triangle on one side of
     # a chart boundary cannot dominate the normal on the other side.
     tri = x[t]
@@ -145,4 +145,16 @@ def normals(x, t, original, authored, panel=None):
     result = _smooth_short_edges(x, t, n, reference, faces, combine)
     if panel is not None and panel.any():
         result = _panel_normals(x, t, reference, n, result, faces, panel, i, j)
+    if carrier is not None and (carrier[t] != x[t]).any():
+        # Only affected triangles and their immediate fan can change the
+        # highlight. Follow the same continuous seams as the normals above.
+        # AnalyzedWriter casts millimetres to Vector3 before dividing by
+        # 1000. Sub-precision changes must not extend the affected region.
+        local = (carrier.astype(np.float32) / 1000. != x.astype(np.float32) / 1000.).any(1)
+        for _ in range(2):
+            local[t[local[t].any(1)]] = True
+            combine(local)
+        if not local[ids].all():
+            fixed = normals(carrier, t, original, authored, panel)
+            result[~local] = fixed[~local]
     return result

@@ -69,6 +69,9 @@ def splice(original, remove, result, added):
         else:
             k = a[index]
             x[v] = (1.0 - k) * x[i] + k * x[j]
+            if "waistDelta" in result:
+                delta = result["waistDelta"]
+                delta[v] = (1.0 - k) * delta[i] + k * delta[j]
             w[v] = pack((w[[i]] * (1.0 - k) + w[[j]] * k))
             split.setdefault((i, j), []).append((k, v))
     # A material seam can have several vertex indices at a single point.
@@ -88,6 +91,8 @@ def splice(original, remove, result, added):
     movement = chosen[np.searchsorted(reps, alias[retain])]
     x[retain] = x[movement]
     w[retain] = w[movement]
+    if "waistDelta" in result:
+        result["waistDelta"][retain] = result["waistDelta"][movement]
     # Add all newly sampled driver points to the retained boundary.
     # Require the two chains to agree after this insertion.
     for v, (a, valid) in zip(new_border, inside(uv, new_border, old_edges)):

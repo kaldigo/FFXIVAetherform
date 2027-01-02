@@ -209,7 +209,8 @@ def generate_case(who, i, *, inputs=None, shield=None, restore=False, stencils=N
             source=np.arange(len(T)),
             seconds=time.perf_counter() - start,
         )
-
+        if "waistDelta" in q:
+            result["waistDelta"] = q["waistDelta"]
         return result
 
     if not np.any(eligible):
@@ -328,6 +329,8 @@ def generate_case(who, i, *, inputs=None, shield=None, restore=False, stencils=N
     outX = list(X)
     outU = list(U)
     outW = list(q["w"])
+    relief = q.get("waistDelta")
+    outD = list(relief) if relief is not None else None
     outT = list(T[fixed])
     src = list(np.flatnonzero(fixed))
     types = [0] * len(src)
@@ -344,6 +347,7 @@ def generate_case(who, i, *, inputs=None, shield=None, restore=False, stencils=N
         p = list(P)
         refs = {}
         ww = {}
+        edge_shift = {}
         if len(idx) == 1:
             refs = dict(enumerate(R[0]))
         for key, a, l, ix, params in rims:
@@ -379,6 +383,8 @@ def generate_case(who, i, *, inputs=None, shield=None, restore=False, stencils=N
                 p[y] = (1 - r) * path[jj] + r * path[jj + 1]
                 u[y] = (1 - f0) * U[a] + f0 * U[l]
                 ww[y] = (1 - r) * pw[jj] + r * pw[jj + 1]
+                if relief is not None:
+                    edge_shift[y] = (1.0 - f0) * relief[a] + f0 * relief[l]
             seen[key].append(np.array([p[keys[f0]] for f0 in dest]))
         tri = np.array(tri)
         p = np.array(p)
@@ -392,6 +398,18 @@ def generate_case(who, i, *, inputs=None, shield=None, restore=False, stencils=N
         outX.extend(p[add])
         outU.extend(u[add])
         outW.extend([ww.get(y, None) for y in add])
+        if relief is not None and len(add):
+            # Retain the material address used to cut this particular chart.
+            # At a seam use the shared edge fraction, even on collapsed UVs.
+            d = np.zeros((len(p), 3))
+            if np.any(relief[R]):
+                inside = np.array([k for k in add if k not in edge_shift], dtype=int)
+                if len(inside):
+                    f, bc = addr(u[inside], Z)
+                    d[inside] = np.einsum("ij,ijk->ik", bc, relief[R[f]])
+                for k, value in edge_shift.items():
+                    d[k] = value
+            outD.extend(d[add])
         outT.extend(outidx[tri])
         types.extend(tags)
         if len(idx) > 1:
@@ -451,5 +469,7 @@ def generate_case(who, i, *, inputs=None, shield=None, restore=False, stencils=N
         source=src,
         seconds=time.perf_counter() - start,
     )
+    if outD is not None:
+        result["waistDelta"] = np.asarray(outD)[used]
 
     return result

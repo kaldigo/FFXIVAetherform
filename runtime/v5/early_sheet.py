@@ -254,7 +254,7 @@ def surface(q, data, r, mode, paired=False):
     radius = 48.0 if data.get("reseated") else 56.0
     g = inflate(
         q, pin, b, 30.0, radius, 2.2, 10.0, True, reference=r if mode == "guard" else None, paired=paired,
-        ground=data.get("ground"),
+        ground=data.get("ground"), closure=data.get("waistClosure"),
     )
     g.pop("clearanceOffset", None)
     g.pop("outerSupport", None)
@@ -362,6 +362,8 @@ def cut(g, data, r, profile, preserve=False, shield=None, keep_input=False):
             bad = data["invertedCells"]
             owners = result["parent"][result["source"][bad]]
             data["cellDomain"].setdefault("invalid", np.unique(owners))
+    if "waistDelta" in result:
+        result["waistGain"] = g["waistGain"]
     return (result, z) if keep_input else result
 
 
@@ -648,6 +650,13 @@ def build(e, d, carriers):
         targets = q["slotAF"]
 
     routes = json.loads((d / "broad/routed9.json").read_bytes())
+    if e["slot"] == "_top":
+        from source_clearance import waist_closure
+
+        closure = waist_closure(r, data["h"], q.get("sourceBody"))
+        if closure is not None:
+            linked = linked_faces(r, slice(None))
+            data["waistClosure"] = closure, np.unique(r["t"][linked])
     g = surface(q, data, r, "guard", paired=True)
     # Keep the coarse pressure solve independent of display density.
     # The AF inlay can now sample curvature instead of flat chords.
@@ -695,6 +704,8 @@ def build(e, d, carriers):
         g["slotShared"] = np.intersect1d(source_pins, own)
     from panel_width import calibrate
 
+    # Evaluate the original flank and underarm taper on the carrier.
+    # The separate closure load must never change this acceptance decision.
     g = calibrate(g, r, data["h"], data["b"], pin, order, bodice=routes if e["slot"] == "_top" else None)
     # A curved free panel can cross the body between corners even when
     # the item has no sewn skin. Keep coarse support for generic feet. Only
@@ -716,6 +727,10 @@ def build(e, d, carriers):
     )
     if curved is not None:
         g["curvedPanel"] = curved
+    if "waistDelta" in g:
+        from waist_panel import finish
+
+        g = finish(g, r, pin, data["b"], order)
     af = int((g["typ"] > 0).sum())
     final = time.perf_counter()
 
@@ -771,6 +786,11 @@ def movement(d, e, sol, z):
 
     st = time.perf_counter()
     pin = z["skinPins"]
+    if "waistControl" in z:
+        # Generate motion once, from the exact material positions used
+        # to choose the cuts. Keep the fitted surface for the writer.
+        z = dict(z)
+        z["x"] = z.pop("waistControl")
     material = traits(d)
     if e["slot"] == "_top" and material["cuffs"]:
         from cuff_response import generate
@@ -817,6 +837,10 @@ def movement(d, e, sol, z):
         z, sol["slotBoundary"]["motion"] = recover(
             z, cut_target(e, body), z["slotPins"], z["slotAF"], movement=True, shared=z["slotShared"]
         )
+    if "waistDelta" in z:
+        from waist_panel import restore
+
+        z = restore(z, d, body, sol["materialOrder"])
     assert np.all(z["w"].sum(1) == 255) and np.max(np.count_nonzero(z["w"], 1)) <= 8
     dest = d / "generated"
     dest.mkdir()

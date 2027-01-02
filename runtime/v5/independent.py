@@ -38,7 +38,7 @@ def sources(w, names, snap):
     return sources, cfg["targets"].copy(), read(cfg["nativeBodies"])
 
 
-def clothed(z, x, raw, shape, sub, faces, start, base, *, packed=False):
+def clothed(z, x, raw, shape, sub, faces, start, base, *, packed=False, carrier=None):
     # Use one native chart address per corner, retaining exact authored
     # boundary vertices even where the original UV triangle collapsed.
     t = z["t"][faces]
@@ -125,7 +125,7 @@ def clothed(z, x, raw, shape, sub, faces, start, base, *, packed=False):
 
     authored = np.einsum("ijk,ijkl->ijl", bc, raw.n[raw.t[addr]])
     panel = z["curvedPanel"][index] if "curvedPanel" in z else None
-    n = normals(x, t, orig, authored, panel)
+    n = normals(x, t, orig, authored, panel, carrier=carrier)
     assert np.isfinite(n[t]).all()
     if packed:
         from native_payload import clothing
@@ -354,6 +354,11 @@ def export(e, d, z, out, *, complete_slot=False, packed=None):
             if k not in parents or k not in s["tables"]["Bones"]:
                 raise ValueError("Unregistered equipment joint " + str(k))
     x = canonical(z, parents)
+    carrier = None
+    if "shadeIds" in z:
+        ids = z["shadeIds"]
+        carrier = x.copy()
+        carrier[ids] = canonical(dict(x=z["shadePositions"], w=z["w"][ids], names=z["names"]), parents)
     targets = np.einsum("ij,ijk->ik", z["sw"], x[z["sample"]])
     parent = z["parent"][z["source"]]
     info = dict(registered=None, skinFaces=0, slot=e["slot"])
@@ -419,7 +424,7 @@ def export(e, d, z, out, *, complete_slot=False, packed=None):
             np.savez(out / "skin.npz", **addr)
         else:
             idx = np.flatnonzero((parent >= at) & (parent < at + len(m.t)))
-            rows = clothed(z, x, m, shape, sub, idx, at, len(seen), packed=packed)
+            rows = clothed(z, x, m, shape, sub, idx, at, len(seen), packed=packed, carrier=carrier)
             positions = [None] * len(m.x)
             for j in np.unique(m.t):
                 positions[j] = targets[av + j].tolist()

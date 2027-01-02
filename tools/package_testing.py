@@ -33,7 +33,7 @@ def candidate_manifest(built, stable, tag):
     url=f'https://github.com/{REPO}/releases/download/{tag}/Aetherform.zip'
     return dict(built,AssemblyVersion=version,DownloadLinkInstall=url,DownloadLinkUpdate=url,DownloadLinkTesting=url,
                 IconUrl=f'https://raw.githubusercontent.com/{REPO}/{tag}/assets/icon.png',
-                Changelog='The Legacy tattoo now uses the upper-back coordinates from the bare body on V5 refits. This fixes the oversized tattoo on legs. Close-fitting tops such as the Ao Dai now follow a smoother curve across the chest, with softer highlights. Equipped V5 gear will refit as needed. Stable V4 is unchanged.')
+                Changelog="Fixes the reported hip bulge on the Oracle Top and Far Eastern Lady's Dress. Waist clearance now preserves the fitted silhouette without changing sleeve movement, seams or shading elsewhere. Equipped V5 gear will refit as needed. Please recheck the waist from the front and side while standing, walking and sitting.")
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--tag',required=True);p.add_argument('--stable-feed',type=Path,required=True);p.add_argument('--publish',action='store_true');a=p.parse_args()
